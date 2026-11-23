@@ -155,7 +155,6 @@ export default function LoginForm() {
         <InputField
           label="학번"
           type="text"
-          inputMode="numeric"
           autoComplete="username"
           placeholder={`${getAcademicYear()}00000`}
           value={studentId}
