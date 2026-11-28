@@ -126,3 +126,45 @@ describe("포털 성적 → 학점계산기 변환 (학교 계산값과 대조)"
     expect(sameGrade?.excluded).toBe(true);
   });
 });
+
+describe("이수구분 코드 → 이수구분명·전공 여부 (이수학점 요약과 대조)", () => {
+  // 실제 응답에서 확인한 코드(cptnGbn)와 이수영역(cptnFldGbn) 조합. 과목명은 가짜다.
+  const rows: CourseRow[] = [
+    course("2022", "10", "M0001", "전공기초A", "2", "A0", "25", "31"),
+    course("2022", "10", "M0002", "전공기초B", "3", "B+", "25", "31"),
+    course("2022", "20", "M0003", "전공선택A", "3", "B+", "40", "33"),
+    course("2023", "10", "M0004", "전공핵심A", "3", "A+", "31", "34"),
+    course("2023", "10", "M0005", "전공심화A", "3", "B0", "41", "35"),
+    course("2023", "10", "M0006", "전공심화B", "3", "C+", "41", "35", RETAKE_EXCLUDED),
+    course("2022", "10", "G0001", "교양필수A", "3", "A0", "10", "101"),
+    course("2023", "10", "G0002", "기초교양A", "1", "B+", "11", "161"),
+    course("2022", "20", "G0003", "교양선택A", "3", "B+", "20", "157"),
+    course("2023", "10", "G0004", "심화교양A", "3", "P", "23", "183"),
+  ];
+  const data = convertPortalGradesToSemestersData(
+    parseFullAcademicReport({ courseGradesSsv: toSsv("DS_SCOR300V1", COURSE_COLUMNS, rows) })
+      .courseGrades,
+  );
+  const subjects = Object.values(data).flat();
+  const byName = (name: string) => subjects.find((s) => s.name === name);
+
+  it.each([
+    ["전공기초A", "전공기초", true],
+    ["전공선택A", "전공선택", true],
+    ["전공핵심A", "전공핵심", true],
+    ["전공심화A", "전공심화", true],
+    ["교양필수A", "교양필수", false],
+    ["기초교양A", "기초교양", false],
+    ["교양선택A", "교양선택", false],
+    ["심화교양A", "심화교양", false],
+  ])("%s → %s, 전공 %s", (name, isuName, isMajor) => {
+    expect(byName(name)).toMatchObject({ isuName, isMajor });
+  });
+
+  it("전공 학점 합계가 학교 요약(scoMj = 25+31+40+41, 제외 과목 빼고)과 같다", () => {
+    const majorCredits = subjects
+      .filter((s) => s.isMajor && !s.excluded)
+      .reduce((sum, s) => sum + s.credits, 0);
+    expect(majorCredits).toBe(2 + 3 + 3 + 3 + 3);
+  });
+});

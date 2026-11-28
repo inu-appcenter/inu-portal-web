@@ -728,30 +728,32 @@ export function formatTmGbn(tmGbn: string): string {
 /**
  * 이수구분 코드 한글 변환
  */
+/**
+ * 이수구분 코드(cptnGbn) → 이수구분명.
+ * 개인학적조회 성적 응답(DS_SCOR300V1·V2·V3)에서 확인한 값이다. 이수학점 요약(V2)의
+ * scoMj = sco25 + sco31 + sco40 + sco41, scoCore = sco31, scoDeep = sco41 + sco40 로 맞아떨어진다.
+ * 21은 실제 응답에서 아직 못 봤다(옛 교양선택 계열로 둔다).
+ */
+const COURSE_TYPE_NAMES: Record<string, string> = {
+  "10": "교양필수",
+  "11": "기초교양",
+  "20": "교양선택",
+  "21": "교양선택",
+  "23": "심화교양",
+  "25": "전공기초",
+  "30": "전공필수",
+  "31": "전공핵심",
+  "40": "전공선택",
+  "41": "전공심화",
+  "50": "일반선택",
+  "60": "교직",
+};
+
+/** 전공 학점(scoMj)에 들어가는 이수구분 코드 */
+export const MAJOR_COURSE_TYPE_CODES = new Set(["25", "30", "31", "40", "41"]);
+
 export function formatCourseType(cptnGbn: string): string {
-  switch (cptnGbn) {
-    case "10":
-      return "교양필수";
-    case "11":
-      return "단과대교양";
-    case "20":
-    case "21":
-    case "23":
-    case "25":
-      return "교양선택";
-    case "30":
-    case "31":
-      return "전공필수";
-    case "40":
-    case "41":
-      return "전공선택";
-    case "50":
-      return "일반선택";
-    case "60":
-      return "교직";
-    default:
-      return "기타";
-  }
+  return COURSE_TYPE_NAMES[cptnGbn] ?? "기타";
 }
 
 /**
