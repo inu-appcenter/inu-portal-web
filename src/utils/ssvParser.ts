@@ -644,7 +644,14 @@ export interface CourseGradeItem {
   credits: string; // 학점
   grade: string; // 등급 (A+, A0, P 등)
   score: string; // 평점 (4.50, 4.00 등)
-  isRetake: boolean; // 재수강 여부
+  /** 다시 들은 과목인지(포털 repeatYn). 이 과목은 평점에 들어간다. */
+  isRetake: boolean;
+  /**
+   * 학교가 성적 처리에서 뺀 과목인지(포털 mrksDipsYn=1). 재수강 전 성적(사유 5)이나,
+   * 다시 들었지만 성적이 오르지 않아 반영되지 않은 재수강이 여기에 든다.
+   * 학교의 학기 평점(DS_SCOR400V.avgMrks)은 이 과목을 뺀 값이다.
+   */
+  isExcluded: boolean;
   isPassed: boolean;
 }
 
@@ -878,6 +885,7 @@ export function parseFullAcademicReport(payload: any): FullAcademicReport {
           grade,
           score,
           isRetake: r["repeatYn"] === "Y" || r["repeatYn"] === "1",
+          isExcluded: (r["mrksDipsYn"] || "").trim() === "1",
           isPassed: grade !== "F" && grade !== "NP" && grade !== "FA",
         };
       });
