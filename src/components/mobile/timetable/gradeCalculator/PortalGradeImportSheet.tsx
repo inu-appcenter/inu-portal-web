@@ -156,7 +156,7 @@ export default function PortalGradeImportSheet({
         <SheetContent>
           {phase === "confirm" && (
             <>
-              <TitleBlock $center>
+              <TitleBlock>
                 <Title>포털에서 성적을 가져올게요</Title>
                 <Subtitle>
                   {
@@ -184,7 +184,7 @@ export default function PortalGradeImportSheet({
 
           {phase === "loading" && (
             <>
-              <TitleBlock $center>
+              <TitleBlock>
                 <Title>포털에서 성적을 불러오고 있어요</Title>
                 <Subtitle>
                   {"학기가 많으면 30초쯤 걸려요.\n이 화면을 닫지 말고 기다려주세요."}
@@ -250,7 +250,7 @@ export default function PortalGradeImportSheet({
 
           {phase === "error" && (
             <>
-              <TitleBlock $center>
+              <TitleBlock>
                 <Title>성적을 불러오지 못했어요</Title>
                 <Subtitle>{loadError}</Subtitle>
               </TitleBlock>
