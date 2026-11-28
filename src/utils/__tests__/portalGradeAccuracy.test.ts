@@ -168,3 +168,57 @@ describe("이수구분 코드 → 이수구분명·전공 여부 (이수학점 �
     expect(majorCredits).toBe(2 + 3 + 3 + 3 + 3);
   });
 });
+
+describe("이수영역(cptnFldGbn) → 이수영역명", () => {
+  const AREA_COLUMNS = ["cptnFldGbnNm", "cptnGbnNm", "cptnGbn", "hp", "detmHp"] as const;
+  const area = (cptnGbn: string, cptnGbnNm: string, cptnFldGbnNm: string, hp: string) => ({
+    cptnGbn,
+    cptnGbnNm,
+    cptnFldGbnNm,
+    hp,
+    detmHp: "0",
+  });
+  // 2022학번 옛 교육과정: 교양필수(10)에 기초교양(101)·INU핵심 두 영역(112·115)이 섞여 있다.
+  const rows: CourseRow[] = [
+    course("2022", "10", "A0001", "수학교양", "3", "A0", "10", "101"),
+    course("2022", "10", "A0002", "영어교양", "2", "A+", "10", "101"),
+    course("2022", "10", "A0003", "핵심교양X", "3", "B+", "10", "112"),
+    course("2022", "10", "A0004", "핵심교양Y", "3", "B+", "10", "115"),
+    course("2022", "20", "A0005", "인성교양", "3", "B+", "20", "157"),
+    course("2023", "10", "A0006", "사회교양", "3", "B+", "23", "183"),
+    course("2023", "10", "A0007", "새핵심교양", "3", "A0", "21", "172"),
+    course("2023", "10", "A0008", "전공기초C", "3", "B0", "25", "31"),
+  ];
+  const report = parseFullAcademicReport({
+    courseGradesSsv: toSsv("DS_SCOR300V1", COURSE_COLUMNS, rows),
+    creditSummarySsv: toSsv("DS_SCOR300V3", AREA_COLUMNS, [
+      area("10", "교양필수", "INU핵심문제해결", "3"),
+      area("10", "교양필수", "INU핵심창의융합", "3"),
+      area("10", "교양필수", "기초교양", "5"),
+      area("20", "교양선택", "INU인성", "3"),
+      area("23", "심화교양", "사회", "3"),
+    ]),
+  });
+  const subjects = Object.values(convertPortalGradesToSemestersData(report.courseGrades)).flat();
+  const areaOf = (name: string) => subjects.find((s) => s.name === name)?.isuFldName;
+
+  it("현행 코드는 개설강의 기준 표로 이름을 붙인다", () => {
+    expect(areaOf("새핵심교양")).toBe("(핵심)인문");
+    expect(areaOf("사회교양")).toBe("사회");
+    expect(areaOf("전공기초C")).toBe("전공기초");
+  });
+
+  it("표에 없는 옛 코드는 이수학점 요약(V3)의 영역별 학점으로 맞춘다", () => {
+    expect(areaOf("수학교양")).toBe("기초교양");
+    expect(areaOf("인성교양")).toBe("INU인성");
+  });
+
+  it("학점이 같아 하나로 못 정하는 INU핵심 영역은 INU핵심으로 묶는다(핵심교양 판정에는 충분)", () => {
+    expect(areaOf("핵심교양X")).toBe("INU핵심교양");
+    expect(areaOf("핵심교양Y")).toBe("INU핵심교양");
+  });
+
+  it("21은 핵심교양이다(개설강의 isuCode 기준)", () => {
+    expect(subjects.find((s) => s.name === "새핵심교양")?.isuName).toBe("핵심교양");
+  });
+});

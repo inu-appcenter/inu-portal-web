@@ -653,6 +653,10 @@ export interface CourseGradeItem {
    */
   isExcluded: boolean;
   isPassed: boolean;
+  /** 이수영역 코드(cptnFldGbn) */
+  courseAreaCode?: string;
+  /** 이수영역명. 코드표나 영역별 이수학점으로 못 정하면 null. */
+  courseAreaName?: string | null;
 }
 
 export interface CreditSummary {
@@ -732,22 +736,94 @@ export function formatTmGbn(tmGbn: string): string {
  * 이수구분 코드(cptnGbn) → 이수구분명.
  * 개인학적조회 성적 응답(DS_SCOR300V1·V2·V3)에서 확인한 값이다. 이수학점 요약(V2)의
  * scoMj = sco25 + sco31 + sco40 + sco41, scoCore = sco31, scoDeep = sco41 + sco40 로 맞아떨어진다.
- * 21은 실제 응답에서 아직 못 봤다(옛 교양선택 계열로 둔다).
+ * 21·50·70·80은 개설강의(GET /api/course-offerings)의 isuCode·isuName으로 확인했다.
+ * 10·20·30·40은 옛 교육과정 코드로 성적 응답에서만 보인다. 60은 확인하지 못한 옛 값이다.
  */
 const COURSE_TYPE_NAMES: Record<string, string> = {
   "10": "교양필수",
   "11": "기초교양",
   "20": "교양선택",
-  "21": "교양선택",
+  "21": "핵심교양",
   "23": "심화교양",
   "25": "전공기초",
   "30": "전공필수",
   "31": "전공핵심",
   "40": "전공선택",
   "41": "전공심화",
-  "50": "일반선택",
+  "50": "교직",
   "60": "교직",
+  "70": "군사학",
+  "80": "일반선택",
 };
+
+/**
+ * 이수영역 코드(cptnFldGbn) → 이수영역명. 개설강의의 isuFldCode·isuFldName(2025-1~2026-1)에서 모았다.
+ * 옛 교육과정 코드(101·112·157 등)는 여기에 없고, 응답의 영역별 이수학점(DS_SCOR300V3)으로 맞춘다.
+ */
+const COURSE_AREA_NAMES: Record<string, string> = {
+  "31": "전공기초",
+  "34": "전공핵심",
+  "35": "전공심화",
+  "51": "교직",
+  "71": "군사학",
+  "81": "일반선택",
+  "161": "학문의기초",
+  "162": "기초과학ㆍ공학",
+  "171": "(핵심)INU세미나",
+  "172": "(핵심)인문",
+  "173": "(핵심)사회",
+  "174": "(핵심)과학기술",
+  "175": "(핵심)예술체육",
+  "176": "(핵심)외국어",
+  "182": "인문",
+  "183": "사회",
+  "184": "과학기술",
+  "185": "예술체육",
+  "186": "외국어",
+};
+
+/**
+ * 표에 없는 이수영역 코드에 이름을 붙인다. 같은 이수구분 안에서 그 영역 과목의 취득학점 합이
+ * 영역별 이수학점(V3)의 학점과 같은 행을 찾는다. 후보가 여럿인데 모두 옛 INU핵심 영역이면
+ * "INU핵심교양"으로 묶는다(핵심교양 판정은 "INU핵심" 접두어만 본다). 못 정하면 null.
+ */
+function resolveCourseAreaNames(
+  courses: CourseGradeItem[],
+  areaRows: Record<string, string>[],
+): void {
+  const creditsByArea = new Map<string, number>();
+  courses.forEach((c) => {
+    if (!c.courseAreaCode || COURSE_AREA_NAMES[c.courseAreaCode]) return;
+    if (c.isExcluded || !c.isPassed) return;
+    const key = `${c.courseType}|${c.courseAreaCode}`;
+    creditsByArea.set(key, (creditsByArea.get(key) ?? 0) + (Number(c.credits) || 0));
+  });
+
+  const inferred = new Map<string, string | null>();
+  creditsByArea.forEach((credits, key) => {
+    const [courseType] = key.split("|");
+    const candidates = areaRows
+      .filter(
+        (row) =>
+          (row["cptnGbn"] || "").trim() === courseType &&
+          Number((row["hp"] || "").trim()) === credits,
+      )
+      .map((row) => (row["cptnFldGbnNm"] || "").trim())
+      .filter(Boolean);
+    if (candidates.length === 1) inferred.set(key, candidates[0]);
+    else if (candidates.length > 1 && candidates.every((n) => n.startsWith("INU핵심")))
+      inferred.set(key, "INU핵심교양");
+    else inferred.set(key, null);
+  });
+
+  courses.forEach((c) => {
+    if (!c.courseAreaCode) return;
+    c.courseAreaName =
+      COURSE_AREA_NAMES[c.courseAreaCode] ??
+      inferred.get(`${c.courseType}|${c.courseAreaCode}`) ??
+      null;
+  });
+}
 
 /** 전공 학점(scoMj)에 들어가는 이수구분 코드 */
 export const MAJOR_COURSE_TYPE_CODES = new Set(["25", "30", "31", "40", "41"]);
@@ -889,8 +965,16 @@ export function parseFullAcademicReport(payload: any): FullAcademicReport {
           isRetake: r["repeatYn"] === "Y" || r["repeatYn"] === "1",
           isExcluded: (r["mrksDipsYn"] || "").trim() === "1",
           isPassed: grade !== "F" && grade !== "NP" && grade !== "FA",
+          courseAreaCode: (r["cptnFldGbn"] || "").trim(),
         };
       });
+      let areaRows: Record<string, string>[] = [];
+      try {
+        areaRows = creditSsv ? parseRows(creditSsv, "DS_SCOR300V3") : [];
+      } catch {
+        // 영역별 이수학점이 없으면 코드표로만 이름을 붙인다.
+      }
+      resolveCourseAreaNames(courseGrades, areaRows);
     }
   } catch (e) {
     console.warn("Failed to parse course grades:", e);

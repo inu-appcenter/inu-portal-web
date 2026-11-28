@@ -72,6 +72,7 @@ export function convertPortalGradesToSemestersData(
       isMajor,
       courseCode: item.courseCode,
       isuName: item.courseTypeName || formatCourseType(item.courseType),
+      isuFldName: item.courseAreaName ?? null,
       // 평점 제외는 학교 판정(mrksDipsYn)을 그대로 따른다. repeatYn은 "다시 들은 과목"이라
       // 평점에 들어간다(예전엔 이걸 제외로 써서 재수강 방향이 거꾸로였다).
       note: item.isExcluded ? "재수강 전 성적" : item.isRetake ? "재수강" : null,
