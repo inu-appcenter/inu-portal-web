@@ -105,6 +105,8 @@ export interface RequiredMajorCourseProgress {
   credits: number;
   division: RequiredMajorDivision;
   done: boolean;
+  /** 아직 성적이 없지만 듣고 있는 과목(이수로는 세지 않는다) */
+  inProgress?: boolean;
 }
 
 /** 졸업요건 판정에 넣는 최소 과목 정보 */
@@ -114,6 +116,8 @@ export interface EvaluatedSubject {
   isMajor: boolean;
   /** 학점을 취득한 과목인지(F/NP/미입력/재수강 취소 제외) */
   passed: boolean;
+  /** 성적 미입력으로 듣고 있는 과목인지(수강 중 표시용, 학점은 세지 않는다) */
+  inProgress?: boolean;
   /** 이수구분("전공핵심" / "심화교양" …). 성적 붙여넣기로 들어온 과목에만 있다. */
   isuName?: string | null;
   /** 이수영역("(핵심)인문" / "학문의기초" …). 핵심교양 영역 수를 셀 때 쓴다. */

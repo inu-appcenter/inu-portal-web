@@ -34,6 +34,8 @@ import GraduationSettingModal, {
 } from "@/components/mobile/timetable/GraduationSettingModal";
 import PortalGradeImportSheet from "@/components/mobile/timetable/gradeCalculator/PortalGradeImportSheet";
 import { showToast } from "@/utils/toast";
+import { resolveTimetableCourseTypes } from "@/utils/timetableCourseTypes";
+import { getCourseOfferingsPage } from "@/apis/courseOfferings";
 import { convertPortalGradesToSemestersData } from "@/utils/portalGradeSync";
 import { isMajorCompletion } from "@/utils/parseSmartCampusGrades";
 import {
@@ -931,6 +933,7 @@ export default function MobileGradeCalculatorPage() {
         credits: sub.credits,
         isMajor: sub.isMajor,
         passed: isPassed(sub),
+        inProgress: !sub.excluded && sub.grade === UNGRADED,
         isuName: sub.isuName,
         isuFldName: sub.isuFldName,
       }));
@@ -1081,7 +1084,7 @@ export default function MobileGradeCalculatorPage() {
   };
 
   // --- Timetable Importer ---
-  const handleImportTimetable = (timetableId: number) => {
+  const handleImportTimetable = async (timetableId: number) => {
     const tb = timetables.find((t) => t.id === timetableId);
     if (!tb) return;
 
@@ -1104,7 +1107,18 @@ export default function MobileGradeCalculatorPage() {
             : ""),
       )
     ) {
-      const imported: Subject[] = courseEvents.map((event) => ({
+      setShowTimetableSheet(false);
+      // 시간표 응답에는 이수구분이 없어서 개설강의에서 찾는다(전공 체크·졸업요건 판정용).
+      const courseTypes = await resolveTimetableCourseTypes(
+        courseEvents.map((event) => ({
+          name: event.name,
+          courseOfferingId: event.courseOfferingId,
+        })),
+        async (keyword) =>
+          (await getCourseOfferingsPage(tb.year, tb.term, 0, 50, { keyword }))
+            .content,
+      );
+      const imported: Subject[] = courseEvents.map((event, index) => ({
         id: `${Date.now()}-${Math.random()}`,
         name: event.name,
         // 개설강의에 등록된 실제 학점을 쓴다. 값이 없는 예외적인 경우에만 강의
@@ -1113,13 +1127,14 @@ export default function MobileGradeCalculatorPage() {
           event.credits ?? Math.max(1, Math.round(event.endTime - event.startTime)),
         // 시간표에는 성적이 없다. 미입력으로 넣어 사용자가 고르기 전엔 평점에서 뺀다.
         grade: UNGRADED,
-        isMajor: false,
+        isMajor: courseTypes[index]?.isMajor ?? false,
+        isuName: courseTypes[index]?.isuName ?? null,
+        isuFldName: courseTypes[index]?.isuFldName ?? null,
         courseCode: event.courseId,
         courseId: event.numericCourseId ?? null,
       }));
 
       applyImportedSubjects(targetEntry, imported);
-      setShowTimetableSheet(false);
     }
   };
 

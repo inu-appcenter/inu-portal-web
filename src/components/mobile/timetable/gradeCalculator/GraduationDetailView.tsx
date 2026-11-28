@@ -266,8 +266,12 @@ function MajorCourseRow({ course }: { course: RequiredMajorCourseProgress }) {
         <Badge>{course.division}</Badge>
         <span>{course.courseName}</span>
       </CourseName>
-      <CourseMeta $done={course.done}>
-        {course.done ? "이수" : `${course.credits}학점`}
+      <CourseMeta $done={course.done} $inProgress={course.inProgress}>
+        {course.done
+          ? "이수"
+          : course.inProgress
+            ? `수강 중 · ${course.credits}학점`
+            : `${course.credits}학점`}
       </CourseMeta>
     </CourseRow>
   );
@@ -396,11 +400,15 @@ const CourseName = styled.div`
   }
 `;
 
-const CourseMeta = styled.span<{ $done: boolean }>`
+const CourseMeta = styled.span<{ $done: boolean; $inProgress?: boolean }>`
   ${typography.caption1}
   flex-shrink: 0;
-  color: ${({ $done }) =>
-    $done ? "var(--text-success)" : "var(--text-tertiary)"};
+  color: ${({ $done, $inProgress }) =>
+    $done
+      ? "var(--text-success)"
+      : $inProgress
+        ? "var(--text-brand)"
+        : "var(--text-tertiary)"};
 `;
 
 const ToggleButton = styled.button`

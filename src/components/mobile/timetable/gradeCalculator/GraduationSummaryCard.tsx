@@ -84,6 +84,8 @@ export default function GraduationSummaryCard({
   const unmet = evaluation ? countUnmetRequirements(evaluation) : null;
   const majorCourses = evaluation?.requiredMajorCourses;
   const majorDone = majorCourses?.filter((course) => course.done).length ?? 0;
+  const majorInProgress =
+    majorCourses?.filter((course) => course.inProgress).length ?? 0;
 
   return (
     <SectionCard $gap={14}>
@@ -118,6 +120,7 @@ export default function GraduationSummaryCard({
                 $tone={majorDone === majorCourses.length ? "success" : "error"}
               >
                 {majorDone} / {majorCourses.length}과목
+                {majorInProgress > 0 && ` · 수강 중 ${majorInProgress}`}
               </StatusValue>
             </StatusRow>
           )}
