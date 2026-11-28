@@ -533,34 +533,72 @@ export default function MobileGradeCalculatorPage() {
     if (savingRef.current) return;
     savingRef.current = true;
     setIsSaving(true);
+    // 학기마다 차례로 저장한다. 한꺼번에 보내면 하나만 실패해도 어느 학기인지 알 수 없고
+    // (Promise.all), 성공한 학기까지 "저장 안 됨"으로 남는다. 일시적인 실패는 한 번 다시 시도한다.
+    const runWithRetry = async (task: () => Promise<unknown>) => {
+      try {
+        await task();
+      } catch {
+        await task();
+      }
+    };
+    const succeeded = new Set<string>();
+    const failed: { key: string; detail: string }[] = [];
     try {
-      await Promise.all([
-        ...changedKeys.map((key) => {
-          const entry = parseSemesterKey(key);
-          return upsertGradeRecordsMutation.mutateAsync({
-            year: entry.year,
-            term: entry.term,
-            records: semestersData[key].map(toGradeRecordRequest),
-          });
-        }),
-        ...removedKeys.map((key) =>
-          deleteAllGradeRecordsMutation.mutateAsync(parseSemesterKey(key)),
-        ),
-      ]);
+      for (const key of [...changedKeys, ...removedKeys]) {
+        const entry = parseSemesterKey(key);
+        try {
+          if (key in semestersData) {
+            await runWithRetry(() =>
+              upsertGradeRecordsMutation.mutateAsync({
+                year: entry.year,
+                term: entry.term,
+                records: semestersData[key].map(toGradeRecordRequest),
+              }),
+            );
+          } else {
+            await runWithRetry(() =>
+              deleteAllGradeRecordsMutation.mutateAsync(entry),
+            );
+          }
+          succeeded.add(key);
+        } catch (e) {
+          const status = (e as { response?: { status?: number } })?.response?.status;
+          const msg = (e as { response?: { data?: { msg?: string } } })?.response?.data?.msg;
+          const detail = [status, msg ?? (e instanceof Error ? e.message : "")]
+            .filter(Boolean)
+            .join(" ");
+          // 웹뷰 콘솔은 Error를 스택으로만 넘기므로 원인을 문자열로 남긴다.
+          console.error(`Failed to save grades: ${key} (${detail})`);
+          failed.push({ key, detail });
+        }
+      }
 
+      // 성공한 학기만 저장본에 반영한다(실패한 학기는 계속 "저장 안 됨"으로 남는다).
+      const nextSaved: SemestersData = { ...savedSemestersData };
+      succeeded.forEach((key) => {
+        if (key in semestersData) nextSaved[key] = semestersData[key];
+        else delete nextSaved[key];
+      });
       localStorage.setItem(
         LOCAL_STORAGE_KEY,
         serializeGradeData(
-          semestersData,
+          failed.length === 0 ? semestersData : nextSaved,
           targetCredits,
           graduationProfile,
           targetCreditsOverridden,
         ),
       );
-      setSavedSemestersData(semestersData);
+      setSavedSemestersData(failed.length === 0 ? semestersData : nextSaved);
       setSavedTargetCredits(targetCredits);
+
+      if (failed.length > 0) {
+        alert(
+          `${failed.map((f) => formatSemesterKeyLabel(f.key)).join(", ")} 성적을 저장하지 못했어요. 다시 저장을 눌러주세요.`,
+        );
+      }
     } catch (e) {
-      console.error("Failed to save grades to server", e);
+      console.error(`Failed to save grades: ${e instanceof Error ? e.message : String(e)}`);
       alert("성적 저장에 실패했어요. 잠시 후 다시 시도해주세요.");
     } finally {
       savingRef.current = false;
