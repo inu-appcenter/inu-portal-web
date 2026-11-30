@@ -64,6 +64,7 @@ import {
   EmptyLine,
 } from "@/components/mobile/campus/CampusUI";
 import { MenuGroup, MenuItem } from "@/components/mobile/mypage/MenuGroup";
+import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { requestPortalSyncConsent } from "@/utils/portalSyncConsent";
 import InputField from "@/components/common/InputField";
@@ -1284,40 +1285,23 @@ export default function MobileLibraryHubPage() {
     />
   );
 
-  // 연동 전: 설명 하나와 버튼 하나. 계정 없이도 볼 수 있던 좌석 현황은 아래에 그대로 둔다.
+  // 연동 전에는 설명 하나와 버튼 하나만 둔다.
   const renderUnlinked = () => (
-    <>
-      <Card>
-        <CardName as="h2">좌석과 스터디룸을 이용해 보세요</CardName>
-        <LinkDescription>
-          {inApp
-            ? "포털 계정을 등록하면 좌석을 배정받고 스터디룸을 예약할 수 있어요."
-            : "INTIP 앱에서 좌석을 배정받고 스터디룸을 예약할 수 있어요."}
-        </LinkDescription>
-        <CardActions>
-          <PillButton
-            tone="primary"
-            size="L"
-            full
-            onClick={() =>
-              inApp ? void requestLink() : openIntipAppOrStore(`library?tab=${activeTab}`)
-            }
-          >
-            {inApp ? "포털 계정 등록하기" : "앱에서 열기"}
-          </PillButton>
-        </CardActions>
-      </Card>
-      <Section aria-label="열람실 좌석 현황">
-        <SectionHead title="열람실 좌석 현황" />
-        {isLoading
-          ? skeletonCards(4)
-          : roomsFailed
-            ? roomsErrorView
-            : rooms.length === 0
-              ? <EmptyLine>지금 볼 수 있는 열람실이 없어요.</EmptyLine>
-              : roomCards(rooms)}
-      </Section>
-    </>
+    <EmptyView
+      fill
+      visual={<PortalLookupIllustration />}
+      title="좌석과 스터디룸을 이용할 수 있어요"
+      description={
+        inApp
+          ? "포털 계정을 등록하면 좌석을 배정받고\n스터디룸을 예약할 수 있어요."
+          : "INTIP 앱에서 이용할 수 있어요."
+      }
+      action={
+        inApp
+          ? { label: "포털 계정 등록하기", onClick: () => void requestLink() }
+          : { label: "앱에서 열기", onClick: () => openIntipAppOrStore(`library?tab=${activeTab}`) }
+      }
+    />
   );
 
   const renderSeats = () => (
@@ -2048,14 +2032,6 @@ const CardName = styled.h3`
   ${keepWords}
   margin: 0;
   color: var(--text-primary);
-`;
-
-const LinkDescription = styled.p`
-  ${typography.body2}
-  ${keepWords}
-  margin: var(--space-1) 0 0;
-  color: var(--text-tertiary);
-  text-wrap: balance;
 `;
 
 const CardMeta = styled.p`
