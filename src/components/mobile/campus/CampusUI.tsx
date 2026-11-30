@@ -552,6 +552,8 @@ interface EmptyViewProps {
   title: string;
   description?: string;
   action?: { label: string; onClick: () => void };
+  /** 이것 하나만 있는 화면. 시안처럼 남은 높이의 가운데에 둔다. */
+  fill?: boolean;
 }
 
 /** 빈 화면. Figma 피드백 / 내 의견 목록 / 빈상태 5610:17307. 카드에 넣지 않고 바닥에 바로 둔다. */
@@ -561,9 +563,10 @@ export function EmptyView({
   title,
   description,
   action,
+  fill = false,
 }: EmptyViewProps) {
   return (
-    <EmptyRoot>
+    <EmptyRoot $fill={fill}>
       {visual ??
         (icon && (
           <EmptyIcon>
@@ -583,7 +586,7 @@ export function EmptyView({
   );
 }
 
-const EmptyRoot = styled.div`
+const EmptyRoot = styled.div<{ $fill: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -592,6 +595,14 @@ const EmptyRoot = styled.div`
   box-sizing: border-box;
   padding: 40px 16px;
   text-align: center;
+
+  ${({ $fill }) =>
+    $fill &&
+    css`
+      justify-content: center;
+      /* 헤더·아래 안내 영역과 Page 위아래 여백을 뺀 높이 */
+      min-height: calc(100dvh - 200px - ${SAFE_AREA.BOTTOM});
+    `}
 `;
 
 const EmptyIcon = styled.span`
@@ -623,6 +634,7 @@ const EmptyDescription = styled.p`
   color: var(--text-tertiary);
   white-space: pre-line;
   word-break: keep-all;
+  text-wrap: balance;
 `;
 
 const EmptyAction = styled.button`

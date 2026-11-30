@@ -7,12 +7,16 @@ import {
   getLocalWatchJobsFromApp,
   cancelLocalWatchJobInApp,
   LocalWatchJob,
+  checkPortalAccountLinked,
   isMobileAppEnvironment,
 } from "@/apis/mobileAgentBridge";
 import { ROUTES } from "@/constants/routes";
 import Skeleton from "@/components/common/Skeleton";
 import Modal from "@/components/common/Modal";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
+import useUserStore from "@/stores/useUserStore";
+import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 import { typography } from "@/styles/typography";
 import {
   Page,
@@ -99,6 +103,9 @@ export default function MobileSmartWatchManagementPage() {
   const [serverJobs, setServerJobs] = useState<CampusWatchJob[]>([]);
   const [localJobs, setLocalJobs] = useState<LocalWatchJob[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // null: 아직 확인 전
+  const [isLinked, setIsLinked] = useState<boolean | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [targetJobToCancel, setTargetJobToCancel] = useState<UnifiedWatchJob | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
@@ -133,19 +140,33 @@ export default function MobileSmartWatchManagementPage() {
   const fetchAllJobs = async () => {
     setIsLoading(true);
     try {
-      const serverRes = await getMyCampusWatchJobs().catch(() => null);
+      const isApp = isMobileAppEnvironment();
+      let failed = false;
+      const [serverRes, linked] = await Promise.all([
+        getMyCampusWatchJobs().catch(() => {
+          // 로그인 전에는 서버 알림이 없는 게 정상이라 오류로 보지 않는다.
+          if (useUserStore.getState().tokenInfo.accessToken) failed = true;
+          return null;
+        }),
+        isApp ? checkPortalAccountLinked().catch(() => false) : false,
+      ]);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const rawData: any = serverRes?.data;
       const rawJobs = Array.isArray(rawData) ? rawData : rawData?.data;
       setServerJobs(Array.isArray(rawJobs) ? (rawJobs as CampusWatchJob[]) : []);
 
-      if (isMobileAppEnvironment()) {
+      if (isApp) {
         const localRes = await getLocalWatchJobsFromApp().catch(() => ({ success: false, data: [] }));
         if (localRes.success && localRes.data) {
           setLocalJobs(localRes.data);
+        } else if (!localRes.success) {
+          failed = true;
         }
       }
+      setIsLinked(linked);
+      setLoadFailed(failed);
     } catch (e: unknown) {
+      setLoadFailed(true);
       console.error("알림 목록 로드 실패:", e);
     } finally {
       setIsLoading(false);
@@ -242,17 +263,52 @@ export default function MobileSmartWatchManagementPage() {
   const filteredActiveJobs = activeJobs.filter(filterPredicate);
   const filteredPastJobs = pastJobs.filter(filterPredicate);
 
+  const handleRegister = async () => {
+    if (await openPortalAccountSheet()) await fetchAllJobs();
+  };
+
+  if (!isLoading && unifiedList.length === 0) {
+    // 목록을 못 불러왔거나 아직 쓸 수 없는 상태에서는 설명 하나와 버튼 하나만 둔다.
+    if (loadFailed) {
+      return (
+        <Page>
+          <EmptyView
+            fill
+            icon="circle-warning"
+            title="알림을 불러오지 못했어요"
+            description="잠시 후 다시 시도해주세요."
+            action={{ label: "다시 시도", onClick: () => void fetchAllJobs() }}
+          />
+        </Page>
+      );
+    }
+    if (!inApp || !isLinked) {
+      return (
+        <Page>
+          <EmptyView
+            fill
+            visual={<PortalLookupIllustration />}
+            title="빈자리와 마감을 알려드려요"
+            description={
+              inApp
+                ? "포털 계정을 등록하면 도서관 빈자리와\n과제 마감 알림을 받을 수 있어요."
+                : "INTIP 앱에서 이용할 수 있어요."
+            }
+            action={
+              inApp
+                ? { label: "포털 계정 등록하기", onClick: () => void handleRegister() }
+                : { label: "앱에서 열기", onClick: () => openIntipAppOrStore("smart-watch") }
+            }
+          />
+        </Page>
+      );
+    }
+  }
+
   return (
     <Page>
       <Section aria-label="진행 중인 알림">
-        {!isLoading && !inApp ? (
-          <EmptyView
-            icon="bell"
-            title="INTIP 앱에서 이용할 수 있어요"
-            description={"빈자리와 과제 마감 알림은\nINTIP 앱에서 받을 수 있어요."}
-            action={{ label: "앱에서 열기", onClick: () => openIntipAppOrStore("smart-watch") }}
-          />
-        ) : !isLoading && activeJobs.length === 0 ? (
+        {!isLoading && activeJobs.length === 0 ? (
           <EmptyView
             icon="bell"
             title="진행 중인 알림이 없어요"
@@ -263,9 +319,12 @@ export default function MobileSmartWatchManagementPage() {
             <SectionHead
               title="진행 중인 알림"
               count={activeJobs.length}
-              onRefresh={() => void fetchAllJobs()}
+              onRefresh={activeJobs.length > 0 ? () => void fetchAllJobs() : undefined}
               refreshing={isLoading}
             />
+            {loadFailed && !isLoading && (
+              <EmptyLine>일부 알림을 불러오지 못했어요.</EmptyLine>
+            )}
             {activeJobs.length > 0 && (
               <>
                 <SearchBar
@@ -328,23 +387,25 @@ export default function MobileSmartWatchManagementPage() {
         )}
       </Section>
 
-      <Section aria-label="알림 등록하러 가기">
-        <SectionHead title="알림 등록하러 가기" />
-        <MenuGroup>
-          <MenuItem
-            icon="book"
-            title="학산도서관"
-            info="좌석 · 스터디룸"
-            onClick={() => navigate(ROUTES.SERVICES.LIBRARY)}
-          />
-          <MenuItem
-            icon="scholarship"
-            title="이러닝"
-            info="과제 · 강의"
-            onClick={() => navigate(ROUTES.SERVICES.LMS)}
-          />
-        </MenuGroup>
-      </Section>
+      {inApp && isLinked && (
+        <Section aria-label="알림 등록하러 가기">
+          <SectionHead title="알림 등록하러 가기" />
+          <MenuGroup>
+            <MenuItem
+              icon="book"
+              title="학산도서관"
+              info="좌석 · 스터디룸"
+              onClick={() => navigate(ROUTES.SERVICES.LIBRARY)}
+            />
+            <MenuItem
+              icon="scholarship"
+              title="이러닝"
+              info="과제 · 강의"
+              onClick={() => navigate(ROUTES.SERVICES.LMS)}
+            />
+          </MenuGroup>
+        </Section>
+      )}
 
       {filteredPastJobs.length > 0 && (
         <Section aria-label="지난 알림">
@@ -478,9 +539,8 @@ const PastInfo = styled.div`
 const PastTitle = styled.span`
   ${typography.label1}
   color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
 const PastTime = styled.span`

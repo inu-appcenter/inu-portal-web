@@ -12,6 +12,7 @@ import {
   LmsCourse,
   LmsSection,
   LmsCourseGrade,
+  LmsRequestError,
 } from "@/apis/lms";
 import {
   checkLmsAccountLinked,
@@ -44,6 +45,7 @@ import {
 import { MenuGroup, MenuItem } from "@/components/mobile/mypage/MenuGroup";
 import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { requestPortalSyncConsent } from "@/utils/portalSyncConsent";
 import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 import { showToast } from "@/stores/useToastStore";
 
@@ -66,43 +68,37 @@ const ASSIGN_FILTER_OPTIONS: { value: AssignFilter; label: string }[] = [
 
 const SECTION_COPY: Record<
   LmsTab,
-  { ariaLabel: string; title: string; emptyIcon: FontelloIconName; emptyTitle: string }
+  { ariaLabel: string; title: string; objectParticle: string; emptyIcon: FontelloIconName; emptyTitle: string }
 > = {
   assignments: {
     ariaLabel: "다가오는 마감",
     title: "다가오는 마감",
+    objectParticle: "을",
     emptyIcon: "calendar-add",
     emptyTitle: "다가오는 마감이 없어요",
   },
   courses: {
     ariaLabel: "수강 중인 강좌",
     title: "수강 중인 강좌",
+    objectParticle: "를",
     emptyIcon: "book",
     emptyTitle: "수강 중인 강좌가 없어요",
   },
   grades: {
     ariaLabel: "과목별 성적",
     title: "과목별 성적",
+    objectParticle: "을",
     emptyIcon: "file-document",
     emptyTitle: "아직 올라온 성적이 없어요",
   },
 };
 
-/** 포털 미등록 탭별 안내 문구. EmptyView 하나를 탭만 바꿔 재사용한다. */
-const NOT_LINKED_COPY: Record<LmsTab, { title: string; description: string }> = {
-  assignments: {
-    title: "다가오는 마감을 모아볼 수 있어요",
-    description: "포털 계정을 등록하면 과제와 온라인 강의의\n마감 일정을 불러와요.",
-  },
-  courses: {
-    title: "수강 중인 강좌를 볼 수 있어요",
-    description: "포털 계정을 등록하면 이번 학기 강좌와\n주차별 학습 현황을 불러와요.",
-  },
-  grades: {
-    title: "과목별 성적을 볼 수 있어요",
-    description: "포털 계정을 등록하면 이러닝에 올라온\n과목별 점수를 불러와요.",
-  },
-};
+/** 탭마다 조회가 따로라 오류도 따로 둔다. null이면 정상, 문자열이면 오류 코드 */
+type TabErrors = Record<LmsTab, string | null>;
+const NO_ERRORS: TabErrors = { assignments: null, courses: null, grades: null };
+
+const errorCodeOf = (e: unknown): string =>
+  (e instanceof LmsRequestError && e.code) || "UNKNOWN";
 
 /** "12월 3일 (목) 23:59 마감" 형식 */
 function formatDueLine(timesort: number): string {
@@ -141,7 +137,9 @@ export default function MobileLmsHubPage() {
   const [assignments, setAssignments] = useState<LmsAssignmentEvent[]>([]);
   const [courses, setCourses] = useState<LmsCourse[]>([]);
   const [grades, setGrades] = useState<LmsCourseGrade[]>([]);
-  const [isLinked, setIsLinked] = useState<boolean>(false);
+  // null: 아직 확인 전. 확인 전에는 탭·새로고침을 그리지 않는다.
+  const [isLinked, setIsLinked] = useState<boolean | null>(null);
+  const [errors, setErrors] = useState<TabErrors>(NO_ERRORS);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // 검색 및 필터 상태
@@ -167,6 +165,8 @@ export default function MobileLmsHubPage() {
   const [completionMap, setCompletionMap] = useState<Record<number, boolean>>({});
   const [isLoadingCourseDetail, setIsLoadingCourseDetail] = useState<boolean>(false);
 
+  const [courseDetailFailed, setCourseDetailFailed] = useState<boolean>(false);
+
   const isAppEnv = isMobileAppEnvironment();
 
   const showAlert = (title: string, description: string) => {
@@ -187,15 +187,23 @@ export default function MobileLmsHubPage() {
         setIsLinked(linkRes.linked);
 
         if (linkRes.linked) {
-          const [assignList, courseList, gradeList] = await Promise.all([
-            getUpcomingLmsAssignments().catch(() => []),
-            getMyLmsCourses().catch(() => []),
-            getCourseGradesOverview().catch(() => []),
+          const strict = { throwOnError: true };
+          const [assignRes, courseRes, gradeRes] = await Promise.allSettled([
+            getUpcomingLmsAssignments(undefined, strict),
+            getMyLmsCourses(strict),
+            getCourseGradesOverview(strict),
           ]);
-          setAssignments(assignList);
-          setCourses(courseList);
-          setGrades(gradeList);
+          if (assignRes.status === "fulfilled") setAssignments(assignRes.value);
+          if (courseRes.status === "fulfilled") setCourses(courseRes.value);
+          if (gradeRes.status === "fulfilled") setGrades(gradeRes.value);
+          setErrors({
+            assignments: assignRes.status === "rejected" ? errorCodeOf(assignRes.reason) : null,
+            courses: courseRes.status === "rejected" ? errorCodeOf(courseRes.reason) : null,
+            grades: gradeRes.status === "rejected" ? errorCodeOf(gradeRes.reason) : null,
+          });
         }
+      } else {
+        setIsLinked(false);
       }
     } finally {
       setIsLoading(false);
@@ -203,9 +211,14 @@ export default function MobileLmsHubPage() {
   };
 
   // 포털 계정 등록 시트를 열고, 등록이 끝나면(true) 데이터를 다시 불러온다
-  const handleRegisterPortalAccount = async () => {
-    const linked = await openPortalAccountSheet();
-    if (linked) await loadData();
+  const handleRegisterPortalAccount = async (relink = false) => {
+    const linked = await openPortalAccountSheet(relink ? { relink: true } : {});
+    // 다시 등록하다 실패하면 기존 계정이 지워져 있을 수 있어 상태를 다시 확인한다.
+    if (linked || relink) await loadData();
+  };
+
+  const handleAgreeConsent = async () => {
+    if (await requestPortalSyncConsent()) await loadData();
   };
 
   useEffect(() => {
@@ -222,17 +235,20 @@ export default function MobileLmsHubPage() {
   // 강좌 클릭 시 주차별 상세 콘텐츠 로드
   const handleOpenCourseDetail = async (course: LmsCourse) => {
     setSelectedCourse(course);
+    setCourseSections([]);
+    setCompletionMap({});
+    setCourseDetailFailed(false);
     setIsLoadingCourseDetail(true);
     try {
       const [sections, completions] = await Promise.all([
-        getCourseContents(course.id).catch(() => []),
+        getCourseContents(course.id, { throwOnError: true }),
         getCourseCompletionMap(course.id).catch(() => ({})),
       ]);
       setCourseSections(sections);
       setCompletionMap(completions);
     } catch (e: unknown) {
       console.error(e);
-      showAlert("강좌 상세 조회 오류", "강좌 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.");
+      setCourseDetailFailed(true);
     } finally {
       setIsLoadingCourseDetail(false);
     }
@@ -321,7 +337,83 @@ export default function MobileLmsHubPage() {
   });
 
   const sectionCopy = SECTION_COPY[activeTab];
-  const notLinkedCopy = NOT_LINKED_COPY[activeTab];
+  const tabError = errors[activeTab];
+
+  const skeletonCards = (
+    <CardList aria-busy aria-label="불러오는 중">
+      {[1, 2, 3].map((i) => (
+        <Card key={i}>
+          <CardTopRow>
+            <Skeleton width="90px" height="16px" />
+            <Skeleton width="48px" height="24px" style={{ borderRadius: "var(--radius-full)" }} />
+          </CardTopRow>
+          <Skeleton width="70%" height="18px" style={{ marginTop: "8px" }} />
+          <Skeleton width="55%" height="14px" style={{ marginTop: "8px" }} />
+          <PillRow style={{ marginTop: "16px" }}>
+            <Skeleton width="100%" height="44px" style={{ borderRadius: "var(--radius-full)" }} />
+            <Skeleton width="100%" height="44px" style={{ borderRadius: "var(--radius-full)" }} />
+          </PillRow>
+        </Card>
+      ))}
+    </CardList>
+  );
+
+  const errorView = tabError && (
+    <EmptyView
+      icon="circle-warning"
+      title={`${sectionCopy.title}${sectionCopy.objectParticle} 불러오지 못했어요`}
+      description={
+        tabError === "AUTH_REQUIRED"
+          ? "포털 계정을 다시 등록하면\n이어서 볼 수 있어요."
+          : "잠시 후 다시 시도해주세요."
+      }
+      action={
+        tabError === "AUTH_REQUIRED"
+          ? { label: "포털 계정 다시 등록하기", onClick: () => void handleRegisterPortalAccount(true) }
+          : { label: "다시 시도", onClick: () => void loadData() }
+      }
+    />
+  );
+
+  // 연동 여부를 확인하기 전
+  if (isLinked === null) return <Page>{skeletonCards}</Page>;
+
+  // 연동 전에는 설명 하나와 버튼 하나만 둔다.
+  if (!isLinked) {
+    return (
+      <Page>
+        <EmptyView
+          fill
+          visual={<PortalLookupIllustration />}
+          title="이러닝을 한곳에서 볼 수 있어요"
+          description={
+            isAppEnv
+              ? "포털 계정을 등록하면\n과제 마감과 강좌, 성적을 불러와요."
+              : "INTIP 앱에서 이용할 수 있어요."
+          }
+          action={
+            isAppEnv
+              ? { label: "포털 계정 등록하기", onClick: () => void handleRegisterPortalAccount() }
+              : { label: "앱에서 열기", onClick: () => openIntipAppOrStore("lms") }
+          }
+        />
+      </Page>
+    );
+  }
+
+  if (!isLoading && Object.values(errors).includes("CONSENT_REQUIRED")) {
+    return (
+      <Page>
+        <EmptyView
+          fill
+          visual={<PortalLookupIllustration />}
+          title="이러닝을 불러오려면 동의가 필요해요"
+          description={"포털 정보 불러오기에 동의하면\n과제 마감과 강좌, 성적을 볼 수 있어요."}
+          action={{ label: "동의하고 불러오기", onClick: () => void handleAgreeConsent() }}
+        />
+      </Page>
+    );
+  }
 
   return (
     <Page>
@@ -334,40 +426,11 @@ export default function MobileLmsHubPage() {
 
       {isLoading ? (
         <Section aria-label={sectionCopy.ariaLabel}>
-          <SectionHead
-            title={sectionCopy.title}
-            onRefresh={() => void loadData()}
-            refreshing={isLoading}
-          />
-          <CardList>
-            {[1, 2, 3].map((i) => (
-              <Card key={i}>
-                <CardTopRow>
-                  <Skeleton width="90px" height="16px" />
-                  <Skeleton width="48px" height="24px" style={{ borderRadius: "var(--radius-full)" }} />
-                </CardTopRow>
-                <Skeleton width="70%" height="18px" style={{ marginTop: "4px" }} />
-                <Skeleton width="55%" height="14px" style={{ marginTop: "4px" }} />
-                <PillRow style={{ marginTop: "16px" }}>
-                  <Skeleton width="100%" height="44px" style={{ borderRadius: "var(--radius-full)" }} />
-                  <Skeleton width="100%" height="44px" style={{ borderRadius: "var(--radius-full)" }} />
-                </PillRow>
-              </Card>
-            ))}
-          </CardList>
+          <SectionHead title={sectionCopy.title} />
+          {skeletonCards}
         </Section>
-      ) : !isAppEnv || !isLinked ? (
-        <EmptyView
-          visual={<PortalLookupIllustration />}
-          title={notLinkedCopy.title}
-          description={isAppEnv ? notLinkedCopy.description : "INTIP 앱에서 이용할 수 있어요."}
-          action={{
-            label: isAppEnv ? "포털 계정 등록하기" : "앱에서 열기",
-            onClick: isAppEnv
-              ? () => void handleRegisterPortalAccount()
-              : () => openIntipAppOrStore("lms"),
-          }}
-        />
+      ) : errorView ? (
+        <Section aria-label={sectionCopy.ariaLabel}>{errorView}</Section>
       ) : (
         <>
           {/* ================= 1. 마감 일정 탭 ================= */}
@@ -522,8 +585,8 @@ export default function MobileLmsHubPage() {
         </>
       )}
 
-      {/* 앱 안에서 포털 계정이 연결된 경우에만 맨 아래에 노출 */}
-      {isAppEnv && isLinked && (
+      {/* 포털 계정이 연결된 뒤에만 맨 아래에 노출 */}
+      {!isLoading && (
         <MenuGroup>
           <MenuItem
             icon="bell"
@@ -570,6 +633,16 @@ export default function MobileLmsHubPage() {
                 </SectionGroup>
               ))}
             </SheetList>
+          ) : courseDetailFailed ? (
+            <EmptyView
+              icon="circle-warning"
+              title="강좌를 불러오지 못했어요"
+              description="잠시 후 다시 시도해주세요."
+              action={{
+                label: "다시 시도",
+                onClick: () => selectedCourse && void handleOpenCourseDetail(selectedCourse),
+              }}
+            />
           ) : courseSections.length === 0 ? (
             <EmptyLine>등록된 주차별 콘텐츠가 없어요.</EmptyLine>
           ) : (
@@ -714,9 +787,8 @@ const GradeLeft = styled.div`
 const GradeName = styled.span`
   ${typography.label1}
   color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
 const GradeRaw = styled.span`
@@ -749,6 +821,8 @@ const SheetTitle = styled.h2`
   margin: 0;
   ${typography.title2}
   color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
 const SheetSubtitle = styled.p`
@@ -809,7 +883,6 @@ const ModuleLeft = styled.div`
 const ModuleName = styled.span`
   ${typography.body2}
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;

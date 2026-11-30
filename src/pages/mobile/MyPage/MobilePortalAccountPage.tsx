@@ -90,9 +90,7 @@ export default function MobilePortalAccountPage() {
     setIsLoading(true);
     try {
       const savedInfo = await secureStorage.getItem<StudentInfo>("portal_student_info");
-      if (savedInfo) {
-        setStudentInfo(savedInfo);
-      }
+      setStudentInfo(savedInfo ?? null);
 
       if (isMobileAppEnvironment()) {
         const linked = await checkPortalAccountLinked().catch(() => false);
@@ -117,8 +115,14 @@ export default function MobilePortalAccountPage() {
   // 앱 공용 등록 바텀시트. true로 끝나면 등록 성공 — 상태를 다시 불러온다.
   const openRegisterSheet = useCallback(
     async (relink: boolean) => {
+      // 한 번 연 뒤에는 이 방문에서 자동으로 다시 열지 않는다.
+      autoOpenedSheetRef.current = true;
       const registered = await openPortalAccountSheet(relink ? { relink: true } : {});
-      if (!registered) return;
+      if (!registered) {
+        // 바꾸다 비밀번호가 틀리면 기존 계정이 지워져 있을 수 있다.
+        if (relink) await loadStatus();
+        return;
+      }
       // 다른 계정으로 바꿨을 수 있으니 이전 계정 정보를 남기지 않는다.
       setStudentInfo(null);
       await loadStatus();
@@ -164,8 +168,17 @@ export default function MobilePortalAccountPage() {
   if (isLoading) {
     return (
       <Page>
-        <Skeleton width="100%" height="180px" style={{ borderRadius: "20px" }} />
-        <Skeleton width="100%" height="240px" style={{ borderRadius: "20px" }} />
+        <Card aria-busy aria-label="불러오는 중">
+          <NameRow>
+            <Skeleton width="96px" height="26px" />
+            <Skeleton width="52px" height="24px" style={{ borderRadius: "var(--radius-full)" }} />
+          </NameRow>
+          <Skeleton width="70%" height="18px" style={{ marginTop: "8px" }} />
+          <ActionsRow>
+            <Skeleton width="100%" height="44px" style={{ borderRadius: "var(--radius-full)" }} />
+            <Skeleton width="100%" height="44px" style={{ borderRadius: "var(--radius-full)" }} />
+          </ActionsRow>
+        </Card>
       </Page>
     );
   }
@@ -174,6 +187,7 @@ export default function MobilePortalAccountPage() {
     return (
       <Page>
         <EmptyView
+          fill
           visual={<PortalLookupIllustration />}
           title="포털 계정을 등록할 수 있어요"
           description={"포털 계정은 휴대폰의 보안 저장소에만 보관해서\nINTIP 앱에서만 등록할 수 있어요."}
@@ -187,9 +201,10 @@ export default function MobilePortalAccountPage() {
     return (
       <Page>
         <EmptyView
+          fill
           visual={<PortalLookupIllustration />}
           title="포털 계정을 등록할 수 있어요"
-          description={"인천대학교 포털 계정을 등록하면\n학적·LMS·도서관 기능을 바로 이용할 수 있어요."}
+          description={"인천대학교 포털 계정을 등록하면 학적·LMS·\n도서관 기능을 바로 이용할 수 있어요."}
           action={{ label: "포털 계정 등록하기", onClick: () => void openRegisterSheet(false) }}
         />
       </Page>
@@ -211,7 +226,7 @@ export default function MobilePortalAccountPage() {
           <NameText>{studentInfo?.koreanName || userInfo.nickname || "학우"}</NameText>
           <Tag $tone="brand">등록됨</Tag>
         </NameRow>
-        {infoLine && <InfoLine>{infoLine}</InfoLine>}
+        <InfoLine>{infoLine || "학적 정보를 불러오지 못했어요."}</InfoLine>
         <ActionsRow>
           <PillButton tone="secondary" full onClick={() => void openRegisterSheet(true)}>
             계정 바꾸기
