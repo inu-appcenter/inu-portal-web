@@ -20,49 +20,133 @@ import {
   isMobileAppEnvironment,
 } from "@/apis/mobileAgentBridge";
 import { ROUTES } from "@/constants/routes";
-import { MOBILE_PAGE_GUTTER, DESKTOP_MEDIA } from "@/styles/responsive";
 import Skeleton from "@/components/common/Skeleton";
-import Box from "@/components/common/Box";
 import BottomSheet from "@/components/common/BottomSheet";
-import CapsuleButton from "@/components/common/CapsuleButton";
-import EmptyState from "@/components/common/EmptyState";
 import Modal from "@/components/common/Modal";
+import Icon from "@/components/common/Icon";
+import type { FontelloIconName } from "@/components/common/fontelloIcons";
 import { typography } from "@/styles/typography";
 import {
-  Search,
-  X,
-  GraduationCap,
-  Calendar,
-  Clock,
-  Bell,
-  RefreshCw,
-  ExternalLink,
-  BookOpen,
-  Video,
-  FileText,
-  HelpCircle,
-  Folder,
-  Award,
-  ChevronRight,
-  KeyRound,
-  Check,
-  Smartphone,
-} from "lucide-react";
+  Page,
+  Section,
+  SectionHead,
+  Card,
+  CardList,
+  SegmentedTabs,
+  SearchBar,
+  FilterChips,
+  Tag,
+  PillRow,
+  PillButton,
+  EmptyView,
+  EmptyLine,
+} from "@/components/mobile/campus/CampusUI";
+import { MenuGroup, MenuItem } from "@/components/mobile/mypage/MenuGroup";
+import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
+import { showToast } from "@/stores/useToastStore";
+
+type LmsTab = "assignments" | "courses" | "grades";
+type AssignFilter = "all" | "urgent" | "assign" | "vod" | "quiz";
+
+const LMS_TABS: { value: LmsTab; label: string }[] = [
+  { value: "assignments", label: "마감 일정" },
+  { value: "courses", label: "수강 강좌" },
+  { value: "grades", label: "성적 요약" },
+];
+
+const ASSIGN_FILTER_OPTIONS: { value: AssignFilter; label: string }[] = [
+  { value: "all", label: "전체" },
+  { value: "urgent", label: "3일 이내" },
+  { value: "assign", label: "과제" },
+  { value: "vod", label: "온라인 강의" },
+  { value: "quiz", label: "퀴즈" },
+];
+
+const SECTION_COPY: Record<
+  LmsTab,
+  { ariaLabel: string; title: string; emptyIcon: FontelloIconName; emptyTitle: string }
+> = {
+  assignments: {
+    ariaLabel: "다가오는 마감",
+    title: "다가오는 마감",
+    emptyIcon: "calendar-add",
+    emptyTitle: "다가오는 마감이 없어요",
+  },
+  courses: {
+    ariaLabel: "수강 중인 강좌",
+    title: "수강 중인 강좌",
+    emptyIcon: "book",
+    emptyTitle: "수강 중인 강좌가 없어요",
+  },
+  grades: {
+    ariaLabel: "과목별 성적",
+    title: "과목별 성적",
+    emptyIcon: "file-document",
+    emptyTitle: "아직 올라온 성적이 없어요",
+  },
+};
+
+/** 포털 미등록 탭별 안내 문구. EmptyView 하나를 탭만 바꿔 재사용한다. */
+const NOT_LINKED_COPY: Record<LmsTab, { title: string; description: string }> = {
+  assignments: {
+    title: "다가오는 마감을 모아볼 수 있어요",
+    description: "포털 계정을 등록하면 과제와 온라인 강의의\n마감 일정을 불러와요.",
+  },
+  courses: {
+    title: "수강 중인 강좌를 볼 수 있어요",
+    description: "포털 계정을 등록하면 이번 학기 강좌와\n주차별 학습 현황을 불러와요.",
+  },
+  grades: {
+    title: "과목별 성적을 볼 수 있어요",
+    description: "포털 계정을 등록하면 이러닝에 올라온\n과목별 점수를 불러와요.",
+  },
+};
+
+/** "12월 3일 (목) 23:59 마감" 형식 */
+function formatDueLine(timesort: number): string {
+  const due = new Date(timesort * 1000);
+  const date = new Intl.DateTimeFormat("ko-KR", {
+    month: "long",
+    day: "numeric",
+    weekday: "short",
+  }).format(due);
+  const time = new Intl.DateTimeFormat("ko-KR", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(due);
+  return `${date} ${time} 마감`;
+}
+
+function getModuleIconName(modname: string): FontelloIconName {
+  switch (modname) {
+    case "vod":
+      return "desktop";
+    case "assign":
+    case "resource":
+    case "folder":
+      return "file-document";
+    case "quiz":
+      return "question-mark-circle";
+    default:
+      return "book";
+  }
+}
 
 export default function MobileLmsHubPage() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<"assignments" | "courses" | "grades">("assignments");
+  const [activeTab, setActiveTab] = useState<LmsTab>("assignments");
   const [assignments, setAssignments] = useState<LmsAssignmentEvent[]>([]);
   const [courses, setCourses] = useState<LmsCourse[]>([]);
   const [grades, setGrades] = useState<LmsCourseGrade[]>([]);
   const [isLinked, setIsLinked] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   // 검색 및 필터 상태
   const [assignSearchQuery, setAssignSearchQuery] = useState<string>("");
-  const [assignFilter, setAssignFilter] = useState<"all" | "urgent" | "assign" | "vod" | "quiz">("all");
+  const [assignFilter, setAssignFilter] = useState<AssignFilter>("all");
   const [courseSearchQuery, setCourseSearchQuery] = useState<string>("");
   const [gradeSearchQuery, setGradeSearchQuery] = useState<string>("");
 
@@ -83,12 +167,14 @@ export default function MobileLmsHubPage() {
   const [completionMap, setCompletionMap] = useState<Record<number, boolean>>({});
   const [isLoadingCourseDetail, setIsLoadingCourseDetail] = useState<boolean>(false);
 
+  const isAppEnv = isMobileAppEnvironment();
+
   const showAlert = (title: string, description: string) => {
     setAlertModal({ isOpen: true, title, description });
   };
 
   useHeader({
-    title: "이러닝 (LMS)",
+    title: "이러닝",
     subHeader: null,
     hasback: true,
   });
@@ -116,20 +202,22 @@ export default function MobileLmsHubPage() {
     }
   };
 
+  // 포털 계정 등록 시트를 열고, 등록이 끝나면(true) 데이터를 다시 불러온다
+  const handleRegisterPortalAccount = async () => {
+    const linked = await openPortalAccountSheet();
+    if (linked) await loadData();
+  };
+
   useEffect(() => {
     void loadData();
 
-    const handleOpenModal = () => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT);
+    const handleOpenModal = () => void handleRegisterPortalAccount();
     window.addEventListener("openLmsAccountModal", handleOpenModal);
     return () => {
       window.removeEventListener("openLmsAccountModal", handleOpenModal);
     };
-  }, [navigate]);
-
-  const showToast = (msg: string) => {
-    setActionMessage(msg);
-    setTimeout(() => setActionMessage(null), 3000);
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 강좌 클릭 시 주차별 상세 콘텐츠 로드
   const handleOpenCourseDetail = async (course: LmsCourse) => {
@@ -144,7 +232,7 @@ export default function MobileLmsHubPage() {
       setCompletionMap(completions);
     } catch (e: unknown) {
       console.error(e);
-      showAlert("강좌 상세 조회 오류", "강좌 상세 정보를 불러오지 못했습니다.");
+      showAlert("강좌 상세 조회 오류", "강좌 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.");
     } finally {
       setIsLoadingCourseDetail(false);
     }
@@ -161,7 +249,7 @@ export default function MobileLmsHubPage() {
     if (!isMobileAppEnvironment()) {
       showAlert(
         "모바일 앱 전용 기능",
-        "과제 마감 알림 등록은 INTIP 모바일 앱 환경에서 이용하실 수 있습니다."
+        "과제 마감 알림 등록은 INTIP 앱에서만 이용할 수 있어요."
       );
       return;
     }
@@ -189,26 +277,10 @@ export default function MobileLmsHubPage() {
         }).catch(() => {});
       }
 
-      showToast(`'${item.name}' 마감 알림이 등록되었습니다.`);
+      showToast("마감 알림을 등록했어요.");
     } catch (e: unknown) {
       console.error(e);
-      showAlert("알림 등록 실패", "알림 예약에 실패했습니다.");
-    }
-  };
-
-  const getModuleIcon = (modname: string) => {
-    switch (modname) {
-      case "vod":
-        return <Video size={16} color="var(--interactive-primary)" />;
-      case "assign":
-        return <FileText size={16} color="var(--text-brand)" />;
-      case "quiz":
-        return <HelpCircle size={16} color="var(--text-warn)" />;
-      case "folder":
-      case "resource":
-        return <Folder size={16} color="var(--text-secondary)" />;
-      default:
-        return <BookOpen size={16} color="var(--text-tertiary)" />;
+      showAlert("알림 등록 실패", "알림 등록에 실패했어요. 잠시 후 다시 시도해주세요.");
     }
   };
 
@@ -248,435 +320,218 @@ export default function MobileLmsHubPage() {
     return name.toLowerCase().includes(q);
   });
 
+  const sectionCopy = SECTION_COPY[activeTab];
+  const notLinkedCopy = NOT_LINKED_COPY[activeTab];
+
   return (
-    <Container as="main">
-      {/* 상단 탭 네비게이션 */}
-      <TabBar role="tablist" aria-label="이러닝 메뉴">
-        <TabButton
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "assignments"}
-          $active={activeTab === "assignments"}
-          onClick={() => setActiveTab("assignments")}
-        >
-          <Calendar size={15} />
-          <span>마감 일정</span>
-          {assignments.length > 0 && <CountBadge>{assignments.length}</CountBadge>}
-        </TabButton>
-        <TabButton
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "courses"}
-          $active={activeTab === "courses"}
-          onClick={() => setActiveTab("courses")}
-        >
-          <GraduationCap size={15} />
-          <span>수강 강좌</span>
-          {courses.length > 0 && <CountBadge>{courses.length}</CountBadge>}
-        </TabButton>
-        <TabButton
-          type="button"
-          role="tab"
-          aria-selected={activeTab === "grades"}
-          $active={activeTab === "grades"}
-          onClick={() => setActiveTab("grades")}
-        >
-          <Award size={15} />
-          <span>성적 요약</span>
-        </TabButton>
-      </TabBar>
-
-      {/* 알림 관리 바로가기 배너 */}
-      <BannerCard
-        role="button"
-        tabIndex={0}
-        onClick={() => navigate(ROUTES.MYPAGE.SMART_WATCH)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            navigate(ROUTES.MYPAGE.SMART_WATCH);
-          }
-        }}
-      >
-        <BannerLeft>
-          <Bell size={18} color="var(--interactive-primary)" />
-          <BannerText>
-            <strong>빈자리 및 마감 알림 관리</strong>
-            <span>등록된 과제 리마인더 및 도서관 빈자리 알림 목록</span>
-          </BannerText>
-        </BannerLeft>
-        <ChevronRight size={18} color="var(--text-disabled)" />
-      </BannerCard>
-
-      {/* 액션 안내 토스트 배너 */}
-      {actionMessage && (
-        <ToastBanner role="status">
-          <Check size={16} />
-          <span>{actionMessage}</span>
-        </ToastBanner>
-      )}
+    <Page>
+      <SegmentedTabs
+        options={LMS_TABS}
+        value={activeTab}
+        onChange={setActiveTab}
+        ariaLabel="이러닝 메뉴"
+      />
 
       {isLoading ? (
-        <SectionWrapper>
-          <SectionTop>
-            <Skeleton width="140px" height="18px" />
-            <Skeleton width="60px" height="18px" />
-          </SectionTop>
-          <ListContainer>
+        <Section aria-label={sectionCopy.ariaLabel}>
+          <SectionHead
+            title={sectionCopy.title}
+            onRefresh={() => void loadData()}
+            refreshing={isLoading}
+          />
+          <CardList>
             {[1, 2, 3].map((i) => (
-              <Box key={i} style={{ padding: "16px" }}>
-                <AssignTop>
-                  <Skeleton width="90px" height="20px" style={{ borderRadius: "6px" }} />
-                  <Skeleton width="45px" height="20px" style={{ borderRadius: "6px" }} />
-                </AssignTop>
-                <Skeleton width="180px" height="18px" style={{ margin: "10px 0 6px" }} />
-                <Skeleton width="140px" height="14px" />
-              </Box>
+              <Card key={i}>
+                <CardTopRow>
+                  <Skeleton width="90px" height="16px" />
+                  <Skeleton width="48px" height="24px" style={{ borderRadius: "var(--radius-full)" }} />
+                </CardTopRow>
+                <Skeleton width="70%" height="18px" style={{ marginTop: "4px" }} />
+                <Skeleton width="55%" height="14px" style={{ marginTop: "4px" }} />
+                <PillRow style={{ marginTop: "16px" }}>
+                  <Skeleton width="100%" height="44px" style={{ borderRadius: "var(--radius-full)" }} />
+                  <Skeleton width="100%" height="44px" style={{ borderRadius: "var(--radius-full)" }} />
+                </PillRow>
+              </Card>
             ))}
-          </ListContainer>
-        </SectionWrapper>
+          </CardList>
+        </Section>
+      ) : !isAppEnv || !isLinked ? (
+        <EmptyView
+          visual={<PortalLookupIllustration />}
+          title={notLinkedCopy.title}
+          description={isAppEnv ? notLinkedCopy.description : "INTIP 앱에서 이용할 수 있어요."}
+          action={{
+            label: isAppEnv ? "포털 계정 등록하기" : "앱에서 열기",
+            onClick: isAppEnv
+              ? () => void handleRegisterPortalAccount()
+              : () => openIntipAppOrStore("lms"),
+          }}
+        />
       ) : (
         <>
-          {/* ================= 1. 과제 & 마감 일정 탭 ================= */}
+          {/* ================= 1. 마감 일정 탭 ================= */}
           {activeTab === "assignments" && (
-            <SectionWrapper as="section" aria-label="마감 예정 과제 및 학습">
-              <SectionTop>
-                <SectionTitle>마감 예정 과제 및 학습 ({isLinked ? filteredAssignments.length : 0})</SectionTitle>
-                <RefreshBtn type="button" onClick={() => void loadData()}>
-                  <RefreshCw size={13} />
-                  <span>새로고침</span>
-                </RefreshBtn>
-              </SectionTop>
+            <Section aria-label={sectionCopy.ariaLabel}>
+              <SectionHead
+                title={sectionCopy.title}
+                count={filteredAssignments.length}
+                onRefresh={() => void loadData()}
+                refreshing={isLoading}
+              />
 
-              {isLinked && (
-                <FilterArea>
-                  <SearchBox>
-                    <Search size={16} color="var(--text-tertiary)" />
-                    <SearchInput
-                      type="text"
-                      placeholder="과제명 또는 강좌명 검색"
-                      value={assignSearchQuery}
-                      onChange={(e) => setAssignSearchQuery(e.target.value)}
-                      aria-label="과제 검색"
-                    />
-                    {assignSearchQuery && (
-                      <ClearBtn onClick={() => setAssignSearchQuery("")} type="button" aria-label="검색어 지우기">
-                        <X size={14} />
-                      </ClearBtn>
-                    )}
-                  </SearchBox>
-                  <ChipRow role="tablist" aria-label="과제 필터">
-                    <FilterChip
-                      type="button"
-                      role="tab"
-                      aria-selected={assignFilter === "all"}
-                      $active={assignFilter === "all"}
-                      onClick={() => setAssignFilter("all")}
-                    >
-                      전체
-                    </FilterChip>
-                    <FilterChip
-                      type="button"
-                      role="tab"
-                      aria-selected={assignFilter === "urgent"}
-                      $active={assignFilter === "urgent"}
-                      onClick={() => setAssignFilter("urgent")}
-                    >
-                      마감 임박 (D-3)
-                    </FilterChip>
-                    <FilterChip
-                      type="button"
-                      role="tab"
-                      aria-selected={assignFilter === "assign"}
-                      $active={assignFilter === "assign"}
-                      onClick={() => setAssignFilter("assign")}
-                    >
-                      과제
-                    </FilterChip>
-                    <FilterChip
-                      type="button"
-                      role="tab"
-                      aria-selected={assignFilter === "vod"}
-                      $active={assignFilter === "vod"}
-                      onClick={() => setAssignFilter("vod")}
-                    >
-                      온라인 강의
-                    </FilterChip>
-                    <FilterChip
-                      type="button"
-                      role="tab"
-                      aria-selected={assignFilter === "quiz"}
-                      $active={assignFilter === "quiz"}
-                      onClick={() => setAssignFilter("quiz")}
-                    >
-                      퀴즈/시험
-                    </FilterChip>
-                  </ChipRow>
-                </FilterArea>
+              {assignments.length > 0 && (
+                <>
+                  <SearchBar
+                    value={assignSearchQuery}
+                    onChange={setAssignSearchQuery}
+                    placeholder="과제명 또는 강좌명 검색"
+                    ariaLabel="과제 검색"
+                  />
+                  <FilterChips
+                    options={ASSIGN_FILTER_OPTIONS}
+                    value={assignFilter}
+                    onChange={setAssignFilter}
+                    ariaLabel="과제 필터"
+                  />
+                </>
               )}
 
-              {!isMobileAppEnvironment() ? (
-                <EmptyStateCard>
-                  <EmptyStateContent>
-                    <Smartphone size={32} color="var(--interactive-primary)" />
-                    <EmptyStateTitle>INTIP 모바일 앱에서 이용할 수 있어요</EmptyStateTitle>
-                    <EmptyStateDescription>과제 마감 일정 및 수강 강좌 확인은 기기 보안 환경이 지원되는 INTIP 모바일 앱에서 제공돼요.</EmptyStateDescription>
-                    <CapsuleButton
-                      variant="brand"
-                      style={{ marginTop: "12px", padding: "8px 20px" }}
-                      onClick={() => openIntipAppOrStore("lms")}
-                    >
-                      앱에서 열기
-                    </CapsuleButton>
-                  </EmptyStateContent>
-                </EmptyStateCard>
-              ) : !isLinked ? (
-                <EmptyStateCard>
-                  <EmptyStateContent>
-                    <KeyRound size={28} color="var(--interactive-primary)" />
-                    <EmptyStateTitle>포털 계정 연동 후 마감 일정을 확인할 수 있어요</EmptyStateTitle>
-                    <EmptyStateDescription>계정을 연동하면 제출 기한이 남은 과제와 온라인 강의 일정이 표시돼요.</EmptyStateDescription>
-                    <CapsuleButton
-                      variant="brand"
-                      style={{ marginTop: "12px", padding: "8px 20px" }}
-                      onClick={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
-                    >
-                      포털 계정 연동하기
-                    </CapsuleButton>
-                  </EmptyStateContent>
-                </EmptyStateCard>
-              ) : assignments.length === 0 ? (
-                <EmptyStateCard>
-                  <EmptyState padding="32px 0">마감 예정인 과제나 학습 일정이 없어요.</EmptyState>
-                </EmptyStateCard>
+              {assignments.length === 0 ? (
+                <EmptyView icon={sectionCopy.emptyIcon} title={sectionCopy.emptyTitle} />
               ) : filteredAssignments.length === 0 ? (
-                <EmptyStateCard>
-                  <EmptyState padding="32px 0">검색 조건과 일치하는 마감 일정이 없어요.</EmptyState>
-                </EmptyStateCard>
+                <EmptyLine>검색 결과가 없어요.</EmptyLine>
               ) : (
-                <ListContainer>
+                <CardList>
                   {filteredAssignments.map((item) => (
-                    <Box key={item.id} style={{ padding: "16px", width: "100%", boxSizing: "border-box" }}>
-                      <AssignTop>
-                        <CourseNameBadge>{item.course?.fullname || "강좌"}</CourseNameBadge>
-                        <DueBadge $isUrgent={item.isUrgent}>
-                          {item.daysRemaining !== undefined && item.daysRemaining <= 0
-                            ? "오늘 마감"
-                            : `D-${item.daysRemaining}`}
-                        </DueBadge>
-                      </AssignTop>
+                    <Card key={item.id}>
+                      <CardTopRow>
+                        <CourseName>{item.course?.fullname || "강좌"}</CourseName>
+                        {item.daysRemaining !== undefined && (
+                          <Tag $tone={item.isUrgent ? "danger" : "neutral"}>
+                            {item.daysRemaining <= 0 ? "오늘 마감" : `D-${item.daysRemaining}`}
+                          </Tag>
+                        )}
+                      </CardTopRow>
 
                       <AssignTitle>{item.name}</AssignTitle>
 
-                      <TimeRow>
-                        <Clock size={13} />
-                        <span>마감: {new Date(item.timesort * 1000).toLocaleString()}</span>
-                      </TimeRow>
+                      <DueLine>{formatDueLine(item.timesort)}</DueLine>
 
-                      <ActionBtnRow>
+                      <PillRow style={{ marginTop: "16px" }}>
                         {item.url && (
-                          <SubActionBtn type="button" onClick={() => handleOpenUrl(item.url)}>
-                            <ExternalLink size={13} />
-                            <span>{item.actionName || "과제 바로가기"}</span>
-                          </SubActionBtn>
+                          <PillButton tone="secondary" full onClick={() => handleOpenUrl(item.url)}>
+                            {item.actionName || "바로가기"}
+                          </PillButton>
                         )}
-                        <PrimaryActionBtn type="button" onClick={() => void handleRegisterAssignmentReminder(item)}>
-                          <Bell size={13} />
-                          <span>마감 알림 등록</span>
-                        </PrimaryActionBtn>
-                      </ActionBtnRow>
-                    </Box>
+                        <PillButton
+                          tone="brand"
+                          full
+                          onClick={() => void handleRegisterAssignmentReminder(item)}
+                        >
+                          알림 받기
+                        </PillButton>
+                      </PillRow>
+                    </Card>
                   ))}
-                </ListContainer>
+                </CardList>
               )}
-            </SectionWrapper>
+            </Section>
           )}
 
-          {/* ================= 2. 수강 강좌 & 주차별 진도 탭 ================= */}
+          {/* ================= 2. 수강 강좌 탭 ================= */}
           {activeTab === "courses" && (
-            <SectionWrapper as="section" aria-label="수강 중인 강좌">
-              <SectionTop>
-                <SectionTitle>수강 중인 강좌 ({isLinked ? filteredCourses.length : 0})</SectionTitle>
-                <RefreshBtn type="button" onClick={() => void loadData()}>
-                  <RefreshCw size={13} />
-                  <span>새로고침</span>
-                </RefreshBtn>
-              </SectionTop>
+            <Section aria-label={sectionCopy.ariaLabel}>
+              <SectionHead
+                title={sectionCopy.title}
+                count={filteredCourses.length}
+                onRefresh={() => void loadData()}
+                refreshing={isLoading}
+              />
 
-              {isLinked && (
-                <FilterArea>
-                  <SearchBox>
-                    <Search size={16} color="var(--text-tertiary)" />
-                    <SearchInput
-                      type="text"
-                      placeholder="강좌명 또는 학수번호 검색"
-                      value={courseSearchQuery}
-                      onChange={(e) => setCourseSearchQuery(e.target.value)}
-                      aria-label="강좌 검색"
-                    />
-                    {courseSearchQuery && (
-                      <ClearBtn onClick={() => setCourseSearchQuery("")} type="button" aria-label="검색어 지우기">
-                        <X size={14} />
-                      </ClearBtn>
-                    )}
-                  </SearchBox>
-                </FilterArea>
+              {courses.length > 0 && (
+                <SearchBar
+                  value={courseSearchQuery}
+                  onChange={setCourseSearchQuery}
+                  placeholder="강좌명 또는 학수번호 검색"
+                  ariaLabel="강좌 검색"
+                />
               )}
 
-              {!isMobileAppEnvironment() ? (
-                <EmptyStateCard>
-                  <EmptyStateContent>
-                    <Smartphone size={32} color="var(--interactive-primary)" />
-                    <EmptyStateTitle>INTIP 모바일 앱에서 이용할 수 있어요</EmptyStateTitle>
-                    <EmptyStateDescription>수강 강좌 및 주차별 강의 확인은 INTIP 모바일 앱에서 제공돼요.</EmptyStateDescription>
-                    <CapsuleButton
-                      variant="brand"
-                      style={{ marginTop: "12px", padding: "8px 20px" }}
-                      onClick={() => openIntipAppOrStore("lms")}
-                    >
-                      앱에서 열기
-                    </CapsuleButton>
-                  </EmptyStateContent>
-                </EmptyStateCard>
-              ) : !isLinked ? (
-                <EmptyStateCard>
-                  <EmptyStateContent>
-                    <KeyRound size={28} color="var(--interactive-primary)" />
-                    <EmptyStateTitle>포털 계정 연동 후 수강 강좌를 확인할 수 있어요</EmptyStateTitle>
-                    <EmptyStateDescription>이번 학기 수강 중인 강좌 목록과 주차별 학습 현황을 확인해보세요.</EmptyStateDescription>
-                    <CapsuleButton
-                      variant="brand"
-                      style={{ marginTop: "12px", padding: "8px 20px" }}
-                      onClick={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
-                    >
-                      포털 계정 연동하기
-                    </CapsuleButton>
-                  </EmptyStateContent>
-                </EmptyStateCard>
-              ) : courses.length === 0 ? (
-                <EmptyStateCard>
-                  <EmptyState padding="32px 0">수강 중인 강좌가 없어요.</EmptyState>
-                </EmptyStateCard>
+              {courses.length === 0 ? (
+                <EmptyView icon={sectionCopy.emptyIcon} title={sectionCopy.emptyTitle} />
               ) : filteredCourses.length === 0 ? (
-                <EmptyStateCard>
-                  <EmptyState padding="32px 0">일치하는 강좌가 없어요.</EmptyState>
-                </EmptyStateCard>
+                <EmptyLine>검색 결과가 없어요.</EmptyLine>
               ) : (
-                <ListContainer>
+                <MenuGroup>
                   {filteredCourses.map((c) => (
-                    <Box
+                    <MenuItem
                       key={c.id}
+                      icon="book"
+                      title={c.fullname}
+                      description={c.shortname}
                       onClick={() => void handleOpenCourseDetail(c)}
-                      style={{ padding: "16px", width: "100%", boxSizing: "border-box" }}
-                    >
-                      <CourseHeader>
-                        <div>
-                          <CourseTitle>{c.fullname}</CourseTitle>
-                          <CourseCode>{c.shortname}</CourseCode>
-                        </div>
-                        <ChevronRight size={18} color="var(--text-disabled)" />
-                      </CourseHeader>
-                      <CourseMetaRow>
-                        <span>수강생 {c.enrolledusercount ?? 0}명</span>
-                        <OpenDetailText>주차별 진도 확인</OpenDetailText>
-                      </CourseMetaRow>
-                    </Box>
+                    />
                   ))}
-                </ListContainer>
+                </MenuGroup>
               )}
-            </SectionWrapper>
+            </Section>
           )}
 
           {/* ================= 3. 성적 요약 탭 ================= */}
           {activeTab === "grades" && (
-            <SectionWrapper as="section" aria-label="과목별 성적 현황">
-              <SectionTop>
-                <SectionTitle>과목별 성적 현황 ({isLinked ? filteredGrades.length : 0})</SectionTitle>
-                <RefreshBtn type="button" onClick={() => void loadData()}>
-                  <RefreshCw size={13} />
-                  <span>새로고침</span>
-                </RefreshBtn>
-              </SectionTop>
+            <Section aria-label={sectionCopy.ariaLabel}>
+              <SectionHead
+                title={sectionCopy.title}
+                count={filteredGrades.length}
+                onRefresh={() => void loadData()}
+                refreshing={isLoading}
+              />
 
-              {isLinked && (
-                <FilterArea>
-                  <SearchBox>
-                    <Search size={16} color="var(--text-tertiary)" />
-                    <SearchInput
-                      type="text"
-                      placeholder="과목명 검색"
-                      value={gradeSearchQuery}
-                      onChange={(e) => setGradeSearchQuery(e.target.value)}
-                      aria-label="과목 검색"
-                    />
-                    {gradeSearchQuery && (
-                      <ClearBtn onClick={() => setGradeSearchQuery("")} type="button" aria-label="검색어 지우기">
-                        <X size={14} />
-                      </ClearBtn>
-                    )}
-                  </SearchBox>
-                </FilterArea>
+              {grades.length > 0 && (
+                <SearchBar
+                  value={gradeSearchQuery}
+                  onChange={setGradeSearchQuery}
+                  placeholder="과목명 검색"
+                  ariaLabel="과목 검색"
+                />
               )}
 
-              {!isMobileAppEnvironment() ? (
-                <EmptyStateCard>
-                  <EmptyStateContent>
-                    <Smartphone size={32} color="var(--interactive-primary)" />
-                    <EmptyStateTitle>INTIP 모바일 앱에서 이용할 수 있어요</EmptyStateTitle>
-                    <EmptyStateDescription>과목별 성적 조회는 기기 보안 인증이 지원되는 INTIP 모바일 앱에서 제공돼요.</EmptyStateDescription>
-                    <CapsuleButton
-                      variant="brand"
-                      style={{ marginTop: "12px", padding: "8px 20px" }}
-                      onClick={() => openIntipAppOrStore("lms")}
-                    >
-                      앱에서 열기
-                    </CapsuleButton>
-                  </EmptyStateContent>
-                </EmptyStateCard>
-              ) : !isLinked ? (
-                <EmptyStateCard>
-                  <EmptyStateContent>
-                    <KeyRound size={28} color="var(--interactive-primary)" />
-                    <EmptyStateTitle>포털 계정 연동 후 성적을 확인할 수 있어요</EmptyStateTitle>
-                    <EmptyStateDescription>계정을 연동하면 과목별 원점수 및 취득 성적을 확인할 수 있어요.</EmptyStateDescription>
-                    <CapsuleButton
-                      variant="brand"
-                      style={{ marginTop: "12px", padding: "8px 20px" }}
-                      onClick={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
-                    >
-                      포털 계정 연동하기
-                    </CapsuleButton>
-                  </EmptyStateContent>
-                </EmptyStateCard>
-              ) : grades.length === 0 ? (
-                <EmptyStateCard>
-                  <EmptyState padding="32px 0">조회된 성적 정보가 없어요. 학기 말 성적 입력 기간에 확인해보세요.</EmptyState>
-                </EmptyStateCard>
+              {grades.length === 0 ? (
+                <EmptyView icon={sectionCopy.emptyIcon} title={sectionCopy.emptyTitle} />
               ) : filteredGrades.length === 0 ? (
-                <EmptyStateCard>
-                  <EmptyState padding="32px 0">일치하는 과목 성적이 없어요.</EmptyState>
-                </EmptyStateCard>
+                <EmptyLine>검색 결과가 없어요.</EmptyLine>
               ) : (
-                <ListContainer>
+                <GradeCard>
                   {filteredGrades.map((g, idx) => {
                     const matchCourse = courses.find((c) => c.id === g.courseid);
                     return (
-                      <Box key={idx} style={{ padding: "16px", width: "100%", boxSizing: "border-box" }}>
-                        <GradeCardInner>
-                          <GradeLeft>
-                            <GradeCourseName>{matchCourse?.fullname || `과목 ID ${g.courseid}`}</GradeCourseName>
-                            {g.rawgrade && <GradeRaw>원점수: {g.rawgrade}</GradeRaw>}
-                          </GradeLeft>
-                          <GradeBadge>{g.grade || "-"}</GradeBadge>
-                        </GradeCardInner>
-                      </Box>
+                      <GradeRow key={idx}>
+                        <GradeLeft>
+                          <GradeName>{matchCourse?.fullname || `과목 ID ${g.courseid}`}</GradeName>
+                          {g.rawgrade && <GradeRaw>원점수 {g.rawgrade}</GradeRaw>}
+                        </GradeLeft>
+                        <GradeValue $missing={!g.grade}>{g.grade || "-"}</GradeValue>
+                      </GradeRow>
                     );
                   })}
-                </ListContainer>
+                </GradeCard>
               )}
-            </SectionWrapper>
+            </Section>
           )}
         </>
+      )}
+
+      {/* 앱 안에서 포털 계정이 연결된 경우에만 맨 아래에 노출 */}
+      {isAppEnv && isLinked && (
+        <MenuGroup>
+          <MenuItem
+            icon="bell"
+            title="내 알림"
+            info="과제 · 빈자리"
+            onClick={() => navigate(ROUTES.MYPAGE.SMART_WATCH)}
+          />
+        </MenuGroup>
       )}
 
       {/* ================= 강좌 상세 주차별 콘텐츠 바텀시트 ================= */}
@@ -687,46 +542,61 @@ export default function MobileLmsHubPage() {
         }}
         height="85%"
         maxHeight="92%"
-        showCloseButton={true}
+        handle="compact"
+        showCloseButton={false}
       >
         <SheetContainer>
           <SheetHeader>
             <SheetTitle>{selectedCourse?.fullname}</SheetTitle>
-            <SheetSubtitle>주차별 학습 콘텐츠 및 출석/완료 현황</SheetSubtitle>
+            <SheetSubtitle>주차별 학습 현황</SheetSubtitle>
           </SheetHeader>
 
           {isLoadingCourseDetail ? (
-            <SectionListContainer>
+            <SheetList>
               {[1, 2, 3].map((s) => (
                 <SectionGroup key={s}>
-                  <Skeleton width="120px" height="18px" style={{ marginBottom: "6px" }} />
-                  <ModuleList>
+                  <Skeleton width="120px" height="16px" style={{ marginBottom: "8px" }} />
+                  <ModuleGroup>
                     {[1, 2].map((m) => (
-                      <ModuleItem key={m}>
+                      <ModuleRow key={m}>
                         <ModuleLeft>
-                          <Skeleton width="18px" height="18px" style={{ borderRadius: "4px" }} />
+                          <Skeleton width="20px" height="20px" />
                           <Skeleton width="160px" height="16px" />
                         </ModuleLeft>
-                        <Skeleton width="60px" height="20px" style={{ borderRadius: "6px" }} />
-                      </ModuleItem>
+                        <Skeleton width="56px" height="24px" style={{ borderRadius: "var(--radius-full)" }} />
+                      </ModuleRow>
                     ))}
-                  </ModuleList>
+                  </ModuleGroup>
                 </SectionGroup>
               ))}
-            </SectionListContainer>
+            </SheetList>
           ) : courseSections.length === 0 ? (
-            <EmptyState padding="32px 0">등록된 주차별 콘텐츠가 없습니다.</EmptyState>
+            <EmptyLine>등록된 주차별 콘텐츠가 없어요.</EmptyLine>
           ) : (
-            <SectionListContainer>
+            <SheetList>
               {courseSections.map((sec) => (
                 <SectionGroup key={sec.id}>
-                  <SectionName>{sec.name}</SectionName>
+                  <WeekName>{sec.name}</WeekName>
                   {sec.modules && sec.modules.length > 0 ? (
-                    <ModuleList>
+                    <ModuleGroup>
                       {sec.modules.map((mod) => {
-                        const isCompleted = Boolean(completionMap[mod.id]);
+                        const done = Boolean(completionMap[mod.id]);
+                        const statusLabel =
+                          mod.modname === "vod"
+                            ? done
+                              ? "출석 완료"
+                              : "미시청"
+                            : mod.modname === "assign"
+                              ? done
+                                ? "제출 완료"
+                                : "미제출"
+                              : mod.modname === "quiz"
+                                ? done
+                                  ? "응시 완료"
+                                  : "미응시"
+                                : null;
                         return (
-                          <ModuleItem
+                          <ModuleRow
                             key={mod.id}
                             role={mod.url ? "link" : undefined}
                             tabIndex={mod.url ? 0 : undefined}
@@ -737,39 +607,29 @@ export default function MobileLmsHubPage() {
                                 handleOpenUrl(mod.url);
                               }
                             }}
-                            style={{ cursor: mod.url ? "pointer" : "default" }}
+                            $clickable={Boolean(mod.url)}
                           >
                             <ModuleLeft>
-                              {getModuleIcon(mod.modname)}
+                              <Icon
+                                name={getModuleIconName(mod.modname)}
+                                size={20}
+                                color="var(--text-tertiary)"
+                              />
                               <ModuleName>{mod.name}</ModuleName>
                             </ModuleLeft>
-
-                            <ModuleRight>
-                              {mod.modname === "vod" ? (
-                                <StatusBadge $done={isCompleted}>
-                                   {isCompleted ? "출석 완료" : "미시청"}
-                                </StatusBadge>
-                              ) : mod.modname === "assign" ? (
-                                <StatusBadge $done={isCompleted}>
-                                  {isCompleted ? "제출 완료" : "미제출"}
-                                </StatusBadge>
-                              ) : mod.modname === "quiz" ? (
-                                <StatusBadge $done={isCompleted}>
-                                  {isCompleted ? "응시 완료" : "미응시"}
-                                </StatusBadge>
-                              ) : null}
-                              {mod.url && <ExternalLink size={13} color="var(--text-disabled)" />}
-                            </ModuleRight>
-                          </ModuleItem>
+                            {statusLabel && (
+                              <Tag $tone={done ? "brand" : "neutral"}>{statusLabel}</Tag>
+                            )}
+                          </ModuleRow>
                         );
                       })}
-                    </ModuleList>
+                    </ModuleGroup>
                   ) : (
-                    <EmptySectionText>등록된 학습 요소가 없어요.</EmptySectionText>
+                    <EmptyLine>등록된 학습 요소가 없어요.</EmptyLine>
                   )}
                 </SectionGroup>
               ))}
-            </SectionListContainer>
+            </SheetList>
           )}
         </SheetContainer>
       </BottomSheet>
@@ -786,468 +646,88 @@ export default function MobileLmsHubPage() {
           onClick: () => setAlertModal((prev) => ({ ...prev, isOpen: false })),
         }}
       />
-
-      <FootnoteText>기기 백그라운드 작업은 휴대폰 환경에 맞추어 안전하게 수행돼요.</FootnoteText>
-    </Container>
+    </Page>
   );
 }
 
 // ================= STYLES =================
 
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 600px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  min-height: 100vh;
-  padding: 16px ${MOBILE_PAGE_GUTTER} calc(24px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-
-  @media ${DESKTOP_MEDIA} {
-    max-width: 1200px;
-    padding: 24px 0 calc(32px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-  }
-`;
-
-const FootnoteText = styled.p`
-  margin: var(--space-4) 0 0;
-  ${typography.caption1}
-  color: var(--text-tertiary);
-  text-align: center;
-`;
-
-const TabBar = styled.div`
-  display: flex;
-  background: var(--bg-muted);
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  margin-bottom: var(--space-1);
-`;
-
-const TabButton = styled.button<{ $active: boolean }>`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 0;
-  ${typography.label2}
-  font-weight: ${({ $active }) => ($active ? "700" : "500")};
-  color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
-  background: ${({ $active }) => ($active ? "var(--bg-base)" : "transparent")};
-  border-radius: var(--radius-md);
-  border: none;
-  cursor: pointer;
-  box-shadow: ${({ $active }) => ($active ? "0 2px 6px rgba(0, 0, 0, 0.06)" : "none")};
-  transition: all 0.15s ease;
-`;
-
-const CountBadge = styled.span`
-  ${typography.caption1}
-  font-weight: 700;
-  background: var(--bg-brand);
-  color: var(--text-brand);
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
-`;
-
-const BannerCard = styled.div`
+const CardTopRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  width: 100%;
-  box-sizing: border-box;
-  cursor: pointer;
-  transition: transform 0.12s ease-in-out, background-color 0.12s ease;
-
-  &:active {
-    transform: scale(0.98);
-    background: var(--bg-subtle);
-  }
-`;
-
-const BannerLeft = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-`;
-
-const BannerText = styled.div`
-  display: flex;
-  flex-direction: column;
-  strong {
-    ${typography.heading2}
-    font-size: 14px;
-    color: var(--text-primary);
-  }
-  span {
-    ${typography.caption1}
-    color: var(--text-tertiary);
-    margin-top: 2px;
-  }
-`;
-
-const ToastBanner = styled.div`
-  display: flex;
-  align-items: center;
   gap: 8px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-success);
-  color: var(--border-success);
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  ${typography.label2}
   width: 100%;
   box-sizing: border-box;
 `;
 
-const SectionWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const SectionTop = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const FilterArea = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: var(--space-1);
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const SearchBox = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 9px 12px;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease;
-
-  &:focus-within {
-    border-color: var(--interactive-primary);
-  }
-`;
-
-const SearchInput = styled.input`
-  flex: 1;
-  border: none;
-  background: transparent;
-  ${typography.body2}
-  color: var(--text-primary);
-  outline: none;
+const CourseName = styled.span`
+  ${typography.label3}
+  flex: 1 1 0;
   min-width: 0;
-
-  &::placeholder {
-    color: var(--text-disabled);
-  }
-`;
-
-const ClearBtn = styled.button`
-  background: none;
-  border: none;
-  padding: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-disabled);
-  cursor: pointer;
-  border-radius: var(--radius-full);
-
-  &:hover {
-    color: var(--text-primary);
-  }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  width: 100%;
-  box-sizing: border-box;
-  -webkit-overflow-scrolling: touch;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const FilterChip = styled.button<{ $active: boolean }>`
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  ${typography.label3}
-  color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
-  background: ${({ $active }) => ($active ? "var(--bg-brand)" : "var(--bg-muted)")};
-  border: 1px solid ${({ $active }) => ($active ? "var(--interactive-primary)" : "var(--border-default)")};
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  transition: all 0.12s ease;
-  white-space: nowrap;
-
-  &:active {
-    transform: scale(0.97);
-  }
-`;
-
-const SectionTitle = styled.h2`
-  ${typography.title4}
-  color: var(--text-primary);
-  margin: 0;
-`;
-
-const RefreshBtn = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  ${typography.label3}
   color: var(--text-tertiary);
-  cursor: pointer;
-`;
-
-const EmptyStateCard = styled(Box)`
-  padding: 32px 16px;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  box-sizing: border-box;
-`;
-
-const EmptyStateContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  width: 100%;
-  gap: var(--space-2);
-`;
-
-const EmptyStateTitle = styled.div`
-  ${typography.heading2}
-  color: var(--text-primary);
-  margin-top: var(--space-1);
-  text-align: center;
-`;
-
-const EmptyStateDescription = styled.div`
-  ${typography.body2}
-  color: var(--text-tertiary);
-  max-width: 320px;
-  line-height: 1.5;
-  text-align: center;
-  margin: 0 auto;
-`;
-
-const ListContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  box-sizing: border-box;
-
-  @media ${DESKTOP_MEDIA} {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 16px;
-  }
-`;
-
-const AssignTop = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const CourseNameBadge = styled.span`
-  ${typography.caption1}
-  font-weight: 600;
-  color: var(--text-brand);
-  background: var(--bg-brand);
-  padding: 3px 8px;
-  border-radius: 6px;
-  max-width: 70%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 `;
 
-const DueBadge = styled.span<{ $isUrgent?: boolean }>`
-  ${typography.caption1}
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: ${({ $isUrgent }) => ($isUrgent ? "var(--bg-error)" : "var(--bg-muted)")};
-  color: ${({ $isUrgent }) => ($isUrgent ? "var(--text-error)" : "var(--text-secondary)")};
-`;
-
-const AssignTitle = styled.div`
+const AssignTitle = styled.h3`
   ${typography.heading2}
+  margin: 4px 0 0;
   color: var(--text-primary);
-  line-height: 1.4;
-  width: 100%;
-  box-sizing: border-box;
+  word-break: keep-all;
 `;
 
-const TimeRow = styled.div`
+const DueLine = styled.p`
+  ${typography.body2}
+  margin: 4px 0 0;
+  color: var(--text-tertiary);
+`;
+
+// 성적 카드: 패딩 0인 카드 안에 행을 쌓는다
+const GradeCard = styled(Card)`
+  padding: 0;
+  overflow: clip;
+`;
+
+const GradeRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 6px;
-  ${typography.caption1}
-  color: var(--text-secondary);
-  margin-top: 6px;
-  width: 100%;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 56px;
   box-sizing: border-box;
-`;
 
-const ActionBtnRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-default);
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const SubActionBtn = styled.button`
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 12px;
-  ${typography.label3}
-  color: var(--text-secondary);
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:active {
-    transform: scale(0.98);
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--border-default);
   }
-`;
-
-const PrimaryActionBtn = styled.button`
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px 12px;
-  ${typography.label3}
-  color: var(--text-on-brand);
-  background: var(--interactive-primary);
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:active {
-    transform: scale(0.98);
-  }
-`;
-
-const CourseHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const CourseTitle = styled.div`
-  ${typography.heading2}
-  color: var(--text-primary);
-`;
-
-const CourseCode = styled.div`
-  ${typography.caption1}
-  color: var(--text-disabled);
-  margin-top: 2px;
-`;
-
-const CourseMetaRow = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-default);
-  ${typography.caption1}
-  color: var(--text-secondary);
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const OpenDetailText = styled.span`
-  color: var(--text-brand);
-  font-weight: 600;
-`;
-
-const GradeCardInner = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  box-sizing: border-box;
 `;
 
 const GradeLeft = styled.div`
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 `;
 
-const GradeCourseName = styled.div`
-  ${typography.heading2}
-  color: var(--text-primary);
+const GradeName = styled.span`
+  ${typography.label1}
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
-const GradeRaw = styled.div`
+const GradeRaw = styled.span`
   ${typography.caption1}
-  color: var(--text-disabled);
+  color: var(--text-tertiary);
 `;
 
-const GradeBadge = styled.div`
-  ${typography.title3}
-  color: var(--text-brand);
-  background: var(--bg-brand);
-  padding: 4px 12px;
-  border-radius: var(--radius-sm);
+const GradeValue = styled.span<{ $missing: boolean }>`
+  ${typography.heading2}
+  flex-shrink: 0;
+  color: ${({ $missing }) => ($missing ? "var(--text-disabled)" : "var(--text-brand)")};
 `;
 
 // 바텀시트 내부 스타일
@@ -1262,6 +742,7 @@ const SheetHeader = styled.div`
   display: flex;
   flex-direction: column;
   gap: 4px;
+  padding-top: 16px;
 `;
 
 const SheetTitle = styled.h2`
@@ -1270,12 +751,13 @@ const SheetTitle = styled.h2`
   color: var(--text-primary);
 `;
 
-const SheetSubtitle = styled.div`
+const SheetSubtitle = styled.p`
+  margin: 0;
   ${typography.body2}
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
 `;
 
-const SectionListContainer = styled.div`
+const SheetList = styled.div`
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -1287,28 +769,34 @@ const SectionGroup = styled.div`
   gap: 8px;
 `;
 
-const SectionName = styled.div`
-  ${typography.label2}
-  font-weight: 700;
-  color: var(--text-primary);
-  padding-left: 2px;
+const WeekName = styled.h3`
+  margin: 0;
+  ${typography.heading3}
+  color: var(--text-secondary);
 `;
 
-const ModuleList = styled.div`
+const ModuleGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  background: var(--bg-base);
+  overflow: clip;
 `;
 
-const ModuleItem = styled.div`
+const ModuleRow = styled.div<{ $clickable?: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 10px 12px;
   gap: 10px;
+  padding: 12px 16px;
+  min-height: 56px;
+  box-sizing: border-box;
+  cursor: ${({ $clickable }) => ($clickable ? "pointer" : "default")};
+
+  &:not(:last-child) {
+    border-bottom: 1px solid var(--border-default);
+  }
 `;
 
 const ModuleLeft = styled.div`
@@ -1320,32 +808,8 @@ const ModuleLeft = styled.div`
 
 const ModuleName = styled.span`
   ${typography.body2}
-  font-weight: 500;
   color: var(--text-primary);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-`;
-
-const ModuleRight = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-`;
-
-const StatusBadge = styled.span<{ $done: boolean }>`
-  ${typography.caption1}
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 6px;
-  background: ${({ $done }) => ($done ? "var(--bg-subtle)" : "var(--bg-muted)")};
-  color: ${({ $done }) => ($done ? "var(--border-success)" : "var(--text-disabled)")};
-  border: 1px solid ${({ $done }) => ($done ? "var(--border-success)" : "var(--border-default)")};
-`;
-
-const EmptySectionText = styled.div`
-  ${typography.caption1}
-  color: var(--text-disabled);
-  padding: 6px 4px;
 `;
