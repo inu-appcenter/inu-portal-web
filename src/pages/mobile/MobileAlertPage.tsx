@@ -81,6 +81,15 @@ const MobileAlertPage = () => {
       }
     }
 
+    // 학과 공지 알림은 서버가 path에 학과 홈페이지 URL을 실어 보낸다. 외부
+    // 사이트로 튀기는 대신 앱 안의 학과 공지 페이지로 보낸다. type 우선 판정은
+    // 네이티브 푸시 탭(intip-mobile-app push/routeMap.ts)과 같은 규칙이라
+    // 시스템 알림과 알림함이 같은 화면으로 간다.
+    if (alert.type === "DEPARTMENT") {
+      navigate(ROUTES.BOARD.DEPT_NOTICE);
+      return;
+    }
+
     // 서버가 내려준 path가 곧 시스템 알림을 눌렀을 때 가는 곳이다. 두 경로가
     // 갈라지지 않도록 이 값을 먼저 쓰고, 값이 없는 알림만 type으로 폴백한다.
     const target = resolveNotificationTarget(alert.path);
@@ -95,9 +104,7 @@ const MobileAlertPage = () => {
       return;
     }
 
-    if (alert.type === "DEPARTMENT") {
-      navigate(ROUTES.BOARD.DEPT_NOTICE);
-    } else if (alert.type === "SCHOOL_NOTICE") {
+    if (alert.type === "SCHOOL_NOTICE") {
       navigate(ROUTES.BOARD.NOTICE);
     } else if (alert.type === "CHAT") {
       if (alert.targetId) {
