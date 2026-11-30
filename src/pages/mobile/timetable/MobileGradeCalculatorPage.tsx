@@ -2133,6 +2133,7 @@ const StartIcon = styled.div`
 `;
 
 const StartText = styled.div`
+  word-break: keep-all;
   display: flex;
   flex-direction: column;
   gap: 6px;

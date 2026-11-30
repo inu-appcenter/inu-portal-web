@@ -3,7 +3,6 @@ import styled, { keyframes } from "styled-components";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation } from "react-router-dom";
 import { useAgentBridge, AIState } from "@/hooks/useAgentBridge";
-import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
 
@@ -23,8 +22,6 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
   // 내부 브릿지 훅
   const {
     iframeRef,
-    isPortalModalOpen,
-    setIsPortalModalOpen,
     sendClientContextToIframe,
     aiState,
     setAiState,
@@ -250,15 +247,6 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
         </SheetContainer>
       )}
 
-      {/* 학적/포털 연동 계정 모달 */}
-      <PortalAccountModal
-        isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalModalOpen(false);
-          sendClientContextToIframe(true);
-        }}
-      />
     </>
   );
 };

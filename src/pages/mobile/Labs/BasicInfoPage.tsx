@@ -16,12 +16,13 @@ import {
 } from "@/apis/mobileAgentBridge";
 import { StudentInfo } from "@/types/portal";
 import Divider from "@/components/common/Divider";
-import CapsuleButton from "@/components/common/CapsuleButton";
 import { postApiLogs } from "@/apis/members";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
 import { formatKoreanDateTime } from "@/utils/date";
-import { KeyRound, Smartphone } from "lucide-react";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { EmptyView } from "@/components/mobile/campus/CampusUI";
+import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 import { secureStorage } from "@/utils/secureStorage";
 import { typography } from "@/styles/typography";
 import { MOBILE_PAGE_GUTTER, DESKTOP_MEDIA } from "@/styles/responsive";
@@ -157,8 +158,7 @@ const BasicInfoPage = () => {
         if (isCredError) {
           await deletePortalAccount().catch(() => {});
           setIsPortalLinked(false);
-          alert("포털 계정 정보가 올바르지 않아요. 마이페이지에서 다시 연동해 주세요.");
-          navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT);
+          registerAndFetch("포털 계정 정보가 맞지 않아요.\n다시 등록해주세요.");
         } else {
           alert(`학적 정보를 가져오는 데 실패했어요: ${errText}`);
         }
@@ -173,6 +173,15 @@ const BasicInfoPage = () => {
     }
   };
 
+  // 등록 시트에서 등록을 마치면 학적을 이어서 불러온다.
+  function registerAndFetch(description?: string) {
+    void openPortalAccountSheet(description ? { description } : {}).then((linked) => {
+      if (!linked) return;
+      setIsPortalLinked(true);
+      void fetchAcademicDataFromBridge();
+    });
+  }
+
   const handleMainAction = async () => {
     if (!isMobileAppEnvironment()) {
       alert("포털 학적 정보 연동은 INTIP 모바일 앱 환경에서만 지원돼요.");
@@ -183,7 +192,7 @@ const BasicInfoPage = () => {
     if (linked) {
       await fetchAcademicDataFromBridge();
     } else {
-      navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT);
+      registerAndFetch();
     }
   };
 
@@ -228,42 +237,26 @@ const BasicInfoPage = () => {
   return (
     <BasicInfoPageWrapper as="main">
       <ContentSection as="section">
-        <TitleContentArea description="인천대학교 포털 시스템에서 내 기본 학적 정보를 가져와요. 이 폰에서 직접 작업이 수행되며 서버에는 저장되지 않아요." />
+        {isMobileAppEnvironment() && (isPortalLinked || isFetched) && (
+          <TitleContentArea description="포털에서 내 학적 정보를 가져와요. 서버에는 저장하지 않아요." />
+        )}
 
         {!isMobileAppEnvironment() ? (
-          <EmptyCard>
-            <Smartphone size={32} color="var(--interactive-primary)" />
-            <EmptyTitle>INTIP 모바일 앱에서 이용할 수 있어요</EmptyTitle>
-            <EmptyDesc>
-              학적 정보 조회는 INTIP 모바일 앱 환경에서 제공돼요.
-            </EmptyDesc>
-            <CapsuleButtonWrapper>
-              <CapsuleButton
-                variant="brand"
-                onClick={() => openIntipAppOrStore("basic-info")}
-              >
-                앱에서 보기
-              </CapsuleButton>
-            </CapsuleButtonWrapper>
-            <FootnoteText>이 폰에서 직접 작업이 수행돼요.</FootnoteText>
-          </EmptyCard>
+          <EmptyView
+            fill
+            visual={<PortalLookupIllustration />}
+            title="내 학적 정보를 볼 수 있어요"
+            description="INTIP 앱에서 이용할 수 있어요."
+            action={{ label: "앱에서 열기", onClick: () => openIntipAppOrStore("basic-info") }}
+          />
         ) : !isPortalLinked && !isFetched ? (
-          <EmptyCard>
-            <KeyRound size={32} color="var(--interactive-primary)" />
-            <EmptyTitle>포털 계정 연동 후 학적 정보를 확인할 수 있어요</EmptyTitle>
-            <EmptyDesc>
-              마이페이지에서 포털 계정을 등록하면 학적 상태, 취득 학점, 성적 정보를 안전하게 가져와요.
-            </EmptyDesc>
-            <CapsuleButtonWrapper>
-              <CapsuleButton
-                variant="brand"
-                onClick={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
-              >
-                포털 계정 연동하기
-              </CapsuleButton>
-            </CapsuleButtonWrapper>
-            <FootnoteText>이 폰에서 직접 작업이 수행돼요.</FootnoteText>
-          </EmptyCard>
+          <EmptyView
+            fill
+            visual={<PortalLookupIllustration />}
+            title="내 학적 정보를 볼 수 있어요"
+            description={"포털 계정을 등록하면 학적 상태와\n취득 학점, 성적을 불러와요."}
+            action={{ label: "포털 계정 등록하기", onClick: () => registerAndFetch() }}
+          />
         ) : isFetched ? (
           <>
             {lastUpdated && (
@@ -433,7 +426,6 @@ const BasicInfoPage = () => {
             >
               {isLoading ? (loadingMessage || "가져오는 중...") : "포털에서 학적 정보 가져오기"}
             </ActionButton>
-            <FootnoteText>이 폰에서 직접 작업이 수행돼요.</FootnoteText>
           </ActionAreaContainer>
         )}
       </ContentSection>
@@ -444,6 +436,7 @@ const BasicInfoPage = () => {
 export default BasicInfoPage;
 
 const BasicInfoPageWrapper = styled.div`
+  word-break: keep-all;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
@@ -466,44 +459,6 @@ const ContentSection = styled.div`
   width: 100%;
 `;
 
-const EmptyCard = styled.div`
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  padding: 32px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: var(--space-2);
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const EmptyTitle = styled.h3`
-  ${typography.heading2}
-  margin: 4px 0 0;
-  color: var(--text-primary);
-  text-align: center;
-`;
-
-const EmptyDesc = styled.p`
-  ${typography.body2}
-  margin: 0 auto;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  max-width: 320px;
-  text-align: center;
-`;
-
-const CapsuleButtonWrapper = styled.div`
-  margin-top: var(--space-2);
-  display: flex;
-  justify-content: center;
-  width: 100%;
-`;
-
 const ActionAreaContainer = styled.div`
   display: flex;
   flex-direction: column;
@@ -511,13 +466,6 @@ const ActionAreaContainer = styled.div`
   margin-top: var(--space-4);
   gap: var(--space-3);
   width: 100%;
-`;
-
-const FootnoteText = styled.p`
-  ${typography.caption1}
-  margin: 0;
-  color: var(--text-tertiary);
-  text-align: center;
 `;
 
 const UpdateInfoText = styled.div`

@@ -239,9 +239,7 @@ const ItemLabel = styled.span`
   min-width: 0;
   ${typography.label1}
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: keep-all;
 `;
 
 const DetailButton = styled.button`

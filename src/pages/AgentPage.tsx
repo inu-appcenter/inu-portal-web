@@ -3,13 +3,12 @@ import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
 import { useAgentBridge } from "@/hooks/useAgentBridge";
-import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
 
 export default function AgentPage() {
   const navigate = useNavigate();
-  const { iframeRef, isPortalModalOpen, setIsPortalModalOpen, sendClientContextToIframe } =
+  const { iframeRef, sendClientContextToIframe } =
     useAgentBridge({ onClose: () => navigate(-1) });
 
   const [authToken, setAuthToken] = useState<string>(() => {
@@ -60,14 +59,6 @@ export default function AgentPage() {
         allow="clipboard-write; clipboard-read"
         onLoad={() => {
           sendClientContextToIframe();
-        }}
-      />
-      <PortalAccountModal
-        isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalModalOpen(false);
-          sendClientContextToIframe(true);
         }}
       />
     </FullPageContainer>

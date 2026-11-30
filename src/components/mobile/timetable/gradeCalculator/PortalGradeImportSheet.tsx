@@ -1,7 +1,6 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import styled from "styled-components";
 import BottomSheet from "@/components/common/BottomSheet";
-import InputField from "@/components/common/InputField";
 import { PortalSyncConsentSheet } from "@/components/common/PortalSyncConsentSheet";
 import OnboardingBottomCTA from "@/components/mobile/onboarding/OnboardingBottomCTA";
 import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
@@ -12,13 +11,13 @@ import {
 } from "@/components/mobile/onboarding/onboardingText";
 import {
   checkPortalAccountLinked,
-  deletePortalAccount,
   fetchFullAcademicReportFromApp,
   isMobileAppEnvironment,
-  savePortalAccount,
 } from "@/apis/mobileAgentBridge";
-import { typography } from "@/styles/typography";
-import { isCredentialError } from "@/utils/portalCredential";
+import {
+  openPortalAccountSheet,
+  usePortalAccountSheetStore,
+} from "@/utils/portalAccountSheet";
 import {
   hasPortalSyncConsent,
   recordPortalSyncConsent,
@@ -28,11 +27,15 @@ type CourseGrades = NonNullable<
   Awaited<ReturnType<typeof fetchFullAcademicReportFromApp>>["data"]
 >["courseGrades"];
 
+const ACCOUNT_SHEET_DESCRIPTION =
+  "성적을 가져오려면 인천대학교 포털 계정이 필요해요.\n한 번 등록하면 학적·LMS·도서관 기능도 바로 쓸 수 있어요.";
+
 /**
- * confirm: 덮어쓰기 안내 / account: 포털 계정 등록 / loading: 성적 불러오는 중 / error: 실패
+ * confirm: 덮어쓰기 안내 / loading: 성적 불러오는 중 / error: 실패
+ * 포털 계정이 없거나 만료되면 전역 포털 계정 등록 시트(openPortalAccountSheet)를 연다.
  * 온보딩 퍼널의 포털 계정 등록(Figma 08 · lookingup 6304:22848)과 같은 시트·문구·버튼을 쓴다.
  */
-type Phase = "confirm" | "account" | "loading" | "error";
+type Phase = "confirm" | "loading" | "error";
 
 interface PortalGradeImportSheetProps {
   open: boolean;
@@ -49,37 +52,54 @@ export default function PortalGradeImportSheet({
   onImported,
 }: PortalGradeImportSheetProps) {
   const [phase, setPhase] = useState<Phase>("confirm");
-  const [studentId, setStudentId] = useState("");
-  const [password, setPassword] = useState("");
-  const [accountError, setAccountError] = useState("");
   const [loadError, setLoadError] = useState("");
   const [consentOpen, setConsentOpen] = useState(false);
-  /** 동의 시트에서 돌아온 뒤 이어서 할 일 */
-  const [afterConsent, setAfterConsent] = useState<"start" | "account">("start");
+  /** 방금 포털 계정을 등록한 경우. 이때 AUTH_REQUIRED가 다시 나오면 루프 대신 error 페이즈로 보낸다. */
+  const justRegisteredRef = useRef(false);
+
+  // 계정 등록 시트가 열려 있는 동안에는 이 시트를 숨기만 하고 닫지 않는다.
+  const accountSheetOpen = usePortalAccountSheetStore((s) => Boolean(s.request));
 
   const isAppEnv = isMobileAppEnvironment();
   const isLoading = phase === "loading";
 
-  // 닫힐 때마다 처음 상태로 돌린다. 비밀번호는 남기지 않는다.
+  // 닫힐 때마다 처음 상태로 돌린다.
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (!open) {
       setPhase("confirm");
-      setPassword("");
-      setAccountError("");
       setLoadError("");
+      justRegisteredRef.current = false;
     }
   }
 
-  const loadGrades = async () => {
+  function openAccountSheet() {
+    openPortalAccountSheet({ description: ACCOUNT_SHEET_DESCRIPTION }).then(
+      (linked) => {
+        if (linked) {
+          justRegisteredRef.current = true;
+          void loadGrades();
+        } else {
+          setPhase("confirm");
+        }
+      },
+    );
+  }
+
+  async function loadGrades() {
     setPhase("loading");
     setLoadError("");
     try {
       const res = await fetchFullAcademicReportFromApp();
       if (!res.success || !res.data) {
         if (res.errorCode === "AUTH_REQUIRED") {
-          setPhase("account");
+          if (justRegisteredRef.current) {
+            setLoadError(res.errorMessage || LOAD_ERROR);
+            setPhase("error");
+            return;
+          }
+          openAccountSheet();
           return;
         }
         throw new Error(res.errorMessage || LOAD_ERROR);
@@ -89,68 +109,34 @@ export default function PortalGradeImportSheet({
       setLoadError(e instanceof Error && e.message ? e.message : LOAD_ERROR);
       setPhase("error");
     }
-  };
+  }
 
-  const start = async () => {
+  async function start() {
+    justRegisteredRef.current = false;
     if (!hasPortalSyncConsent()) {
-      setAfterConsent("start");
       setConsentOpen(true);
       return;
     }
     const linked = await checkPortalAccountLinked().catch(() => false);
     if (!linked) {
-      setPhase("account");
+      openAccountSheet();
       return;
     }
     await loadGrades();
-  };
-
-  const submitAccount = async () => {
-    const id = studentId.trim();
-    if (!id || !password) return;
-    if (!hasPortalSyncConsent()) {
-      setAfterConsent("account");
-      setConsentOpen(true);
-      return;
-    }
-
-    setPhase("loading");
-    setAccountError("");
-    const saveRes = await savePortalAccount(id, password);
-    if (!saveRes.success) {
-      setAccountError(saveRes.errorMessage || "계정을 등록하지 못했어요.");
-      setPhase("account");
-      return;
-    }
-
-    const res = await fetchFullAcademicReportFromApp();
-    if (!res.success || !res.data) {
-      const message = res.errorMessage || "";
-      if (isCredentialError(message)) {
-        await deletePortalAccount().catch(() => {});
-        setAccountError("학번 또는 비밀번호가 맞지 않아요. 다시 확인해주세요.");
-        setPhase("account");
-        return;
-      }
-      setLoadError(message || LOAD_ERROR);
-      setPhase("error");
-      return;
-    }
-    setPassword("");
-    onImported(res.data.courseGrades);
-  };
+  }
 
   return (
     <>
       <BottomSheet
-        open={open && !consentOpen}
+        open={open && !consentOpen && !accountSheetOpen}
         onOpenChange={(next) => {
-          if (!next && !isLoading) onClose();
+          if (!next && !isLoading && !usePortalAccountSheetStore.getState().request) {
+            onClose();
+          }
         }}
         // 불러오는 중에는 닫지 못하게 한다(응답이 와도 넣을 곳이 없어진다).
         dismissible={!isLoading}
         closeOnBack={!isLoading}
-        repositionInputs={phase === "account"}
         handle="compact"
       >
         <SheetContent>
@@ -198,56 +184,6 @@ export default function PortalGradeImportSheet({
             </>
           )}
 
-          {phase === "account" && (
-            <>
-              <TitleBlock>
-                <Title>포털 계정 등록</Title>
-                <Subtitle>
-                  {
-                    "성적을 가져오려면 인천대학교 포털 계정이 필요해요.\n한 번 등록하면 학적·LMS·도서관 기능도 바로 쓸 수 있어요."
-                  }
-                </Subtitle>
-              </TitleBlock>
-              <Fields>
-                <InputField
-                  label="학번"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="username"
-                  placeholder="입력하세요"
-                  value={studentId}
-                  onChange={(v) => {
-                    setStudentId(v.replace(/\D/g, ""));
-                    setAccountError("");
-                  }}
-                  error={Boolean(accountError)}
-                />
-                <InputField
-                  label="비밀번호"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="입력하세요"
-                  value={password}
-                  onChange={(v) => {
-                    setPassword(v);
-                    setAccountError("");
-                  }}
-                  error={Boolean(accountError)}
-                />
-                {accountError && <ErrorText>{accountError}</ErrorText>}
-              </Fields>
-              <OnboardingBottomCTA
-                placement="inline"
-                caption="계정 정보는 기기에만 저장되며, 포털에 직접 요청합니다."
-                primary={{
-                  label: "다음",
-                  onClick: () => void submitAccount(),
-                  disabled: !studentId.trim() || !password,
-                }}
-              />
-            </>
-          )}
-
           {phase === "error" && (
             <>
               <TitleBlock>
@@ -271,8 +207,7 @@ export default function PortalGradeImportSheet({
         onAgree={(choice) => {
           recordPortalSyncConsent(choice);
           setConsentOpen(false);
-          if (afterConsent === "account") void submitAccount();
-          else void start();
+          void start();
         }}
         onDismiss={() => setConsentOpen(false)}
       />
@@ -286,18 +221,4 @@ const SheetContent = styled.div`
   align-items: center;
   gap: 16px;
   padding: 16px 0 10px;
-`;
-
-const Fields = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-`;
-
-const ErrorText = styled.p`
-  ${typography.caption1}
-  margin: 0;
-  padding: 0 4px;
-  color: var(--text-error);
 `;
