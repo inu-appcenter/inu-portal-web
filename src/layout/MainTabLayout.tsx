@@ -9,7 +9,6 @@ import MobileHeader from "@/containers/mobile/common/MobileHeader";
 import { useHeaderConfig } from "@/context/HeaderContext";
 import useMeasuredElementHeight from "@/hooks/useMeasuredElementHeight";
 import { ROUTES } from "@/constants/routes";
-import { upperBackground as UpperBackgroundImg } from "@/resources/assets/illustrations/mobile-common";
 import {
   DESKTOP_CONTENT_MAX_WIDTH,
   DESKTOP_GUTTER,
@@ -70,9 +69,7 @@ export default function MainTabLayout({
       } as React.CSSProperties}
     >
       {isHome && (
-        <HomeBackground aria-hidden="true">
-          <UpperBackground src={UpperBackgroundImg} alt="" />
-        </HomeBackground>
+        <HomeBackground aria-hidden="true" />
       )}
       {showHeader && (
         <HeaderFloating>
@@ -110,34 +107,9 @@ const HomeBackground = styled.div`
   position: fixed;
   inset: 0;
   z-index: 0;
-  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(
-      76% 58% at 92% 88%,
-      rgba(207, 233, 234, 0.94) 0%,
-      rgba(207, 233, 234, 0) 100%
-    ),
-    radial-gradient(
-      64% 48% at 86% 14%,
-      rgba(212, 227, 239, 0.88) 0%,
-      rgba(212, 227, 239, 0) 100%
-    ),
-    radial-gradient(
-      82% 58% at 18% 18%,
-      rgba(221, 238, 255, 0.9) 0%,
-      rgba(221, 238, 255, 0) 100%
-    ),
-    linear-gradient(180deg, var(--bg-subtle) 0%, var(--blue-50) 48%, var(--bg-subtle) 100%);
-`;
-
-const UpperBackground = styled.img`
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  max-width: none;
-  opacity: 0.72;
+  /* 오버스크롤로 드러나도 홈 콘텐츠 배경과 이어지도록 같은 색을 쓴다 */
+  background: var(--bg-brand);
 `;
 
 const ContentArea = styled.div<{ $isV2Home?: boolean }>`
