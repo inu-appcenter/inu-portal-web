@@ -4,6 +4,7 @@ import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom"
 import Icon from "@/components/common/Icon";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
+import { pollBackState } from "@/hooks/usePollBack";
 import { usePollJoinPreview } from "@/hooks/useSchedulePoll";
 import { buildLoginRedirect } from "@/hooks/usePollAuth";
 import useUserStore from "@/stores/useUserStore";
@@ -110,7 +111,11 @@ export default function SchedulePollJoinPage() {
       // 종료된 조율은 결과만 보여 준다. 결과는 참여자였던 사람만 볼 수 있다.
       if (isParticipant) {
         return (
-          <Navigate replace to={ROUTES.SCHEDULE_POLL.RESULT(preview.pollId)} />
+          <Navigate
+            replace
+            to={ROUTES.SCHEDULE_POLL.RESULT(preview.pollId)}
+            state={pollBackState([ROUTES.SCHEDULE_POLL.LIST])}
+          />
         );
       }
       return (
@@ -160,6 +165,7 @@ export default function SchedulePollJoinPage() {
       <Navigate
         replace
         to={`${ROUTES.SCHEDULE_POLL.INPUT(preview.pollId)}?src=LINK`}
+        state={pollBackState([ROUTES.SCHEDULE_POLL.LIST])}
       />
     );
   }

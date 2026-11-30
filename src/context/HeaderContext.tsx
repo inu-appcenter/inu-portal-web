@@ -164,6 +164,8 @@ export const useHeader = (config?: HeaderConfig) => {
   const currentPath = location.pathname;
   const latestOnBackRef = useRef(config?.onBack);
   latestOnBackRef.current = config?.onBack;
+  // 같은 화면에서 onBack이 생기거나 없어지는 경우(단계형 화면)도 헤더에 반영한다.
+  const hasOnBack = config?.onBack !== undefined;
   const stableOnBack = useCallback(() => latestOnBackRef.current?.(), []);
 
   const configString = JSON.stringify({
@@ -194,6 +196,7 @@ export const useHeader = (config?: HeaderConfig) => {
     configString,
     menuString,
     stableOnBack,
+    hasOnBack,
     config?.subHeader,
     config?.rightArea,
     config?.title,
