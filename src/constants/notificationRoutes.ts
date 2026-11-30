@@ -80,6 +80,7 @@ export const NOTIFICATION_ROUTE_GROUPS: NotificationRouteGroup[] = [
       { path: "/home", label: "홈", description: "앱 기본 홈 화면" },
       { path: "/home/alert", label: "알림함" },
       { path: "/search", label: "통합 검색" },
+      { path: "/onboarding", label: "온보딩", description: "앱 소개 슬라이드" },
     ],
   },
   {
@@ -292,6 +293,13 @@ export const NOTIFICATION_ROUTE_GROUPS: NotificationRouteGroup[] = [
       { path: "/mypage/notification", label: "알림 설정" },
       { path: "/mypage/notification/daily-brief", label: "데일리 브리프 설정" },
       { path: "/mypage/notification/smart-watch", label: "스마트워치 연동" },
+      { path: "/mypage/suggestion", label: "내가 보낸 의견" },
+      {
+        path: "/mypage/suggestion/:id",
+        label: "의견 상세",
+        params: [idParam("의견 번호", "예: 12")],
+      },
+      { path: "/mypage/suggestion/write", label: "의견 보내기" },
     ],
   },
   {
