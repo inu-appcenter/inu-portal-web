@@ -118,12 +118,29 @@ export interface StudyRoomReserveParams {
   patronMessage?: string;
 }
 
+export interface LibraryRequestOptions {
+  /** true면 조회 실패를 빈 값 대신 LibraryRequestError로 던진다. */
+  throwOnError?: boolean;
+}
+
+export class LibraryRequestError extends Error {
+  constructor(public readonly code?: string) {
+    super(code || 'LIBRARY_REQUEST_FAILED');
+    this.name = 'LibraryRequestError';
+  }
+}
+
+/** 조회에 실패했을 때: 화면이 원하면 던지고, 아니면 호출부가 빈 값을 돌려준다. */
+function failIfAsked(options: LibraryRequestOptions, code?: string): void {
+  if (options.throwOnError) throw new LibraryRequestError(code);
+}
+
 const PUBLIC_LIB_URL = 'https://lib.inu.ac.kr/pyxis-api/1/seat-rooms?branchGroupId=1&smufMethodCode=PC';
 
 /**
  * 1. 실시간 열람실 좌석 현황 조회 (공개 API - 웹 fetch 또는 앱 브릿지)
  */
-export async function getReadingRooms(): Promise<LibrarySeatRoom[]> {
+export async function getReadingRooms(options: LibraryRequestOptions = {}): Promise<LibrarySeatRoom[]> {
   try {
     const res = await fetch(PUBLIC_LIB_URL);
     if (res.ok) {
@@ -153,6 +170,7 @@ export async function getReadingRooms(): Promise<LibrarySeatRoom[]> {
     }
   }
 
+  failIfAsked(options);
   return [];
 }
 
@@ -558,7 +576,7 @@ export async function reserveStudyRoom(params: StudyRoomReserveParams): Promise<
 /**
  * 8. 내 스터디룸 예약 목록 조회
  */
-export async function getMyStudyRoomReservations(): Promise<StudyRoomReservation[]> {
+export async function getMyStudyRoomReservations(options: LibraryRequestOptions = {}): Promise<StudyRoomReservation[]> {
   if (!isMobileAppEnvironment()) return [];
 
   const res = await executeAgentActionBridge({
@@ -570,6 +588,7 @@ export async function getMyStudyRoomReservations(): Promise<StudyRoomReservation
     },
   });
 
+  if (!res.success && res.data?.code !== 'success.noRecord') failIfAsked(options, res.errorCode);
   if (!res.success || !res.data || res.data?.code === 'success.noRecord') {
     return [];
   }
@@ -640,7 +659,7 @@ export async function checkinStudyRoom(chargeId: number): Promise<boolean> {
 /**
  * 11. 현재 내가 이용 중인 열람실 좌석 조회 (개인 세션)
  */
-export async function getMyCurrentSeat(): Promise<CurrentSeatInfo | null> {
+export async function getMyCurrentSeat(options: LibraryRequestOptions = {}): Promise<CurrentSeatInfo | null> {
   if (!isMobileAppEnvironment()) return null;
 
   const res = await executeAgentActionBridge({
@@ -653,6 +672,7 @@ export async function getMyCurrentSeat(): Promise<CurrentSeatInfo | null> {
     },
   });
 
+  if (!res.success && res.data?.code !== 'success.noRecord') failIfAsked(options, res.errorCode);
   if (res.success && res.data) {
     const list = res.data?.list || res.data?.data?.list || (Array.isArray(res.data) ? res.data : []);
     const d = list.length > 0 ? list[0] : (res.data?.seat || res.data?.seatCharge ? res.data : null);
@@ -801,7 +821,7 @@ export async function unsetFavoriteSeat(seatId: number): Promise<boolean> {
 /**
  * 17. 내 선호좌석 목록 조회 (실시간 점유 상태 포함)
  */
-export async function getFavoriteSeats(): Promise<LibrarySeat[]> {
+export async function getFavoriteSeats(options: LibraryRequestOptions = {}): Promise<LibrarySeat[]> {
   if (!isMobileAppEnvironment()) return [];
 
   const res = await executeAgentActionBridge({
@@ -814,6 +834,7 @@ export async function getFavoriteSeats(): Promise<LibrarySeat[]> {
     },
   });
 
+  if (!res.success && res.data?.code !== 'success.noRecord') failIfAsked(options, res.errorCode);
   const rawList: any[] = res.data?.list || res.data?.data?.list || (Array.isArray(res.data) ? res.data : []);
   return rawList.map((s: any) => {
     const isOccupied = Boolean(s.isOccupied) || s.seatChargeState === 'CHARGE';
