@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import useUserStore from "@/stores/useUserStore";
+import { showToast } from "@/stores/useToastStore";
 import {
   checkPortalAccountLinked,
   deletePortalAccount,
@@ -13,11 +14,8 @@ import type { StudentInfo } from "@/types/portal";
 import { secureStorage } from "@/utils/secureStorage";
 import { adaptAcademicInfoToStudentInfo } from "@/apis/portal";
 import { ROUTES } from "@/constants/routes";
-import { MOBILE_PAGE_GUTTER, DESKTOP_MEDIA } from "@/styles/responsive";
-import CapsuleButton from "@/components/common/CapsuleButton";
 import Modal from "@/components/common/Modal";
 import Skeleton from "@/components/common/Skeleton";
-import PortalAccountForm from "@/components/common/PortalAccountForm";
 import BottomSheet from "@/components/common/BottomSheet";
 import PortalSyncTermDetail from "@/components/common/PortalSyncTermDetail";
 import WizardBottomCTA from "@/components/mobile/timetable/wizard/ui/WizardBottomCTA";
@@ -28,17 +26,20 @@ import {
   usePortalSyncConsentStore,
 } from "@/utils/portalSyncConsent";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
+import { typography } from "@/styles/typography";
 import {
-  CheckCircle2,
-  GraduationCap,
-  BookOpen,
-  FileText,
-  RotateCcw,
-  Trash2,
-  ChevronRight,
-  Smartphone,
-} from "lucide-react";
-import { secureStorageLabel } from "@/utils/secureStorageLabel";
+  Page,
+  Section,
+  SectionHead,
+  Card,
+  Tag,
+  PillButton,
+  PillRow,
+  EmptyView,
+} from "@/components/mobile/campus/CampusUI";
+import { MenuGroup, MenuItem } from "@/components/mobile/mypage/MenuGroup";
+import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 
 /** 연결 해제 시 함께 지우는, 포털에서 불러와 이 휴대폰에 둔 정보 */
 const PORTAL_CACHE_KEYS = [
@@ -66,15 +67,16 @@ export default function MobilePortalAccountPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLinked, setIsLinked] = useState<boolean>(false);
   const [studentInfo, setStudentInfo] = useState<StudentInfo | null>(null);
-  const [isRelinkMode, setIsRelinkMode] = useState<boolean>(false);
 
-  // 모달 및 토스트 상태
+  // 등록 해제 확인 모달
   const [isUnlinkModalOpen, setIsUnlinkModalOpen] = useState<boolean>(false);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // 동의 상세 시트
   const [isTermSheetOpen, setIsTermSheetOpen] = useState(false);
   const consent = usePortalSyncConsentStore((s) => s.consent);
+
+  // 페이지 방문당 한 번만 등록 시트를 자동으로 연다(StrictMode 이중 실행·해제 직후 재오픈 방지)
+  const autoOpenedSheetRef = useRef(false);
 
   useHeader({
     title: "포털 계정 관리",
@@ -82,10 +84,7 @@ export default function MobilePortalAccountPage() {
     hasback: true,
   });
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+  const inApp = isMobileAppEnvironment();
 
   const loadStatus = useCallback(async () => {
     setIsLoading(true);
@@ -115,239 +114,162 @@ export default function MobilePortalAccountPage() {
     }
   }, []);
 
+  // 앱 공용 등록 바텀시트. true로 끝나면 등록 성공 — 상태를 다시 불러온다.
+  const openRegisterSheet = useCallback(
+    async (relink: boolean) => {
+      const registered = await openPortalAccountSheet(relink ? { relink: true } : {});
+      if (!registered) return;
+      // 다른 계정으로 바꿨을 수 있으니 이전 계정 정보를 남기지 않는다.
+      setStudentInfo(null);
+      await loadStatus();
+      setIsLinked(true);
+      showToast("포털 계정을 등록했어요.");
+    },
+    [loadStatus],
+  );
+
   useEffect(() => {
-    loadStatus();
+    void loadStatus();
   }, [loadStatus]);
 
-  const handleRegisterSuccess = (student?: StudentInfo) => {
-    if (student) {
-      setStudentInfo(student);
-    }
-    setIsLinked(true);
-    setIsRelinkMode(false);
-    showToast("포털 계정이 성공적으로 등록되었어요.");
-  };
+  // 첫 상태 로드가 끝났는데 미등록이면 앱에서 한 번만 등록 시트를 연다
+  useEffect(() => {
+    if (autoOpenedSheetRef.current) return;
+    if (isLoading || !inApp || isLinked) return;
+    autoOpenedSheetRef.current = true;
+    void openRegisterSheet(false);
+  }, [isLoading, isLinked, inApp, openRegisterSheet]);
 
   const handleUnlink = async () => {
     setIsUnlinkModalOpen(false);
+    // 해제 후에는 이 방문에서 등록 시트를 자동으로 다시 열지 않는다
+    autoOpenedSheetRef.current = true;
     try {
       if (isMobileAppEnvironment()) {
         await deletePortalAccount().catch(() => {});
       }
       PORTAL_CACHE_KEYS.forEach((key) => secureStorage.removeItem(key));
-      // 연결을 해제하면 동의도 철회한 것으로 보고, 다시 연결할 때 새로 받는다.
+      // 등록을 해제하면 동의도 철회한 것으로 보고, 다시 등록할 때 새로 받는다.
       clearPortalSyncConsent();
       setStudentInfo(null);
       setIsLinked(false);
-      setIsRelinkMode(false);
-      showToast("포털 계정 연동이 해제되었어요.");
+      showToast("포털 계정 등록을 해제했어요.");
     } catch (e: unknown) {
       const message =
-        e instanceof Error ? e.message : "연동 해제 중 오류가 발생했어요.";
-      alert(message);
+        e instanceof Error ? e.message : "등록 해제 중 오류가 발생했어요.";
+      showToast(message);
     }
   };
 
+  if (isLoading) {
+    return (
+      <Page>
+        <Skeleton width="100%" height="180px" style={{ borderRadius: "20px" }} />
+        <Skeleton width="100%" height="240px" style={{ borderRadius: "20px" }} />
+      </Page>
+    );
+  }
+
+  if (!inApp) {
+    return (
+      <Page>
+        <EmptyView
+          visual={<PortalLookupIllustration />}
+          title="포털 계정을 등록할 수 있어요"
+          description={"포털 계정은 휴대폰의 보안 저장소에만 보관해서\nINTIP 앱에서만 등록할 수 있어요."}
+          action={{ label: "앱에서 열기", onClick: () => openIntipAppOrStore("mypage/portal") }}
+        />
+      </Page>
+    );
+  }
+
+  if (!isLinked) {
+    return (
+      <Page>
+        <EmptyView
+          visual={<PortalLookupIllustration />}
+          title="포털 계정을 등록할 수 있어요"
+          description={"인천대학교 포털 계정을 등록하면\n학적·LMS·도서관 기능을 바로 이용할 수 있어요."}
+          action={{ label: "포털 계정 등록하기", onClick: () => void openRegisterSheet(false) }}
+        />
+      </Page>
+    );
+  }
+
+  const infoLine = [
+    studentInfo?.departmentName,
+    studentInfo?.studentId,
+    studentInfo?.enrollmentStatusName,
+  ]
+    .filter((v): v is string => Boolean(v))
+    .join(" · ");
+
   return (
-    <PageWrapper>
-      {toastMessage && (
-        <ToastBanner>
-          <CheckCircle2 size={16} color="var(--text-inverse)" />
-          <span>{toastMessage}</span>
-        </ToastBanner>
-      )}
+    <Page>
+      <Card>
+        <NameRow>
+          <NameText>{studentInfo?.koreanName || userInfo.nickname || "학우"}</NameText>
+          <Tag $tone="brand">등록됨</Tag>
+        </NameRow>
+        {infoLine && <InfoLine>{infoLine}</InfoLine>}
+        <ActionsRow>
+          <PillButton tone="secondary" full onClick={() => void openRegisterSheet(true)}>
+            계정 바꾸기
+          </PillButton>
+          <PillButton tone="danger" full onClick={() => setIsUnlinkModalOpen(true)}>
+            등록 해제
+          </PillButton>
+        </ActionsRow>
+      </Card>
 
-      {isLoading ? (
-        <ContentContainer>
-          <Skeleton width="100%" height="180px" style={{ borderRadius: "var(--radius-xl)" }} />
-          <Skeleton width="100%" height="240px" style={{ borderRadius: "var(--radius-xl)" }} />
-        </ContentContainer>
-      ) : !isMobileAppEnvironment() ? (
-        /* 0. 모바일 앱 환경 아닐 때 안내 화면 */
-        <ContentContainer>
-          <SurfaceCard>
-            <IconCircle>
-              <Smartphone size={28} color="var(--interactive-primary)" />
-            </IconCircle>
-            <HeadlineTitle>INTIP 앱 전용 기능이에요</HeadlineTitle>
-            <HeadlineSubtitle>
-              포털 계정 등록은 기기 보안 영역을 사용하므로 INTIP 모바일 앱 환경에서만 등록하고 이용할 수 있어요.
-            </HeadlineSubtitle>
+      <Section aria-label="연결된 서비스">
+        <SectionHead title="연결된 서비스" />
+        <MenuGroup>
+          <MenuItem
+            icon="user-circle"
+            title="학적 정보"
+            info="학점 · 성적"
+            onClick={() => navigate(ROUTES.LABS.PORTAL.BASIC_INFO)}
+          />
+          <MenuItem
+            icon="scholarship"
+            title="이러닝"
+            info="과제 · 강의"
+            onClick={() => navigate(ROUTES.SERVICES.LMS)}
+          />
+          <MenuItem
+            icon="book"
+            title="학산도서관"
+            info="좌석 · 스터디룸"
+            onClick={() => navigate(ROUTES.SERVICES.LIBRARY)}
+          />
+        </MenuGroup>
+      </Section>
 
-            <FeatureListCard>
-              <FeatureListTitle>연동 시 이용할 수 있는 기능</FeatureListTitle>
-              <FeatureItem>기본 학적 정보 조회</FeatureItem>
-              <FeatureItem>이러닝(LMS) 과제 마감 알림과 강좌 확인</FeatureItem>
-              <FeatureItem>학산도서관 열람실 좌석 배정 및 스터디룸 예약</FeatureItem>
-            </FeatureListCard>
+      <Section aria-label="동의 내용">
+        <SectionHead title="동의 내용" />
+        <MenuGroup>
+          <MenuItem
+            icon="file-document"
+            title="포털 정보 불러오기"
+            info={consent ? `${formatAgreedDate(consent.agreedAt)} 동의` : "동의 필요"}
+            onClick={() =>
+              consent ? setIsTermSheetOpen(true) : void requestPortalSyncConsent()
+            }
+          />
+        </MenuGroup>
+      </Section>
 
-            <CapsuleButton
-              variant="primary"
-              fullWidth
-              onClick={() => openIntipAppOrStore("mypage/portal")}
-            >
-              INTIP 앱 열기 및 설치
-            </CapsuleButton>
-          </SurfaceCard>
-        </ContentContainer>
-      ) : isLinked && !isRelinkMode ? (
-        /* 1. 연동 완료 상태 화면 */
-        <ContentContainer>
-          <SurfaceCard>
-            <StatusRow>
-              <ConnectedBadge>
-                <CheckCircle2 size={15} color="var(--green-500)" />
-                <span>정상 연결됨</span>
-              </ConnectedBadge>
-              <SecurityTag>
-                <span>{secureStorageLabel()}에 안전하게 보관 중</span>
-              </SecurityTag>
-            </StatusRow>
-
-            <UserInfoSection>
-              <UserName>
-                {studentInfo?.koreanName || userInfo.nickname || "학우"}님의 포털 계정
-              </UserName>
-              <InfoGrid>
-                <InfoItem>
-                  <span className="label">학번</span>
-                  <span className="value">{studentInfo?.studentId || "등록 완료"}</span>
-                </InfoItem>
-                {studentInfo?.departmentName && (
-                  <InfoItem>
-                    <span className="label">학과</span>
-                    <span className="value">{studentInfo.departmentName}</span>
-                  </InfoItem>
-                )}
-                {studentInfo?.enrollmentStatusName && (
-                  <InfoItem>
-                    <span className="label">학적 상태</span>
-                    <span className="value">{studentInfo.enrollmentStatusName}</span>
-                  </InfoItem>
-                )}
-              </InfoGrid>
-            </UserInfoSection>
-
-            <ActionButtonsRow>
-              <SecondaryButton type="button" onClick={() => setIsRelinkMode(true)}>
-                <RotateCcw size={15} />
-                <span>계정 다시 등록</span>
-              </SecondaryButton>
-              <DangerButton type="button" onClick={() => setIsUnlinkModalOpen(true)}>
-                <Trash2 size={15} />
-                <span>등록 해제</span>
-              </DangerButton>
-            </ActionButtonsRow>
-          </SurfaceCard>
-
-          <SectionHeader>
-            <SectionTitle>자동 연동 서비스</SectionTitle>
-          </SectionHeader>
-
-          <ServiceListContainer>
-            <ServiceRow onClick={() => navigate(ROUTES.LABS.PORTAL.BASIC_INFO)}>
-              <ServiceLeft>
-                <ServiceIconWrapper $bg="var(--bg-brand)">
-                  <FileText size={18} color="var(--interactive-primary)" />
-                </ServiceIconWrapper>
-                <ServiceTextGroup>
-                  <ServiceTitle>기본 학적 정보 조회</ServiceTitle>
-                  <ServiceSubtitle>취득 학점, 이수 학기, 성적 및 학적 상태</ServiceSubtitle>
-                </ServiceTextGroup>
-              </ServiceLeft>
-              <ChevronRight size={18} color="var(--text-tertiary)" />
-            </ServiceRow>
-
-            <DividerLine />
-
-            <ServiceRow onClick={() => navigate(ROUTES.SERVICES.LMS)}>
-              <ServiceLeft>
-                <ServiceIconWrapper $bg="var(--bg-muted)">
-                  <GraduationCap size={18} color="var(--text-primary)" />
-                </ServiceIconWrapper>
-                <ServiceTextGroup>
-                  <ServiceTitle>이러닝(LMS)</ServiceTitle>
-                  <ServiceSubtitle>수강 강좌, 출석 체크, 과제 마감 알림</ServiceSubtitle>
-                </ServiceTextGroup>
-              </ServiceLeft>
-              <ChevronRight size={18} color="var(--text-tertiary)" />
-            </ServiceRow>
-
-            <DividerLine />
-
-            <ServiceRow onClick={() => navigate(ROUTES.SERVICES.LIBRARY)}>
-              <ServiceLeft>
-                <ServiceIconWrapper $bg="var(--bg-brand)">
-                  <BookOpen size={18} color="var(--interactive-primary)" />
-                </ServiceIconWrapper>
-                <ServiceTextGroup>
-                  <ServiceTitle>학산도서관</ServiceTitle>
-                  <ServiceSubtitle>열람실 잔여 좌석 배정 및 스터디룸 예약</ServiceSubtitle>
-                </ServiceTextGroup>
-              </ServiceLeft>
-              <ChevronRight size={18} color="var(--text-tertiary)" />
-            </ServiceRow>
-          </ServiceListContainer>
-
-          <SectionHeader>
-            <SectionTitle>동의 내용</SectionTitle>
-          </SectionHeader>
-
-          <ServiceListContainer>
-            <ServiceRow
-              onClick={() =>
-                consent
-                  ? setIsTermSheetOpen(true)
-                  : void requestPortalSyncConsent()
-              }
-            >
-              <ServiceTextGroup>
-                <ServiceTitle>포털 정보 불러오기</ServiceTitle>
-                <ServiceSubtitle>
-                  {consent
-                    ? `${formatAgreedDate(consent.agreedAt)} 동의함`
-                    : "동의가 필요해요"}
-                </ServiceSubtitle>
-              </ServiceTextGroup>
-              <ChevronRight size={18} color="var(--text-tertiary)" />
-            </ServiceRow>
-          </ServiceListContainer>
-
-          <NoticeFooter>
-            불러온 정보는 이 휴대폰에만 보관하고, 계정 비밀번호는 외부로 전송되지 않아요.
-          </NoticeFooter>
-        </ContentContainer>
-      ) : (
-        /* 2. 미연동 또는 재등록 화면 */
-        <ContentContainer>
-          <TitleSection>
-            <HeadlineTitle>
-              {isRelinkMode ? "포털 계정 다시 등록" : "포털 계정을 등록해 주세요"}
-            </HeadlineTitle>
-            <HeadlineSubtitle>
-              인천대학교 포털 계정을 등록하면 학적, 시간표, 이러닝(LMS), 도서관 정보를 바로 확인할 수 있어요.
-            </HeadlineSubtitle>
-          </TitleSection>
-
-          <SurfaceCard>
-            <PortalAccountForm
-              mode="page"
-              isRelink={isRelinkMode}
-              onSuccess={handleRegisterSuccess}
-              onCancel={isRelinkMode ? () => setIsRelinkMode(false) : undefined}
-            />
-          </SurfaceCard>
-        </ContentContainer>
-      )}
+      <Footnote>계정과 불러온 정보는 이 휴대폰에만 보관해요.</Footnote>
 
       {/* 등록 해제 확인 모달 */}
       <Modal
         isOpen={isUnlinkModalOpen}
         onClose={() => setIsUnlinkModalOpen(false)}
-        title="포털 계정 연동을 해제할까요?"
-        description="연동을 해제하면 이 기기에 저장된 포털 계정과 불러온 정보가 지워지고, 이러닝(LMS)·도서관 연동과 동의도 함께 중단돼요."
+        title="포털 계정 등록을 해제할까요?"
+        description="등록을 해제하면 이 휴대폰에 저장된 계정과 불러온 정보가 지워지고, 이러닝·도서관 연결과 동의도 함께 해제돼요."
         primaryButton={{
-          text: "연동 해제",
+          text: "등록 해제",
           variant: "danger",
           onClick: handleUnlink,
         }}
@@ -377,335 +299,53 @@ export default function MobilePortalAccountPage() {
           </TermSheetContent>
         )}
       </BottomSheet>
-    </PageWrapper>
+    </Page>
   );
 }
 
-const PageWrapper = styled.div`
-  width: 100%;
-  min-height: 100svh;
-  box-sizing: border-box;
-  background: var(--bg-subtle);
-  padding: 16px ${MOBILE_PAGE_GUTTER} calc(40px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-
-  @media ${DESKTOP_MEDIA} {
-    max-width: 640px;
-    margin: 0 auto;
-    padding: 24px 0 calc(48px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-  }
-`;
-
-const ContentContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 100%;
-`;
-
-const ToastBanner = styled.div`
-  position: fixed;
-  top: 70px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--text-primary);
-  color: var(--text-inverse);
-  padding: 12px 20px;
-  border-radius: var(--radius-full);
-  font-size: 13.5px;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  z-index: 10000;
-  animation: fadeIn 0.2s ease-out;
-`;
-
-const SurfaceCard = styled.div`
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
-  padding: 22px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  box-shadow: var(--elevation-1-shadow);
-`;
-
-const TitleSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px 4px 2px;
-`;
-
-const HeadlineTitle = styled.h2`
-  margin: 0;
-  font-size: 21px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.3px;
-  line-height: 1.35;
-`;
-
-const HeadlineSubtitle = styled.p`
-  margin: 0;
-  font-size: 14px;
-  color: var(--text-secondary);
-  line-height: 1.5;
-`;
-
-const IconCircle = styled.div`
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-full);
-  background: var(--bg-brand);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  align-self: center;
-  margin-bottom: 4px;
-`;
-
-const FeatureListCard = styled.div`
-  background: var(--bg-muted);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const FeatureListTitle = styled.div`
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-primary);
-`;
-
-const FeatureItem = styled.div`
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.45;
-  position: relative;
-  padding-left: 12px;
-
-  &::before {
-    content: "•";
-    position: absolute;
-    left: 0;
-    color: var(--interactive-primary);
-    font-weight: bold;
-  }
-`;
-
-const StatusRow = styled.div`
+const NameRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-`;
-
-const ConnectedBadge = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--bg-muted);
-  color: var(--text-primary);
-  padding: 6px 12px;
-  border-radius: var(--radius-full);
-  font-size: 13px;
-  font-weight: 600;
-`;
-
-const SecurityTag = styled.div`
-  display: flex;
-  align-items: center;
-  color: var(--text-tertiary);
-  font-size: 12px;
-  font-weight: 500;
-`;
-
-const UserInfoSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 4px 0;
-`;
-
-const UserName = styled.h3`
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.2px;
-`;
-
-const InfoGrid = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  background: var(--bg-muted);
-  border-radius: var(--radius-lg);
-  padding: 12px 16px;
-`;
-
-const InfoItem = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 80px;
-
-  .label {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: var(--text-tertiary);
-  }
-  .value {
-    font-size: 14.5px;
-    font-weight: 700;
-    color: var(--text-primary);
-  }
-`;
-
-const ActionButtonsRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-top: 4px;
-`;
-
-const SecondaryButton = styled.button`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: var(--bg-muted);
-  color: var(--text-secondary);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 11px 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:active {
-    background: var(--border-default);
-    transform: scale(0.98);
-  }
-`;
-
-const DangerButton = styled.button`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  background: var(--bg-error);
-  color: var(--text-error);
-  border: 1px solid var(--border-error-subtle);
-  border-radius: var(--radius-md);
-  padding: 11px 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:active {
-    opacity: 0.8;
-    transform: scale(0.98);
-  }
-`;
-
-const SectionHeader = styled.div`
-  display: flex;
-  align-items: center;
-  padding: 8px 4px 0;
-`;
-
-const SectionTitle = styled.h4`
-  margin: 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-secondary);
-`;
-
-const ServiceListContainer = styled.div`
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-xl);
-  padding: 4px 18px;
-  display: flex;
-  flex-direction: column;
-  box-shadow: var(--elevation-1-shadow);
-`;
-
-const ServiceRow = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 0;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-
-  &:active {
-    opacity: 0.65;
-  }
-`;
-
-const ServiceLeft = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 14px;
-`;
-
-const ServiceIconWrapper = styled.div<{ $bg: string }>`
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
-  background: ${({ $bg }) => $bg};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-`;
-
-const ServiceTextGroup = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-`;
-
-const ServiceTitle = styled.strong`
-  font-size: 14.5px;
-  font-weight: 700;
-  color: var(--text-primary);
-`;
-
-const ServiceSubtitle = styled.span`
-  font-size: 12.5px;
-  color: var(--text-tertiary);
-`;
-
-const DividerLine = styled.div`
-  height: 1px;
-  background: var(--border-default);
+  gap: var(--space-2);
   width: 100%;
 `;
 
-const NoticeFooter = styled.p`
-  margin: 12px 4px 0;
-  font-size: 12.5px;
+const NameText = styled.h2`
+  ${typography.title2}
+  margin: 0;
+  min-width: 0;
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+`;
+
+const InfoLine = styled.p`
+  ${typography.body2}
+  margin: var(--space-1) 0 0;
+  width: 100%;
+  color: var(--text-tertiary);
+  word-break: keep-all;
+  overflow-wrap: break-word;
+`;
+
+const ActionsRow = styled(PillRow)`
+  margin-top: var(--space-4);
+`;
+
+const Footnote = styled.p`
+  ${typography.caption1}
+  margin: 0;
+  width: 100%;
   color: var(--text-tertiary);
   text-align: center;
-  line-height: 1.45;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 `;
 
 const TermSheetContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-top: 16px;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
 `;
