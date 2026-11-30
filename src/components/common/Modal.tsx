@@ -208,7 +208,7 @@ const ModalTitle = styled.h2`
   font-weight: var(--heading-1-font-weight);
   line-height: var(--heading-1-line-height);
   letter-spacing: var(--heading-1-letter-spacing);
-  color: var(--text-secondary);
+  color: var(--text-primary);
   text-align: center;
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -220,7 +220,7 @@ const ModalDescription = styled.div`
   font-style: normal;
   font-weight: var(--body-2-font-weight);
   line-height: var(--body-2-line-height);
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
   text-align: center;
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -254,11 +254,15 @@ const ButtonContainer = styled.div`
   flex-shrink: 0;
 `;
 
+/* Figma Modal 2084:6615 버튼: 높이 56, title/3, 그림자·테두리 없음 */
 const ModalButton = styled(CapsuleButton)`
   flex: 1;
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  line-height: 24px !important;
-  letter-spacing: -0.2px !important;
+  min-height: 56px;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  font-size: var(--title-3-font-size) !important;
+  font-weight: var(--title-3-font-weight) !important;
+  line-height: var(--title-3-line-height) !important;
+  letter-spacing: var(--title-3-letter-spacing) !important;
   padding: 12px 24px !important;
 `;
