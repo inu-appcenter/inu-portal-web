@@ -12,6 +12,12 @@ import Skeleton from "@/components/common/Skeleton";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
 import {
+  pollBackState,
+  useBrowserBack,
+  usePollTrailBack,
+  useSystemBack,
+} from "@/hooks/usePollBack";
+import {
   POLL_INTERVAL,
   usePollDetail,
   usePollLatestResult,
@@ -119,10 +125,14 @@ export default function SchedulePollResultPage() {
     ),
     [navigate, pollId],
   );
+  const { trail, onBack } = usePollTrailBack();
+  useSystemBack(onBack);
+  useBrowserBack(onBack);
   useHeader({
     title: poll?.title ?? "시간 맞추기",
     hasback: true,
     rightArea: headerRight,
+    onBack,
     rightAreaNotCircle: true,
   });
 
@@ -161,7 +171,10 @@ export default function SchedulePollResultPage() {
             <PollPrimaryButton
               type="button"
               onClick={() =>
-                navigate(ROUTES.SCHEDULE_POLL.INPUT(pollId), { replace: true })
+                navigate(ROUTES.SCHEDULE_POLL.INPUT(pollId), {
+                  replace: true,
+                  state: pollBackState(trail),
+                })
               }
             >
               내 일정 입력하기
@@ -171,7 +184,14 @@ export default function SchedulePollResultPage() {
       );
     }
     if (code === "RESULT_NOT_READY") {
-      return <Navigate replace to={ROUTES.SCHEDULE_POLL.STATUS(pollId)} />;
+      const statusPath = ROUTES.SCHEDULE_POLL.STATUS(pollId);
+      return (
+        <Navigate
+          replace
+          to={statusPath}
+          state={pollBackState(trail.filter((path) => path !== statusPath))}
+        />
+      );
     }
     return (
       <PollPage>

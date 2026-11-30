@@ -1,8 +1,14 @@
 import { useState } from "react";
 import styled from "styled-components";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
+import {
+  pollBackState,
+  useBrowserBack,
+  usePollTrailBack,
+  useSystemBack,
+} from "@/hooks/usePollBack";
 import { usePollDetail } from "@/hooks/useSchedulePoll";
 import SendTargetPicker from "@/components/mobile/schedulePoll/SendTargetPicker";
 import {
@@ -38,10 +44,17 @@ export default function SchedulePollInvitePage() {
 
   const { data: poll, isLoading, error, refetch } = usePollDetail(pollId);
 
-  useHeader({ title: "참여자 초대", hasback: true });
+  const { pathname, search } = useLocation();
+  const { trail, onBack } = usePollTrailBack();
+  useHeader({ title: "참여자 초대", hasback: true, onBack });
+  useSystemBack(onBack);
+  useBrowserBack(onBack);
 
   const goToInput = () =>
-    navigate(ROUTES.SCHEDULE_POLL.INPUT(pollId), { replace: true });
+    navigate(ROUTES.SCHEDULE_POLL.INPUT(pollId), {
+      replace: true,
+      state: pollBackState([...trail, `${pathname}${search}`]),
+    });
 
   if (isLoading) {
     return (

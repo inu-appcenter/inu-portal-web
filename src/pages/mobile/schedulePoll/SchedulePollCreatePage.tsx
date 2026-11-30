@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
+import { pollBackState, useBrowserBack, useSystemBack } from "@/hooks/usePollBack";
 import { useCreatePoll } from "@/hooks/useSchedulePoll";
 import { WizardToggle } from "@/components/mobile/timetable/wizard/ui";
 import { buttonReset } from "@/components/mobile/timetable/wizard/ui/tokens";
@@ -115,12 +116,17 @@ export default function SchedulePollCreatePage() {
   const createMutation = useCreatePoll();
   const duration = DURATION_OPTIONS.find((option) => option.id === durationId)!;
 
-  useHeader({
-    title: "시간 맞추기",
-    hasback: true,
-    // 단계 안에서는 뒤로 가기가 이전 단계로 돌아간다.
-    onBack: step > 0 ? () => setStep((prev) => prev - 1) : undefined,
-  });
+  // 단계 안에서는 뒤로 가기가 이전 단계로 돌아간다(헤더·앱 시스템·브라우저 모두).
+  const onBack =
+    step > 0
+      ? () => {
+          setStep((prev) => Math.max(0, prev - 1));
+          window.scrollTo({ top: 0 });
+        }
+      : undefined;
+  useHeader({ title: "시간 맞추기", hasback: true, onBack });
+  useSystemBack(onBack);
+  useBrowserBack(onBack);
 
   const orderedDays = useMemo(
     () => POLL_DAYS.filter((day) => days.includes(day)),
@@ -222,7 +228,7 @@ export default function SchedulePollCreatePage() {
           // 조건 설정 화면으로 되돌아와 같은 조율을 또 만들지 않게 기록을 바꿔 끼운다.
           navigate(`${ROUTES.SCHEDULE_POLL.INVITE(created.pollId)}${query}`, {
             replace: true,
-            state: { fromCreate: true },
+            state: pollBackState([ROUTES.SCHEDULE_POLL.STATUS(created.pollId)]),
           });
         },
         onError: (error) => {

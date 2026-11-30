@@ -9,6 +9,11 @@ import Skeleton from "@/components/common/Skeleton";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
 import {
+  useBrowserBack,
+  usePollTrailBack,
+  useSystemBack,
+} from "@/hooks/usePollBack";
+import {
   POLL_INTERVAL,
   usePollDetail,
   usePollLatestResult,
@@ -118,10 +123,14 @@ export default function SchedulePollStatusPage() {
       ) : undefined,
     [showHostMenu],
   );
+  const { onBack } = usePollTrailBack();
+  useSystemBack(onBack);
+  useBrowserBack(onBack);
   useHeader({
     title: poll?.title ?? "시간 맞추기",
     hasback: true,
     rightArea: headerRight,
+    onBack,
   });
 
   const openDeadlineDialog = () => {

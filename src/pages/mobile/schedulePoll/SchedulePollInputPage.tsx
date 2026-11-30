@@ -5,6 +5,7 @@ import {
   Navigate,
   useLocation,
   useNavigate,
+  type NavigateOptions,
   useParams,
   useSearchParams,
 } from "react-router-dom";
@@ -13,6 +14,11 @@ import Modal from "@/components/common/Modal";
 import Skeleton from "@/components/common/Skeleton";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
+import {
+  pollBackState,
+  usePollTrailBack,
+  useSystemBack,
+} from "@/hooks/usePollBack";
 import { getMyPollSubmission } from "@/apis/schedulePolls";
 import {
   POLL_INTERVAL,
@@ -115,7 +121,10 @@ export default function SchedulePollInputPage() {
     [shape, detailQuery.detail, currentSemester],
   );
 
-  useHeader({ title: "내 일정 입력", hasback: true });
+  // 화면을 옮길 때는 입력 폼의 useLeaveConfirm이 저장 안 한 내용을 확인한다.
+  const { trail, onBack } = usePollTrailBack();
+  useHeader({ title: "내 일정 입력", hasback: true, onBack });
+  useSystemBack(onBack);
 
   if (!isLoggedIn) {
     return (
@@ -219,12 +228,7 @@ export default function SchedulePollInputPage() {
             <PollPrimaryButton
               type="button"
               onClick={() =>
-                navigate(
-                  poll.resultVersion != null
-                    ? ROUTES.SCHEDULE_POLL.RESULT(pollId)
-                    : ROUTES.SCHEDULE_POLL.STATUS(pollId),
-                  { replace: true },
-                )
+                navigate(...getAfterInput(pollId, poll.resultVersion != null, trail))
               }
             >
               {poll.resultVersion != null ? "결과 보기" : "참여 현황 보기"}
@@ -261,6 +265,29 @@ interface PollInputFormProps {
 
 type ConfirmKind = "EMPTY" | "CONFLICT" | null;
 
+/**
+ * 등록을 마친 뒤 갈 화면. 지나온 초대·현황 화면은 걷어 내고, 결과에서는 현황으로
+ * 되돌아가게 한다. 기록이 없으면(현황·채팅에서 연 입력) 히스토리의 앞 화면을 쓴다.
+ */
+const getAfterInput = (
+  pollId: number,
+  hasResult: boolean,
+  trail: string[],
+): Parameters<(to: string, options: NavigateOptions) => void> => {
+  const statusPath = ROUTES.SCHEDULE_POLL.STATUS(pollId);
+  const outer = trail.filter((path) => !path.startsWith(statusPath));
+  const isInFlow = trail.length > 0;
+  return hasResult
+    ? [
+        ROUTES.SCHEDULE_POLL.RESULT(pollId),
+        {
+          replace: true,
+          state: pollBackState(isInFlow ? [...outer, statusPath] : []),
+        },
+      ]
+    : [statusPath, { replace: true, state: pollBackState(outer) }];
+};
+
 function PollInputForm({
   poll,
   submission,
@@ -270,6 +297,7 @@ function PollInputForm({
 }: PollInputFormProps) {
   const pollId = poll.pollId;
   const navigate = useNavigate();
+  const { trail } = usePollTrailBack();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
   const joinSource: PollJoinSource =
@@ -379,12 +407,7 @@ function PollInputForm({
         // 응답을 받은 뒤에만 등록 완료로 표시한다(낙관적 표시 금지).
         showToast("일정을 등록했어요");
         leaveConfirm.allowLeave();
-        navigate(
-          response.resultVersion != null
-            ? ROUTES.SCHEDULE_POLL.RESULT(pollId)
-            : ROUTES.SCHEDULE_POLL.STATUS(pollId),
-          { replace: true },
-        );
+        navigate(...getAfterInput(pollId, response.resultVersion != null, trail));
       },
       onError: (error) => {
         const code = getPollErrorCode(error);
