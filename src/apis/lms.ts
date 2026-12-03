@@ -1,4 +1,9 @@
-import { executeAgentActionBridge, checkLmsAccountLinked, isMobileAppEnvironment } from './mobileAgentBridge';
+import {
+  executeAgentActionBridge,
+  checkLmsAccountLinked,
+  isMobileAppEnvironment,
+} from "./mobileAgentBridge";
+import { getLmsDeadlineMeta } from "@/utils/lmsFormat";
 
 export interface LmsAssignmentEvent {
   id: number;
@@ -14,6 +19,7 @@ export interface LmsAssignmentEvent {
   timesort: number; // unix timestamp (seconds)
   formattedTime?: string;
   isUrgent?: boolean;
+  isOverdue?: boolean;
   daysRemaining?: number;
   url?: string;
   actionName?: string;
@@ -50,202 +56,478 @@ export interface LmsCourseGrade {
   rank?: number;
 }
 
-const LMS_SERVER_URL = 'https://lms.inu.ac.kr/webservice/rest/server.php';
+export type LmsErrorReason =
+  | "NOT_IN_APP"
+  | "CONSENT_REQUIRED"
+  | "AUTH_EXPIRED"
+  | "NETWORK_ERROR"
+  | "UNKNOWN";
+
+export type LmsFetchResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; reason: LmsErrorReason; message: string };
+
+const LMS_SERVER_URL = "https://lms.inu.ac.kr/webservice/rest/server.php";
 
 /**
- * 1. 다가오는 과제, 퀴즈 및 동영상 학습 일정 조회
+ * 모바일 브릿지 오류 응답을 표준 LmsErrorReason으로 분류한다.
  */
-export async function getUpcomingLmsAssignments(daysAhead = 14): Promise<LmsAssignmentEvent[]> {
+export function classifyLmsBridgeError(res?: {
+  errorCode?: string;
+  errorMessage?: string;
+}): LmsErrorReason {
+  const code = (res?.errorCode || "").toUpperCase();
+  const msg = (res?.errorMessage || "").toLowerCase();
+
+  if (code === "NOT_IN_MOBILE_APP") {
+    return "NOT_IN_APP";
+  }
+  if (code === "CONSENT_REQUIRED") {
+    return "CONSENT_REQUIRED";
+  }
+  if (
+    code.includes("AUTH") ||
+    code.includes("TOKEN") ||
+    code.includes("401") ||
+    code.includes("LOGIN") ||
+    msg.includes("auth") ||
+    msg.includes("login") ||
+    msg.includes("token") ||
+    msg.includes("401") ||
+    msg.includes("연동") ||
+    msg.includes("만료") ||
+    msg.includes("비밀번호")
+  ) {
+    return "AUTH_EXPIRED";
+  }
+  if (
+    code.includes("TIMEOUT") ||
+    code.includes("NETWORK") ||
+    msg.includes("timeout") ||
+    msg.includes("network") ||
+    msg.includes("시간이 초과") ||
+    msg.includes("네트워크")
+  ) {
+    return "NETWORK_ERROR";
+  }
+  return "UNKNOWN";
+}
+
+function getDefaultErrorMessage(reason: LmsErrorReason): string {
+  switch (reason) {
+    case "NOT_IN_APP":
+      return "이러닝은 INTIP 모바일 앱에서 이용할 수 있어요.";
+    case "CONSENT_REQUIRED":
+      return "포털 정보 불러오기에 동의해야 이용할 수 있어요.";
+    case "AUTH_EXPIRED":
+      return "이러닝 인증이 만료됐거나 계정 정보가 맞지 않아요. 포털 계정을 다시 연동해 주세요.";
+    case "NETWORK_ERROR":
+      return "이러닝 서버 응답이 지연되고 있어요. 잠시 후 다시 시도해 주세요.";
+    default:
+      return "이러닝 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  }
+}
+
+function makeFailure<T>(
+  res?: { errorCode?: string; errorMessage?: string },
+): LmsFetchResult<T> {
+  const reason = classifyLmsBridgeError(res);
+  return {
+    ok: false,
+    reason,
+    message: res?.errorMessage || getDefaultErrorMessage(reason),
+  };
+}
+
+interface RawLmsEvent {
+  id: number;
+  name: string;
+  description?: string;
+  course?: {
+    id: number;
+    fullname: string;
+    shortname?: string;
+  };
+  modulename?: string;
+  activityname?: string;
+  timesort: number;
+  url?: string;
+  action?: {
+    url?: string;
+    name?: string;
+  };
+}
+
+interface RawLmsCourse {
+  id: number;
+  fullname: string;
+  shortname: string;
+  enrolledusercount?: number;
+}
+
+interface RawLmsModule {
+  id: number;
+  name: string;
+  modname: string;
+  instance?: number;
+  url?: string;
+}
+
+interface RawLmsSection {
+  id: number;
+  name?: string;
+  summary?: string;
+  modules?: RawLmsModule[];
+}
+
+interface RawLmsCompletionStatus {
+  cmid: number;
+  state?: number;
+  isoverallcomplete?: boolean;
+}
+
+interface RawLmsGrade {
+  courseid: number;
+  grade: string;
+  rawgrade?: string;
+  rank?: number;
+}
+
+/**
+ * 1. 다가오는 과제, 퀴즈 및 동영상 학습 일정 조회 (에러 상태 포함)
+ */
+export async function fetchUpcomingLmsAssignments(
+  daysAhead = 14,
+): Promise<LmsFetchResult<LmsAssignmentEvent[]>> {
   if (!isMobileAppEnvironment()) {
-    return [];
+    return {
+      ok: false,
+      reason: "NOT_IN_APP",
+      message: getDefaultErrorMessage("NOT_IN_APP"),
+    };
   }
 
-  const nowSec = Math.floor(Date.now() / 1000);
+  const nowMs = Date.now();
+  const nowSec = Math.floor(nowMs / 1000);
   const timesortfrom = nowSec - 86400 * 2;
   const timesortto = nowSec + 86400 * daysAhead;
 
-  const res = await executeAgentActionBridge({
-    actionId: `act_lms_upcoming_${Date.now()}`,
-    authDomain: 'LMS',
-    request: {
-      method: 'GET',
-      url: LMS_SERVER_URL,
-      params: {
-        wsfunction: 'core_calendar_get_action_events_by_timesort',
-        timesortfrom,
-        timesortto,
-        limitnum: 25,
+  try {
+    const res = await executeAgentActionBridge({
+      actionId: `act_lms_upcoming_${nowMs}`,
+      authDomain: "LMS",
+      request: {
+        method: "GET",
+        url: LMS_SERVER_URL,
+        params: {
+          wsfunction: "core_calendar_get_action_events_by_timesort",
+          timesortfrom,
+          timesortto,
+          limitnum: 25,
+        },
       },
-    },
-  });
-
-  if (res.success && res.data?.events) {
-    const rawEvents: any[] = res.data.events;
-    return rawEvents.map((ev) => {
-      const dueMs = ev.timesort * 1000;
-      const diffMs = dueMs - Date.now();
-      const days = Math.ceil(diffMs / (86400 * 1000));
-      return {
-        id: ev.id,
-        name: ev.name,
-        description: ev.description,
-        course: ev.course,
-        modulename: ev.modulename,
-        activityname: ev.activityname,
-        timesort: ev.timesort,
-        daysRemaining: days,
-        isUrgent: days <= 2,
-        url: ev.url || ev.action?.url,
-        actionName: ev.action?.name,
-      };
     });
-  }
 
-  return [];
+    if (!res.success) {
+      return makeFailure(res);
+    }
+
+    const dataObj = res.data as { events?: RawLmsEvent[] } | undefined;
+    const rawEvents: RawLmsEvent[] = Array.isArray(dataObj?.events)
+      ? dataObj.events
+      : [];
+    const mapped = rawEvents
+      .map((ev: RawLmsEvent): LmsAssignmentEvent => {
+        const meta = getLmsDeadlineMeta(ev.timesort, nowMs);
+        return {
+          id: ev.id,
+          name: ev.name,
+          description: ev.description,
+          course: ev.course,
+          modulename: ev.modulename,
+          activityname: ev.activityname,
+          timesort: ev.timesort,
+          daysRemaining: meta.daysRemaining,
+          isUrgent: meta.isUrgent,
+          isOverdue: meta.isOverdue,
+          url: ev.url || ev.action?.url,
+          actionName: ev.action?.name,
+        };
+      })
+      .sort((a, b) => a.timesort - b.timesort);
+
+    return { ok: true, data: mapped };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : undefined;
+    return makeFailure({ errorMessage: message });
+  }
 }
 
 /**
- * 2. 수강 중인 강좌 목록 조회 (core_enrol_get_users_courses)
+ * 1-legacy. 다가오는 과제, 퀴즈 및 동영상 학습 일정 조회
+ */
+export async function getUpcomingLmsAssignments(
+  daysAhead = 14,
+): Promise<LmsAssignmentEvent[]> {
+  const res = await fetchUpcomingLmsAssignments(daysAhead);
+  return res.ok ? res.data : [];
+}
+
+/**
+ * 2. 수강 중인 강좌 목록 조회 (에러 상태 포함)
+ */
+export async function fetchMyLmsCourses(): Promise<LmsFetchResult<LmsCourse[]>> {
+  if (!isMobileAppEnvironment()) {
+    return {
+      ok: false,
+      reason: "NOT_IN_APP",
+      message: getDefaultErrorMessage("NOT_IN_APP"),
+    };
+  }
+
+  try {
+    const lmsStatus = await checkLmsAccountLinked();
+    const userId = lmsStatus.user?.id as number | undefined;
+    if (!lmsStatus.linked || !userId) {
+      return {
+        ok: false,
+        reason: "AUTH_EXPIRED",
+        message: "포털 계정을 연동하면 수강 중인 강좌를 불러올 수 있어요.",
+      };
+    }
+
+    const res = await executeAgentActionBridge({
+      actionId: `act_lms_courses_${Date.now()}`,
+      authDomain: "LMS",
+      request: {
+        method: "GET",
+        url: LMS_SERVER_URL,
+        params: {
+          wsfunction: "core_enrol_get_users_courses",
+          userid: userId,
+        },
+      },
+    });
+
+    if (!res.success) {
+      return makeFailure(res);
+    }
+
+    const list: RawLmsCourse[] = Array.isArray(res.data)
+      ? (res.data as RawLmsCourse[])
+      : [];
+    return {
+      ok: true,
+      data: list.map((c: RawLmsCourse) => ({
+        id: c.id,
+        fullname: c.fullname,
+        shortname: c.shortname,
+        enrolledusercount: c.enrolledusercount,
+      })),
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : undefined;
+    return makeFailure({ errorMessage: message });
+  }
+}
+
+/**
+ * 2-legacy. 수강 중인 강좌 목록 조회 (core_enrol_get_users_courses)
  */
 export async function getMyLmsCourses(): Promise<LmsCourse[]> {
-  if (!isMobileAppEnvironment()) {
-    return [];
-  }
-
-  const lmsStatus = await checkLmsAccountLinked();
-  const userId = lmsStatus.user?.id;
-  if (!userId) return [];
-
-  const res = await executeAgentActionBridge({
-    actionId: `act_lms_courses_${Date.now()}`,
-    authDomain: 'LMS',
-    request: {
-      method: 'GET',
-      url: LMS_SERVER_URL,
-      params: {
-        wsfunction: 'core_enrol_get_users_courses',
-        userid: userId,
-      },
-    },
-  });
-
-  if (res.success && Array.isArray(res.data)) {
-    return res.data.map((c: any) => ({
-      id: c.id,
-      fullname: c.fullname,
-      shortname: c.shortname,
-      enrolledusercount: c.enrolledusercount,
-    }));
-  }
-
-  return [];
+  const res = await fetchMyLmsCourses();
+  return res.ok ? res.data : [];
 }
 
 /**
- * 3. 강좌별 주차/섹션 학습 콘텐츠 목록 조회 (core_course_get_contents)
+ * 3. 강좌별 주차/섹션 학습 콘텐츠 목록 조회 (에러 상태 포함)
+ */
+export async function fetchCourseContents(
+  courseId: number,
+): Promise<LmsFetchResult<LmsSection[]>> {
+  if (!isMobileAppEnvironment()) {
+    return {
+      ok: false,
+      reason: "NOT_IN_APP",
+      message: getDefaultErrorMessage("NOT_IN_APP"),
+    };
+  }
+
+  try {
+    const res = await executeAgentActionBridge({
+      actionId: `act_course_contents_${courseId}_${Date.now()}`,
+      authDomain: "LMS",
+      request: {
+        method: "GET",
+        url: LMS_SERVER_URL,
+        params: {
+          wsfunction: "core_course_get_contents",
+          courseid: courseId,
+        },
+      },
+    });
+
+    if (!res.success) {
+      return makeFailure(res);
+    }
+
+    const sections: RawLmsSection[] = Array.isArray(res.data)
+      ? (res.data as RawLmsSection[])
+      : [];
+    return {
+      ok: true,
+      data: sections.map((sec: RawLmsSection) => ({
+        id: sec.id,
+        name: sec.name || "주차",
+        summary: sec.summary,
+        modules: (sec.modules || []).map((m: RawLmsModule) => ({
+          id: m.id,
+          name: m.name,
+          modname: m.modname,
+          instance: m.instance,
+          url: m.url,
+        })),
+      })),
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : undefined;
+    return makeFailure({ errorMessage: message });
+  }
+}
+
+/**
+ * 3-legacy. 강좌별 주차/섹션 학습 콘텐츠 목록 조회 (core_course_get_contents)
  */
 export async function getCourseContents(courseId: number): Promise<LmsSection[]> {
-  if (!isMobileAppEnvironment()) {
-    return [];
-  }
-
-  const res = await executeAgentActionBridge({
-    actionId: `act_course_contents_${courseId}_${Date.now()}`,
-    authDomain: 'LMS',
-    request: {
-      method: 'GET',
-      url: LMS_SERVER_URL,
-      params: {
-        wsfunction: 'core_course_get_contents',
-        courseid: courseId,
-      },
-    },
-  });
-
-  if (res.success && Array.isArray(res.data)) {
-    return res.data.map((sec: any) => ({
-      id: sec.id,
-      name: sec.name || '주차',
-      summary: sec.summary,
-      modules: (sec.modules || []).map((m: any) => ({
-        id: m.id, // cmid
-        name: m.name,
-        modname: m.modname,
-        instance: m.instance,
-        url: m.url,
-      })),
-    }));
-  }
-
-  return [];
+  const res = await fetchCourseContents(courseId);
+  return res.ok ? res.data : [];
 }
 
 /**
- * 4. 강좌별 학습 활동 완료 상태 조회 (core_completion_get_activities_completion_status)
- * 반환값: Record<cmid, isCompleted>
+ * 4. 강좌별 학습 활동 완료 상태 조회 (에러 상태 포함)
  */
-export async function getCourseCompletionMap(courseId: number): Promise<Record<number, boolean>> {
+export async function fetchCourseCompletionMap(
+  courseId: number,
+): Promise<LmsFetchResult<Record<number, boolean>>> {
   if (!isMobileAppEnvironment()) {
-    return {};
+    return {
+      ok: false,
+      reason: "NOT_IN_APP",
+      message: getDefaultErrorMessage("NOT_IN_APP"),
+    };
   }
 
-  const lmsStatus = await checkLmsAccountLinked();
-  const userId = lmsStatus.user?.id;
-  if (!userId) return {};
+  try {
+    const lmsStatus = await checkLmsAccountLinked();
+    const userId = lmsStatus.user?.id as number | undefined;
+    if (!lmsStatus.linked || !userId) {
+      return {
+        ok: false,
+        reason: "AUTH_EXPIRED",
+        message: "포털 계정 연동 상태를 확인해 주세요.",
+      };
+    }
 
-  const res = await executeAgentActionBridge({
-    actionId: `act_course_completion_${courseId}_${Date.now()}`,
-    authDomain: 'LMS',
-    request: {
-      method: 'GET',
-      url: LMS_SERVER_URL,
-      params: {
-        wsfunction: 'core_completion_get_activities_completion_status',
-        courseid: courseId,
-        userid: userId,
+    const res = await executeAgentActionBridge({
+      actionId: `act_course_completion_${courseId}_${Date.now()}`,
+      authDomain: "LMS",
+      request: {
+        method: "GET",
+        url: LMS_SERVER_URL,
+        params: {
+          wsfunction: "core_completion_get_activities_completion_status",
+          courseid: courseId,
+          userid: userId,
+        },
       },
-    },
-  });
-
-  const completionMap: Record<number, boolean> = {};
-  if (res.success && res.data?.statuses && Array.isArray(res.data.statuses)) {
-    res.data.statuses.forEach((st: any) => {
-      // state: 1 = complete, 2 = complete pass, 3 = complete fail
-      completionMap[st.cmid] = st.state === 1 || st.state === 2 || Boolean(st.isoverallcomplete);
     });
-  }
 
-  return completionMap;
+    if (!res.success) {
+      return makeFailure(res);
+    }
+
+    const completionMap: Record<number, boolean> = {};
+    const statusData = res.data as
+      | { statuses?: RawLmsCompletionStatus[] }
+      | undefined;
+    if (Array.isArray(statusData?.statuses)) {
+      statusData.statuses.forEach((st: RawLmsCompletionStatus) => {
+        completionMap[st.cmid] =
+          st.state === 1 || st.state === 2 || Boolean(st.isoverallcomplete);
+      });
+    }
+
+    return { ok: true, data: completionMap };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : undefined;
+    return makeFailure({ errorMessage: message });
+  }
 }
 
 /**
- * 5. 강좌 성적 개요 조회 (gradereport_overview_get_course_grades)
+ * 4-legacy. 강좌별 학습 활동 완료 상태 조회 (core_completion_get_activities_completion_status)
+ */
+export async function getCourseCompletionMap(
+  courseId: number,
+): Promise<Record<number, boolean>> {
+  const res = await fetchCourseCompletionMap(courseId);
+  return res.ok ? res.data : {};
+}
+
+/**
+ * 5. 강좌 성적 개요 조회 (에러 상태 포함)
+ */
+export async function fetchCourseGradesOverview(): Promise<
+  LmsFetchResult<LmsCourseGrade[]>
+> {
+  if (!isMobileAppEnvironment()) {
+    return {
+      ok: false,
+      reason: "NOT_IN_APP",
+      message: getDefaultErrorMessage("NOT_IN_APP"),
+    };
+  }
+
+  try {
+    const res = await executeAgentActionBridge({
+      actionId: `act_course_grades_${Date.now()}`,
+      authDomain: "LMS",
+      request: {
+        method: "GET",
+        url: LMS_SERVER_URL,
+        params: {
+          wsfunction: "gradereport_overview_get_course_grades",
+        },
+      },
+    });
+
+    if (!res.success) {
+      return makeFailure(res);
+    }
+
+    const gradeData = res.data as { grades?: RawLmsGrade[] } | undefined;
+    const list: RawLmsGrade[] = Array.isArray(gradeData?.grades)
+      ? gradeData.grades
+      : [];
+    return {
+      ok: true,
+      data: list.map((g: RawLmsGrade) => ({
+        courseid: g.courseid,
+        grade: g.grade,
+        rawgrade: g.rawgrade,
+        rank: g.rank,
+      })),
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : undefined;
+    return makeFailure({ errorMessage: message });
+  }
+}
+
+/**
+ * 5-legacy. 강좌 성적 개요 조회 (gradereport_overview_get_course_grades)
  */
 export async function getCourseGradesOverview(): Promise<LmsCourseGrade[]> {
-  if (!isMobileAppEnvironment()) {
-    return [];
-  }
-
-  const res = await executeAgentActionBridge({
-    actionId: `act_course_grades_${Date.now()}`,
-    authDomain: 'LMS',
-    request: {
-      method: 'GET',
-      url: LMS_SERVER_URL,
-      params: {
-        wsfunction: 'gradereport_overview_get_course_grades',
-      },
-    },
-  });
-
-  if (res.success && res.data?.grades && Array.isArray(res.data.grades)) {
-    return res.data.grades.map((g: any) => ({
-      courseid: g.courseid,
-      grade: g.grade,
-      rawgrade: g.rawgrade,
-      rank: g.rank,
-    }));
-  }
-
-  return [];
+  const res = await fetchCourseGradesOverview();
+  return res.ok ? res.data : [];
 }
