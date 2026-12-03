@@ -4,6 +4,11 @@ import { Star } from "lucide-react";
 import type { LibrarySeat, LibrarySeatRoom } from "@/apis/library";
 import BottomSheet from "@/components/common/BottomSheet";
 import Skeleton from "@/components/common/Skeleton";
+import { typography } from "@/styles/typography";
+import {
+  findActiveSeatWatch,
+  type UnifiedWatchJob,
+} from "@/utils/watchJobs";
 import { formatRemainingMinutes } from "./libraryTime";
 import {
   EmptyBox,
@@ -19,11 +24,12 @@ interface SeatPickerSheetProps {
   room: LibrarySeatRoom | null;
   seats: LibrarySeat[];
   favoriteSeatIds: Set<number>;
+  activeWatchJobs: UnifiedWatchJob[];
   isLoading: boolean;
   pendingAction: string | null;
   onClose: () => void;
   onAssignSeat: (seat: LibrarySeat) => void;
-  onRegisterSniper: (seat: LibrarySeat) => void;
+  onToggleSniper: (seat: LibrarySeat) => void;
   onToggleFavoriteSeat: (seat: LibrarySeat, isFavorite: boolean) => void;
 }
 
@@ -31,24 +37,34 @@ export default function SeatPickerSheet({
   room,
   seats,
   favoriteSeatIds,
+  activeWatchJobs,
   isLoading,
   pendingAction,
   onClose,
   onAssignSeat,
-  onRegisterSniper,
+  onToggleSniper,
   onToggleFavoriteSeat,
 }: SeatPickerSheetProps) {
   const [selectedSeat, setSelectedSeat] = useState<LibrarySeat | null>(null);
 
   // 좌석 목록이 바뀌거나 닫힐 때 현재 목록에 존재하는 좌석만 선택 상태로 유지
   const activeSeat =
-    room && selectedSeat ? seats.find((s) => s.id === selectedSeat.id) ?? null : null;
+    room && selectedSeat
+      ? (seats.find((s) => s.id === selectedSeat.id) ?? null)
+      : null;
 
   const isSelectedAvailable = activeSeat
     ? !activeSeat.isOccupied && activeSeat.isActive !== false
     : false;
-  const isSelectedFavorite = activeSeat ? favoriteSeatIds.has(activeSeat.id) : false;
-  const remainingText = activeSeat ? formatRemainingMinutes(activeSeat.remainingTime) : null;
+  const isSelectedFavorite = activeSeat
+    ? favoriteSeatIds.has(activeSeat.id)
+    : false;
+  const isSelectedWatchActive = activeSeat
+    ? Boolean(findActiveSeatWatch(activeWatchJobs, activeSeat.id))
+    : false;
+  const remainingText = activeSeat
+    ? formatRemainingMinutes(activeSeat.remainingTime)
+    : null;
   const isBusy = pendingAction !== null;
 
   return (
@@ -64,7 +80,9 @@ export default function SeatPickerSheet({
       <SheetContainer>
         <SheetHeader>
           <SheetTitle>{room?.name} 좌석 선택</SheetTitle>
-          <SheetSubtitle>좌석을 선택하면 아래에서 배정하거나 빈자리 알림을 켤 수 있어요.</SheetSubtitle>
+          <SheetSubtitle>
+            좌석을 선택하면 아래에서 배정하거나 빈자리 알림을 켤 수 있어요.
+          </SheetSubtitle>
         </SheetHeader>
 
         {isLoading ? (
@@ -74,7 +92,9 @@ export default function SeatPickerSheet({
             ))}
           </SeatGridContainer>
         ) : seats.length === 0 ? (
-          <EmptyBox style={{ margin: "20px 0" }}>조회된 좌석이 없어요.</EmptyBox>
+          <EmptyBox style={{ margin: "20px 0" }}>
+            조회된 좌석이 없어요.
+          </EmptyBox>
         ) : (
           <>
             <SeatLegendRow>
@@ -98,7 +118,8 @@ export default function SeatPickerSheet({
 
             <SeatGridContainer>
               {seats.map((seat) => {
-                const isAvailable = !seat.isOccupied && seat.isActive !== false;
+                const isAvailable =
+                  !seat.isOccupied && seat.isActive !== false;
                 const isSelected = activeSeat?.id === seat.id;
                 const isFav = favoriteSeatIds.has(seat.id);
 
@@ -117,7 +138,11 @@ export default function SeatPickerSheet({
                     <span>{seat.code}</span>
                     {isFav && (
                       <FavCornerIcon aria-label="선호좌석">
-                        <Star size={10} fill="var(--orange-500)" color="var(--orange-500)" />
+                        <Star
+                          size={10}
+                          fill="var(--orange-500)"
+                          color="var(--orange-500)"
+                        />
                       </FavCornerIcon>
                     )}
                   </SeatButton>
@@ -142,13 +167,23 @@ export default function SeatPickerSheet({
                   <FavToggleBtn
                     type="button"
                     disabled={isBusy}
-                    onClick={() => onToggleFavoriteSeat(activeSeat, isSelectedFavorite)}
-                    aria-label={isSelectedFavorite ? "선호좌석 해제" : "선호좌석 등록"}
-                    title={isSelectedFavorite ? "선호좌석 해제" : "선호좌석 등록"}
+                    onClick={() =>
+                      onToggleFavoriteSeat(activeSeat, isSelectedFavorite)
+                    }
+                    aria-label={
+                      isSelectedFavorite ? "선호좌석 해제" : "선호좌석 등록"
+                    }
+                    title={
+                      isSelectedFavorite ? "선호좌석 해제" : "선호좌석 등록"
+                    }
                   >
                     <Star
                       size={18}
-                      color={isSelectedFavorite ? "var(--orange-500)" : "var(--text-tertiary)"}
+                      color={
+                        isSelectedFavorite
+                          ? "var(--orange-500)"
+                          : "var(--text-tertiary)"
+                      }
                       fill={isSelectedFavorite ? "var(--orange-500)" : "none"}
                     />
                   </FavToggleBtn>
@@ -158,24 +193,31 @@ export default function SeatPickerSheet({
                       disabled={isBusy}
                       onClick={() => onAssignSeat(activeSeat)}
                     >
-                      {pendingAction === "assign-seat" ? "배정 중..." : "좌석 배정하기"}
+                      {pendingAction === "assign-seat"
+                        ? "배정 중..."
+                        : "좌석 배정하기"}
                     </PrimaryActionBtn>
                   ) : (
                     <SecondaryActionBtn
                       type="button"
+                      $active={isSelectedWatchActive}
                       disabled={isBusy}
-                      onClick={() => onRegisterSniper(activeSeat)}
+                      onClick={() => onToggleSniper(activeSeat)}
                       style={{ flex: 1 }}
                     >
                       {pendingAction === `seat-sniper-${activeSeat.id}`
                         ? "알림 등록 중..."
-                        : "빈자리 알림 받기"}
+                        : isSelectedWatchActive
+                          ? "빈자리 알림 켜짐"
+                          : "빈자리 알림 받기"}
                     </SecondaryActionBtn>
                   )}
                 </SelectionBtnRow>
               </SelectionActionBar>
             ) : (
-              <SelectionPlaceholder>좌석을 눌러 상태를 확인하고 배정해 보세요.</SelectionPlaceholder>
+              <SelectionPlaceholder>
+                좌석을 눌러 상태를 확인하고 배정해 보세요.
+              </SelectionPlaceholder>
             )}
           </>
         )}
@@ -188,7 +230,7 @@ const SeatLegendRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  font-size: 12px;
+  ${typography.caption1}
   color: var(--text-secondary);
 `;
 
@@ -198,7 +240,9 @@ const SeatLegendItem = styled.div`
   gap: 6px;
 `;
 
-const SeatLegendBox = styled.div<{ $state: "avail" | "occ" | "selected" | "disabled" }>`
+const SeatLegendBox = styled.div<{
+  $state: "avail" | "occ" | "selected" | "disabled";
+}>`
   width: 14px;
   height: 14px;
   border-radius: 4px;
@@ -251,7 +295,7 @@ const SeatButton = styled.button<{
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  font-size: 12px;
+  ${typography.caption1}
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   border: ${({ $isSelected }) => ($isSelected ? "2px solid" : "1px solid")}
@@ -259,31 +303,36 @@ const SeatButton = styled.button<{
       $isSelected
         ? "var(--interactive-primary)"
         : $isReservable
-        ? "var(--border-brand-subtle)"
-        : $isOccupied
-        ? "var(--border-error-subtle)"
-        : "var(--border-default)"};
+          ? "var(--border-brand-subtle)"
+          : $isOccupied
+            ? "var(--border-error-subtle)"
+            : "var(--border-default)"};
   background: ${({ $isSelected, $isReservable, $isOccupied }) =>
     $isSelected
       ? "var(--interactive-primary)"
       : $isReservable
-      ? "var(--bg-brand)"
-      : $isOccupied
-      ? "var(--bg-error)"
-      : "var(--bg-muted)"};
+        ? "var(--bg-brand)"
+        : $isOccupied
+          ? "var(--bg-error)"
+          : "var(--bg-muted)"};
   color: ${({ $isSelected, $isReservable, $isOccupied }) =>
     $isSelected
       ? "var(--text-on-brand)"
       : $isReservable
-      ? "var(--text-brand)"
-      : $isOccupied
-      ? "var(--text-error)"
-      : "var(--text-tertiary)"};
+        ? "var(--text-brand)"
+        : $isOccupied
+          ? "var(--text-error)"
+          : "var(--text-tertiary)"};
   cursor: ${({ $isDisabled }) => ($isDisabled ? "not-allowed" : "pointer")};
   transition: transform 0.1s ease, background-color 0.12s ease;
 
   &:active:not(:disabled) {
     transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -320,23 +369,24 @@ const SelectionTitle = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
+  ${typography.title4}
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 `;
 
 const SelectionStatus = styled.span<{ $avail: boolean }>`
-  font-size: 11px;
+  ${typography.caption1}
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
-  background: ${({ $avail }) => ($avail ? "var(--bg-success)" : "var(--bg-error)")};
-  color: ${({ $avail }) => ($avail ? "var(--text-success)" : "var(--text-error)")};
+  background: ${({ $avail }) =>
+    $avail ? "var(--bg-success)" : "var(--bg-error)"};
+  color: ${({ $avail }) =>
+    $avail ? "var(--text-success)" : "var(--text-error)"};
 `;
 
 const SelectionMeta = styled.span`
-  font-size: 12px;
+  ${typography.caption1}
   color: var(--text-tertiary);
   font-variant-numeric: tabular-nums;
 `;
@@ -363,12 +413,17 @@ const FavToggleBtn = styled.button`
     opacity: 0.55;
     cursor: not-allowed;
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const SelectionPlaceholder = styled.div`
   padding: 14px 16px;
   text-align: center;
-  font-size: 13px;
+  ${typography.caption1}
   color: var(--text-tertiary);
   background: var(--bg-subtle);
   border-radius: var(--radius-md);

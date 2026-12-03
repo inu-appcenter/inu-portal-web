@@ -1,21 +1,23 @@
 import styled from "styled-components";
-import { RefreshCw, Search, X } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import type { LibrarySeat, LibrarySeatRoom } from "@/apis/library";
 import Box from "@/components/common/Box";
+import SearchFilterBar, {
+  type FilterChipOption,
+} from "@/components/common/SearchFilterBar";
 import Skeleton from "@/components/common/Skeleton";
+import { typography } from "@/styles/typography";
+import {
+  findActiveRoomWatch,
+  type UnifiedWatchJob,
+} from "@/utils/watchJobs";
 import FavoriteSeatGrid from "./FavoriteSeatGrid";
 import {
   CardGrid,
-  ChipRow,
-  ClearBtn,
   EmptyBox,
   EmptyDesc,
   EmptyTitle,
-  FilterArea,
-  FilterChip,
   RefreshButton,
-  SearchBox,
-  SearchInput,
   SecondaryActionBtn,
   Section,
   SectionHeader,
@@ -25,10 +27,17 @@ import {
 
 export type SeatFilterType = "all" | "available" | "laptop";
 
+const SEAT_FILTER_OPTIONS: ReadonlyArray<FilterChipOption<SeatFilterType>> = [
+  { key: "all", label: "전체" },
+  { key: "available", label: "잔여석 있음" },
+  { key: "laptop", label: "노트북석" },
+];
+
 interface ReadingRoomsTabProps {
   rooms: LibrarySeatRoom[];
   filteredRooms: LibrarySeatRoom[];
   favoriteSeats: LibrarySeat[];
+  activeWatchJobs: UnifiedWatchJob[];
   searchQuery: string;
   filter: SeatFilterType;
   isLoading: boolean;
@@ -37,9 +46,9 @@ interface ReadingRoomsTabProps {
   onFilterChange: (f: SeatFilterType) => void;
   onRefresh: () => void;
   onOpenSeatPicker: (room: LibrarySeatRoom) => void;
-  onRegisterRoomSniper: (room: LibrarySeatRoom) => void;
+  onToggleRoomSniper: (room: LibrarySeatRoom) => void;
   onAssignSeat: (seat: LibrarySeat) => void;
-  onRegisterSeatSniper: (seat: LibrarySeat) => void;
+  onToggleSeatSniper: (seat: LibrarySeat) => void;
   onRemoveFavoriteSeat: (seatId: number) => void;
 }
 
@@ -47,6 +56,7 @@ export default function ReadingRoomsTab({
   rooms,
   filteredRooms,
   favoriteSeats,
+  activeWatchJobs,
   searchQuery,
   filter,
   isLoading,
@@ -55,9 +65,9 @@ export default function ReadingRoomsTab({
   onFilterChange,
   onRefresh,
   onOpenSeatPicker,
-  onRegisterRoomSniper,
+  onToggleRoomSniper,
   onAssignSeat,
-  onRegisterSeatSniper,
+  onToggleSeatSniper,
   onRemoveFavoriteSeat,
 }: ReadingRoomsTabProps) {
   const hasActiveFilter = Boolean(searchQuery.trim()) || filter !== "all";
@@ -69,9 +79,10 @@ export default function ReadingRoomsTab({
           <SubTitle>내 선호좌석 ({favoriteSeats.length})</SubTitle>
           <FavoriteSeatGrid
             favoriteSeats={favoriteSeats}
+            activeWatchJobs={activeWatchJobs}
             pendingAction={pendingAction}
             onAssignSeat={onAssignSeat}
-            onRegisterSniper={onRegisterSeatSniper}
+            onToggleSniper={onToggleSeatSniper}
             onRemoveFavorite={onRemoveFavoriteSeat}
           />
         </FavSection>
@@ -80,62 +91,37 @@ export default function ReadingRoomsTab({
       <SectionHeader>
         <SectionTitle>열람실 좌석 현황 ({filteredRooms.length})</SectionTitle>
         <RefreshButton type="button" onClick={onRefresh} disabled={isLoading}>
-          <RefreshCw size={14} />
+          <RefreshCw size={14} aria-hidden="true" />
           <span>새로고침</span>
         </RefreshButton>
       </SectionHeader>
 
-      <FilterArea>
-        <SearchBox>
-          <Search size={16} color="var(--text-tertiary)" />
-          <SearchInput
-            type="text"
-            placeholder="열람실 이름 검색"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-          {searchQuery && (
-            <ClearBtn
-              type="button"
-              onClick={() => onSearchChange("")}
-              aria-label="검색어 지우기"
-            >
-              <X size={14} />
-            </ClearBtn>
-          )}
-        </SearchBox>
-        <ChipRow>
-          <FilterChip
-            type="button"
-            $active={filter === "all"}
-            onClick={() => onFilterChange("all")}
-          >
-            전체
-          </FilterChip>
-          <FilterChip
-            type="button"
-            $active={filter === "available"}
-            onClick={() => onFilterChange("available")}
-          >
-            잔여석 있음
-          </FilterChip>
-          <FilterChip
-            type="button"
-            $active={filter === "laptop"}
-            onClick={() => onFilterChange("laptop")}
-          >
-            노트북석
-          </FilterChip>
-        </ChipRow>
-      </FilterArea>
+      <SearchFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+        placeholder="열람실 이름 검색"
+        searchAriaLabel="열람실 검색"
+        filterOptions={SEAT_FILTER_OPTIONS}
+        activeFilter={filter}
+        onFilterChange={onFilterChange}
+        filterAriaLabel="열람실 필터"
+      />
 
       {isLoading ? (
         <CardGrid>
           {[1, 2, 3, 4].map((i) => (
             <Box key={i} style={{ padding: "16px", width: "100%" }}>
               <SkeletonRow>
-                <Skeleton width="45%" height="22px" style={{ borderRadius: "6px" }} />
-                <Skeleton width="64px" height="22px" style={{ borderRadius: "6px" }} />
+                <Skeleton
+                  width="45%"
+                  height="22px"
+                  style={{ borderRadius: "6px" }}
+                />
+                <Skeleton
+                  width="64px"
+                  height="22px"
+                  style={{ borderRadius: "6px" }}
+                />
               </SkeletonRow>
               <Skeleton
                 width="100%"
@@ -176,9 +162,13 @@ export default function ReadingRoomsTab({
             const total = room.seats?.total ?? room.totalSeats ?? 0;
             const available = room.seats?.available ?? room.availableSeats ?? 0;
             const occupied = room.seats?.occupied ?? room.occupiedSeats ?? 0;
-            const occupancyRate = total > 0 ? Math.round((occupied / total) * 100) : 0;
+            const occupancyRate =
+              total > 0 ? Math.round((occupied / total) * 100) : 0;
             const isFull = available === 0 && total > 0;
             const isSniperPending = pendingAction === `room-sniper-${room.id}`;
+            const isWatchActive = Boolean(
+              findActiveRoomWatch(activeWatchJobs, room.id),
+            );
 
             return (
               <RoomCardBox
@@ -204,18 +194,23 @@ export default function ReadingRoomsTab({
                   </span>
                 </SeatStatRow>
 
-                {isFull && (
+                {(isFull || isWatchActive) && (
                   <SniperBtnRow>
                     <SecondaryActionBtn
                       type="button"
+                      $active={isWatchActive}
                       disabled={pendingAction !== null}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onRegisterRoomSniper(room);
+                        onToggleRoomSniper(room);
                       }}
                       style={{ width: "100%" }}
                     >
-                      {isSniperPending ? "알림 등록 중..." : "빈자리 알림 받기"}
+                      {isSniperPending
+                        ? "알림 등록 중..."
+                        : isWatchActive
+                          ? "빈자리 알림 켜짐"
+                          : "빈자리 알림 받기"}
                     </SecondaryActionBtn>
                   </SniperBtnRow>
                 )}
@@ -255,9 +250,14 @@ const ResetFilterBtn = styled.button`
   border: 1px solid var(--border-default);
   background: var(--bg-base);
   color: var(--text-primary);
-  font-size: 13px;
+  ${typography.label3}
   font-weight: 600;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const RoomCardBox = styled(Box)`
@@ -285,21 +285,22 @@ const RoomHeader = styled.div`
 `;
 
 const RoomName = styled.div`
-  font-size: 16px;
-  font-weight: 700;
+  ${typography.title3}
   color: var(--text-primary);
   flex: 1;
 `;
 
 const SeatBadge = styled.span<{ $isFull: boolean }>`
-  font-size: 12px;
+  ${typography.caption1}
   font-weight: 700;
   padding: 4px 8px;
   border-radius: 6px;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
-  background: ${({ $isFull }) => ($isFull ? "var(--bg-error)" : "var(--bg-brand)")};
-  color: ${({ $isFull }) => ($isFull ? "var(--text-error)" : "var(--text-brand)")};
+  background: ${({ $isFull }) =>
+    $isFull ? "var(--bg-error)" : "var(--bg-brand)"};
+  color: ${({ $isFull }) =>
+    $isFull ? "var(--text-error)" : "var(--text-brand)"};
 `;
 
 const ProgressBarContainer = styled.div`
@@ -314,7 +315,8 @@ const ProgressBarContainer = styled.div`
 const ProgressBarFill = styled.div<{ $rate: number; $isFull: boolean }>`
   width: ${({ $rate }) => Math.min(100, Math.max(0, $rate))}%;
   height: 100%;
-  background: ${({ $isFull }) => ($isFull ? "var(--text-error)" : "var(--interactive-primary)")};
+  background: ${({ $isFull }) =>
+    $isFull ? "var(--text-error)" : "var(--interactive-primary)"};
   border-radius: var(--radius-full);
   transition: width 0.3s ease;
 
@@ -327,7 +329,7 @@ const SeatStatRow = styled.div`
   width: 100%;
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  ${typography.caption1}
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 `;

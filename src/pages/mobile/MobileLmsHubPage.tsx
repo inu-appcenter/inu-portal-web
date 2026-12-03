@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
-import { Check } from "lucide-react";
 import { useHeader } from "@/context/HeaderContext";
 import {
   fetchCourseCompletionMap,
@@ -16,25 +15,39 @@ import {
   type LmsSection,
 } from "@/apis/lms";
 import {
+  cancelLocalWatchJobInApp,
   checkLmsAccountLinked,
   getLocalWatchJobsFromApp,
   isMobileAppEnvironment,
   registerLocalWatchJobInApp,
   startLmsDeadlineOngoingBridge,
   withPortalConsent,
+  type LocalWatchJob,
 } from "@/apis/mobileAgentBridge";
 import { ROUTES } from "@/constants/routes";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
-import { typography } from "@/styles/typography";
+import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { buildLmsReminderTitle } from "@/utils/lmsFormat";
 import {
   hasPortalSyncConsent,
   requestPortalSyncConsent,
 } from "@/utils/portalSyncConsent";
+import { showToast } from "@/utils/toast";
+import {
+  buildSmartWatchUrl,
+  buildUnifiedWatchJobs,
+  countActiveWatchJobsByCategory,
+  findActiveAssignmentWatch,
+  type UnifiedWatchJob,
+} from "@/utils/watchJobs";
 import Box from "@/components/common/Box";
 import Modal from "@/components/common/Modal";
+import SegmentedTabs, {
+  type SegmentedTabOption,
+} from "@/components/common/SegmentedTabs";
 import Skeleton from "@/components/common/Skeleton";
+import WatchManageHeaderButton from "@/components/common/WatchManageHeaderButton";
 import LmsAccessGate from "@/components/mobile/lms/LmsAccessGate";
 import LmsAssignmentTab from "@/components/mobile/lms/LmsAssignmentTab";
 import LmsCourseDetailSheet from "@/components/mobile/lms/LmsCourseDetailSheet";
@@ -42,14 +55,13 @@ import LmsCourseTab from "@/components/mobile/lms/LmsCourseTab";
 import LmsGradeTab from "@/components/mobile/lms/LmsGradeTab";
 
 type HubGateState = "ready" | "web" | "unlinked" | "consent" | "fatal_error";
+type LmsTabKey = "assignments" | "courses" | "grades";
 
 export default function MobileLmsHubPage() {
   const navigate = useNavigate();
   const inApp = isMobileAppEnvironment();
 
-  const [activeTab, setActiveTab] = useState<
-    "assignments" | "courses" | "grades"
-  >("assignments");
+  const [activeTab, setActiveTab] = useState<LmsTabKey>("assignments");
   const [gateState, setGateState] = useState<HubGateState>(
     inApp ? "ready" : "web",
   );
@@ -69,12 +81,13 @@ export default function MobileLmsHubPage() {
   const [courseError, setCourseError] = useState<string | null>(null);
   const [gradeError, setGradeError] = useState<string | null>(null);
 
-  const [registeredReminderKeys, setRegisteredReminderKeys] = useState<
-    Set<string>
-  >(new Set());
+  const [localWatchJobs, setLocalWatchJobs] = useState<LocalWatchJob[]>([]);
   const [registeringId, setRegisteringId] = useState<number | null>(null);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
-  const toastTimerRef = useRef<number | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<{
+    item: LmsAssignmentEvent;
+    job: UnifiedWatchJob;
+  } | null>(null);
+  const [isCancellingReminder, setIsCancellingReminder] = useState(false);
 
   const [alertModal, setAlertModal] = useState<{
     isOpen: boolean;
@@ -98,32 +111,51 @@ export default function MobileLmsHubPage() {
     null,
   );
 
+  const unifiedWatchJobs = useMemo(
+    () => buildUnifiedWatchJobs([], localWatchJobs),
+    [localWatchJobs],
+  );
+
+  const activeAssignmentWatchCount = useMemo(
+    () => countActiveWatchJobsByCategory(unifiedWatchJobs, "assignment"),
+    [unifiedWatchJobs],
+  );
+
+  const handleOpenWatchManager = useCallback(() => {
+    navigate(buildSmartWatchUrl({ filter: "assignment", from: "lms" }));
+  }, [navigate]);
+
+  const headerRightArea = useMemo(
+    () => (
+      <WatchManageHeaderButton
+        activeCount={activeAssignmentWatchCount}
+        onClick={handleOpenWatchManager}
+      />
+    ),
+    [activeAssignmentWatchCount, handleOpenWatchManager],
+  );
+
   useHeader({
     title: "이러닝",
     subHeader: null,
     hasback: true,
+    rightArea: headerRightArea,
+    rightAreaNotCircle: true,
   });
 
   const showAlert = (title: string, description: string) => {
     setAlertModal({ isOpen: true, title, description });
   };
 
-  const showToast = (msg: string) => {
-    setActionMessage(msg);
-    if (toastTimerRef.current !== null) {
-      window.clearTimeout(toastTimerRef.current);
+  const refreshLocalWatchJobs = useCallback(async () => {
+    if (!isMobileAppEnvironment()) return;
+    const localWatchRes = await getLocalWatchJobsFromApp().catch(() => ({
+      success: false,
+      data: [],
+    }));
+    if (localWatchRes.success && Array.isArray(localWatchRes.data)) {
+      setLocalWatchJobs(localWatchRes.data);
     }
-    toastTimerRef.current = window.setTimeout(() => {
-      setActionMessage(null);
-    }, 3000);
-  };
-
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current !== null) {
-        window.clearTimeout(toastTimerRef.current);
-      }
-    };
   }, []);
 
   const loadData = useCallback(async (mode: "initial" | "refresh" = "initial") => {
@@ -168,15 +200,7 @@ export default function MobileLmsHubPage() {
       );
 
       if (localWatchRes.success && Array.isArray(localWatchRes.data)) {
-        const activeKeys = new Set(
-          localWatchRes.data
-            .filter(
-              (job) =>
-                job.type === "ASSIGNMENT_REMINDER" && job.status === "ACTIVE",
-            )
-            .map((job) => job.title),
-        );
-        setRegisteredReminderKeys(activeKeys);
+        setLocalWatchJobs(localWatchRes.data);
       }
 
       const failures = [assignRes, courseRes, gradeRes].filter(
@@ -287,7 +311,7 @@ export default function MobileLmsHubPage() {
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
-  const handleRegisterAssignmentReminder = async (item: LmsAssignmentEvent) => {
+  const handleToggleAssignmentReminder = async (item: LmsAssignmentEvent) => {
     if (!isMobileAppEnvironment()) {
       showAlert(
         "모바일 앱 전용 기능",
@@ -297,6 +321,13 @@ export default function MobileLmsHubPage() {
     }
 
     const reminderTitle = buildLmsReminderTitle(item.course?.fullname, item.name);
+    const existingJob = findActiveAssignmentWatch(unifiedWatchJobs, reminderTitle);
+
+    if (existingJob) {
+      setCancelTarget({ item, job: existingJob });
+      return;
+    }
+
     setRegisteringId(item.id);
     try {
       const dueTimestamp = item.timesort * 1000;
@@ -318,11 +349,7 @@ export default function MobileLmsHubPage() {
         return;
       }
 
-      setRegisteredReminderKeys((prev) => {
-        const next = new Set(prev);
-        next.add(reminderTitle);
-        return next;
-      });
+      await refreshLocalWatchJobs();
 
       const now = Date.now();
       if (dueTimestamp > now && dueTimestamp - now <= 3 * 60 * 60 * 1000) {
@@ -342,21 +369,54 @@ export default function MobileLmsHubPage() {
         }).catch(() => {});
       }
 
-      showToast(`'${item.name}' 마감 알림을 등록했어요.`);
+      showToast(`'${item.name}' 마감 알림을 켰어요.`, {
+        action: {
+          text: "관리",
+          onClick: handleOpenWatchManager,
+        },
+      });
     } finally {
       setRegisteringId(null);
     }
   };
 
+  const handleConfirmCancelReminder = async () => {
+    if (!cancelTarget) return;
+    setIsCancellingReminder(true);
+    try {
+      const res = await cancelLocalWatchJobInApp(String(cancelTarget.job.id));
+      if (!res.success) {
+        showAlert(
+          "알림을 끄지 못했어요",
+          res.errorMessage || "잠시 후 다시 시도해 주세요.",
+        );
+        return;
+      }
+      setLocalWatchJobs((prev) =>
+        prev.map((j) =>
+          j.id === String(cancelTarget.job.id)
+            ? { ...j, status: "CANCELLED" }
+            : j,
+        ),
+      );
+      setCancelTarget(null);
+      showToast("마감 알림을 껐어요.");
+    } finally {
+      setIsCancellingReminder(false);
+    }
+  };
+
+  const tabOptions: ReadonlyArray<SegmentedTabOption<LmsTabKey>> = useMemo(
+    () => [
+      { key: "assignments", label: "마감 일정", count: assignments.length },
+      { key: "courses", label: "수강 강좌", count: courses.length },
+      { key: "grades", label: "성적 요약" },
+    ],
+    [assignments.length, courses.length],
+  );
+
   return (
     <Container as="main">
-      {actionMessage && (
-        <ToastBanner role="status">
-          <Check size={16} aria-hidden="true" />
-          <span>{actionMessage}</span>
-        </ToastBanner>
-      )}
-
       {isInitialLoading ? (
         <SkeletonSection>
           <Skeleton width="100%" height="44px" style={{ borderRadius: "12px" }} />
@@ -402,53 +462,25 @@ export default function MobileLmsHubPage() {
         />
       ) : (
         <>
-          <TabBar role="tablist" aria-label="이러닝 메뉴">
-            <TabButton
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "assignments"}
-              $active={activeTab === "assignments"}
-              onClick={() => setActiveTab("assignments")}
-            >
-              <span>마감 일정</span>
-              {assignments.length > 0 && (
-                <CountBadge>{assignments.length}</CountBadge>
-              )}
-            </TabButton>
-            <TabButton
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "courses"}
-              $active={activeTab === "courses"}
-              onClick={() => setActiveTab("courses")}
-            >
-              <span>수강 강좌</span>
-              {courses.length > 0 && <CountBadge>{courses.length}</CountBadge>}
-            </TabButton>
-            <TabButton
-              type="button"
-              role="tab"
-              aria-selected={activeTab === "grades"}
-              $active={activeTab === "grades"}
-              onClick={() => setActiveTab("grades")}
-            >
-              <span>성적 요약</span>
-            </TabButton>
-          </TabBar>
+          <SegmentedTabs
+            options={tabOptions}
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="이러닝 메뉴"
+          />
 
           {activeTab === "assignments" && (
             <LmsAssignmentTab
               assignments={assignments}
-              registeredReminderKeys={registeredReminderKeys}
+              watchJobs={unifiedWatchJobs}
               registeringId={registeringId}
               errorMessage={assignError}
               isRefreshing={isRefreshing}
               onRefresh={() => void loadData("refresh")}
               onOpenUrl={handleOpenUrl}
-              onRegisterReminder={(item) =>
-                void handleRegisterAssignmentReminder(item)
+              onToggleReminder={(item) =>
+                void handleToggleAssignmentReminder(item)
               }
-              onOpenWatchManager={() => navigate(ROUTES.MYPAGE.SMART_WATCH)}
             />
           )}
 
@@ -490,6 +522,24 @@ export default function MobileLmsHubPage() {
       />
 
       <Modal
+        isOpen={Boolean(cancelTarget)}
+        onClose={() => setCancelTarget(null)}
+        title="마감 알림 끄기"
+        description={`'${cancelTarget?.item.name}' 마감 알림을 끌까요?`}
+        primaryButton={{
+          text: "알림 끄기",
+          variant: "danger",
+          loading: isCancellingReminder,
+          onClick: () => void handleConfirmCancelReminder(),
+        }}
+        secondaryButton={{
+          text: "유지하기",
+          variant: "secondary",
+          onClick: () => setCancelTarget(null),
+        }}
+      />
+
+      <Modal
         isOpen={alertModal.isOpen}
         onClose={() => setAlertModal((prev) => ({ ...prev, isOpen: false }))}
         title={alertModal.title}
@@ -510,15 +560,14 @@ const Container = styled.div`
   gap: var(--space-4);
   width: 100%;
   max-width: 600px;
+  min-height: 100dvh;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 16px ${MOBILE_PAGE_GUTTER}
-    calc(28px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+  padding: 16px ${MOBILE_PAGE_GUTTER} ${PAGE_BOTTOM_SAFE_PADDING};
 
   @media ${DESKTOP_MEDIA} {
     max-width: 1200px;
-    padding: 24px 0
-      calc(32px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
+    padding: 24px 0 ${PAGE_BOTTOM_SAFE_PADDING};
   }
 `;
 
@@ -527,66 +576,4 @@ const SkeletonSection = styled.div`
   flex-direction: column;
   gap: 12px;
   width: 100%;
-`;
-
-const ToastBanner = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg-success);
-  border: 1px solid var(--border-success);
-  color: var(--text-success);
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  ${typography.label2}
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const TabBar = styled.div`
-  display: flex;
-  background: var(--bg-muted);
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  gap: 4px;
-`;
-
-const TabButton = styled.button<{ $active: boolean }>`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 8px;
-  ${typography.label2}
-  font-weight: ${({ $active }) => ($active ? "700" : "500")};
-  color: ${({ $active }) =>
-    $active ? "var(--text-brand)" : "var(--text-secondary)"};
-  background: ${({ $active }) => ($active ? "var(--bg-base)" : "transparent")};
-  border-radius: var(--radius-md);
-  border: none;
-  cursor: pointer;
-  box-shadow: ${({ $active }) =>
-    $active ? "0 2px 6px rgba(0, 0, 0, 0.06)" : "none"};
-  transition: background-color 0.15s ease, color 0.15s ease;
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-`;
-
-const CountBadge = styled.span`
-  ${typography.caption1}
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  background: var(--bg-brand);
-  color: var(--text-brand);
-  padding: 1px 6px;
-  border-radius: var(--radius-full);
 `;

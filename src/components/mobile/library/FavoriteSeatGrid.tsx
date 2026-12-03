@@ -2,30 +2,43 @@ import styled from "styled-components";
 import { X } from "lucide-react";
 import type { LibrarySeat } from "@/apis/library";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
+import { typography } from "@/styles/typography";
+import {
+  findActiveSeatWatch,
+  type UnifiedWatchJob,
+} from "@/utils/watchJobs";
 
 interface FavoriteSeatGridProps {
   favoriteSeats: LibrarySeat[];
+  activeWatchJobs: UnifiedWatchJob[];
   pendingAction: string | null;
   onAssignSeat: (seat: LibrarySeat) => void;
-  onRegisterSniper: (seat: LibrarySeat) => void;
+  onToggleSniper: (seat: LibrarySeat) => void;
   onRemoveFavorite: (seatId: number) => void;
 }
 
 export default function FavoriteSeatGrid({
   favoriteSeats,
+  activeWatchJobs,
   pendingAction,
   onAssignSeat,
-  onRegisterSniper,
+  onToggleSniper,
   onRemoveFavorite,
 }: FavoriteSeatGridProps) {
   return (
     <FavGrid>
       {favoriteSeats.map((fav) => {
         const isBusy = pendingAction !== null;
+        const isWatchActive = Boolean(
+          findActiveSeatWatch(activeWatchJobs, fav.id),
+        );
+
         return (
           <FavCard key={fav.id}>
             <FavCardTop>
-              <FavName title={fav.name || fav.code}>{fav.name || `${fav.code}번`}</FavName>
+              <FavName title={fav.name || fav.code}>
+                {fav.name || `${fav.code}번`}
+              </FavName>
               <FavBadge $isAvail={!fav.isOccupied}>
                 {!fav.isOccupied ? "배정 가능" : "이용 중"}
               </FavBadge>
@@ -42,10 +55,11 @@ export default function FavoriteSeatGrid({
               ) : (
                 <FavActionBtn
                   type="button"
+                  $active={isWatchActive}
                   disabled={isBusy}
-                  onClick={() => onRegisterSniper(fav)}
+                  onClick={() => onToggleSniper(fav)}
                 >
-                  빈자리 알림
+                  {isWatchActive ? "알림 켜짐" : "빈자리 알림"}
                 </FavActionBtn>
               )}
               <FavDeleteBtn
@@ -55,7 +69,7 @@ export default function FavoriteSeatGrid({
                 aria-label="선호좌석 해제"
                 title="선호좌석 해제"
               >
-                <X size={16} />
+                <X size={16} aria-hidden="true" />
               </FavDeleteBtn>
             </FavBtnRow>
           </FavCard>
@@ -94,7 +108,7 @@ const FavCardTop = styled.div`
 `;
 
 const FavName = styled.div`
-  font-size: 13px;
+  ${typography.label2}
   font-weight: 600;
   color: var(--text-primary);
   overflow: hidden;
@@ -105,12 +119,14 @@ const FavName = styled.div`
 
 const FavBadge = styled.span<{ $isAvail: boolean }>`
   flex-shrink: 0;
-  font-size: 11px;
+  ${typography.caption1}
   font-weight: 600;
   padding: 2px 6px;
   border-radius: 4px;
-  background: ${({ $isAvail }) => ($isAvail ? "var(--bg-success)" : "var(--bg-error)")};
-  color: ${({ $isAvail }) => ($isAvail ? "var(--text-success)" : "var(--text-error)")};
+  background: ${({ $isAvail }) =>
+    $isAvail ? "var(--bg-success)" : "var(--bg-error)"};
+  color: ${({ $isAvail }) =>
+    $isAvail ? "var(--text-success)" : "var(--text-error)"};
 `;
 
 const FavBtnRow = styled.div`
@@ -119,18 +135,21 @@ const FavBtnRow = styled.div`
   gap: 6px;
 `;
 
-const FavActionBtn = styled.button`
+const FavActionBtn = styled.button<{ $active?: boolean }>`
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 36px;
   padding: 6px 8px;
-  font-size: 12px;
+  ${typography.label3}
   font-weight: 600;
-  color: var(--text-brand);
-  background: var(--bg-brand);
-  border: none;
+  color: ${({ $active }) =>
+    $active ? "var(--text-success)" : "var(--text-brand)"};
+  background: ${({ $active }) =>
+    $active ? "var(--bg-success)" : "var(--bg-brand)"};
+  border: 1px solid
+    ${({ $active }) => ($active ? "var(--border-success)" : "transparent")};
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition: opacity 0.12s ease, transform 0.12s ease;
@@ -142,6 +161,11 @@ const FavActionBtn = styled.button`
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -164,5 +188,10 @@ const FavDeleteBtn = styled.button`
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
   }
 `;

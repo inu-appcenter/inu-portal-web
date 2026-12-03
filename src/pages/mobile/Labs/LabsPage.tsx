@@ -8,6 +8,7 @@ import TitleContentArea from "@/components/desktop/common/TitleContentArea";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import ImageWithSkeleton from "@/components/common/ImageWithSkeleton";
 import { ROUTES } from "@/constants/routes";
+import { buildSmartWatchUrl } from "@/utils/watchJobs";
 import { useNavigate } from "react-router-dom";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import useUserStore from "@/stores/useUserStore";
@@ -148,9 +149,9 @@ const LabsPage = () => {
                 <Divider margin="0" />
                 <AppItem
                   iconElement={<Radar size={22} color="var(--interactive-primary)" />}
-                  title="빈자리 및 마감 알림 관리"
+                  title="빈자리·마감 알림"
                   description="신청한 열람실 빈자리 알림 및 과제 마감 리마인더 목록"
-                  onClick={() => navigate(ROUTES.MYPAGE.SMART_WATCH)}
+                  onClick={() => navigate(buildSmartWatchUrl())}
                 />
               </ItemListContainer>
             </Box>

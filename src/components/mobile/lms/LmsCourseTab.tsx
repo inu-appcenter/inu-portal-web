@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import styled from "styled-components";
-import { ChevronRight, RefreshCw, Search, X } from "lucide-react";
+import { ChevronRight, RefreshCw } from "lucide-react";
 import type { LmsCourse } from "@/apis/lms";
 import EmptyState from "@/components/common/EmptyState";
+import SearchFilterBar from "@/components/common/SearchFilterBar";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { typography } from "@/styles/typography";
 
@@ -39,36 +40,19 @@ export default function LmsCourseTab({
         <SectionTitle>
           수강 중인 강좌 <CountText>{filteredCourses.length}</CountText>
         </SectionTitle>
-        <RefreshBtn
-          type="button"
-          disabled={isRefreshing}
-          onClick={onRefresh}
-        >
-          <RefreshCw size={14} />
+        <RefreshBtn type="button" disabled={isRefreshing} onClick={onRefresh}>
+          <RefreshCw size={14} aria-hidden="true" />
           <span>{isRefreshing ? "불러오는 중" : "새로고침"}</span>
         </RefreshBtn>
       </SectionTop>
 
       {courses.length > 0 && (
-        <SearchBox>
-          <Search size={16} color="var(--text-tertiary)" aria-hidden="true" />
-          <SearchInput
-            type="text"
-            placeholder="강좌명 또는 학수번호 검색"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="강좌 검색"
-          />
-          {searchQuery && (
-            <ClearBtn
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="검색어 지우기"
-            >
-              <X size={14} />
-            </ClearBtn>
-          )}
-        </SearchBox>
+        <SearchFilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          placeholder="강좌명 또는 학수번호 검색"
+          searchAriaLabel="강좌 검색"
+        />
       )}
 
       {errorMessage ? (
@@ -174,60 +158,6 @@ const RefreshBtn = styled.button`
   }
 `;
 
-const SearchBox = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 6px 12px;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease;
-
-  &:focus-within {
-    border-color: var(--interactive-primary);
-  }
-`;
-
-const SearchInput = styled.input`
-  flex: 1;
-  border: none;
-  background: transparent;
-  ${typography.body2}
-  color: var(--text-primary);
-  outline: none;
-  min-width: 0;
-
-  &::placeholder {
-    color: var(--text-tertiary);
-  }
-`;
-
-const ClearBtn = styled.button`
-  background: none;
-  border: none;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-tertiary);
-  cursor: pointer;
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
-
-  &:hover {
-    color: var(--text-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-  }
-`;
-
 const StateCard = styled.div`
   display: flex;
   flex-direction: column;
@@ -284,7 +214,8 @@ const CourseButton = styled.button`
   background: var(--bg-base);
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.15s ease,
+    transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:active {
     transform: scale(0.985);

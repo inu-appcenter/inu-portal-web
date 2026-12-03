@@ -1,27 +1,35 @@
 import styled from "styled-components";
-import { RefreshCw, Search, X } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import type { LibraryStudyRoom, StudyRoomDetail } from "@/apis/library";
 import Box from "@/components/common/Box";
+import SearchFilterBar, {
+  type FilterChipOption,
+} from "@/components/common/SearchFilterBar";
 import Skeleton from "@/components/common/Skeleton";
-import { computeStudyRoom2HourStatus, type Study2HourOccupancyInfo } from "./libraryTime";
+import { typography } from "@/styles/typography";
+import {
+  computeStudyRoom2HourStatus,
+  type Study2HourOccupancyInfo,
+} from "./libraryTime";
 import {
   CardGrid,
-  ChipRow,
-  ClearBtn,
   EmptyBox,
   EmptyDesc,
   EmptyTitle,
-  FilterArea,
-  FilterChip,
   RefreshButton,
-  SearchBox,
-  SearchInput,
   Section,
   SectionHeader,
   SectionTitle,
 } from "./libraryStyles";
 
 export type StudyFilterType = "all" | "available" | "small" | "large";
+
+const STUDY_FILTER_OPTIONS: ReadonlyArray<FilterChipOption<StudyFilterType>> = [
+  { key: "all", label: "전체" },
+  { key: "available", label: "예약 가능" },
+  { key: "small", label: "2~4인실" },
+  { key: "large", label: "5인 이상" },
+];
 
 interface StudyRoomsTabProps {
   studyRooms: LibraryStudyRoom[];
@@ -55,74 +63,52 @@ export default function StudyRoomsTab({
   return (
     <Section>
       <SectionHeader>
-        <SectionTitle>스터디룸 현황 및 예약 ({filteredStudyRooms.length})</SectionTitle>
+        <SectionTitle>
+          스터디룸 현황 및 예약 ({filteredStudyRooms.length})
+        </SectionTitle>
         <RefreshButton type="button" onClick={onRefresh} disabled={isLoading}>
-          <RefreshCw size={14} />
+          <RefreshCw size={14} aria-hidden="true" />
           <span>새로고침</span>
         </RefreshButton>
       </SectionHeader>
 
-      <FilterArea>
-        <SearchBox>
-          <Search size={16} color="var(--text-tertiary)" />
-          <SearchInput
-            type="text"
-            placeholder="스터디룸 이름 또는 위치 검색"
-            value={searchQuery}
-            onChange={(e) => onSearchChange(e.target.value)}
-          />
-          {searchQuery && (
-            <ClearBtn
-              type="button"
-              onClick={() => onSearchChange("")}
-              aria-label="검색어 지우기"
-            >
-              <X size={14} />
-            </ClearBtn>
-          )}
-        </SearchBox>
-        <ChipRow>
-          <FilterChip
-            type="button"
-            $active={filter === "all"}
-            onClick={() => onFilterChange("all")}
-          >
-            전체
-          </FilterChip>
-          <FilterChip
-            type="button"
-            $active={filter === "available"}
-            onClick={() => onFilterChange("available")}
-          >
-            예약 가능
-          </FilterChip>
-          <FilterChip
-            type="button"
-            $active={filter === "small"}
-            onClick={() => onFilterChange("small")}
-          >
-            2~4인실
-          </FilterChip>
-          <FilterChip
-            type="button"
-            $active={filter === "large"}
-            onClick={() => onFilterChange("large")}
-          >
-            5인 이상
-          </FilterChip>
-        </ChipRow>
-      </FilterArea>
+      <SearchFilterBar
+        searchQuery={searchQuery}
+        onSearchChange={onSearchChange}
+        placeholder="스터디룸 이름 또는 위치 검색"
+        searchAriaLabel="스터디룸 검색"
+        filterOptions={STUDY_FILTER_OPTIONS}
+        activeFilter={filter}
+        onFilterChange={onFilterChange}
+        filterAriaLabel="스터디룸 필터"
+      />
 
       {isLoading ? (
         <CardGrid>
           {[1, 2, 3, 4].map((i) => (
             <Box key={i} style={{ padding: "16px", width: "100%" }}>
               <SkeletonRow>
-                <Skeleton width="40%" height="22px" style={{ borderRadius: "6px" }} />
-                <Skeleton width="72px" height="22px" style={{ borderRadius: "6px" }} />
+                <Skeleton
+                  width="40%"
+                  height="22px"
+                  style={{ borderRadius: "6px" }}
+                />
+                <Skeleton
+                  width="72px"
+                  height="22px"
+                  style={{ borderRadius: "6px" }}
+                />
               </SkeletonRow>
-              <Skeleton width="50%" height="14px" style={{ marginBottom: "12px" }} />
-              <Skeleton width="100%" height="44px" style={{ borderRadius: "8px" }} />
+              <Skeleton
+                width="50%"
+                height="14px"
+                style={{ marginBottom: "12px" }}
+              />
+              <Skeleton
+                width="100%"
+                height="44px"
+                style={{ borderRadius: "8px" }}
+              />
             </Box>
           ))}
         </CardGrid>
@@ -150,7 +136,10 @@ export default function StudyRoomsTab({
       ) : (
         <CardGrid>
           {filteredStudyRooms.map((s) => {
-            const occInfo = computeStudyRoom2HourStatus(studyDetailsMap[s.id], isAppEnv);
+            const occInfo = computeStudyRoom2HourStatus(
+              studyDetailsMap[s.id],
+              isAppEnv,
+            );
             return (
               <StudyCardBox
                 key={s.id}
@@ -222,9 +211,14 @@ const ResetFilterBtn = styled.button`
   border: 1px solid var(--border-default);
   background: var(--bg-base);
   color: var(--text-primary);
-  font-size: 13px;
+  ${typography.label3}
   font-weight: 600;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const StudyCardBox = styled(Box)`
@@ -264,18 +258,17 @@ const StudyTitleRow = styled.div`
 `;
 
 const StudyName = styled.div`
-  font-size: 16px;
-  font-weight: 700;
+  ${typography.title3}
   color: var(--text-primary);
 `;
 
 const StudyLocation = styled.div`
-  font-size: 13px;
+  ${typography.caption1}
   color: var(--text-tertiary);
 `;
 
 const QuotaBadge = styled.span`
-  font-size: 11px;
+  ${typography.caption1}
   font-weight: 600;
   background: var(--bg-muted);
   color: var(--text-secondary);
@@ -284,9 +277,11 @@ const QuotaBadge = styled.span`
   font-variant-numeric: tabular-nums;
 `;
 
-const StudyOccupancyBadge = styled.span<{ $type: Study2HourOccupancyInfo["badgeType"] }>`
+const StudyOccupancyBadge = styled.span<{
+  $type: Study2HourOccupancyInfo["badgeType"];
+}>`
   flex-shrink: 0;
-  font-size: 11px;
+  ${typography.caption1}
   font-weight: 600;
   padding: 4px 8px;
   border-radius: 6px;
@@ -340,8 +335,8 @@ const StudyPreviewSlot = styled.div<{ $type: string }>`
     $type === "avail"
       ? "var(--border-success)"
       : $type === "occ"
-      ? "var(--text-error)"
-      : "var(--gray-300)"};
+        ? "var(--text-error)"
+        : "var(--gray-300)"};
 `;
 
 const StudyPreviewTimeLabels = styled.div`
@@ -349,7 +344,7 @@ const StudyPreviewTimeLabels = styled.div`
   box-sizing: border-box;
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  ${typography.caption1}
   color: var(--text-tertiary);
   margin-top: 6px;
   font-variant-numeric: tabular-nums;
@@ -364,7 +359,7 @@ const TagRow = styled.div`
 `;
 
 const TagChip = styled.span`
-  font-size: 12px;
+  ${typography.caption1}
   color: var(--text-secondary);
   background: var(--bg-muted);
   padding: 2px 8px;

@@ -1,18 +1,12 @@
 import { useMemo, useState } from "react";
 import styled from "styled-components";
-import {
-  Bell,
-  Check,
-  ChevronRight,
-  Clock,
-  ExternalLink,
-  RefreshCw,
-  Search,
-  X,
-} from "lucide-react";
+import { Bell, Check, Clock, ExternalLink, RefreshCw } from "lucide-react";
 import type { LmsAssignmentEvent } from "@/apis/lms";
 import Box from "@/components/common/Box";
 import EmptyState from "@/components/common/EmptyState";
+import SearchFilterBar, {
+  type FilterChipOption,
+} from "@/components/common/SearchFilterBar";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { typography } from "@/styles/typography";
 import {
@@ -20,25 +14,25 @@ import {
   getLmsDeadlineMeta,
   getLmsModuleTypeLabel,
 } from "@/utils/lmsFormat";
+import {
+  findActiveAssignmentWatch,
+  type UnifiedWatchJob,
+} from "@/utils/watchJobs";
 
 export type AssignmentFilterType = "all" | "urgent" | "assign" | "vod" | "quiz";
 
 interface LmsAssignmentTabProps {
   assignments: LmsAssignmentEvent[];
-  registeredReminderKeys: Set<string>;
+  watchJobs: UnifiedWatchJob[];
   registeringId: number | null;
   errorMessage?: string | null;
   isRefreshing: boolean;
   onRefresh: () => void;
   onOpenUrl: (url?: string) => void;
-  onRegisterReminder: (item: LmsAssignmentEvent) => void;
-  onOpenWatchManager: () => void;
+  onToggleReminder: (item: LmsAssignmentEvent) => void;
 }
 
-const FILTER_OPTIONS: ReadonlyArray<{
-  key: AssignmentFilterType;
-  label: string;
-}> = [
+const FILTER_OPTIONS: ReadonlyArray<FilterChipOption<AssignmentFilterType>> = [
   { key: "all", label: "전체" },
   { key: "urgent", label: "마감 임박 (D-3)" },
   { key: "assign", label: "과제" },
@@ -48,14 +42,13 @@ const FILTER_OPTIONS: ReadonlyArray<{
 
 export default function LmsAssignmentTab({
   assignments,
-  registeredReminderKeys,
+  watchJobs,
   registeringId,
   errorMessage,
   isRefreshing,
   onRefresh,
   onOpenUrl,
-  onRegisterReminder,
-  onOpenWatchManager,
+  onToggleReminder,
 }: LmsAssignmentTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterType, setFilterType] = useState<AssignmentFilterType>("all");
@@ -84,65 +77,27 @@ export default function LmsAssignmentTab({
 
   return (
     <SectionWrapper as="section" aria-label="마감 예정 과제 및 학습">
-      <WatchRowButton type="button" onClick={onOpenWatchManager}>
-        <WatchRowText>
-          <WatchRowTitle>등록된 마감 알림 관리</WatchRowTitle>
-          <WatchRowDesc>과제 리마인더와 빈자리 알림 확인</WatchRowDesc>
-        </WatchRowText>
-        <ChevronRight
-          size={18}
-          color="var(--text-tertiary)"
-          aria-hidden="true"
-        />
-      </WatchRowButton>
-
       <SectionTop>
         <SectionTitle>
           마감 예정 일정 <CountText>{filteredAssignments.length}</CountText>
         </SectionTitle>
         <RefreshBtn type="button" disabled={isRefreshing} onClick={onRefresh}>
-          <RefreshCw size={14} />
+          <RefreshCw size={14} aria-hidden="true" />
           <span>{isRefreshing ? "불러오는 중" : "새로고침"}</span>
         </RefreshBtn>
       </SectionTop>
 
       {assignments.length > 0 && (
-        <FilterArea>
-          <SearchBox>
-            <Search size={16} color="var(--text-tertiary)" aria-hidden="true" />
-            <SearchInput
-              type="text"
-              placeholder="과제명 또는 강좌명 검색"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              aria-label="과제 검색"
-            />
-            {searchQuery && (
-              <ClearBtn
-                type="button"
-                onClick={() => setSearchQuery("")}
-                aria-label="검색어 지우기"
-              >
-                <X size={14} />
-              </ClearBtn>
-            )}
-          </SearchBox>
-
-          <ChipRow role="tablist" aria-label="과제 필터">
-            {FILTER_OPTIONS.map((opt) => (
-              <FilterChip
-                key={opt.key}
-                type="button"
-                role="tab"
-                aria-selected={filterType === opt.key}
-                $active={filterType === opt.key}
-                onClick={() => setFilterType(opt.key)}
-              >
-                {opt.label}
-              </FilterChip>
-            ))}
-          </ChipRow>
-        </FilterArea>
+        <SearchFilterBar
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          placeholder="과제명 또는 강좌명 검색"
+          searchAriaLabel="과제 검색"
+          filterOptions={FILTER_OPTIONS}
+          activeFilter={filterType}
+          onFilterChange={setFilterType}
+          filterAriaLabel="과제 필터"
+        />
       )}
 
       {errorMessage ? (
@@ -172,7 +127,9 @@ export default function LmsAssignmentTab({
               item.course?.fullname,
               item.name,
             );
-            const isRegistered = registeredReminderKeys.has(reminderKey);
+            const isRegistered = Boolean(
+              findActiveAssignmentWatch(watchJobs, reminderKey),
+            );
             const isRegistering = registeringId === item.id;
             const typeLabel = getLmsModuleTypeLabel(item.modulename);
 
@@ -219,9 +176,9 @@ export default function LmsAssignmentTab({
                   )}
                   <PrimaryActionBtn
                     type="button"
-                    disabled={isRegistered || isRegistering || meta.isOverdue}
+                    disabled={isRegistering || meta.isOverdue}
                     $registered={isRegistered}
-                    onClick={() => onRegisterReminder(item)}
+                    onClick={() => onToggleReminder(item)}
                   >
                     {isRegistered ? (
                       <Check size={14} aria-hidden="true" />
@@ -232,7 +189,7 @@ export default function LmsAssignmentTab({
                       {isRegistering
                         ? "등록 중..."
                         : isRegistered
-                          ? "알림 등록됨"
+                          ? "알림 켜짐"
                           : meta.isOverdue
                             ? "마감됨"
                             : "마감 알림 받기"}
@@ -254,54 +211,6 @@ const SectionWrapper = styled.div`
   gap: 12px;
   width: 100%;
   box-sizing: border-box;
-`;
-
-const WatchRowButton = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 16px;
-  box-sizing: border-box;
-  border-radius: 16px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-base);
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &:active {
-    transform: scale(0.985);
-    background: var(--bg-subtle);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-`;
-
-const WatchRowText = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-`;
-
-const WatchRowTitle = styled.span`
-  ${typography.label2}
-  font-weight: 600;
-  color: var(--text-primary);
-`;
-
-const WatchRowDesc = styled.span`
-  ${typography.caption1}
-  color: var(--text-tertiary);
 `;
 
 const SectionTop = styled.div`
@@ -346,116 +255,6 @@ const RefreshBtn = styled.button`
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
     border-radius: 8px;
-  }
-`;
-
-const FilterArea = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const SearchBox = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 6px 12px;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease;
-
-  &:focus-within {
-    border-color: var(--interactive-primary);
-  }
-`;
-
-const SearchInput = styled.input`
-  flex: 1;
-  border: none;
-  background: transparent;
-  ${typography.body2}
-  color: var(--text-primary);
-  outline: none;
-  min-width: 0;
-
-  &::placeholder {
-    color: var(--text-tertiary);
-  }
-`;
-
-const ClearBtn = styled.button`
-  background: none;
-  border: none;
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-tertiary);
-  cursor: pointer;
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
-
-  &:hover {
-    color: var(--text-primary);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-  }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  width: 100%;
-  box-sizing: border-box;
-  -webkit-overflow-scrolling: touch;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const FilterChip = styled.button<{ $active: boolean }>`
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 14px;
-  ${typography.label3}
-  color: ${({ $active }) =>
-    $active ? "var(--text-brand)" : "var(--text-secondary)"};
-  background: ${({ $active }) =>
-    $active ? "var(--bg-brand)" : "var(--bg-base)"};
-  border: 1px solid
-    ${({ $active }) =>
-      $active ? "var(--interactive-primary)" : "var(--border-default)"};
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
-
-  &:active {
-    transform: scale(0.97);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
   }
 `;
 
@@ -614,7 +413,8 @@ const SubActionBtn = styled.button`
   border: 1px solid var(--border-default);
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.15s ease,
+    transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:active {
     transform: scale(0.98);
@@ -648,10 +448,11 @@ const PrimaryActionBtn = styled.button<{ $registered?: boolean }>`
       $registered ? "var(--border-success)" : "transparent"};
   border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: background-color 0.15s ease, transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: background-color 0.15s ease,
+    transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
 
   &:disabled {
-    opacity: ${({ $registered }) => ($registered ? 1 : 0.55)};
+    opacity: 0.55;
     cursor: default;
   }
 

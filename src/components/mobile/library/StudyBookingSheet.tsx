@@ -9,6 +9,7 @@ import type {
 import BottomSheet from "@/components/common/BottomSheet";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import Skeleton from "@/components/common/Skeleton";
+import { typography } from "@/styles/typography";
 import {
   formatMinutesToTime,
   getKstDateString,
@@ -39,6 +40,7 @@ interface StudyBookingSheetProps {
   isLoadingTimeline: boolean;
   isSearchingCompanion: boolean;
   isSubmitting: boolean;
+  isSlotWatchActive: boolean;
   pendingAction: string | null;
   onClose: () => void;
   onDateChange: (date: string) => void;
@@ -53,7 +55,7 @@ interface StudyBookingSheetProps {
   onRemoveCompanion: (patronId: number) => void;
   onTogglePrivacy: () => void;
   onSubmitBooking: () => void;
-  onRegisterSlotSniper: () => void;
+  onToggleSlotSniper: () => void;
 }
 
 export default function StudyBookingSheet({
@@ -71,6 +73,7 @@ export default function StudyBookingSheet({
   isLoadingTimeline,
   isSearchingCompanion,
   isSubmitting,
+  isSlotWatchActive,
   pendingAction,
   onClose,
   onDateChange,
@@ -85,7 +88,7 @@ export default function StudyBookingSheet({
   onRemoveCompanion,
   onTogglePrivacy,
   onSubmitBooking,
-  onRegisterSlotSniper,
+  onToggleSlotSniper,
 }: StudyBookingSheetProps) {
   const [showAttention, setShowAttention] = useState(false);
 
@@ -477,13 +480,16 @@ export default function StudyBookingSheet({
             </CapsuleButton>
             <SecondaryActionBtn
               type="button"
+              $active={isSlotWatchActive}
               disabled={pendingAction !== null}
-              onClick={onRegisterSlotSniper}
+              onClick={onToggleSlotSniper}
               style={{ width: "100%" }}
             >
               {pendingAction === "study-sniper"
                 ? "알림 등록 중..."
-                : "이 시간대 취소표 알림 받기"}
+                : isSlotWatchActive
+                  ? "이 시간대 취소표 알림 켜짐"
+                  : "이 시간대 취소표 알림 받기"}
             </SecondaryActionBtn>
           </ModalActionBtnGroup>
         </BookingForm>
@@ -493,7 +499,7 @@ export default function StudyBookingSheet({
 }
 
 const MetaSummaryLine = styled.div`
-  font-size: 13px;
+  ${typography.caption1}
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 `;
@@ -512,10 +518,15 @@ const NoticeHeader = styled.button`
   padding: 10px 4px;
   background: none;
   border: none;
-  font-size: 13px;
+  ${typography.label3}
   font-weight: 600;
   color: var(--text-primary);
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const NoticeBody = styled.div`
@@ -532,13 +543,13 @@ const NoticeBlock = styled.div`
 `;
 
 const NoticeSubTitle = styled.div`
-  font-size: 12px;
+  ${typography.caption1}
   font-weight: 600;
   color: var(--text-secondary);
 `;
 
 const NoticeText = styled.div`
-  font-size: 12px;
+  ${typography.caption1}
   color: var(--text-tertiary);
   line-height: 1.5;
   white-space: pre-wrap;
@@ -553,7 +564,7 @@ const DateBtn = styled.button<{ $active: boolean }>`
   flex: 1;
   min-height: 40px;
   padding: 8px;
-  font-size: 13px;
+  ${typography.label3}
   font-weight: ${({ $active }) => ($active ? "700" : "500")};
   border-radius: var(--radius-sm);
   border: 1px solid ${({ $active }) => ($active ? "var(--border-brand)" : "var(--border-default)")};
@@ -561,6 +572,11 @@ const DateBtn = styled.button<{ $active: boolean }>`
   color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
   cursor: pointer;
   font-variant-numeric: tabular-nums;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const TimelineSection = styled.div`
@@ -578,7 +594,7 @@ const TimelineHeader = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  font-size: 12px;
+  ${typography.caption1}
   font-weight: 600;
   color: var(--text-primary);
 `;
@@ -592,7 +608,7 @@ const LegendItem = styled.div`
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  ${typography.caption1}
   font-weight: 500;
   color: var(--text-secondary);
 `;
@@ -637,13 +653,18 @@ const HourSlotBtn = styled.button<{ $selected: boolean; $disabled: boolean }>`
   opacity: ${({ $disabled }) => ($disabled ? 0.6 : 1)};
   transition: border-color 0.12s ease, background-color 0.12s ease;
 
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
 `;
 
 const HourLabel = styled.span`
-  font-size: 11px;
+  ${typography.caption1}
   font-weight: 600;
   color: var(--text-secondary);
   text-align: center;
@@ -692,7 +713,7 @@ const FormGroup = styled.div`
 `;
 
 const FormLabel = styled.label`
-  font-size: 13px;
+  ${typography.label3}
   font-weight: 600;
   color: var(--text-secondary);
   display: flex;
@@ -701,7 +722,7 @@ const FormLabel = styled.label`
 `;
 
 const RequiredTag = styled.span`
-  font-size: 11px;
+  ${typography.caption1}
   font-weight: 600;
   color: var(--text-error);
 `;
@@ -717,10 +738,15 @@ const FormSelect = styled.select`
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
   background: var(--bg-base);
-  font-size: 14px;
+  ${typography.body2}
   color: var(--text-primary);
   outline: none;
   font-variant-numeric: tabular-nums;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const FormInput = styled.input`
@@ -729,10 +755,15 @@ const FormInput = styled.input`
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
   background: var(--bg-base);
-  font-size: 14px;
+  ${typography.body2}
   color: var(--text-primary);
   outline: none;
   box-sizing: border-box;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const DurationBtnGroup = styled.div`
@@ -744,17 +775,22 @@ const DurationBtn = styled.button<{ $active: boolean }>`
   flex: 1;
   min-height: 36px;
   padding: 6px 0;
-  font-size: 13px;
+  ${typography.label3}
   font-weight: ${({ $active }) => ($active ? "700" : "500")};
   border-radius: var(--radius-sm);
   border: 1px solid ${({ $active }) => ($active ? "var(--border-brand)" : "var(--border-default)")};
   background: ${({ $active }) => ($active ? "var(--bg-brand)" : "var(--bg-muted)")};
   color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const InlineErrorText = styled.div`
-  font-size: 12px;
+  ${typography.caption1}
   font-weight: 500;
   color: var(--text-error);
   line-height: 1.4;
@@ -777,20 +813,20 @@ const CompanionHeader = styled.div`
 `;
 
 const CompanionTitle = styled.span`
-  font-size: 13px;
+  ${typography.label3}
   font-weight: 600;
   color: var(--text-primary);
 `;
 
 const CompanionQuotaHint = styled.span`
-  font-size: 12px;
+  ${typography.caption1}
   color: var(--text-tertiary);
   margin-left: 6px;
   font-variant-numeric: tabular-nums;
 `;
 
 const CompanionQuotaBadge = styled.span<{ $isSatisfied: boolean }>`
-  font-size: 11px;
+  ${typography.caption1}
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 4px;
@@ -812,9 +848,14 @@ const CompanionInput = styled.input`
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-default);
   background: var(--bg-base);
-  font-size: 13px;
+  ${typography.body2}
   color: var(--text-primary);
   outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const CompanionAddBtn = styled.button`
@@ -828,7 +869,7 @@ const CompanionAddBtn = styled.button`
   border: none;
   background: var(--interactive-primary);
   color: var(--text-on-brand);
-  font-size: 13px;
+  ${typography.label3}
   font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
@@ -837,6 +878,11 @@ const CompanionAddBtn = styled.button`
     background: var(--interactive-primary-disabled);
     color: var(--text-disabled);
     cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
   }
 `;
 
@@ -854,7 +900,7 @@ const CompanionChip = styled.div`
   border-radius: var(--radius-sm);
   background: var(--bg-brand);
   color: var(--text-brand);
-  font-size: 12px;
+  ${typography.caption1}
   font-weight: 600;
 `;
 
@@ -877,13 +923,18 @@ const PrivacyAgreeContainer = styled.div`
   background: var(--bg-subtle);
   border: 1px solid var(--border-default);
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const PrivacyAgreeLabel = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  ${typography.label3}
   font-weight: 600;
   color: var(--text-primary);
 `;
@@ -907,7 +958,7 @@ const CustomCheckbox = styled.div<{ $checked: boolean }>`
 `;
 
 const PrivacyNoticeText = styled.div`
-  font-size: 12px;
+  ${typography.caption1}
   color: var(--text-tertiary);
   line-height: 1.45;
   padding-left: 26px;
@@ -921,7 +972,7 @@ const ModalActionBtnGroup = styled.div`
 `;
 
 const SubmitHintText = styled.div`
-  font-size: 12px;
+  ${typography.caption1}
   color: var(--text-tertiary);
   text-align: center;
 `;

@@ -29,6 +29,7 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { UiComponent } from "@/apis/agent";
 import { getLmsDeadlineMeta } from "@/utils/lmsFormat";
+import { buildSmartWatchUrl } from "@/utils/watchJobs";
 import SwipeBusWidget from "@/containers/mobile/home/SwipeBusWidget";
 import SwipeMenuWidget from "@/containers/mobile/home/SwipeMenuWidget";
 import TodayTimetableWidget from "@/components/mobile/home/TodayTimetableWidget";
@@ -3470,10 +3471,10 @@ const CampusWatchResultCard: React.FC<{
         type="button"
         onClick={() => {
           if (onNavigate) onNavigate();
-          navigate(ROUTES.MYPAGE.SMART_WATCH);
+          navigate(buildSmartWatchUrl());
         }}
       >
-        빈자리 알림 관리 열기
+        빈자리·마감 알림 관리
       </WatchManageBtn>
     </WatchCardBox>
   );
@@ -3516,10 +3517,10 @@ const CampusWatchListCard: React.FC<{
         type="button"
         onClick={() => {
           if (onNavigate) onNavigate();
-          navigate(ROUTES.MYPAGE.SMART_WATCH);
+          navigate(buildSmartWatchUrl());
         }}
       >
-        빈자리 알림 관리
+        빈자리·마감 알림 관리
       </WatchManageBtn>
     </WatchCardBox>
   );
