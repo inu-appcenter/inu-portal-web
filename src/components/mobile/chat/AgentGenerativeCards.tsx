@@ -28,6 +28,8 @@ import {
 } from "@/resources/assets/illustrations/weather";
 import { ROUTES } from "@/constants/routes";
 import { UiComponent } from "@/apis/agent";
+import { getLmsDeadlineMeta } from "@/utils/lmsFormat";
+import { buildSmartWatchUrl } from "@/utils/watchJobs";
 import SwipeBusWidget from "@/containers/mobile/home/SwipeBusWidget";
 import SwipeMenuWidget from "@/containers/mobile/home/SwipeMenuWidget";
 import TodayTimetableWidget from "@/components/mobile/home/TodayTimetableWidget";
@@ -137,7 +139,7 @@ export const SingleCardItem: React.FC<{
     // 3. 계정 연동 모달 바로가기 이벤트 처리
     if (url === "openLmsAccountModal" || url === "/lms-account") {
       if (onNavigate) onNavigate();
-      window.dispatchEvent(new CustomEvent("openLmsAccountModal"));
+      window.dispatchEvent(new CustomEvent("openPortalAccountModal"));
       return;
     }
     if (url === "openLibraryAccountModal" || url === "/library-account") {
@@ -3303,21 +3305,19 @@ const LmsAssignmentsCard: React.FC<{
   return (
     <LibraryCardBox>
       <CardHeader>
-        <GraduationCap size={18} color="rgb(0, 166, 81)" />
-        <CardTitle>이러닝(LMS) 과제 & 강좌</CardTitle>
+        <GraduationCap size={18} color="var(--interactive-primary)" aria-hidden="true" />
+        <CardTitle>이러닝 과제 및 강좌</CardTitle>
         <LmsCountBadge>
           {events.length > 0 ? `마감 예정 ${events.length}건` : `수강 중 ${courses.length}과목`}
         </LmsCountBadge>
       </CardHeader>
 
       {events.length === 0 && courses.length === 0 ? (
-        <EmptyMessage>예정된 과제나 일정이 없습니다. 👍</EmptyMessage>
+        <EmptyMessage>마감 예정인 과제나 일정이 없어요.</EmptyMessage>
       ) : events.length > 0 ? (
         <LmsItemList>
           {events.slice(0, 5).map((ev: any, idx: number) => {
-            const dueDate = ev.timesort ? new Date(ev.timesort * 1000) : null;
-            const diffDays = dueDate ? Math.ceil((dueDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)) : null;
-            const isUrgent = diffDays !== null && diffDays <= 2;
+            const meta = ev.timesort ? getLmsDeadlineMeta(ev.timesort) : null;
 
             return (
               <LmsItem key={ev.id ?? idx}>
@@ -3325,8 +3325,8 @@ const LmsAssignmentsCard: React.FC<{
                   <LmsItemCourse>{ev.course?.fullname || "강좌"}</LmsItemCourse>
                   <LmsItemTitle>{ev.name}</LmsItemTitle>
                 </LmsItemMain>
-                <LmsItemDue $urgent={Boolean(isUrgent)}>
-                  {diffDays !== null ? (diffDays <= 0 ? "오늘 마감" : `D-${diffDays}`) : "기한 있음"}
+                <LmsItemDue $urgent={Boolean(meta?.isUrgent)}>
+                  {meta ? meta.badgeText : "기한 있음"}
                 </LmsItemDue>
               </LmsItem>
             );
@@ -3337,7 +3337,7 @@ const LmsAssignmentsCard: React.FC<{
           {courses.slice(0, 5).map((c: any, idx: number) => (
             <LmsItem key={c.id ?? idx}>
               <LmsItemMain>
-                <LmsItemTitle style={{ fontSize: 13 }}>{c.fullname}</LmsItemTitle>
+                <LmsItemTitle>{c.fullname}</LmsItemTitle>
                 <LmsItemCourse>{c.shortname}</LmsItemCourse>
               </LmsItemMain>
             </LmsItem>
@@ -3356,19 +3356,15 @@ const LmsAuthRequiredCard: React.FC<{
   onNavigate?: () => void;
 }> = () => {
   return (
-    <PortalAuthContainer style={{ border: '1px solid rgb(225, 245, 235)' }}>
-      <PortalAuthIconWrap style={{ background: 'rgb(232, 248, 240)' }}>
-        <GraduationCap size={22} color="rgb(0, 166, 81)" />
-      </PortalAuthIconWrap>
+    <PortalAuthContainer>
       <PortalAuthTextWrap>
-        <PortalAuthTitle>포털 계정 연동이 필요해요</PortalAuthTitle>
+        <PortalAuthTitle>포털 계정을 연동해 주세요</PortalAuthTitle>
         <PortalAuthDesc>
-          강좌별 과제 마감 일정 및 미제출 과제를 확인하려면 포털 계정 연동이 필요합니다. 포털, 이러닝(LMS), 도서관은 동일한 계정을 사용하므로 1회 연동으로 자동 연동됩니다. (기기 보안 영역 보관)
+          포털 계정을 한 번 연동하면 과제 마감 일정과 수강 강좌를 바로 확인할 수 있어요.
         </PortalAuthDesc>
       </PortalAuthTextWrap>
       <PortalAuthActionBtn
         type="button"
-        style={{ background: 'rgb(0, 166, 81)' }}
         onClick={() => {
           window.dispatchEvent(new CustomEvent("openPortalAccountModal"));
         }}
@@ -3381,10 +3377,11 @@ const LmsAuthRequiredCard: React.FC<{
 
 const LmsCountBadge = styled.span`
   margin-left: auto;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: rgb(0, 166, 81);
-  background: rgb(232, 248, 240);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-brand);
+  background: var(--bg-brand);
   padding: 2px 8px;
   border-radius: 6px;
 `;
@@ -3415,7 +3412,7 @@ const LmsItemMain = styled.div`
 `;
 
 const LmsItemCourse = styled.span`
-  font-size: 11px;
+  font-size: 12px;
   color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
@@ -3423,7 +3420,7 @@ const LmsItemCourse = styled.span`
 `;
 
 const LmsItemTitle = styled.span`
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
@@ -3434,10 +3431,11 @@ const LmsItemTitle = styled.span`
 const LmsItemDue = styled.span<{ $urgent?: boolean }>`
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   padding: 4px 8px;
   border-radius: 6px;
-  background: ${({ $urgent }) => ($urgent ? "var(--bg-error)" : "rgb(238, 250, 243)")};
-  color: ${({ $urgent }) => ($urgent ? "var(--text-error)" : "rgb(0, 166, 81)")};
+  background: ${({ $urgent }) => ($urgent ? "var(--bg-error)" : "var(--bg-brand)")};
+  color: ${({ $urgent }) => ($urgent ? "var(--text-error)" : "var(--text-brand)")};
   flex-shrink: 0;
 `;
 
@@ -3473,10 +3471,10 @@ const CampusWatchResultCard: React.FC<{
         type="button"
         onClick={() => {
           if (onNavigate) onNavigate();
-          navigate(ROUTES.MYPAGE.SMART_WATCH);
+          navigate(buildSmartWatchUrl());
         }}
       >
-        빈자리 알림 관리 열기
+        빈자리·마감 알림 관리
       </WatchManageBtn>
     </WatchCardBox>
   );
@@ -3519,10 +3517,10 @@ const CampusWatchListCard: React.FC<{
         type="button"
         onClick={() => {
           if (onNavigate) onNavigate();
-          navigate(ROUTES.MYPAGE.SMART_WATCH);
+          navigate(buildSmartWatchUrl());
         }}
       >
-        빈자리 알림 관리
+        빈자리·마감 알림 관리
       </WatchManageBtn>
     </WatchCardBox>
   );
