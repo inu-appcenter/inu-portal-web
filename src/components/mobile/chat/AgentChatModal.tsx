@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, Maximize2, Loader2 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAgentBridge } from "@/hooks/useAgentBridge";
-import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
 
@@ -24,8 +23,6 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
 
   const {
     iframeRef,
-    isPortalModalOpen,
-    setIsPortalModalOpen,
     sendClientContextToIframe,
   } = useAgentBridge({ onClose });
 
@@ -132,14 +129,6 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
           </ModalWrapper>
         </ModalContainer>
       )}
-      <PortalAccountModal
-        isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalModalOpen(false);
-          sendClientContextToIframe(true);
-        }}
-      />
     </AnimatePresence>
   );
 };

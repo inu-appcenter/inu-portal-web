@@ -8,6 +8,7 @@ import {
 } from "@/apis/mobileAgentBridge";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 
 export type AIState = 'closed' | 'listening' | 'recognized' | 'thinking' | 'answering' | 'expanded';
 
@@ -19,7 +20,6 @@ interface UseAgentBridgeOptions {
 export function useAgentBridge(options?: UseAgentBridgeOptions) {
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement>(null);
-  const [isPortalModalOpen, setIsPortalModalOpen] = useState(false);
   const [aiState, setAiState] = useState<AIState>("closed");
   const [recognizedText, setRecognizedText] = useState<string>("");
   const pendingContextPromiseRef = useRef<Promise<Record<string, any>> | null>(null);
@@ -148,7 +148,9 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
           setAiState("closed");
           options?.onClose?.();
         } else if (data.type === "OPEN_PORTAL_ACCOUNT_MODAL" || data.type === "openPortalAccountModal") {
-          setIsPortalModalOpen(true);
+          void openPortalAccountSheet().then((linked) => {
+            if (linked) sendClientContextToIframe(true);
+          });
         } else if (data.type === "GET_CLIENT_CONTEXT") {
           sendClientContextToIframe();
         } else if (data.type === "EXECUTE_AGENT_ACTION" && data.instruction) {
@@ -175,7 +177,9 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
     };
 
     const handleCustomPortalEvent = () => {
-      setIsPortalModalOpen(true);
+      void openPortalAccountSheet().then((linked) => {
+        if (linked) sendClientContextToIframe(true);
+      });
     };
 
     window.addEventListener("message", handleMessage);
@@ -188,8 +192,6 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
 
   return {
     iframeRef,
-    isPortalModalOpen,
-    setIsPortalModalOpen,
     sendClientContextToIframe,
     aiState,
     setAiState,

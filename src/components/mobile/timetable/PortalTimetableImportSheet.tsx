@@ -22,7 +22,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import BottomSheet from "@/components/common/BottomSheet";
 import CapsuleButton from "@/components/common/CapsuleButton";
-import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 import {
   checkPortalAccountLinked,
   fetchStudentTimetableFromApp,
@@ -91,7 +91,6 @@ export default function PortalTimetableImportSheet({
   const createItemMutation = useCreateTimeTableCourseItem();
 
   const [step, setStep] = useState<ImportStep>("READY");
-  const [isPortalModalOpen, setIsPortalModalOpen] = useState(false);
   const [selectedSemesterIds, setSelectedSemesterIds] = useState<number[]>([]);
   const [semesterGroups, setSemesterGroups] = useState<SemesterCourseGroup[]>([]);
   const [errorMessage, setErrorMessage] = useState("");
@@ -209,8 +208,12 @@ export default function PortalTimetableImportSheet({
 
         if (!res.success) {
           if (res.errorCode === "AUTH_REQUIRED") {
-            setIsPortalModalOpen(true);
             setStep("READY");
+            openPortalAccountSheet({
+              description: "시간표를 가져오려면 인천대학교 포털 계정이 필요해요.",
+            }).then((linked) => {
+              if (linked) void executeFetchAllTimetables();
+            });
             return;
           }
           console.warn(`${sem.label} 조회 실패:`, res.errorMessage);
@@ -273,7 +276,11 @@ export default function PortalTimetableImportSheet({
 
     const isLinked = await checkPortalAccountLinked();
     if (!isLinked) {
-      setIsPortalModalOpen(true);
+      openPortalAccountSheet({
+        description: "시간표를 가져오려면 인천대학교 포털 계정이 필요해요.",
+      }).then((linked) => {
+        if (linked) void executeFetchAllTimetables();
+      });
       return;
     }
 
@@ -284,11 +291,6 @@ export default function PortalTimetableImportSheet({
     );
 
     await executeFetchAllTimetables();
-  };
-
-  // 계정 연동 완료 후 자동 재조회
-  const handlePortalAccountSuccess = () => {
-    void executeFetchAllTimetables();
   };
 
   // 특정 학기의 특정 강의 선택 토글
@@ -900,12 +902,6 @@ export default function PortalTimetableImportSheet({
           )}
         </Container>
       </BottomSheet>
-
-      <PortalAccountModal
-        isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={handlePortalAccountSuccess}
-      />
     </>
   );
 }

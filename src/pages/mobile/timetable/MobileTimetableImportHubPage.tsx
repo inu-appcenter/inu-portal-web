@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useMemo } from "react";
 import styled from "styled-components";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { School, ScanLine, ChevronRight } from "lucide-react";
@@ -6,20 +6,18 @@ import { useHeader } from "@/context/HeaderContext";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import { ROUTES } from "@/constants/routes";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
-import Modal from "@/components/common/Modal";
-import PortalAccountForm from "@/components/common/PortalAccountForm";
 import {
   checkPortalAccountLinked,
   isMobileAppEnvironment,
 } from "@/apis/mobileAgentBridge";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 
 export default function MobileTimetableImportHubPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   const { activeTimetableId } = useTimetableStore();
-  const [isPortalModalOpen, setIsPortalModalOpen] = useState(false);
 
   const targetTimetableId = useMemo(() => {
     const paramId = searchParams.get("id");
@@ -53,15 +51,16 @@ export default function MobileTimetableImportHubPage() {
         `${ROUTES.TIMETABLE.PORTAL_IMPORT}${targetTimetableId ? `?id=${targetTimetableId}` : ""}`,
       );
     } else {
-      setIsPortalModalOpen(true);
+      openPortalAccountSheet({
+        description: "시간표를 가져오려면 인천대학교 포털 계정이 필요해요.",
+      }).then((linked) => {
+        if (linked) {
+          navigate(
+            `${ROUTES.TIMETABLE.PORTAL_IMPORT}${targetTimetableId ? `?id=${targetTimetableId}` : ""}`,
+          );
+        }
+      });
     }
-  };
-
-  const handlePortalAccountSuccess = () => {
-    setIsPortalModalOpen(false);
-    navigate(
-      `${ROUTES.TIMETABLE.PORTAL_IMPORT}${targetTimetableId ? `?id=${targetTimetableId}` : ""}`,
-    );
   };
 
   return (
@@ -136,25 +135,12 @@ export default function MobileTimetableImportHubPage() {
           </CardActionRow>
         </MethodCard>
       </ScrollContainer>
-
-      {/* 포털 계정 입력 모달 */}
-      <Modal
-        isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        title="포털 계정 등록"
-        description="시간표를 가져오려면 인천대학교 포털 계정이 필요해요."
-      >
-        <PortalAccountForm
-          mode="modal"
-          onSuccess={handlePortalAccountSuccess}
-          onCancel={() => setIsPortalModalOpen(false)}
-        />
-      </Modal>
     </PageWrapper>
   );
 }
 
 const PageWrapper = styled.div`
+  word-break: keep-all;
   display: flex;
   flex-direction: column;
   height: calc(100vh - var(--header-height, 56px));

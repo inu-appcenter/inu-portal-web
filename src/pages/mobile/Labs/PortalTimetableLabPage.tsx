@@ -18,7 +18,7 @@ import {
   TimetableCourseItem,
   FullAcademicReport,
 } from "@/utils/ssvParser";
-import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 import PortalTimetableImportSheet from "@/components/mobile/timetable/PortalTimetableImportSheet";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
 import { formatKoreanDateTime } from "@/utils/date";
@@ -60,7 +60,6 @@ const PortalTimetableLabPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("");
   const [isFetched, setIsFetched] = useState(false);
-  const [isPortalAccountModalOpen, setIsPortalAccountModalOpen] = useState(false);
   const [isImportSheetOpen, setIsImportSheetOpen] = useState(false);
   const [showRawJson, setShowRawJson] = useState(false);
 
@@ -199,7 +198,9 @@ const PortalTimetableLabPage = () => {
         );
       } else {
         if (res.errorCode === "AUTH_REQUIRED") {
-          setIsPortalAccountModalOpen(true);
+          openPortalAccountSheet().then((linked) => {
+            if (linked) void fetchAllDataFromBridge();
+          });
         } else {
           alert(`데이터를 가져오는 데 실패했어요: ${res.errorMessage || "조회 오류"}`);
         }
@@ -224,7 +225,9 @@ const PortalTimetableLabPage = () => {
     if (linked) {
       await fetchAllDataFromBridge();
     } else {
-      setIsPortalAccountModalOpen(true);
+      openPortalAccountSheet().then((ok) => {
+        if (ok) void fetchAllDataFromBridge();
+      });
     }
   };
 
@@ -653,15 +656,6 @@ const PortalTimetableLabPage = () => {
         )}
       </ContentSection>
 
-      <PortalAccountModal
-        isOpen={isPortalAccountModalOpen}
-        onClose={() => setIsPortalAccountModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalAccountModalOpen(false);
-          void fetchAllDataFromBridge();
-        }}
-      />
-
       <PortalTimetableImportSheet
         isOpen={isImportSheetOpen}
         onClose={() => setIsImportSheetOpen(false)}
@@ -678,6 +672,7 @@ const PortalTimetableLabPage = () => {
 export default PortalTimetableLabPage;
 
 const PageWrapper = styled.div`
+  word-break: keep-all;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);

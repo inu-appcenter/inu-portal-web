@@ -17,7 +17,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import Modal from "@/components/common/Modal";
-import PortalAccountForm from "@/components/common/PortalAccountForm";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 import {
   checkPortalAccountLinked,
   fetchStudentTimetableFromApp,
@@ -83,7 +83,6 @@ export default function MobilePortalTimetableImportPage() {
   }, [searchParams]);
 
   const [step, setStep] = useState<ImportStep>("SELECT_SEMESTER");
-  const [isPortalModalOpen, setIsPortalModalOpen] = useState(false);
   const [isConsentModalOpen, setIsConsentModalOpen] = useState(false);
   const [selectedSemesterIds, setSelectedSemesterIds] = useState<number[]>([]);
   const [semesterGroups, setSemesterGroups] = useState<SemesterCourseGroup[]>([]);
@@ -248,8 +247,12 @@ export default function MobilePortalTimetableImportPage() {
 
         if (!res.success) {
           if (res.errorCode === "AUTH_REQUIRED") {
-            setIsPortalModalOpen(true);
             setStep("SELECT_MODE");
+            openPortalAccountSheet({
+              description: "시간표를 가져오려면 인천대학교 포털 계정이 필요해요.",
+            }).then((linked) => {
+              if (linked) setIsConsentModalOpen(true);
+            });
             return;
           }
           console.warn(`${sem.label} 조회 실패:`, res.errorMessage);
@@ -312,7 +315,11 @@ export default function MobilePortalTimetableImportPage() {
 
     const isLinked = await checkPortalAccountLinked();
     if (!isLinked) {
-      setIsPortalModalOpen(true);
+      openPortalAccountSheet({
+        description: "시간표를 가져오려면 인천대학교 포털 계정이 필요해요.",
+      }).then((linked) => {
+        if (linked) setIsConsentModalOpen(true);
+      });
       return;
     }
 
@@ -322,11 +329,6 @@ export default function MobilePortalTimetableImportPage() {
   const handleConfirmConsentAndFetch = async () => {
     setIsConsentModalOpen(false);
     await executeFetchAllTimetables();
-  };
-
-  const handlePortalAccountSuccess = () => {
-    setIsPortalModalOpen(false);
-    setIsConsentModalOpen(true);
   };
 
   const toggleCourseSelect = (groupIndex: number, courseIndex: number) => {
@@ -1011,20 +1013,6 @@ export default function MobilePortalTimetableImportPage() {
         </FixedBottomContent>
       </FixedBottomArea>
 
-      {/* 계정 미연동 시 띄우는 포털 계정 등록 모달 */}
-      <Modal
-        isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        title="포털 계정 등록"
-        description="시간표를 가져오려면 인천대학교 포털 계정이 필요해요."
-      >
-        <PortalAccountForm
-          mode="modal"
-          onSuccess={handlePortalAccountSuccess}
-          onCancel={() => setIsPortalModalOpen(false)}
-        />
-      </Modal>
-
       {/* 시간표 데이터 서버 등록 동의 모달 */}
       <Modal
         isOpen={isConsentModalOpen}
@@ -1046,6 +1034,7 @@ export default function MobilePortalTimetableImportPage() {
 }
 
 const PageWrapper = styled.div`
+  word-break: keep-all;
   display: flex;
   flex-direction: column;
   height: calc(100vh - var(--header-height, 56px));

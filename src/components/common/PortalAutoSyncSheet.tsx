@@ -16,6 +16,7 @@ import { ROUTES } from "@/constants/routes";
 import { useFirstTimePromotion } from "@/hooks/useFirstTimePromotion";
 import { PROMOTIONS } from "@/utils/promotion/registry";
 import { SEEN_PROMOTIONS } from "@/utils/promotion/seenStorage";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 
 /** 포털·도서관 정보를 앱이 대신 불러오는 기능이 처음 들어간 앱 버전 */
 const PORTAL_AUTO_SYNC_MIN_APP_VERSION = "3.0.14";
@@ -85,8 +86,9 @@ export default function PortalAutoSyncSheet({
       navigate(ROUTES.SERVICES.LIBRARY);
       return;
     }
+    // 먼저 이 시트를 닫은 뒤 계정 등록 시트를 연다. 등록에 성공해도 여기서 더 이동하지 않는다.
     accept("Link Portal Account");
-    navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT);
+    void openPortalAccountSheet();
   };
 
   return (
@@ -133,7 +135,7 @@ export default function PortalAutoSyncSheet({
 
         <Footer>
           <CapsuleButton variant="primary" fullWidth onClick={handlePrimary}>
-            {isLinked ? "도서관 바로 가기" : "포털 계정 연결하기"}
+            {isLinked ? "도서관 바로 가기" : "포털 계정 등록하기"}
           </CapsuleButton>
           <LaterButton type="button" onClick={dismiss}>
             나중에 할게요

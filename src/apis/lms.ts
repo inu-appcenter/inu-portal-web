@@ -50,12 +50,32 @@ export interface LmsCourseGrade {
   rank?: number;
 }
 
+export interface LmsRequestOptions {
+  /** true면 조회 실패를 빈 목록 대신 LmsRequestError로 던진다. */
+  throwOnError?: boolean;
+}
+
+export class LmsRequestError extends Error {
+  constructor(public readonly code?: string) {
+    super(code || 'LMS_REQUEST_FAILED');
+    this.name = 'LmsRequestError';
+  }
+}
+
+/** 조회에 실패했을 때: 화면이 원하면 던지고, 아니면 호출부가 빈 값을 돌려준다. */
+function failIfAsked(options: LmsRequestOptions, code?: string): void {
+  if (options.throwOnError) throw new LmsRequestError(code);
+}
+
 const LMS_SERVER_URL = 'https://lms.inu.ac.kr/webservice/rest/server.php';
 
 /**
  * 1. 다가오는 과제, 퀴즈 및 동영상 학습 일정 조회
  */
-export async function getUpcomingLmsAssignments(daysAhead = 14): Promise<LmsAssignmentEvent[]> {
+export async function getUpcomingLmsAssignments(
+  daysAhead = 14,
+  options: LmsRequestOptions = {},
+): Promise<LmsAssignmentEvent[]> {
   if (!isMobileAppEnvironment()) {
     return [];
   }
@@ -101,20 +121,24 @@ export async function getUpcomingLmsAssignments(daysAhead = 14): Promise<LmsAssi
     });
   }
 
+  failIfAsked(options, res.errorCode);
   return [];
 }
 
 /**
  * 2. 수강 중인 강좌 목록 조회 (core_enrol_get_users_courses)
  */
-export async function getMyLmsCourses(): Promise<LmsCourse[]> {
+export async function getMyLmsCourses(options: LmsRequestOptions = {}): Promise<LmsCourse[]> {
   if (!isMobileAppEnvironment()) {
     return [];
   }
 
   const lmsStatus = await checkLmsAccountLinked();
   const userId = lmsStatus.user?.id;
-  if (!userId) return [];
+  if (!userId) {
+    failIfAsked(options);
+    return [];
+  }
 
   const res = await executeAgentActionBridge({
     actionId: `act_lms_courses_${Date.now()}`,
@@ -138,13 +162,17 @@ export async function getMyLmsCourses(): Promise<LmsCourse[]> {
     }));
   }
 
+  failIfAsked(options, res.errorCode);
   return [];
 }
 
 /**
  * 3. 강좌별 주차/섹션 학습 콘텐츠 목록 조회 (core_course_get_contents)
  */
-export async function getCourseContents(courseId: number): Promise<LmsSection[]> {
+export async function getCourseContents(
+  courseId: number,
+  options: LmsRequestOptions = {},
+): Promise<LmsSection[]> {
   if (!isMobileAppEnvironment()) {
     return [];
   }
@@ -177,6 +205,7 @@ export async function getCourseContents(courseId: number): Promise<LmsSection[]>
     }));
   }
 
+  failIfAsked(options, res.errorCode);
   return [];
 }
 
@@ -221,7 +250,7 @@ export async function getCourseCompletionMap(courseId: number): Promise<Record<n
 /**
  * 5. 강좌 성적 개요 조회 (gradereport_overview_get_course_grades)
  */
-export async function getCourseGradesOverview(): Promise<LmsCourseGrade[]> {
+export async function getCourseGradesOverview(options: LmsRequestOptions = {}): Promise<LmsCourseGrade[]> {
   if (!isMobileAppEnvironment()) {
     return [];
   }
@@ -247,5 +276,6 @@ export async function getCourseGradesOverview(): Promise<LmsCourseGrade[]> {
     }));
   }
 
+  failIfAsked(options, res.errorCode);
   return [];
 }

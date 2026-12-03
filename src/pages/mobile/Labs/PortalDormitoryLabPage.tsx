@@ -26,7 +26,9 @@ import {
   DormitoryUtilityItem,
   parseDormitoryStudentInfo,
 } from "@/utils/ssvParser";
-import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
+import { EmptyView } from "@/components/mobile/campus/CampusUI";
+import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
 import { formatKoreanDateTime } from "@/utils/date";
 import { secureStorage } from "@/utils/secureStorage";
@@ -339,7 +341,6 @@ const PortalDormitoryLabPage = () => {
   const [lastUpdated, setLastUpdated] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("");
-  const [isPortalAccountModalOpen, setIsPortalAccountModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ActiveTab>("address");
   const [showRawFields, setShowRawFields] = useState(false);
 
@@ -516,7 +517,9 @@ const PortalDormitoryLabPage = () => {
 
     if (!isMobileAppEnvironment()) {
       addLog("ENV_CHECK", "모바일 앱 환경이 아닙니다. (웹 환경 감지)", "warn");
-      setIsPortalAccountModalOpen(true);
+      openPortalAccountSheet().then((linked) => {
+        if (linked) void loadDormitoryInfo();
+      });
       return;
     }
     addLog("ENV_CHECK", "모바일 앱 브릿지 환경 확인 완료 (ReactNativeWebView)", "info");
@@ -528,8 +531,10 @@ const PortalDormitoryLabPage = () => {
       addLog("AUTH_CHECK", "기기 보안 저장소 내 포털 계정(학번/비밀번호) 등록 여부 확인 중...", "info");
       const isLinked = await checkPortalAccountLinked();
       if (!isLinked) {
-        addLog("AUTH_CHECK", "포털 계정이 등록되지 않았습니다. 계정 입력창 호출", "warn");
-        setIsPortalAccountModalOpen(true);
+        addLog("AUTH_CHECK", "포털 계정이 등록되지 않았습니다. 계정 등록 시트 호출", "warn");
+        openPortalAccountSheet().then((linked) => {
+          if (linked) void loadDormitoryInfo();
+        });
         setIsLoading(false);
         return;
       }
@@ -677,7 +682,9 @@ const PortalDormitoryLabPage = () => {
 
       if (!isMobileAppEnvironment()) {
         addLog("ENV_CHECK", "모바일 앱 환경이 아닙니다.", "warn");
-        setIsPortalAccountModalOpen(true);
+        openPortalAccountSheet().then((linked) => {
+          if (linked) void loadDormitoryInfo();
+        });
         return;
       }
 
@@ -908,6 +915,49 @@ const PortalDormitoryLabPage = () => {
   const utilityList = dormInfo?.utilityList || [];
   const pledge = dormInfo?.pledge || null;
 
+  // 불러온 정보가 없으면 탭·개수·새로고침 대신 설명 하나와 버튼 하나만 둔다.
+  if (!dormInfo) {
+    const inApp = isMobileAppEnvironment();
+    const failed = !isLoading && logs.some((l) => l.level === "error");
+    return (
+      <Container as="main">
+        <EmptyView
+          fill
+          visual={<PortalLookupIllustration />}
+          title={
+            isLoading
+              ? "사생 정보를 불러오고 있어요"
+              : failed
+                ? "사생 정보를 불러오지 못했어요"
+                : "내 사생 정보를 볼 수 있어요"
+          }
+          description={
+            isLoading
+              ? "잠시만 기다려주세요."
+              : failed
+                ? "잠시 후 다시 시도해주세요."
+                : inApp
+                  ? "포털에서 생활원 정보를 불러와요."
+                  : "INTIP 앱에서 이용할 수 있어요."
+          }
+          action={
+            isLoading
+              ? undefined
+              : inApp
+                ? {
+                    label: failed ? "다시 시도" : "사생 정보 불러오기",
+                    onClick: () => void loadDormitoryInfo(),
+                  }
+                : {
+                    label: "앱에서 열기",
+                    onClick: () => openIntipAppOrStore(ROUTES.LABS.PORTAL.DORMITORY),
+                  }
+          }
+        />
+      </Container>
+    );
+  }
+
   return (
     <Container as="main">
       <Breadcrumb>
@@ -1073,7 +1123,7 @@ const PortalDormitoryLabPage = () => {
                 onClick={() => setActiveTab("address")}
               >
                 <MapPin size={13} />
-                주소사항 ({addressList.length})
+                주소사항 {addressList.length > 0 && `(${addressList.length})`}
               </TabChip>
               <TabChip
                 role="tab"
@@ -1082,7 +1132,7 @@ const PortalDormitoryLabPage = () => {
                 onClick={() => setActiveTab("reward")}
               >
                 <Award size={13} />
-                상벌점이력 ({rewardList.length})
+                상벌점이력 {rewardList.length > 0 && `(${rewardList.length})`}
               </TabChip>
               <TabChip
                 role="tab"
@@ -1091,7 +1141,7 @@ const PortalDormitoryLabPage = () => {
                 onClick={() => setActiveTab("inout")}
               >
                 <LogIn size={13} />
-                입퇴사이력 ({inOutList.length})
+                입퇴사이력 {inOutList.length > 0 && `(${inOutList.length})`}
               </TabChip>
               <TabChip
                 role="tab"
@@ -1100,7 +1150,7 @@ const PortalDormitoryLabPage = () => {
                 onClick={() => setActiveTab("apply")}
               >
                 <ClipboardList size={13} />
-                신청이력 ({applyList.length})
+                신청이력 {applyList.length > 0 && `(${applyList.length})`}
               </TabChip>
               <TabChip
                 role="tab"
@@ -1109,7 +1159,7 @@ const PortalDormitoryLabPage = () => {
                 onClick={() => setActiveTab("payment")}
               >
                 <CreditCard size={13} />
-                등록/환불 ({paymentList.length})
+                등록/환불 {paymentList.length > 0 && `(${paymentList.length})`}
               </TabChip>
               <TabChip
                 role="tab"
@@ -1118,7 +1168,7 @@ const PortalDormitoryLabPage = () => {
                 onClick={() => setActiveTab("utility")}
               >
                 <Zap size={13} />
-                공공요금 ({utilityList.length})
+                공공요금 {utilityList.length > 0 && `(${utilityList.length})`}
               </TabChip>
               <TabChip
                 role="tab"
@@ -1127,7 +1177,7 @@ const PortalDormitoryLabPage = () => {
                 onClick={() => setActiveTab("pledge")}
               >
                 <FileCheck size={13} />
-                서약서 {pledge ? "(1)" : "(0)"}
+                서약서 {pledge && "(1)"}
               </TabChip>
               <TabChip
                 role="tab"
@@ -1671,14 +1721,6 @@ const PortalDormitoryLabPage = () => {
         </DebugSection>
       </TitleContentArea>
 
-      <PortalAccountModal
-        isOpen={isPortalAccountModalOpen}
-        onClose={() => setIsPortalAccountModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalAccountModalOpen(false);
-          loadDormitoryInfo();
-        }}
-      />
     </Container>
   );
 };
@@ -1686,6 +1728,7 @@ const PortalDormitoryLabPage = () => {
 export default PortalDormitoryLabPage;
 
 const Container = styled.div`
+  word-break: keep-all;
   padding: 16px ${MOBILE_PAGE_GUTTER} calc(24px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   max-width: 600px;
   width: 100%;

@@ -1,35 +1,37 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { useNavigate } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import { getMyCampusWatchJobs, deleteCancelCampusWatch, CampusWatchJob } from "@/apis/agent";
 import {
   getLocalWatchJobsFromApp,
   cancelLocalWatchJobInApp,
   LocalWatchJob,
+  checkPortalAccountLinked,
   isMobileAppEnvironment,
 } from "@/apis/mobileAgentBridge";
-import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
-import { MOBILE_PAGE_GUTTER, DESKTOP_MEDIA } from "@/styles/responsive";
 import Skeleton from "@/components/common/Skeleton";
-import Box from "@/components/common/Box";
 import Modal from "@/components/common/Modal";
-import CapsuleButton from "@/components/common/CapsuleButton";
-import EmptyState from "@/components/common/EmptyState";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
+import useUserStore from "@/stores/useUserStore";
+import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 import { typography } from "@/styles/typography";
 import {
-  Search,
-  X,
-  Clock,
-  Trash2,
-  RefreshCw,
-  Smartphone,
-  Cloud,
-  BookOpen,
-  GraduationCap,
-  ChevronRight,
-} from "lucide-react";
+  Page,
+  Section,
+  SectionHead,
+  SearchBar,
+  FilterChips,
+  Card,
+  CardList,
+  Tag,
+  PillButton,
+  EmptyView,
+  EmptyLine,
+} from "@/components/mobile/campus/CampusUI";
+import { MenuGroup, MenuItem } from "@/components/mobile/mypage/MenuGroup";
 
 export interface UnifiedWatchJob {
   source: "SERVER" | "LOCAL";
@@ -40,21 +42,78 @@ export interface UnifiedWatchJob {
   status: "ACTIVE" | "NOTIFIED" | "EXPIRED" | "CANCELLED";
   remainingMinutes?: number;
   createdAt: string | number;
-  sourceDesc: string;
+}
+
+type WatchFilter = "all" | "library" | "assignment";
+
+const FILTER_OPTIONS: { value: WatchFilter; label: string }[] = [
+  { value: "all", label: "전체" },
+  { value: "library", label: "도서관" },
+  { value: "assignment", label: "과제" },
+];
+
+/** 남은 시간: "n시간 m분 남음" / "m분 남음" */
+function formatRemainingTime(minutes?: number): string | null {
+  if (minutes === undefined || minutes === null) return null;
+  const hours = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  if (hours > 0 && mins > 0) return `${hours}시간 ${mins}분 남음`;
+  if (hours > 0) return `${hours}시간 남음`;
+  return `${mins}분 남음`;
+}
+
+/** 지난 알림 시각: "11월 30일 13:29" */
+function formatPastTime(createdAt: string | number): string {
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return "";
+  const hours = String(date.getHours()).padStart(2, "0");
+  const mins = String(date.getMinutes()).padStart(2, "0");
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 ${hours}:${mins}`;
+}
+
+/** 알림 조건 문구 (해요체) */
+function conditionText(type?: LocalWatchJob["type"], domain?: string): string {
+  switch (type) {
+    case "STUDY_ROOM_SNIPER":
+      return "취소표가 나오면 알려드려요.";
+    case "SPECIFIC_SEAT_SNIPER":
+      return "좌석이 비면 알려드려요.";
+    case "ROOM_ANY_SEAT":
+      return "빈자리가 나면 알려드려요.";
+    case "SEAT_EXPIRATION":
+      return "이용 종료 20분 전에 알려드려요.";
+    case "ASSIGNMENT_REMINDER":
+      return "마감 전에 알려드려요.";
+    default:
+      break;
+  }
+  if (
+    domain &&
+    (domain.includes("LIBRARY") ||
+      domain.includes("도서관") ||
+      domain.includes("열람실") ||
+      domain.includes("좌석"))
+  ) {
+    return "빈자리가 나면 알려드려요.";
+  }
+  return "조건이 맞으면 알려드려요.";
 }
 
 export default function MobileSmartWatchManagementPage() {
   const [serverJobs, setServerJobs] = useState<CampusWatchJob[]>([]);
   const [localJobs, setLocalJobs] = useState<LocalWatchJob[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // null: 아직 확인 전
+  const [isLinked, setIsLinked] = useState<boolean | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [targetJobToCancel, setTargetJobToCancel] = useState<UnifiedWatchJob | null>(null);
   const [isCancelling, setIsCancelling] = useState(false);
 
   // 검색 및 필터 상태
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [filterType, setFilterType] = useState<"all" | "library" | "assignment" | "server" | "local">("all");
+  const [filterType, setFilterType] = useState<WatchFilter>("all");
 
-  // 오류 및 알림 안내 모달 상태
+  // 오류 안내 모달 상태
   const [alertModal, setAlertModal] = useState<{
     isOpen: boolean;
     title: string;
@@ -66,13 +125,14 @@ export default function MobileSmartWatchManagementPage() {
   });
 
   const navigate = useNavigate();
+  const inApp = isMobileAppEnvironment();
 
   const showAlert = (title: string, description: string) => {
     setAlertModal({ isOpen: true, title, description });
   };
 
   useHeader({
-    title: "빈자리 및 일정 알림",
+    title: "내 알림",
     subHeader: null,
     hasback: true,
   });
@@ -80,19 +140,33 @@ export default function MobileSmartWatchManagementPage() {
   const fetchAllJobs = async () => {
     setIsLoading(true);
     try {
-      const serverRes = await getMyCampusWatchJobs().catch(() => null);
+      const isApp = isMobileAppEnvironment();
+      let failed = false;
+      const [serverRes, linked] = await Promise.all([
+        getMyCampusWatchJobs().catch(() => {
+          // 로그인 전에는 서버 알림이 없는 게 정상이라 오류로 보지 않는다.
+          if (useUserStore.getState().tokenInfo.accessToken) failed = true;
+          return null;
+        }),
+        isApp ? checkPortalAccountLinked().catch(() => false) : false,
+      ]);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const rawData: any = serverRes?.data;
       const rawJobs = Array.isArray(rawData) ? rawData : rawData?.data;
       setServerJobs(Array.isArray(rawJobs) ? (rawJobs as CampusWatchJob[]) : []);
 
-      if (isMobileAppEnvironment()) {
+      if (isApp) {
         const localRes = await getLocalWatchJobsFromApp().catch(() => ({ success: false, data: [] }));
         if (localRes.success && localRes.data) {
           setLocalJobs(localRes.data);
+        } else if (!localRes.success) {
+          failed = true;
         }
       }
+      setIsLinked(linked);
+      setLoadFailed(failed);
     } catch (e: unknown) {
+      setLoadFailed(true);
       console.error("알림 목록 로드 실패:", e);
     } finally {
       setIsLoading(false);
@@ -119,7 +193,7 @@ export default function MobileSmartWatchManagementPage() {
       setTargetJobToCancel(null);
     } catch (e: unknown) {
       console.error("알림 취소 실패:", e);
-      showAlert("알림 취소 오류", "알림 취소 처리에 실패했습니다.");
+      showAlert("알림 취소 실패", "알림을 취소하지 못했어요. 잠시 후 다시 시도해주세요.");
     } finally {
       setIsCancelling(false);
     }
@@ -131,11 +205,10 @@ export default function MobileSmartWatchManagementPage() {
       id: s.id,
       domainName: s.domainDescription || "도서관 열람실",
       targetName: s.targetName,
-      conditionDesc: "빈자리 발생 시 푸시 알림으로 안내합니다.",
+      conditionDesc: conditionText(undefined, s.domain),
       status: s.status,
       remainingMinutes: s.remainingMinutes,
       createdAt: s.createdAt,
-      sourceDesc: "서버 푸시 알림",
     })),
     ...(Array.isArray(localJobs) ? localJobs : []).map((l): UnifiedWatchJob => {
       const now = Date.now();
@@ -143,23 +216,16 @@ export default function MobileSmartWatchManagementPage() {
       const remainMin = Math.ceil(remainMs / (60 * 1000));
 
       let domainName = "기기 알림";
-      let conditionDesc = "조건 만족 시 알림으로 안내합니다.";
-
       if (l.type === "STUDY_ROOM_SNIPER") {
         domainName = "스터디룸 취소표";
-        conditionDesc = "해당 시간대 취소표 발생 시 알림으로 안내합니다.";
       } else if (l.type === "SPECIFIC_SEAT_SNIPER") {
         domainName = "열람실 특정 좌석";
-        conditionDesc = "해당 좌석 퇴실/반납 시 알림으로 안내합니다.";
       } else if (l.type === "ROOM_ANY_SEAT") {
         domainName = "열람실 빈자리";
-        conditionDesc = "열람실에 빈자리가 하나라도 생기면 알림으로 안내합니다.";
       } else if (l.type === "SEAT_EXPIRATION") {
         domainName = "좌석 만료 리마인더";
-        conditionDesc = "이용 종료 20분 전 알림으로 안내합니다.";
       } else if (l.type === "ASSIGNMENT_REMINDER") {
         domainName = "과제 마감 알림";
-        conditionDesc = "과제 마감 전 알림으로 안내합니다.";
       }
 
       return {
@@ -167,11 +233,10 @@ export default function MobileSmartWatchManagementPage() {
         id: l.id,
         domainName,
         targetName: l.title || l.targetName,
-        conditionDesc,
+        conditionDesc: conditionText(l.type),
         status: l.status,
         remainingMinutes: remainMin,
         createdAt: l.createdAt,
-        sourceDesc: "기기 백그라운드 알림",
       };
     }),
   ];
@@ -191,10 +256,6 @@ export default function MobileSmartWatchManagementPage() {
       if (!isLib) return false;
     } else if (filterType === "assignment") {
       if (!job.domainName.includes("과제")) return false;
-    } else if (filterType === "server") {
-      if (job.source !== "SERVER") return false;
-    } else if (filterType === "local") {
-      if (job.source !== "LOCAL") return false;
     }
     return true;
   };
@@ -202,236 +263,174 @@ export default function MobileSmartWatchManagementPage() {
   const filteredActiveJobs = activeJobs.filter(filterPredicate);
   const filteredPastJobs = pastJobs.filter(filterPredicate);
 
+  const handleRegister = async () => {
+    if (await openPortalAccountSheet()) await fetchAllJobs();
+  };
+
+  if (!isLoading && unifiedList.length === 0) {
+    // 목록을 못 불러왔거나 아직 쓸 수 없는 상태에서는 설명 하나와 버튼 하나만 둔다.
+    if (loadFailed) {
+      return (
+        <Page>
+          <EmptyView
+            fill
+            icon="circle-warning"
+            title="알림을 불러오지 못했어요"
+            description="잠시 후 다시 시도해주세요."
+            action={{ label: "다시 시도", onClick: () => void fetchAllJobs() }}
+          />
+        </Page>
+      );
+    }
+    if (!inApp || !isLinked) {
+      return (
+        <Page>
+          <EmptyView
+            fill
+            visual={<PortalLookupIllustration />}
+            title="빈자리와 마감을 알려드려요"
+            description={
+              inApp
+                ? "포털 계정을 등록하면 도서관 빈자리와\n과제 마감 알림을 받을 수 있어요."
+                : "INTIP 앱에서 이용할 수 있어요."
+            }
+            action={
+              inApp
+                ? { label: "포털 계정 등록하기", onClick: () => void handleRegister() }
+                : { label: "앱에서 열기", onClick: () => openIntipAppOrStore("smart-watch") }
+            }
+          />
+        </Page>
+      );
+    }
+  }
+
   return (
-    <Container as="main">
-      <HubSection as="section" aria-label="연관 서비스 바로가기">
-        <HubCard
-          role="button"
-          tabIndex={0}
-          onClick={() => navigate(ROUTES.SERVICES.LIBRARY)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              navigate(ROUTES.SERVICES.LIBRARY);
-            }
-          }}
-        >
-          <HubLeft>
-            <HubIconWrapper $bg="var(--bg-brand)" $color="var(--interactive-primary)">
-              <BookOpen size={18} />
-            </HubIconWrapper>
-            <HubContent>
-              <HubTitle>학산도서관 좌석 및 스터디룸</HubTitle>
-              <HubDesc>열람실 잔여석 확인 및 빈자리 알림 신청</HubDesc>
-            </HubContent>
-          </HubLeft>
-          <ChevronRight size={18} color="var(--text-disabled)" />
-        </HubCard>
-
-        <HubCard
-          role="button"
-          tabIndex={0}
-          onClick={() => navigate(ROUTES.SERVICES.LMS)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              navigate(ROUTES.SERVICES.LMS);
-            }
-          }}
-        >
-          <HubLeft>
-            <HubIconWrapper $bg="var(--bg-subtle)" $color="var(--border-success)">
-              <GraduationCap size={18} />
-            </HubIconWrapper>
-            <HubContent>
-              <HubTitle>이러닝 (LMS)</HubTitle>
-              <HubDesc>수강 강좌 및 과제 마감 일정 확인</HubDesc>
-            </HubContent>
-          </HubLeft>
-          <ChevronRight size={18} color="var(--text-disabled)" />
-        </HubCard>
-      </HubSection>
-
-      <section aria-label="진행 중인 알림">
-        <SectionHeader>
-          <SectionTitle>진행 중인 알림 ({filteredActiveJobs.length})</SectionTitle>
-          <RefreshButton onClick={() => void fetchAllJobs()} disabled={isLoading}>
-            <RefreshCw size={13} className={isLoading ? "spin" : ""} />
-            <span>새로고침</span>
-          </RefreshButton>
-        </SectionHeader>
-
-        {/* 검색 및 필터 바 */}
-        {activeJobs.length > 0 && (
-          <FilterArea>
-            <SearchBox>
-              <Search size={16} color="var(--text-tertiary)" />
-              <SearchInput
-                type="text"
-                placeholder="알림 대상 또는 열람실/과목명 검색"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="알림 검색"
-              />
-              {searchQuery && (
-                <ClearBtn onClick={() => setSearchQuery("")} type="button" aria-label="검색어 지우기">
-                  <X size={14} />
-                </ClearBtn>
-              )}
-            </SearchBox>
-            <ChipRow role="tablist" aria-label="알림 필터">
-              <FilterChip
-                type="button"
-                role="tab"
-                aria-selected={filterType === "all"}
-                $active={filterType === "all"}
-                onClick={() => setFilterType("all")}
-              >
-                전체
-              </FilterChip>
-              <FilterChip
-                type="button"
-                role="tab"
-                aria-selected={filterType === "library"}
-                $active={filterType === "library"}
-                onClick={() => setFilterType("library")}
-              >
-                도서관 좌석/스터디룸
-              </FilterChip>
-              <FilterChip
-                type="button"
-                role="tab"
-                aria-selected={filterType === "assignment"}
-                $active={filterType === "assignment"}
-                onClick={() => setFilterType("assignment")}
-              >
-                과제 마감
-              </FilterChip>
-              <FilterChip
-                type="button"
-                role="tab"
-                aria-selected={filterType === "server"}
-                $active={filterType === "server"}
-                onClick={() => setFilterType("server")}
-              >
-                서버 푸시
-              </FilterChip>
-              <FilterChip
-                type="button"
-                role="tab"
-                aria-selected={filterType === "local"}
-                $active={filterType === "local"}
-                onClick={() => setFilterType("local")}
-              >
-                기기 알림
-              </FilterChip>
-            </ChipRow>
-          </FilterArea>
-        )}
-
-        {isLoading ? (
-          <JobList>
-            {[1, 2].map((i) => (
-              <Box key={i} style={{ padding: "16px" }}>
-                <CardTop>
-                  <Skeleton width="90px" height="20px" style={{ borderRadius: "6px" }} />
-                  <Skeleton width="70px" height="16px" />
-                </CardTop>
-                <Skeleton width="180px" height="18px" style={{ margin: "10px 0 6px" }} />
-                <Skeleton width="220px" height="13px" />
-              </Box>
-            ))}
-          </JobList>
-        ) : !isMobileAppEnvironment() ? (
-          <EmptyStateCard>
-            <EmptyStateContent>
-              <Smartphone size={32} color="var(--interactive-primary)" />
-              <EmptyStateTitle>INTIP 모바일 앱에서 이용할 수 있어요</EmptyStateTitle>
-              <EmptyStateDescription>
-                도서관 빈자리 알림 및 과제 마감 리마인더는 기기 백그라운드 환경이 지원되는 INTIP 모바일 앱에서 제공돼요.
-              </EmptyStateDescription>
-              <CapsuleButton
-                variant="brand"
-                style={{ marginTop: "12px", padding: "8px 20px" }}
-                onClick={() => openIntipAppOrStore("smart-watch")}
-              >
-                앱에서 열기
-              </CapsuleButton>
-            </EmptyStateContent>
-          </EmptyStateCard>
-        ) : activeJobs.length === 0 ? (
-          <EmptyStateCard>
-            <EmptyState padding="32px 0">진행 중인 알림이 없어요. 도서관이나 LMS 과제에서 알림을 등록해보세요.</EmptyState>
-          </EmptyStateCard>
-        ) : filteredActiveJobs.length === 0 ? (
-          <EmptyStateCard>
-            <EmptyState padding="32px 0">검색 조건과 일치하는 알림이 없어요.</EmptyState>
-          </EmptyStateCard>
+    <Page>
+      <Section aria-label="진행 중인 알림">
+        {!isLoading && activeJobs.length === 0 ? (
+          <EmptyView
+            icon="bell"
+            title="진행 중인 알림이 없어요"
+            description={"도서관 빈자리나 과제 마감 알림을 등록하면\n여기에서 모아볼 수 있어요."}
+          />
         ) : (
-          <JobList>
-            {filteredActiveJobs.map((job) => (
-              <Box key={`${job.source}_${job.id}`} style={{ padding: "16px", width: "100%", boxSizing: "border-box" }}>
-                <CardTop>
-                  <BadgeGroup>
-                    <DomainBadge>{job.domainName}</DomainBadge>
-                    <SourceBadge $isServer={job.source === "SERVER"}>
-                      {job.source === "SERVER" ? <Cloud size={11} /> : <Smartphone size={11} />}
-                      <span>{job.source === "SERVER" ? "서버" : "기기"}</span>
-                    </SourceBadge>
-                  </BadgeGroup>
-                  {job.remainingMinutes !== undefined && (
-                    <RemainingTimeBadge>
-                      <Clock size={12} />
-                      <span>약 {job.remainingMinutes}분 남음</span>
-                    </RemainingTimeBadge>
-                  )}
-                </CardTop>
-                <TargetName>{job.targetName}</TargetName>
-                <ConditionDesc>{job.conditionDesc}</ConditionDesc>
-                <CardFooter>
-                  <NoticeText>{job.sourceDesc}</NoticeText>
-                  <CancelButton type="button" onClick={() => setTargetJobToCancel(job)}>
-                    <Trash2 size={13} />
-                    <span>알림 취소</span>
-                  </CancelButton>
-                </CardFooter>
-              </Box>
-            ))}
-          </JobList>
+          <>
+            <SectionHead
+              title="진행 중인 알림"
+              count={activeJobs.length}
+              onRefresh={activeJobs.length > 0 ? () => void fetchAllJobs() : undefined}
+              refreshing={isLoading}
+            />
+            {loadFailed && !isLoading && (
+              <EmptyLine>일부 알림을 불러오지 못했어요.</EmptyLine>
+            )}
+            {activeJobs.length > 0 && (
+              <>
+                <SearchBar
+                  value={searchQuery}
+                  onChange={setSearchQuery}
+                  placeholder="좌석, 과제 이름으로 검색"
+                  ariaLabel="알림 검색"
+                />
+                <FilterChips
+                  options={FILTER_OPTIONS}
+                  value={filterType}
+                  onChange={setFilterType}
+                  ariaLabel="알림 필터"
+                />
+              </>
+            )}
+            {isLoading && activeJobs.length === 0 ? (
+              <CardList>
+                {[0, 1].map((i) => (
+                  <Card key={i}>
+                    <CardTop>
+                      <Skeleton width="90px" height="24px" style={{ borderRadius: "var(--radius-full)" }} />
+                      <Skeleton width="70px" height="16px" />
+                    </CardTop>
+                    <Skeleton width="60%" height="20px" style={{ marginTop: "var(--space-2)" }} />
+                    <Skeleton width="85%" height="14px" style={{ marginTop: "var(--space-1)" }} />
+                    <Skeleton
+                      width="100%"
+                      height="44px"
+                      style={{ marginTop: "var(--space-4)", borderRadius: "var(--radius-full)" }}
+                    />
+                  </Card>
+                ))}
+              </CardList>
+            ) : filteredActiveJobs.length === 0 ? (
+              <EmptyLine>검색 결과가 없어요.</EmptyLine>
+            ) : (
+              <CardList>
+                {filteredActiveJobs.map((job) => {
+                  const remaining = formatRemainingTime(job.remainingMinutes);
+                  return (
+                    <Card key={`${job.source}_${job.id}`}>
+                      <CardTop>
+                        <DomainTag $tone="brand">{job.domainName}</DomainTag>
+                        {remaining && <RemainingText>{remaining}</RemainingText>}
+                      </CardTop>
+                      <JobTitle>{job.targetName}</JobTitle>
+                      <JobCondition>{job.conditionDesc}</JobCondition>
+                      <CancelArea>
+                        <PillButton tone="secondary" full onClick={() => setTargetJobToCancel(job)}>
+                          알림 취소
+                        </PillButton>
+                      </CancelArea>
+                    </Card>
+                  );
+                })}
+              </CardList>
+            )}
+          </>
         )}
-      </section>
+      </Section>
+
+      {inApp && isLinked && (
+        <Section aria-label="알림 등록하러 가기">
+          <SectionHead title="알림 등록하러 가기" />
+          <MenuGroup>
+            <MenuItem
+              icon="book"
+              title="학산도서관"
+              info="좌석 · 스터디룸"
+              onClick={() => navigate(ROUTES.SERVICES.LIBRARY)}
+            />
+            <MenuItem
+              icon="scholarship"
+              title="이러닝"
+              info="과제 · 강의"
+              onClick={() => navigate(ROUTES.SERVICES.LMS)}
+            />
+          </MenuGroup>
+        </Section>
+      )}
 
       {filteredPastJobs.length > 0 && (
-        <PastSection as="section" aria-label="최근 완료된 알림">
-          <SectionTitle style={{ marginBottom: "12px" }}>
-            최근 완료된 알림 ({filteredPastJobs.length})
-          </SectionTitle>
-          <JobList>
-            {filteredPastJobs.slice(0, 5).map((job) => {
-              const dateObj = new Date(job.createdAt);
-              return (
-                <PastJobCard key={`${job.source}_${job.id}`}>
-                  <div>
-                    <PastJobTitle>{job.targetName}</PastJobTitle>
-                    <PastJobTime>
-                      {dateObj.toLocaleDateString()} {dateObj.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </PastJobTime>
-                  </div>
-                  <StatusTag $status={job.status}>
-                    {job.status === "NOTIFIED" ? "알림 완료" : job.status === "EXPIRED" ? "시간 만료" : "취소됨"}
-                  </StatusTag>
-                </PastJobCard>
-              );
-            })}
-          </JobList>
-        </PastSection>
+        <Section aria-label="지난 알림">
+          <SectionHead title="지난 알림" />
+          <PastCard>
+            {filteredPastJobs.slice(0, 5).map((job) => (
+              <PastRow key={`${job.source}_${job.id}`}>
+                <PastInfo>
+                  <PastTitle>{job.targetName}</PastTitle>
+                  <PastTime>{formatPastTime(job.createdAt)}</PastTime>
+                </PastInfo>
+                <Tag $tone={job.status === "NOTIFIED" ? "brand" : "neutral"}>
+                  {job.status === "NOTIFIED" ? "알림 완료" : job.status === "EXPIRED" ? "시간 만료" : "취소됨"}
+                </Tag>
+              </PastRow>
+            ))}
+          </PastCard>
+        </Section>
       )}
 
       <Modal
         isOpen={Boolean(targetJobToCancel)}
         onClose={() => setTargetJobToCancel(null)}
-        title="알림 취소"
-        description={`'${targetJobToCancel?.targetName}' 알림을 취소하시겠습니까?`}
+        title="알림을 취소할까요?"
+        description={`'${targetJobToCancel?.targetName ?? ""}' 알림을 취소할게요.`}
         primaryButton={{
           text: "알림 취소",
           variant: "danger",
@@ -456,409 +455,95 @@ export default function MobileSmartWatchManagementPage() {
           onClick: () => setAlertModal((prev) => ({ ...prev, isOpen: false })),
         }}
       />
-
-      <FootnoteText>기기 백그라운드 작업은 휴대폰 환경에 맞추어 안전하게 수행돼요.</FootnoteText>
-    </Container>
+    </Page>
   );
 }
-
-const Container = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-  max-width: 600px;
-  margin: 0 auto;
-  box-sizing: border-box;
-  padding: 16px ${MOBILE_PAGE_GUTTER} calc(24px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-
-  @media ${DESKTOP_MEDIA} {
-    max-width: 1200px;
-    padding: 24px 0 calc(32px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-  }
-`;
-
-const PastSection = styled.div`
-  margin-top: var(--space-4);
-`;
-
-const FootnoteText = styled.p`
-  margin: var(--space-4) 0 0;
-  ${typography.caption1}
-  color: var(--text-tertiary);
-  text-align: center;
-`;
-
-const HubSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: var(--space-2);
-  width: 100%;
-  box-sizing: border-box;
-
-  @media ${DESKTOP_MEDIA} {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
-  }
-`;
-
-const HubCard = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  width: 100%;
-  box-sizing: border-box;
-  cursor: pointer;
-  transition: transform 0.12s ease-in-out, background-color 0.12s ease;
-
-  &:active {
-    transform: scale(0.98);
-    background: var(--bg-subtle);
-  }
-`;
-
-const HubLeft = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-`;
-
-const HubIconWrapper = styled.div<{ $bg: string; $color: string }>`
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-sm);
-  background: ${({ $bg }) => $bg};
-  color: ${({ $color }) => $color};
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-`;
-
-const HubContent = styled.div`
-  display: flex;
-  flex-direction: column;
-`;
-
-const HubTitle = styled.div`
-  ${typography.heading2}
-  font-size: 14px;
-  color: var(--text-primary);
-`;
-
-const HubDesc = styled.div`
-  ${typography.caption1}
-  color: var(--text-tertiary);
-  margin-top: 2px;
-`;
-
-const SectionHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-3);
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const FilterArea = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: var(--space-3);
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const SearchBox = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  padding: 9px 12px;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease;
-
-  &:focus-within {
-    border-color: var(--interactive-primary);
-  }
-`;
-
-const SearchInput = styled.input`
-  flex: 1;
-  border: none;
-  background: transparent;
-  ${typography.body2}
-  color: var(--text-primary);
-  outline: none;
-  min-width: 0;
-
-  &::placeholder {
-    color: var(--text-disabled);
-  }
-`;
-
-const ClearBtn = styled.button`
-  background: none;
-  border: none;
-  padding: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-disabled);
-  cursor: pointer;
-  border-radius: var(--radius-full);
-
-  &:hover {
-    color: var(--text-primary);
-  }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  width: 100%;
-  box-sizing: border-box;
-  -webkit-overflow-scrolling: touch;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const FilterChip = styled.button<{ $active: boolean }>`
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  ${typography.label3}
-  color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
-  background: ${({ $active }) => ($active ? "var(--bg-brand)" : "var(--bg-muted)")};
-  border: 1px solid ${({ $active }) => ($active ? "var(--interactive-primary)" : "var(--border-default)")};
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  transition: all 0.12s ease;
-  white-space: nowrap;
-
-  &:active {
-    transform: scale(0.97);
-  }
-`;
-
-const SectionTitle = styled.h2`
-  ${typography.title4}
-  color: var(--text-primary);
-  margin: 0;
-`;
-
-const RefreshButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  ${typography.label3}
-  color: var(--text-tertiary);
-  cursor: pointer;
-
-  .spin {
-    animation: spin 1s linear infinite;
-  }
-  @keyframes spin {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
-  }
-`;
-
-const EmptyStateCard = styled(Box)`
-  padding: 32px 16px;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  box-sizing: border-box;
-`;
-
-const EmptyStateContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  width: 100%;
-  gap: var(--space-2);
-`;
-
-const EmptyStateTitle = styled.div`
-  ${typography.heading2}
-  color: var(--text-primary);
-  margin-top: var(--space-1);
-  text-align: center;
-`;
-
-const EmptyStateDescription = styled.div`
-  ${typography.body2}
-  color: var(--text-tertiary);
-  max-width: 320px;
-  line-height: 1.5;
-  text-align: center;
-  margin: 0 auto;
-`;
-
-const JobList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  box-sizing: border-box;
-
-  @media ${DESKTOP_MEDIA} {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 16px;
-  }
-`;
 
 const CardTop = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  gap: var(--space-2);
   width: 100%;
-  box-sizing: border-box;
 `;
 
-const BadgeGroup = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
+const DomainTag = styled(Tag)`
+  flex-shrink: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 `;
 
-const DomainBadge = styled.span`
-  ${typography.caption1}
-  font-weight: 600;
-  color: var(--text-brand);
-  background: var(--bg-brand);
-  padding: 3px 8px;
-  border-radius: 6px;
+const RemainingText = styled.span`
+  ${typography.label3}
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--text-tertiary);
 `;
 
-const SourceBadge = styled.span<{ $isServer: boolean }>`
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  ${typography.caption1}
-  font-weight: 600;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: ${({ $isServer }) => ($isServer ? "var(--bg-subtle)" : "var(--bg-brand)")};
-  color: ${({ $isServer }) => ($isServer ? "var(--border-success)" : "var(--text-brand)")};
-`;
-
-const RemainingTimeBadge = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  ${typography.caption1}
-  font-weight: 600;
-  color: var(--text-warn);
-`;
-
-const TargetName = styled.div`
+const JobTitle = styled.h3`
   ${typography.heading2}
+  margin: var(--space-2) 0 0;
   color: var(--text-primary);
   width: 100%;
-  box-sizing: border-box;
+  word-break: keep-all;
+  overflow-wrap: break-word;
 `;
 
-const ConditionDesc = styled.div`
+const JobCondition = styled.p`
   ${typography.body2}
-  color: var(--text-secondary);
-  margin-top: 4px;
+  margin: var(--space-1) 0 0;
+  color: var(--text-tertiary);
+  width: 100%;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+`;
+
+const CancelArea = styled.div`
+  margin-top: var(--space-4);
+  width: 100%;
+`;
+
+const PastCard = styled.div`
   width: 100%;
   box-sizing: border-box;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  overflow: clip;
 `;
 
-const CardFooter = styled.div`
+const PastRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border-default);
-  width: 100%;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  min-height: 56px;
   box-sizing: border-box;
-`;
+  border-bottom: 1px solid var(--border-default);
 
-const NoticeText = styled.span`
-  ${typography.caption1}
-  color: var(--text-disabled);
-`;
-
-const CancelButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  ${typography.label3}
-  color: var(--text-error);
-  background: var(--bg-error);
-  border: none;
-  border-radius: var(--radius-sm);
-  font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.15s ease;
-
-  &:active {
-    opacity: 0.8;
+  &:last-child {
+    border-bottom: none;
   }
 `;
 
-const PastJobCard = styled.div`
+const PastInfo = styled.div`
+  flex: 1 1 0;
+  min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  width: 100%;
-  box-sizing: border-box;
+  flex-direction: column;
+  gap: 2px;
 `;
 
-const PastJobTitle = styled.div`
-  ${typography.heading3}
+const PastTitle = styled.span`
+  ${typography.label1}
   color: var(--text-secondary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
-const PastJobTime = styled.div`
+const PastTime = styled.span`
   ${typography.caption1}
-  color: var(--text-disabled);
-  margin-top: 2px;
-`;
-
-const StatusTag = styled.span<{ $status: string }>`
-  ${typography.caption1}
-  font-weight: 600;
-  padding: 3px 8px;
-  border-radius: 6px;
-  background: ${({ $status }) => ($status === "NOTIFIED" ? "var(--bg-subtle)" : "var(--bg-muted)")};
-  color: ${({ $status }) => ($status === "NOTIFIED" ? "var(--border-success)" : "var(--text-tertiary)")};
-  border: 1px solid ${({ $status }) => ($status === "NOTIFIED" ? "var(--border-success)" : "var(--border-default)")};
+  color: var(--text-tertiary);
 `;

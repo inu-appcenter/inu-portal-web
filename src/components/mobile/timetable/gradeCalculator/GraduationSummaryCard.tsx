@@ -185,6 +185,7 @@ const TitleRow = styled.span`
 `;
 
 const SetupText = styled.p`
+  word-break: keep-all;
   ${typography.body2}
   margin: 0;
   color: var(--text-secondary);

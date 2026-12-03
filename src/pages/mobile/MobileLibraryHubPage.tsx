@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import styled from "styled-components";
+import styled, { css } from "styled-components";
+import type { KeyboardEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import {
   getReadingRooms,
+  LibraryRequestError,
   getStudyRooms,
   getMyCurrentSeat,
   renewCurrentSeat,
@@ -40,37 +42,34 @@ import {
   withPortalConsent,
 } from "@/apis/mobileAgentBridge";
 import { ROUTES } from "@/constants/routes";
-import { MOBILE_PAGE_GUTTER, DESKTOP_MEDIA } from "@/styles/responsive";
 import Skeleton from "@/components/common/Skeleton";
-import Box from "@/components/common/Box";
 import BottomSheet from "@/components/common/BottomSheet";
-import CapsuleButton from "@/components/common/CapsuleButton";
 import Modal from "@/components/common/Modal";
+import Icon from "@/components/common/Icon";
+import { typography } from "@/styles/typography";
 import {
-  Search,
-  BookOpen,
-  Users,
-  Clock,
-  Bell,
-  RefreshCw,
-  CheckCircle,
-  RotateCw,
-  LogOut,
-  ChevronRight,
-  X,
-  MapPin,
-  KeyRound,
-  AlertCircle,
-  Star,
-  UserPlus,
-  Info,
-  ChevronDown,
-  ChevronUp,
-  Check,
-  Smartphone,
-} from "lucide-react";
-import PortalLinkBanner from "@/components/common/PortalLinkBanner";
+  Page,
+  Section,
+  SectionHead,
+  Card,
+  CardList,
+  SegmentedTabs,
+  SearchBar,
+  FilterChips,
+  Tag,
+  type TagTone,
+  PillRow,
+  PillButton,
+  EmptyView,
+  EmptyLine,
+} from "@/components/mobile/campus/CampusUI";
+import { MenuGroup, MenuItem } from "@/components/mobile/mypage/MenuGroup";
+import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { requestPortalSyncConsent } from "@/utils/portalSyncConsent";
+import InputField from "@/components/common/InputField";
+import { openPortalAccountSheet } from "@/utils/portalAccountSheet";
+import { showToast } from "@/stores/useToastStore";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
 /**
@@ -94,7 +93,7 @@ function getKstDateString(offsetDays: number = 0): string {
   }
 }
 
-export interface Study2HourOccupancyInfo {
+interface Study2HourOccupancyInfo {
   isCurrentOccupied: boolean;
   currentOccupiedUntil: string | null;
   availableMinutesFromNow: number;
@@ -108,7 +107,7 @@ export interface Study2HourOccupancyInfo {
   }>;
 }
 
-export function computeStudyRoom2HourStatus(detail: StudyRoomDetail | undefined): Study2HourOccupancyInfo {
+function computeStudyRoom2HourStatus(detail: StudyRoomDetail | undefined): Study2HourOccupancyInfo {
   const now = new Date();
   const kstHours = (now.getUTCHours() + 9) % 24;
   const kstMinutes = now.getUTCMinutes();
@@ -252,11 +251,62 @@ function watchRegisteredMessage(target: string, mode?: LocalWatchJob["keepAliveM
   return base;
 }
 
+type Tab = "seats" | "study" | "my";
+type SeatFilter = "all" | "available" | "laptop";
+type StudyFilter = "all" | "available" | "small" | "large";
+
+const LIBRARY_TABS: { value: Tab; label: string }[] = [
+  { value: "seats", label: "열람실" },
+  { value: "study", label: "스터디룸" },
+  { value: "my", label: "내 이용" },
+];
+
+const SEAT_FILTER_OPTIONS: { value: SeatFilter; label: string }[] = [
+  { value: "all", label: "전체" },
+  { value: "available", label: "잔여석 있음" },
+  { value: "laptop", label: "노트북석" },
+];
+
+const STUDY_FILTER_OPTIONS: { value: StudyFilter; label: string }[] = [
+  { value: "all", label: "전체" },
+  { value: "available", label: "예약 가능" },
+  { value: "small", label: "2~4인실" },
+  { value: "large", label: "5인 이상" },
+];
+
+/** 스터디룸 2시간 점유 상태 배지 → Tag 톤 */
+const STUDY_BADGE_TONE: Record<Study2HourOccupancyInfo["badgeType"], TagTone> = {
+  avail: "brand",
+  warning: "warn",
+  occupied: "danger",
+  closed: "neutral",
+};
+
+/** 반환된 결과가 포털 계정 연동 필요 오류인지 */
+function isAuthFailureResult(errorCode?: string, errorMessage?: string): boolean {
+  if (errorCode === "AUTH_REQUIRED") return true;
+  if (!errorMessage) return false;
+  return errorMessage.includes("로그인이 필요") || errorMessage.includes("연동");
+}
+
+/** 던져진 예외 메시지가 포털 계정 연동 필요 오류인지 */
+function isAuthFailureMessage(msg: string): boolean {
+  return (
+    msg.includes("로그인이 필요") ||
+    msg.includes("연동") ||
+    msg.includes("401") ||
+    msg.includes("인증")
+  );
+}
+
+const SEAT_LINK_DESCRIPTION = "좌석을 배정하려면 인천대학교 포털 계정이 필요해요.";
+const STUDY_LINK_DESCRIPTION = "스터디룸을 예약하려면 인천대학교 포털 계정이 필요해요.";
+
 export default function MobileLibraryHubPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const urlTab = searchParams.get("tab");
-  const [activeTab, setActiveTab] = useState<"seats" | "study" | "my">(() => {
+  const [activeTab, setActiveTab] = useState<Tab>(() => {
     if (urlTab === "study") return "study";
     if (urlTab === "my") return "my";
     return "seats";
@@ -270,14 +320,19 @@ export default function MobileLibraryHubPage() {
 
   // 검색 및 필터 상태
   const [seatSearchQuery, setSeatSearchQuery] = useState<string>("");
-  const [seatFilter, setSeatFilter] = useState<"all" | "available" | "laptop">("all");
+  const [seatFilter, setSeatFilter] = useState<SeatFilter>("all");
   const [studySearchQuery, setStudySearchQuery] = useState<string>("");
-  const [studyFilter, setStudyFilter] = useState<"all" | "available" | "small" | "large">("all");
+  const [studyFilter, setStudyFilter] = useState<StudyFilter>("all");
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingMy, setIsLoadingMy] = useState<boolean>(false);
   const [isLinked, setIsLinked] = useState<boolean | null>(null);
-  const [actionMessage, setActionMessage] = useState<string | null>(null);
+  // 리핸들러 안에서 stale closure 없이 최신 연동 상태를 읽기 위한 ref
+  const isLinkedRef = useRef<boolean | null>(null);
+  const [roomsFailed, setRoomsFailed] = useState<boolean>(false);
+  const [favFailed, setFavFailed] = useState<boolean>(false);
+  // null이면 정상, 문자열이면 내 이용 조회의 오류 코드
+  const [myError, setMyError] = useState<string | null>(null);
 
   // 안내/알림 공용 모달 상태
   const [alertModal, setAlertModal] = useState<{
@@ -335,11 +390,6 @@ export default function MobileLibraryHubPage() {
     hasback: true,
   });
 
-  const showToast = (msg: string) => {
-    setActionMessage(msg);
-    setTimeout(() => setActionMessage(null), 3000);
-  };
-
   const showAlert = (title: string, description: string) => {
     setAlertModal({ isOpen: true, title, description });
   };
@@ -360,12 +410,15 @@ export default function MobileLibraryHubPage() {
 
   const loadData = async () => {
     setIsLoading(true);
+    // 열람실 조회가 느려도 연동 여부는 바로 확인한다.
+    const myData = loadMyData();
     try {
       const [rRooms, sRooms] = await Promise.all([
-        getReadingRooms().catch(() => []),
+        getReadingRooms({ throwOnError: true }).catch(() => null),
         getStudyRooms().catch(() => []),
       ]);
-      setRooms(rRooms);
+      setRoomsFailed(rRooms === null);
+      if (rRooms) setRooms(rRooms);
       setStudyRooms(sRooms);
 
       if (sRooms.length > 0) {
@@ -380,7 +433,7 @@ export default function MobileLibraryHubPage() {
         );
       }
 
-      await loadMyData();
+      await myData;
     } finally {
       setIsLoading(false);
     }
@@ -391,16 +444,28 @@ export default function MobileLibraryHubPage() {
     try {
       const linkRes = await checkLibraryAccountLinked().catch(() => ({ linked: false }));
       setIsLinked(linkRes.linked);
+      isLinkedRef.current = linkRes.linked;
 
       if (linkRes.linked) {
-        const [curSeat, curStudy, favSeats] = await Promise.all([
-          getMyCurrentSeat().catch(() => null),
-          getMyStudyRoomReservations().catch(() => []),
-          getFavoriteSeats().catch(() => []),
+        const strict = { throwOnError: true };
+        const [seatRes, studyRes, favRes] = await Promise.allSettled([
+          getMyCurrentSeat(strict),
+          getMyStudyRoomReservations(strict),
+          getFavoriteSeats(strict),
         ]);
+        const failed = [seatRes, studyRes].find((res) => res.status === "rejected");
+        setMyError(
+          failed?.status === "rejected"
+            ? (failed.reason instanceof LibraryRequestError && failed.reason.code) || "UNKNOWN"
+            : null
+        );
+        if (studyRes.status === "fulfilled") setMyStudyReservations(studyRes.value);
+        setFavFailed(favRes.status === "rejected");
+        if (favRes.status === "fulfilled") setFavoriteSeats(favRes.value);
+        // 조회에 실패했을 뿐인데 이용 중인 좌석 알림을 끄지 않는다.
+        if (seatRes.status === "rejected") return;
+        const curSeat = seatRes.value;
         setMySeat(curSeat);
-        setMyStudyReservations(curStudy);
-        setFavoriteSeats(favSeats);
 
         if (curSeat) {
           startLibrarySeatSessionBridge({
@@ -419,15 +484,27 @@ export default function MobileLibraryHubPage() {
     }
   };
 
+  // 포털 계정 등록 시트를 열고, 등록이 끝나면(true) 데이터(연동 상태 포함)를 다시 불러온다
+  const requestLink = async (description?: string) => {
+    const linked = await openPortalAccountSheet(description ? { description } : {});
+    if (linked) await loadData();
+    // 다시 등록하다 실패하면 기존 계정이 지워져 있을 수 있어 상태를 다시 확인한다.
+    else if (isLinkedRef.current) await loadMyData();
+    return linked;
+  };
+
   useEffect(() => {
     loadData();
 
-    const handleOpenModal = () => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT);
+    const handleOpenModal = () => {
+      void requestLink();
+    };
     window.addEventListener("openLibraryAccountModal", handleOpenModal);
     return () => {
       window.removeEventListener("openLibraryAccountModal", handleOpenModal);
     };
-  }, [navigate]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // 알림·Live Activity 딥링크: /services/library?tab=seats&roomId=..&seatId=..
   // 또는 ?tab=study&roomId=..&date=YYYY-MM-DD&hour=H → 해당 열람실 배치도 / 스터디룸 예약 시트를 연다.
@@ -497,10 +574,20 @@ export default function MobileLibraryHubPage() {
     return () => clearInterval(interval);
   }, [mySeat]);
 
-  // 좌석 배치도 열기
-  const handleOpenSeatPicker = async (room: LibrarySeatRoom): Promise<LibrarySeat[] | null> => {
+  // 좌석 배치도 열기. retried가 true면 이미 한 번 계정을 등록하고 재시도한 상태라 더 열지 않는다.
+  const handleOpenSeatPicker = async (
+    room: LibrarySeatRoom,
+    retried: boolean = false
+  ): Promise<LibrarySeat[] | null> => {
     setIsLoadingSeats(true);
     try {
+      // 앱 안에서 계정이 확실히 미연동이면 브릿지를 부르기 전에 먼저 등록 시트를 연다
+      if (isMobileAppEnvironment() && isLinkedRef.current === false && !retried) {
+        setIsLoadingSeats(false);
+        const linked = await requestLink(SEAT_LINK_DESCRIPTION);
+        if (!linked) return null;
+        return await handleOpenSeatPicker(room, true);
+      }
       const res = await withPortalConsent(() => getRoomSeats(room.id));
       if (res.success && res.seats.length > 0) {
         setRoomSeats(res.seats);
@@ -509,21 +596,29 @@ export default function MobileLibraryHubPage() {
       } else if (res.errorCode === "NOT_IN_APP") {
         showAlert(
           "모바일 앱 전용 기능",
-          "좌석 배정 및 배치도 확인은 INTIP 모바일 앱 환경에서 이용하실 수 있습니다."
+          "좌석 배정 및 배치도 확인은 INTIP 앱에서 이용할 수 있어요."
         );
+      } else if (!retried && isMobileAppEnvironment() && isAuthFailureResult(res.errorCode, res.errorMessage)) {
+        setIsLoadingSeats(false);
+        const linked = await requestLink(SEAT_LINK_DESCRIPTION);
+        return linked ? await handleOpenSeatPicker(room, true) : null;
       } else {
         showAlert(
-          "좌석 조회 안내",
-          res.errorMessage || "좌석 목록을 불러오지 못했습니다. 계정 연동 상태를 확인해 주세요."
+          "좌석 정보를 불러오지 못했어요",
+          isAuthFailureResult(res.errorCode, res.errorMessage)
+            ? "도서관에 연결하지 못했어요. 잠시 후 다시 시도해주세요."
+            : res.errorMessage || "잠시 후 다시 시도해주세요."
         );
       }
     } catch (e: unknown) {
       console.error(e);
       const msg = e instanceof Error ? e.message : "";
-      if (msg.includes("연동") || msg.includes("401") || msg.includes("인증")) {
-        window.dispatchEvent(new CustomEvent("openLibraryAccountModal"));
+      if (!retried && isMobileAppEnvironment() && isAuthFailureMessage(msg)) {
+        setIsLoadingSeats(false);
+        const linked = await requestLink(SEAT_LINK_DESCRIPTION);
+        return linked ? await handleOpenSeatPicker(room, true) : null;
       } else {
-        showAlert("좌석 조회 오류", "좌석 목록을 불러오는 중 오류가 발생했습니다.");
+        showAlert("좌석 조회 오류", "좌석 목록을 불러오는 중 오류가 발생했어요.");
       }
     } finally {
       setIsLoadingSeats(false);
@@ -535,27 +630,29 @@ export default function MobileLibraryHubPage() {
   const handleAssignSeat = async (seat: LibrarySeat) => {
     setConfirmModal({
       isOpen: true,
-      title: "좌석 배정",
-      description: `'${seat.name || seat.code}' 좌석을 배정하시겠습니까?`,
+      title: "좌석을 배정할까요?",
+      description: `'${seat.name || seat.code}' 좌석을 배정할게요.`,
       onConfirm: async () => {
         setConfirmModal((prev) => ({ ...prev, isOpen: false }));
         try {
           const res = await withPortalConsent(() => reserveSeat(seat.id));
           if (res.success) {
-            showToast(`'${seat.name || seat.code}' 좌석이 배정되었습니다.`);
+            showToast(`'${seat.name || seat.code}' 좌석을 배정했어요.`);
             setSelectedSeatRoom(null);
             await loadMyData();
             setActiveTab("my");
+          } else if (isMobileAppEnvironment() && isAuthFailureResult(res.errorCode, res.message)) {
+            void requestLink(SEAT_LINK_DESCRIPTION);
           } else {
-            showAlert("좌석 배정 실패", res.message || "좌석 배정에 실패했습니다.");
+            showAlert("좌석 배정 실패", res.message || "좌석 배정에 실패했어요.");
           }
         } catch (e: unknown) {
           console.error(e);
           const msg = e instanceof Error ? e.message : "";
-          if (msg.includes("연동") || msg.includes("401") || msg.includes("인증")) {
-            window.dispatchEvent(new CustomEvent("openLibraryAccountModal"));
+          if (isMobileAppEnvironment() && isAuthFailureMessage(msg)) {
+            void requestLink(SEAT_LINK_DESCRIPTION);
           } else {
-            showAlert("좌석 배정 오류", msg || "좌석 배정 중 오류가 발생했습니다.");
+            showAlert("좌석 배정 오류", msg || "좌석 배정 중 오류가 발생했어요.");
           }
         }
       },
@@ -567,7 +664,7 @@ export default function MobileLibraryHubPage() {
     const roomId = seat.roomId ?? selectedSeatRoom?.id;
     const roomName = seat.roomName || selectedSeatRoom?.name || "열람실";
     if (!roomId) {
-      showAlert("알림 등록 실패", "좌석이 속한 열람실 정보를 찾을 수 없습니다.");
+      showAlert("알림 등록 실패", "좌석이 속한 열람실 정보를 찾을 수 없어요.");
       return;
     }
     const res = await withPortalConsent(() => registerLocalWatchJobInApp({
@@ -579,7 +676,7 @@ export default function MobileLibraryHubPage() {
       durationMinutes: 180,
     }));
     if (!res.success) {
-      showAlert("알림 등록 실패", res.errorMessage || "빈자리 알림 등록에 실패했습니다.");
+      showAlert("알림 등록 실패", res.errorMessage || "빈자리 알림 등록에 실패했어요.");
       return;
     }
     mixpanelTrack.contentCreated("library", "seat_watch", {
@@ -602,7 +699,7 @@ export default function MobileLibraryHubPage() {
     const unsupported = !!res && !res.success && (res.errorMessage || "").includes("지원하지 않는");
     if (res && !unsupported) {
       if (!res.success) {
-        showAlert("알림 등록 실패", res.errorMessage || "빈자리 알림 등록에 실패했습니다.");
+        showAlert("알림 등록 실패", res.errorMessage || "빈자리 알림 등록에 실패했어요.");
         return;
       }
       mixpanelTrack.contentCreated("library", "seat_watch", {
@@ -620,10 +717,10 @@ export default function MobileLibraryHubPage() {
       mixpanelTrack.contentCreated("library", "seat_watch", {
         scope: "room",
       });
-      showToast(`'${room.name}' 빈자리 알림이 등록되었습니다.`);
+      showToast(`'${room.name}' 빈자리 알림을 등록했어요.`);
     } catch (e) {
       console.error(e);
-      showAlert("알림 등록 실패", "알림 등록에 실패했습니다.");
+      showAlert("알림 등록 실패", "알림 등록에 실패했어요.");
     }
   };
 
@@ -633,31 +730,34 @@ export default function MobileLibraryHubPage() {
     try {
       if (mySeat.isFavoriteSeat) {
         await unsetFavoriteSeat(mySeat.seatId);
-        showToast("선호좌석이 해제되었습니다.");
+        showToast("선호좌석을 해제했어요.");
       } else {
         await setFavoriteSeat(mySeat.seatId);
-        showToast("선호좌석으로 등록되었습니다.");
+        showToast("선호좌석으로 등록했어요.");
       }
       await loadMyData();
     } catch (e) {
       console.error(e);
-      showAlert("선호좌석 오류", "선호좌석 설정 처리에 실패했습니다.");
+      showAlert("선호좌석 오류", "선호좌석 설정 처리에 실패했어요.");
     }
   };
 
   const handleRemoveFavoriteSeat = async (seatId: number) => {
     try {
       await unsetFavoriteSeat(seatId);
-      showToast("선호좌석이 해제되었습니다.");
+      showToast("선호좌석을 해제했어요.");
       await loadMyData();
     } catch (e) {
       console.error(e);
-      showAlert("선호좌석 오류", "선호좌석 해제에 실패했습니다.");
+      showAlert("선호좌석 오류", "선호좌석 해제에 실패했어요.");
     }
   };
 
-  // 스터디룸 예약 바텀시트 열기
-  const handleOpenStudyBooking = async (sRoom: LibraryStudyRoom): Promise<boolean> => {
+  // 스터디룸 예약 바텀시트 열기. retried가 true면 이미 한 번 계정을 등록하고 재시도한 상태라 더 열지 않는다.
+  const handleOpenStudyBooking = async (
+    sRoom: LibraryStudyRoom,
+    retried: boolean = false
+  ): Promise<boolean> => {
     setCompanions([]);
     setCompanionName("");
     setCompanionMemberNo("");
@@ -695,6 +795,13 @@ export default function MobileLibraryHubPage() {
 
     setIsLoadingTimeline(true);
     try {
+      // 앱 안에서 계정이 확실히 미연동이면 브릿지를 부르기 전에 먼저 등록 시트를 연다
+      if (isMobileAppEnvironment() && isLinkedRef.current === false && !retried) {
+        setIsLoadingTimeline(false);
+        const linked = await requestLink(STUDY_LINK_DESCRIPTION);
+        if (!linked) return false;
+        return await handleOpenStudyBooking(sRoom, true);
+      }
       const res = await withPortalConsent(() => getStudyRoomDetail(sRoom.id, today));
       if (res.success && res.detail) {
         setStudyRoomDetail(res.detail);
@@ -704,18 +811,27 @@ export default function MobileLibraryHubPage() {
       } else if (res.errorCode === "NOT_IN_APP") {
         showAlert(
           "모바일 앱 전용 기능",
-          "스터디룸 상세 시간표 확인 및 예약은 INTIP 모바일 앱 환경에서 이용하실 수 있습니다."
+          "스터디룸 상세 시간표 확인 및 예약은 INTIP 앱에서 이용할 수 있어요."
         );
+      } else if (!retried && isMobileAppEnvironment() && isAuthFailureResult(res.errorCode, res.errorMessage)) {
+        setIsLoadingTimeline(false);
+        const linked = await requestLink(STUDY_LINK_DESCRIPTION);
+        return linked ? await handleOpenStudyBooking(sRoom, true) : false;
       } else {
-        showAlert("스터디룸 조회 안내", res.errorMessage || "스터디룸 정보를 불러오지 못했습니다.");
+        showAlert("스터디룸 정보를 불러오지 못했어요",
+          isAuthFailureResult(res.errorCode, res.errorMessage)
+            ? "도서관에 연결하지 못했어요. 잠시 후 다시 시도해주세요."
+            : res.errorMessage || "잠시 후 다시 시도해주세요.");
       }
     } catch (e: unknown) {
       console.error(e);
       const msg = e instanceof Error ? e.message : "";
-      if (msg.includes("연동") || msg.includes("401") || msg.includes("인증")) {
-        window.dispatchEvent(new CustomEvent("openLibraryAccountModal"));
+      if (!retried && isMobileAppEnvironment() && isAuthFailureMessage(msg)) {
+        setIsLoadingTimeline(false);
+        const linked = await requestLink(STUDY_LINK_DESCRIPTION);
+        return linked ? await handleOpenStudyBooking(sRoom, true) : false;
       } else {
-        showAlert("스터디룸 조회 오류", "스터디룸 상세 정보를 불러오는 중 오류가 발생했습니다.");
+        showAlert("스터디룸 조회 오류", "스터디룸 상세 정보를 불러오는 중 오류가 발생했어요.");
       }
     } finally {
       setIsLoadingTimeline(false);
@@ -773,11 +889,11 @@ export default function MobileLibraryHubPage() {
   const handleAddCompanion = async () => {
     if (!selectedStudyRoom) return;
     if (!companionName.trim() || !companionMemberNo.trim()) {
-      showAlert("입력 안내", "동반이용자의 이름과 학번을 모두 입력해주세요.");
+      showAlert("입력 안내", "동반이용자의 이름과 학번을 모두 입력해 주세요.");
       return;
     }
     if (companions.some((c) => c.memberNo === companionMemberNo.trim())) {
-      showAlert("중복 안내", "이미 등록된 동반이용자입니다.");
+      showAlert("중복 안내", "이미 등록된 동반이용자예요.");
       return;
     }
 
@@ -794,11 +910,11 @@ export default function MobileLibraryHubPage() {
         setCompanionName("");
         setCompanionMemberNo("");
       } else {
-        showAlert("동반이용자 확인", res.message || "학산도서관 등록 이용자 정보와 일치하지 않습니다. 이름과 학번을 다시 확인해주세요.");
+        showAlert("동반이용자 확인", res.message || "학산도서관 등록 이용자 정보와 일치하지 않아요. 이름과 학번을 다시 확인해 주세요.");
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "";
-      showAlert("동반이용자 조회 오류", msg || "동반이용자 조회에 실패했습니다.");
+      showAlert("동반이용자 조회 오류", msg || "동반이용자 조회에 실패했어요.");
     } finally {
       setIsSearchingCompanion(false);
     }
@@ -817,19 +933,19 @@ export default function MobileLibraryHubPage() {
     const minCompanions = Math.max(0, minQuota - 1);
 
     if (companions.length < minCompanions) {
-      showAlert("인원 미달", `본인을 제외하고 동반이용자를 최소 ${minCompanions}명 이상 등록해야 합니다.`);
+      showAlert("인원 미달", `본인을 제외하고 동반이용자를 최소 ${minCompanions}명 이상 등록해야 해요.`);
       return;
     }
     if (companions.length + 1 > maxQuota) {
-      showAlert("인원 초과", `최대 수용 인원은 ${maxQuota}명입니다.`);
+      showAlert("인원 초과", `최대 수용 인원은 ${maxQuota}명이에요.`);
       return;
     }
     if (!isPrivacyAgreed) {
-      showAlert("동의 필요", "동반이용자 개인정보 수집 및 이용 동의에 체크해주세요.");
+      showAlert("동의 필요", "동반이용자 개인정보 수집 및 이용 동의에 체크해 주세요.");
       return;
     }
     if (!reservePurpose.trim()) {
-      showAlert("목적 입력 필요", "사용 목적을 입력해주세요.");
+      showAlert("목적 입력 필요", "사용 목적을 입력해 주세요.");
       return;
     }
 
@@ -837,11 +953,11 @@ export default function MobileLibraryHubPage() {
     const minTime = studyRoomDetail?.rule?.minTime || 30;
     const maxTime = studyRoomDetail?.rule?.maxTime || 240;
     if (durationMin < minTime) {
-      showAlert("시간 범위 안내", `최소 이용 시간은 ${minTime}분입니다.`);
+      showAlert("시간 범위 안내", `최소 이용 시간은 ${minTime}분이에요.`);
       return;
     }
     if (durationMin > maxTime) {
-      showAlert("시간 범위 안내", `최대 이용 시간은 ${maxTime}분입니다.`);
+      showAlert("시간 범위 안내", `최대 이용 시간은 ${maxTime}분이에요.`);
       return;
     }
 
@@ -858,17 +974,17 @@ export default function MobileLibraryHubPage() {
       });
 
       if (res.success) {
-        showToast(`'${selectedStudyRoom.name}' 예약이 완료되었습니다.`);
+        showToast(`'${selectedStudyRoom.name}' 예약이 완료됐어요.`);
         setSelectedStudyRoom(null);
         await loadMyData();
         setActiveTab("my");
       } else {
-        showAlert("예약 실패", res.message || "스터디룸 예약에 실패했습니다.");
+        showAlert("예약 실패", res.message || "스터디룸 예약에 실패했어요.");
       }
     } catch (e: unknown) {
       console.error(e);
       const msg = e instanceof Error ? e.message : "";
-      showAlert("예약 처리 오류", msg || "예약 처리 중 오류가 발생했습니다.");
+      showAlert("예약 처리 오류", msg || "예약 처리 중 오류가 발생했어요.");
     } finally {
       setIsSubmittingBooking(false);
     }
@@ -887,10 +1003,10 @@ export default function MobileLibraryHubPage() {
         targetHour: targetH,
         durationMinutes: 60,
       });
-      showToast(`'${selectedStudyRoom.name}' ${selectedDate} ${reserveBeginTime} 취소표 알림이 등록되었습니다.`);
+      showToast(`'${selectedStudyRoom.name}' ${selectedDate} ${reserveBeginTime} 취소표 알림을 등록했어요.`);
     } catch (e) {
       console.error(e);
-      showAlert("알림 등록 실패", "알림 등록에 실패했습니다.");
+      showAlert("알림 등록 실패", "알림 등록에 실패했어요.");
     }
   };
 
@@ -900,14 +1016,14 @@ export default function MobileLibraryHubPage() {
     try {
       const ok = await renewCurrentSeat(mySeat.chargeId);
       if (ok) {
-        showToast("좌석 이용 시간이 연장되었습니다.");
+        showToast("좌석 이용 시간을 연장했어요.");
         await loadMyData();
       } else {
-        showAlert("연장 실패", "좌석 연장에 실패했습니다.");
+        showAlert("연장 실패", "좌석 연장에 실패했어요.");
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "";
-      showAlert("연장 오류", msg || "연장 처리 중 오류가 발생했습니다.");
+      showAlert("연장 오류", msg || "연장 처리 중 오류가 발생했어요.");
     }
   };
 
@@ -917,30 +1033,30 @@ export default function MobileLibraryHubPage() {
     const isTemp = mySeat.isTempCharge;
     setConfirmModal({
       isOpen: true,
-      title: isTemp ? "예약 취소" : "퇴실 반납",
-      description: isTemp ? "좌석 배정 예약을 취소하시겠습니까?" : "좌석을 반납하고 퇴실 처리하시겠습니까?",
+      title: isTemp ? "예약을 취소할까요?" : "퇴실 반납할까요?",
+      description: isTemp ? "배정된 좌석 예약을 취소할게요." : "좌석을 반납하고 퇴실 처리할게요.",
       onConfirm: async () => {
         setConfirmModal((prev) => ({ ...prev, isOpen: false }));
         try {
           if (isTemp) {
             const res = await cancelSeatReservation(mySeat.chargeId);
             if (res.success) {
-              showToast("예약이 취소되었습니다.");
+              showToast("예약을 취소했어요.");
             } else {
-              showAlert("취소 실패", res.message || "예약 취소에 실패했습니다.");
+              showAlert("취소 실패", res.message || "예약 취소에 실패했어요.");
             }
           } else {
             const res = await returnCurrentSeat(mySeat.chargeId);
             if (res.success) {
-              showToast("좌석이 반납되었습니다.");
+              showToast("좌석을 반납했어요.");
             } else {
-              showAlert("반납 실패", res.message || "좌석 반납에 실패했습니다.");
+              showAlert("반납 실패", res.message || "좌석 반납에 실패했어요.");
             }
           }
           await loadMyData();
         } catch (e: unknown) {
           const msg = e instanceof Error ? e.message : "";
-          showAlert("처리 오류", msg || "반납/취소 처리 중 오류가 발생했습니다.");
+          showAlert("처리 오류", msg || "반납/취소 처리 중 오류가 발생했어요.");
         }
       },
     });
@@ -952,14 +1068,14 @@ export default function MobileLibraryHubPage() {
     try {
       const res = await checkinSeat(mySeat.chargeId, mySeat.roomId);
       if (res.success) {
-        showToast("좌석 배정이 확정되었습니다.");
+        showToast("좌석 배정이 확정됐어요.");
         await loadMyData();
       } else {
-        showAlert("배정 확정 실패", res.message || "배정 확정에 실패했습니다.");
+        showAlert("배정 확정 실패", res.message || "배정 확정에 실패했어요.");
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "";
-      showAlert("배정 확정 오류", msg || "배정 확정 중 오류가 발생했습니다.");
+      showAlert("배정 확정 오류", msg || "배정 확정 중 오류가 발생했어요.");
     }
   };
 
@@ -967,21 +1083,21 @@ export default function MobileLibraryHubPage() {
   const handleCancelStudyReservation = async (bookingId: number, roomName: string) => {
     setConfirmModal({
       isOpen: true,
-      title: "예약 취소",
-      description: `'${roomName}' 스터디룸 예약을 취소하시겠습니까?`,
+      title: "예약을 취소할까요?",
+      description: `'${roomName}' 스터디룸 예약을 취소할게요.`,
       onConfirm: async () => {
         setConfirmModal((prev) => ({ ...prev, isOpen: false }));
         try {
           const ok = await cancelStudyRoomReservation(bookingId);
           if (ok) {
-            showToast("스터디룸 예약이 취소되었습니다.");
+            showToast("스터디룸 예약을 취소했어요.");
             await loadMyData();
           } else {
-            showAlert("취소 실패", "예약 취소에 실패했습니다.");
+            showAlert("취소 실패", "예약 취소에 실패했어요.");
           }
         } catch (e: unknown) {
           const msg = e instanceof Error ? e.message : "";
-          showAlert("취소 오류", msg || "취소 중 오류가 발생했습니다.");
+          showAlert("취소 오류", msg || "취소 중 오류가 발생했어요.");
         }
       },
     });
@@ -992,14 +1108,14 @@ export default function MobileLibraryHubPage() {
     try {
       const ok = await checkinStudyRoom(bookingId);
       if (ok) {
-        showToast("입실 체크인이 완료되었습니다.");
+        showToast("입실 체크인을 완료했어요.");
         await loadMyData();
       } else {
-        showAlert("체크인 실패", "입실 체크인에 실패했습니다.");
+        showAlert("체크인 실패", "입실 체크인에 실패했어요.");
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "";
-      showAlert("체크인 오류", msg || "체크인 중 오류가 발생했습니다.");
+      showAlert("체크인 오류", msg || "체크인 중 오류가 발생했어요.");
     }
   };
 
@@ -1012,17 +1128,17 @@ export default function MobileLibraryHubPage() {
         seatName: `${mySeat.roomName} ${mySeat.seatName}`,
         endTime: mySeat.endTime,
       });
-      showToast("좌석 만료 20분 전 알림이 등록되었습니다.");
+      showToast("좌석 만료 20분 전 알림을 등록했어요.");
     } catch (e) {
       console.error(e);
-      showAlert("알림 등록 실패", "알림 등록에 실패했습니다.");
+      showAlert("알림 등록 실패", "알림 등록에 실패했어요.");
     }
   };
 
   const dateOptions = [0, 1, 2].map((offset) => {
     const str = getKstDateString(offset);
     const label = offset === 0 ? "오늘" : offset === 1 ? "내일" : "모레";
-    return { value: str, label: `${label} (${str.slice(5)})` };
+    return { value: str, label: `${label} ${str.slice(5).replace("-", ".")}` };
   });
 
   const filteredRooms = rooms.filter((room) => {
@@ -1060,637 +1176,447 @@ export default function MobileLibraryHubPage() {
     return true;
   });
 
-  return (
-    <Container>
-      {/* 상단 탭 네비게이션 */}
-      <TabBar>
-        <TabItem $active={activeTab === "seats"} onClick={() => setActiveTab("seats")}>
-          <BookOpen size={15} />
-          <span>열람실 좌석</span>
-        </TabItem>
-        <TabItem $active={activeTab === "study"} onClick={() => setActiveTab("study")}>
-          <Users size={15} />
-          <span>스터디룸 예약</span>
-        </TabItem>
-        <TabItem $active={activeTab === "my"} onClick={() => setActiveTab("my")}>
-          <Clock size={15} />
-          <span>내 이용 현황</span>
-          {(mySeat || myStudyReservations.length > 0) && <BadgeDot />}
-        </TabItem>
-      </TabBar>
+  const inApp = isMobileAppEnvironment();
 
-      {/* 포털/도서관 계정 연동 유도 배너 (앱 환경에서만 노출) */}
-      {isMobileAppEnvironment() && isLinked === false && (
-        <PortalLinkBanner
-          title="도서관 계정 연동"
-          description="포털 계정을 연동하면 열람실 좌석 배정 및 스터디룸 예약이 가능해요."
-          actionText="연동하기"
-          onAction={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
-        />
-      )}
+  const requestConsent = async () => {
+    if (await requestPortalSyncConsent()) await loadMyData();
+  };
 
-      {/* 알림 관리 바로가기 배너 */}
-      <BannerCard onClick={() => navigate(ROUTES.MYPAGE.SMART_WATCH)}>
-        <BannerLeft>
-          <Bell size={18} color="var(--interactive-primary)" />
-          <BannerText>
-            <strong>빈자리 및 마감 알림 관리</strong>
-            <span>빈자리 알림 및 좌석 만료 알림 목록</span>
-          </BannerText>
-        </BannerLeft>
-        <ChevronRight size={18} color="var(--gray-400)" />
-      </BannerCard>
+  const seatReminderButton = (
+    <PillButton tone="secondary" full onClick={() => void handleRegisterSeatReminder()}>
+      종료 20분 전 알림 받기
+    </PillButton>
+  );
 
-      {/* 액션 피드백 토스트 */}
-      {actionMessage && (
-        <ToastMessage>
-          <Check size={16} />
-          <span>{actionMessage}</span>
-        </ToastMessage>
-      )}
+  const renderFavoriteCard = (fav: LibrarySeat) => (
+    <Card key={fav.id}>
+      <CardTopRow>
+        <CardName>{fav.name}</CardName>
+        <Tag $tone={!fav.isOccupied ? "brand" : "neutral"}>
+          {!fav.isOccupied ? "배정 가능" : "이용 중"}
+        </Tag>
+      </CardTopRow>
+      <CardActions>
+        <PillButton
+          tone="brand"
+          full
+          onClick={() =>
+            void (fav.isOccupied ? handleRegisterSpecificSeatSniper(fav) : handleAssignSeat(fav))
+          }
+        >
+          {!fav.isOccupied ? "즉시 배정" : "빈자리 알림"}
+        </PillButton>
+        <PillButton
+          tone="secondary"
+          aria-label={`${fav.name} 선호좌석 해제`}
+          onClick={() => void handleRemoveFavoriteSeat(fav.id)}
+        >
+          해제
+        </PillButton>
+      </CardActions>
+    </Card>
+  );
 
-      {/* ================= 1. 열람실 좌석 탭 ================= */}
-      {activeTab === "seats" && (
-        <Section>
-          {/* 선호좌석 퀵 리스트 */}
-          {favoriteSeats.length > 0 && (
-            <FavSection>
-              <FavHeader>
-                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <Star size={15} color="var(--orange-500)" fill="var(--orange-500)" />
-                  <FavTitle>내 선호좌석 ({favoriteSeats.length})</FavTitle>
-                </div>
-              </FavHeader>
-              <FavGrid>
-                {favoriteSeats.map((fav) => (
-                  <FavCard key={fav.id}>
-                    <FavCardTop>
-                      <FavName>{fav.name}</FavName>
-                      <FavBadge $isAvail={!fav.isOccupied}>
-                        {!fav.isOccupied ? "배정 가능" : "이용 중"}
-                      </FavBadge>
-                    </FavCardTop>
-                    <FavBtnRow>
-                      {!fav.isOccupied ? (
-                        <FavActionBtn onClick={() => handleAssignSeat(fav)}>
-                          <CheckCircle size={13} />
-                          <span>즉시 배정</span>
-                        </FavActionBtn>
-                      ) : (
-                        <FavActionBtn onClick={() => handleRegisterSpecificSeatSniper(fav)}>
-                          <Bell size={13} />
-                          <span>빈자리 알림</span>
-                        </FavActionBtn>
-                      )}
-                      <FavDeleteBtn onClick={() => handleRemoveFavoriteSeat(fav.id)} title="선호좌석 해제">
-                        <X size={14} />
-                      </FavDeleteBtn>
-                    </FavBtnRow>
-                  </FavCard>
-                ))}
-              </FavGrid>
-            </FavSection>
-          )}
+  const skeletonCards = (count: number) => (
+    <CardList aria-busy aria-label="불러오는 중">
+      {Array.from({ length: count }, (_, i) => (
+        <Card key={i}>
+          <CardTopRow>
+            <Skeleton width="45%" height="22px" />
+            <Skeleton width="72px" height="24px" style={{ borderRadius: "var(--radius-full)" }} />
+          </CardTopRow>
+          <Skeleton
+            width="100%"
+            height="6px"
+            style={{ marginTop: "12px", borderRadius: "var(--radius-full)" }}
+          />
+          <Skeleton width="40%" height="16px" style={{ marginTop: "8px" }} />
+        </Card>
+      ))}
+    </CardList>
+  );
 
-          <SectionHeader>
-            <SectionTitle>열람실 좌석 현황 ({filteredRooms.length})</SectionTitle>
-            <RefreshButton onClick={loadData}>
-              <RefreshCw size={13} />
-              <span>새로고침</span>
-            </RefreshButton>
-          </SectionHeader>
+  const roomCards = (list: LibrarySeatRoom[]) => (
+    <CardList>
+      {list.map((room) => {
+        const total = room.seats?.total ?? room.totalSeats ?? 0;
+        const available = room.seats?.available ?? room.availableSeats ?? 0;
+        const occupied = room.seats?.occupied ?? room.occupiedSeats ?? 0;
+        const rate = total > 0 ? Math.round((occupied / total) * 100) : 0;
+        const isFull = available === 0 && total > 0;
+        return (
+          <TapCard key={room.id} {...tapProps(() => void handleOpenSeatPicker(room))}>
+            <CardTopRow>
+              <CardName>{room.name}</CardName>
+              <Tag $tone={isFull ? "danger" : "brand"}>
+                {isFull ? "만석" : `${available}석 남음`}
+              </Tag>
+            </CardTopRow>
+            <Progress>
+              <ProgressFill $rate={rate} $isFull={isFull} />
+            </Progress>
+            <CardMeta>{`${occupied} / ${total}석 이용 중`}</CardMeta>
+            {isFull && (
+              <CardActions>
+                <PillButton
+                  tone="brand"
+                  full
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleRegisterSeatSniper(room);
+                  }}
+                >
+                  빈자리 알림 받기
+                </PillButton>
+              </CardActions>
+            )}
+          </TapCard>
+        );
+      })}
+    </CardList>
+  );
 
-          {/* 검색 및 필터 바 */}
-          <FilterArea>
-            <SearchBox>
-              <Search size={16} color="var(--gray-500)" />
-              <SearchInput
-                type="text"
-                placeholder="열람실 이름 검색"
-                value={seatSearchQuery}
-                onChange={(e) => setSeatSearchQuery(e.target.value)}
-              />
-              {seatSearchQuery && (
-                <ClearBtn onClick={() => setSeatSearchQuery("")} type="button">
-                  <X size={14} />
-                </ClearBtn>
-              )}
-            </SearchBox>
-            <ChipRow>
-              <FilterChip $active={seatFilter === "all"} onClick={() => setSeatFilter("all")}>
-                전체
-              </FilterChip>
-              <FilterChip $active={seatFilter === "available"} onClick={() => setSeatFilter("available")}>
-                잔여석 있음
-              </FilterChip>
-              <FilterChip $active={seatFilter === "laptop"} onClick={() => setSeatFilter("laptop")}>
-                노트북석
-              </FilterChip>
-            </ChipRow>
-          </FilterArea>
+  const roomsErrorView = (
+    <EmptyView
+      icon="circle-warning"
+      title="열람실을 불러오지 못했어요"
+      description="잠시 후 다시 시도해주세요."
+      action={{ label: "다시 시도", onClick: () => void loadData() }}
+    />
+  );
 
-          {isLoading ? (
-            <SkeletonList>
-              {[1, 2, 3, 4].map((i) => (
-                <Box key={i} style={{ padding: "16px", width: "100%" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", width: "100%", marginBottom: "12px" }}>
-                    <Skeleton width="45%" height="22px" style={{ borderRadius: "6px" }} />
-                    <Skeleton width="60px" height="22px" style={{ borderRadius: "6px" }} />
-                  </div>
-                  <Skeleton width="100%" height="6px" style={{ borderRadius: "999px", marginBottom: "8px" }} />
-                  <div style={{ display: "flex", justifyContent: "space-between", width: "100%" }}>
-                    <Skeleton width="60px" height="14px" />
-                    <Skeleton width="100px" height="14px" />
-                  </div>
-                </Box>
-              ))}
-            </SkeletonList>
-          ) : rooms.length === 0 ? (
-            <EmptyBox>현재 조회 가능한 열람실이 없습니다.</EmptyBox>
-          ) : filteredRooms.length === 0 ? (
-            <EmptyBox>
-              <Search size={28} color="var(--gray-400)" />
-              <EmptyTitle>일치하는 열람실이 없습니다</EmptyTitle>
-              <EmptyDesc>검색어나 필터 조건을 변경해보세요.</EmptyDesc>
-            </EmptyBox>
-          ) : (
-            <RoomGrid>
-              {filteredRooms.map((room) => {
-                const total = room.seats?.total ?? room.totalSeats ?? 0;
-                const available = room.seats?.available ?? room.availableSeats ?? 0;
-                const occupied = room.seats?.occupied ?? room.occupiedSeats ?? 0;
-                const occupancyRate = total > 0 ? Math.round((occupied / total) * 100) : 0;
-                const isFull = available === 0 && total > 0;
+  // 연동 전에는 설명 하나와 버튼 하나만 둔다.
+  const renderUnlinked = () => (
+    <EmptyView
+      fill
+      visual={<PortalLookupIllustration />}
+      title="좌석과 스터디룸을 이용할 수 있어요"
+      description={
+        inApp
+          ? "포털 계정을 등록하면 좌석을 배정받고\n스터디룸을 예약할 수 있어요."
+          : "INTIP 앱에서 이용할 수 있어요."
+      }
+      action={
+        inApp
+          ? { label: "포털 계정 등록하기", onClick: () => void requestLink() }
+          : { label: "앱에서 열기", onClick: () => openIntipAppOrStore(`library?tab=${activeTab}`) }
+      }
+    />
+  );
 
-                return (
-                  <RoomCardBox
-                    key={room.id}
-                    onClick={() => handleOpenSeatPicker(room)}
-                    style={{ padding: "16px" }}
-                  >
-                    <RoomHeader>
-                      <RoomName>{room.name}</RoomName>
-                      <SeatBadge $isFull={isFull}>
-                        {isFull ? "만석" : `잔여 ${available}석`}
-                      </SeatBadge>
-                    </RoomHeader>
-
-                    {/* 점유율 프로그레스 바 */}
-                    <ProgressBarContainer>
-                      <ProgressBarFill $rate={occupancyRate} $isFull={isFull} />
-                    </ProgressBarContainer>
-                    <SeatStatRow>
-                      <span>총 {total}석</span>
-                      <span>
-                        이용 중 {occupied}석 ({occupancyRate}%)
-                      </span>
-                    </SeatStatRow>
-
-                    {isFull && (
-                      <ButtonRow style={{ marginTop: "10px" }}>
-                        <SecondaryActionBtn
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleRegisterSeatSniper(room);
-                          }}
-                          style={{ width: "100%", justifyContent: "center" }}
-                        >
-                          <Bell size={14} />
-                          <span>빈자리 알림 등록</span>
-                        </SecondaryActionBtn>
-                      </ButtonRow>
-                    )}
-                  </RoomCardBox>
-                );
-              })}
-            </RoomGrid>
-          )}
+  const renderSeats = () => (
+    <>
+      {favoriteSeats.length > 0 && (
+        <Section aria-label="선호 좌석">
+          <SectionHead title="선호 좌석" count={favoriteSeats.length} />
+          <CardList>{favoriteSeats.map(renderFavoriteCard)}</CardList>
         </Section>
       )}
+      <Section aria-label="열람실">
+        {!isLoading && roomsFailed ? (
+          roomsErrorView
+        ) : (
+          <>
+            <SectionHead
+              title="열람실"
+              count={isLoading ? 0 : filteredRooms.length}
+              onRefresh={isLoading ? undefined : () => void loadData()}
+            />
+            {!isLoading && rooms.length > 0 && (
+              <>
+                <SearchBar
+                  value={seatSearchQuery}
+                  onChange={setSeatSearchQuery}
+                  placeholder="열람실 이름 검색"
+                  ariaLabel="열람실 검색"
+                />
+                <FilterChips
+                  options={SEAT_FILTER_OPTIONS}
+                  value={seatFilter}
+                  onChange={setSeatFilter}
+                  ariaLabel="열람실 필터"
+                />
+              </>
+            )}
+            {isLoading ? (
+              skeletonCards(4)
+            ) : rooms.length === 0 ? (
+              <EmptyView icon="book" title="지금 볼 수 있는 열람실이 없어요" />
+            ) : filteredRooms.length === 0 ? (
+              <EmptyLine>검색 결과가 없어요.</EmptyLine>
+            ) : (
+              roomCards(filteredRooms)
+            )}
+          </>
+        )}
+      </Section>
+    </>
+  );
 
-      {/* ================= 2. 스터디룸 예약 탭 ================= */}
-      {activeTab === "study" && (
-        <Section>
-          <SectionHeader>
-            <SectionTitle>스터디룸 현황 및 예약 ({filteredStudyRooms.length})</SectionTitle>
-            <RefreshButton onClick={loadData}>
-              <RefreshCw size={13} />
-              <span>새로고침</span>
-            </RefreshButton>
-          </SectionHeader>
-
-          {/* 검색 및 필터 바 */}
-          <FilterArea>
-            <SearchBox>
-              <Search size={16} color="var(--gray-500)" />
-              <SearchInput
-                type="text"
-                placeholder="스터디룸 이름 또는 위치 검색"
-                value={studySearchQuery}
-                onChange={(e) => setStudySearchQuery(e.target.value)}
-              />
-              {studySearchQuery && (
-                <ClearBtn onClick={() => setStudySearchQuery("")} type="button">
-                  <X size={14} />
-                </ClearBtn>
-              )}
-            </SearchBox>
-            <ChipRow>
-              <FilterChip $active={studyFilter === "all"} onClick={() => setStudyFilter("all")}>
-                전체
-              </FilterChip>
-              <FilterChip $active={studyFilter === "available"} onClick={() => setStudyFilter("available")}>
-                예약 가능
-              </FilterChip>
-              <FilterChip $active={studyFilter === "small"} onClick={() => setStudyFilter("small")}>
-                2~4인실
-              </FilterChip>
-              <FilterChip $active={studyFilter === "large"} onClick={() => setStudyFilter("large")}>
-                5인 이상
-              </FilterChip>
-            </ChipRow>
-          </FilterArea>
-
-          {isLoading ? (
-            <SkeletonList>
-              {[1, 2, 3, 4].map((i) => (
-                <Box key={i} style={{ padding: "16px", width: "100%" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", width: "100%", marginBottom: "8px" }}>
-                    <Skeleton width="40%" height="22px" style={{ borderRadius: "6px" }} />
-                    <Skeleton width="70px" height="22px" style={{ borderRadius: "6px" }} />
-                  </div>
-                  <Skeleton width="50%" height="14px" style={{ marginBottom: "12px" }} />
-                  <Skeleton width="100%" height="50px" style={{ borderRadius: "8px", marginBottom: "12px" }} />
-                  <div style={{ display: "flex", gap: "8px" }}>
-                    <Skeleton width="100%" height="38px" style={{ borderRadius: "10px" }} />
-                    <Skeleton width="100%" height="38px" style={{ borderRadius: "10px" }} />
-                  </div>
-                </Box>
-              ))}
-            </SkeletonList>
-          ) : studyRooms.length === 0 ? (
-            <EmptyBox>현재 조회 가능한 스터디룸이 없습니다.</EmptyBox>
-          ) : filteredStudyRooms.length === 0 ? (
-            <EmptyBox>
-              <Search size={28} color="var(--gray-400)" />
-              <EmptyTitle>일치하는 스터디룸이 없습니다</EmptyTitle>
-              <EmptyDesc>검색어나 필터 조건을 변경해보세요.</EmptyDesc>
-            </EmptyBox>
-          ) : (
-            <StudyGrid>
-              {filteredStudyRooms.map((s) => {
-                const occInfo = computeStudyRoom2HourStatus(studyDetailsMap[s.id]);
-                return (
-                  <StudyCardBox
-                    key={s.id}
-                    onClick={() => handleOpenStudyBooking(s)}
-                    style={{ padding: "16px" }}
-                  >
-                    <StudyHeader>
-                      <StudyHeaderLeft>
-                        <StudyTitleRow>
-                          <StudyName>{s.name}</StudyName>
-                          <QuotaBadge>{s.quota}</QuotaBadge>
-                        </StudyTitleRow>
-                        <StudyLocation>
-                          <MapPin size={12} />
-                          <span>{s.location}</span>
-                        </StudyLocation>
-                      </StudyHeaderLeft>
-                      {occInfo.badgeLabel && (
-                        <StudyOccupancyBadge $type={occInfo.badgeType}>
-                          {occInfo.badgeLabel}
-                        </StudyOccupancyBadge>
-                      )}
-                    </StudyHeader>
-
-                    {/* 시간대별 점유 현황 프리뷰 바 */}
-                    {occInfo.previewSlots.length > 0 && (
-                      <StudyPreviewBarBox>
-                        <StudyPreviewSlotRow>
-                          {occInfo.previewSlots.map((slot, sIdx) => (
-                            <StudyPreviewSlot
-                              key={sIdx}
-                              $type={slot.type}
-                              title={slot.label}
-                            />
-                          ))}
-                        </StudyPreviewSlotRow>
-                        <StudyPreviewTimeLabels>
-                          <span>지금</span>
-                          <span>+1시간</span>
-                          <span>+2시간</span>
-                        </StudyPreviewTimeLabels>
-                      </StudyPreviewBarBox>
-                    )}
-
-                    {s.tags && s.tags.length > 0 && (
-                      <TagRow style={{ marginBottom: 0 }}>
-                        {s.tags.map((t, idx) => (
-                          <TagChip key={idx}>{t}</TagChip>
-                        ))}
-                      </TagRow>
-                    )}
-                  </StudyCardBox>
-                );
-              })}
-            </StudyGrid>
-          )}
-        </Section>
+  const renderStudy = () => (
+    <Section aria-label="스터디룸">
+      <SectionHead
+        title="스터디룸"
+        count={isLoading ? 0 : filteredStudyRooms.length}
+        onRefresh={isLoading ? undefined : () => void loadData()}
+      />
+      {!isLoading && studyRooms.length > 0 && (
+        <>
+          <SearchBar
+            value={studySearchQuery}
+            onChange={setStudySearchQuery}
+            placeholder="스터디룸 이름 또는 위치 검색"
+            ariaLabel="스터디룸 검색"
+          />
+          <FilterChips
+            options={STUDY_FILTER_OPTIONS}
+            value={studyFilter}
+            onChange={setStudyFilter}
+            ariaLabel="스터디룸 필터"
+          />
+        </>
       )}
-
-      {/* ================= 3. 내 이용 현황 탭 ================= */}
-      {activeTab === "my" && (
-        <Section>
-          <SectionHeader>
-            <SectionTitle>내 도서관 이용 현황</SectionTitle>
-            <RefreshButton onClick={loadData}>
-              <RefreshCw size={13} />
-              <span>새로고침</span>
-            </RefreshButton>
-          </SectionHeader>
-
-          {/* 도서관 계정 미연동 시 비활성화 안내 배너 */}
-          {(!isMobileAppEnvironment() || isLinked === false) && (
-            <DisabledNoticeCard>
-              <DisabledNoticeLeft>
-                {!isMobileAppEnvironment() ? (
-                  <Smartphone size={20} color="var(--interactive-primary)" />
-                ) : (
-                  <KeyRound size={20} color="var(--interactive-primary)" />
-                )}
-                <DisabledNoticeText>
-                  {!isMobileAppEnvironment() ? (
-                    <>
-                      <strong>내 이용 현황은 INTIP 모바일 앱에서 이용할 수 있어요</strong>
-                      <span>모바일 앱에서 열람실 좌석 배정, 연장/반납 및 스터디룸 예약 관리가 가능해요.</span>
-                    </>
-                  ) : (
-                    <>
-                      <strong>포털 계정을 연동해 주세요</strong>
-                      <span>포털 계정을 연동하면 내 열람실 좌석 및 스터디룸 예약 현황을 관리할 수 있어요.</span>
-                    </>
+      {isLoading ? (
+        skeletonCards(4)
+      ) : studyRooms.length === 0 ? (
+        <EmptyView icon="users-group" title="지금 볼 수 있는 스터디룸이 없어요" />
+      ) : filteredStudyRooms.length === 0 ? (
+        <EmptyLine>검색 결과가 없어요.</EmptyLine>
+      ) : (
+        <CardList>
+          {filteredStudyRooms.map((s) => {
+            const occInfo = computeStudyRoom2HourStatus(studyDetailsMap[s.id]);
+            // 시간표를 못 받은 방을 "예약 가능"으로 보여주지 않는다.
+            const known = Boolean(studyDetailsMap[s.id]) || occInfo.badgeType === "closed";
+            return (
+              <TapCard key={s.id} {...tapProps(() => void handleOpenStudyBooking(s))}>
+                <CardTopRow>
+                  <CardName>{s.name}</CardName>
+                  {known && (
+                    <Tag $tone={STUDY_BADGE_TONE[occInfo.badgeType]}>{occInfo.badgeLabel}</Tag>
                   )}
-                </DisabledNoticeText>
-              </DisabledNoticeLeft>
-              {!isMobileAppEnvironment() ? (
-                <CapsuleButton
-                  variant="brand"
-                  style={{ padding: "8px 16px", fontSize: "13px" }}
-                  onClick={() => openIntipAppOrStore("library?tab=my")}
-                >
-                  앱에서 보기
-                </CapsuleButton>
-              ) : (
-                <CapsuleButton
-                  variant="brand"
-                  style={{ padding: "8px 16px", fontSize: "13px" }}
-                  onClick={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
-                  leftIcon={<KeyRound size={14} />}
-                >
-                  포털 계정 연동하기
-                </CapsuleButton>
-              )}
-            </DisabledNoticeCard>
-          )}
-
-          {/* 3-1. 열람실 좌석 섹션 */}
-          <SubTitle>현재 이용 중인 열람실 좌석</SubTitle>
-          {isLoadingMy ? (
-            <Box style={{ padding: "16px", width: "100%" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", width: "100%", marginBottom: "12px" }}>
-                <Skeleton width="80px" height="24px" style={{ borderRadius: "6px" }} />
-                <Skeleton width="120px" height="24px" style={{ borderRadius: "6px" }} />
-              </div>
-              <Skeleton width="60%" height="16px" style={{ marginBottom: "14px" }} />
-              <div style={{ display: "flex", gap: "8px" }}>
-                <Skeleton width="100%" height="38px" style={{ borderRadius: "10px" }} />
-                <Skeleton width="100%" height="38px" style={{ borderRadius: "10px" }} />
-              </div>
-            </Box>
-          ) : mySeat ? (
-            <Box style={{ padding: "16px" }}>
-              <ActiveSeatHeader>
-                <ActiveBadge $isTemp={mySeat.isTempCharge}>
-                  {mySeat.isTempCharge ? "임시 배정 (미입실)" : "이용 중"}
-                </ActiveBadge>
-                <SeatRoomTitle>
-                  {mySeat.roomName} <strong>{mySeat.seatName}</strong>
-                </SeatRoomTitle>
-              </ActiveSeatHeader>
-
-              {mySeat.isTempCharge && (
-                <TempNoticeBox>
-                  <AlertCircle size={16} color="rgb(180, 83, 9)" style={{ flexShrink: 0, marginTop: "2px" }} />
-                  <div style={{ display: "flex", flexDirection: "column", gap: "4px", width: "100%" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", width: "100%" }}>
-                      <strong style={{ fontSize: "13px", color: "rgb(120, 53, 15)" }}>배정 확정 안내</strong>
-                      {remainingCheckinSec !== null && (
-                        <ExpiryBadge $urgent={remainingCheckinSec < 300}>
-                          남은 시간: {Math.floor(remainingCheckinSec / 60)}분{" "}
-                          {(remainingCheckinSec % 60) < 10 ? `0${remainingCheckinSec % 60}` : remainingCheckinSec % 60}초
-                        </ExpiryBadge>
-                      )}
-                    </div>
-                    <span style={{ fontSize: "12px", color: "rgb(146, 64, 14)", lineHeight: 1.45 }}>
-                      학산도서관 게이트 통과 후 <strong>[배정 확정]</strong>을 누르시면 정상 이용 상태로 변경됩니다.
-                    </span>
-                    <NoticeBulletList>
-                      <li>• 20분 내 미입실 시 예약이 자동 취소되며, 3회 누적 시 7일간 이용이 제한됩니다.</li>
-                      <li>• 지금 이용하기 어려우실 경우 20분 내 <strong>[예약 취소]</strong>를 누르시면 페널티 없이 취소됩니다.</li>
-                    </NoticeBulletList>
-                  </div>
-                </TempNoticeBox>
-              )}
-
-              <SeatTimeInfo>
-                <Clock size={15} color="var(--interactive-primary)" />
-                <span>
-                  이용 시간:{" "}
-                  {mySeat.beginTime
-                    ? mySeat.beginTime.length >= 16
-                      ? mySeat.beginTime.slice(11, 16)
-                      : mySeat.beginTime
-                    : "-"}
-                  {" ~ "}
-                  {mySeat.endTime
-                    ? mySeat.endTime.length >= 16
-                      ? mySeat.endTime.slice(11, 16)
-                      : mySeat.endTime
-                    : "-"}
-                </span>
-              </SeatTimeInfo>
-
-              <ActionRow>
-                {mySeat.isTempCharge ? (
+                </CardTopRow>
+                <CardMeta>{[s.location, s.quota].filter(Boolean).join(" · ")}</CardMeta>
+                {known && occInfo.previewSlots.length > 0 && (
                   <>
-                    <PrimaryActionBtn onClick={handleCheckinSeat}>
-                      <CheckCircle size={14} />
-                      <span>배정 확정</span>
-                    </PrimaryActionBtn>
-                    <SecondaryActionBtn onClick={handleToggleFavoriteSeat}>
-                      <Star
-                        size={14}
-                        color={mySeat.isFavoriteSeat ? "var(--orange-500)" : "var(--gray-500)"}
-                        fill={mySeat.isFavoriteSeat ? "var(--orange-500)" : "none"}
-                      />
-                      <span>{mySeat.isFavoriteSeat ? "선호좌석 해제" : "선호좌석"}</span>
-                    </SecondaryActionBtn>
-                    <DangerActionBtn onClick={handleReturnSeat}>
-                      <LogOut size={14} />
-                      <span>예약 취소</span>
-                    </DangerActionBtn>
-                  </>
-                ) : (
-                  <>
-                    <PrimaryActionBtn onClick={handleRenewSeat}>
-                      <RotateCw size={14} />
-                      <span>1시간 연장</span>
-                    </PrimaryActionBtn>
-                    <SecondaryActionBtn onClick={handleToggleFavoriteSeat}>
-                      <Star
-                        size={14}
-                        color={mySeat.isFavoriteSeat ? "var(--orange-500)" : "var(--gray-500)"}
-                        fill={mySeat.isFavoriteSeat ? "var(--orange-500)" : "none"}
-                      />
-                      <span>{mySeat.isFavoriteSeat ? "선호좌석 해제" : "선호좌석"}</span>
-                    </SecondaryActionBtn>
-                    <DangerActionBtn onClick={handleReturnSeat}>
-                      <LogOut size={14} />
-                      <span>퇴실 반납</span>
-                    </DangerActionBtn>
+                    <PreviewRow>
+                      {occInfo.previewSlots.map((slot, i) => (
+                        <PreviewSlot key={i} $type={slot.type} title={slot.label} />
+                      ))}
+                    </PreviewRow>
+                    <PreviewLabels>
+                      <span>지금</span>
+                      <span>1시간 뒤</span>
+                      <span>2시간 뒤</span>
+                    </PreviewLabels>
                   </>
                 )}
-              </ActionRow>
+                {s.tags && s.tags.length > 0 && (
+                  <TagWrap>
+                    {s.tags.map((t) => (
+                      <Tag key={t} $tone="neutral">{t}</Tag>
+                    ))}
+                  </TagWrap>
+                )}
+              </TapCard>
+            );
+          })}
+        </CardList>
+      )}
+    </Section>
+  );
 
-              <ReminderRow onClick={handleRegisterSeatReminder}>
-                <Bell size={14} color="rgb(217, 119, 6)" />
-                <span>종료 20분 전 알림 받기</span>
-              </ReminderRow>
-            </Box>
+  const renderMySeat = (seat: CurrentSeatInfo) => (
+    <Card>
+      <CardTopRow>
+        <CardName>{`${seat.roomName} ${seat.seatName}`}</CardName>
+        <Tag $tone={seat.isTempCharge ? "warn" : "brand"}>
+          {seat.isTempCharge ? "입실 전" : "이용 중"}
+        </Tag>
+      </CardTopRow>
+      <CardMeta>{`${timeOnly(seat.beginTime)} ~ ${timeOnly(seat.endTime)}`}</CardMeta>
+
+      {seat.isTempCharge && (
+        <TempNotice>
+          <TempNoticeTitle>
+            {remainingCheckinSec !== null
+              ? `${Math.floor(remainingCheckinSec / 60)}분 ${String(remainingCheckinSec % 60).padStart(2, "0")}초 안에 확정해주세요`
+              : "배정을 확정해주세요"}
+          </TempNoticeTitle>
+          <TempNoticeText>
+            도서관 게이트를 통과한 뒤 배정 확정을 눌러주세요. 20분 안에 입실하지 않으면 예약이
+            자동으로 취소되고, 3회 쌓이면 7일 동안 이용할 수 없어요.
+          </TempNoticeText>
+          <TempNoticeText>20분 안에 예약을 취소하면 페널티가 없어요.</TempNoticeText>
+        </TempNotice>
+      )}
+
+      <CardActionStack>
+        <PillButton
+          tone="primary"
+          full
+          onClick={() => void (seat.isTempCharge ? handleCheckinSeat() : handleRenewSeat())}
+        >
+          {seat.isTempCharge ? "배정 확정" : "1시간 연장"}
+        </PillButton>
+        <PillRow>
+          <PillButton tone="secondary" full onClick={() => void handleToggleFavoriteSeat()}>
+            {seat.isFavoriteSeat ? "선호좌석 해제" : "선호좌석 등록"}
+          </PillButton>
+          <PillButton tone="danger" full onClick={() => void handleReturnSeat()}>
+            {seat.isTempCharge ? "예약 취소" : "퇴실 반납"}
+          </PillButton>
+        </PillRow>
+        {seatReminderButton}
+      </CardActionStack>
+    </Card>
+  );
+
+  const renderMy = () => {
+    if (isLoadingMy || isLoading) {
+      return (
+        <Section aria-label="내 이용">
+          <SectionHead title="이용 중인 좌석" />
+          {skeletonCards(2)}
+        </Section>
+      );
+    }
+    if (myError) {
+      const isConsent = myError === "CONSENT_REQUIRED";
+      const isAuth = myError === "AUTH_REQUIRED";
+      return (
+        <EmptyView
+          icon="circle-warning"
+          title={isConsent ? "불러오려면 동의가 필요해요" : "내 이용을 불러오지 못했어요"}
+          description={
+            isConsent
+              ? "포털 정보 불러오기에 동의하면\n내 좌석과 예약을 볼 수 있어요."
+              : isAuth
+                ? "포털 계정을 다시 등록하면\n이어서 볼 수 있어요."
+                : "잠시 후 다시 시도해주세요."
+          }
+          action={
+            isConsent
+              ? { label: "동의하고 불러오기", onClick: () => void requestConsent() }
+              : isAuth
+                ? { label: "포털 계정 다시 등록하기", onClick: () => void requestLink() }
+                : { label: "다시 시도", onClick: () => void loadMyData() }
+          }
+        />
+      );
+    }
+    return (
+      <>
+        <Section aria-label="이용 중인 좌석">
+          <SectionHead title="이용 중인 좌석" onRefresh={() => void loadData()} />
+          {mySeat ? (
+            renderMySeat(mySeat)
           ) : (
-            <EmptyBox>
-              {!isMobileAppEnvironment()
-                ? "INTIP 모바일 앱에서 배정된 좌석을 확인할 수 있어요."
-                : isLinked === false
-                ? "포털 계정 연동 후 배정된 좌석을 확인할 수 있어요."
-                : "현재 배정된 열람실 좌석이 없어요."}
-            </EmptyBox>
+            <Card><EmptyLine>이용 중인 좌석이 없어요.</EmptyLine></Card>
           )}
+        </Section>
 
-          {/* 3-2. 스터디룸 예약 섹션 */}
-          <SubTitle style={{ marginTop: "24px" }}>내 스터디룸 예약 내역</SubTitle>
-          {isLoadingMy ? (
-            <SkeletonList>
-              {[1, 2].map((i) => (
-                <Box key={i} style={{ padding: "16px", width: "100%" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", width: "100%", marginBottom: "8px" }}>
-                    <Skeleton width="40%" height="20px" style={{ borderRadius: "6px" }} />
-                    <Skeleton width="60px" height="18px" style={{ borderRadius: "4px" }} />
-                  </div>
-                  <Skeleton width="60%" height="14px" style={{ marginBottom: "12px" }} />
-                  <Skeleton width="100%" height="34px" style={{ borderRadius: "8px" }} />
-                </Box>
-              ))}
-            </SkeletonList>
-          ) : myStudyReservations.length > 0 ? (
-            <ReservationList>
+        <Section aria-label="스터디룸 예약">
+          <SectionHead title="스터디룸 예약" count={myStudyReservations.length} />
+          {myStudyReservations.length === 0 ? (
+            <Card><EmptyLine>예약한 스터디룸이 없어요.</EmptyLine></Card>
+          ) : (
+            <CardList>
               {myStudyReservations.map((res) => {
                 const isCheckinCompleted =
                   res.status === "USE" ||
                   res.status === "이용중" ||
                   res.status === "입실" ||
                   res.status === "CHARGE";
-
                 return (
-                  <Box key={res.id} style={{ padding: "16px" }}>
-                    <ReservationTop>
-                      <strong>{res.roomName}</strong>
-                      <ReservationStatus>{res.status || "예약됨"}</ReservationStatus>
-                    </ReservationTop>
-                    <ReservationTime>
-                      <Clock size={13} />
-                      <span>
-                        {res.beginTime} ~ {res.endTime}
-                      </span>
-                    </ReservationTime>
-                    {res.companionCnt && (
-                      <ReservationNote>동반 인원: {res.companionCnt}명</ReservationNote>
+                  <Card key={res.id}>
+                    <CardTopRow>
+                      <CardName>{res.roomName}</CardName>
+                      <Tag $tone={isCheckinCompleted ? "brand" : "neutral"}>
+                        {!res.status || res.status === "RESERVED" ? "예약됨" : res.status}
+                      </Tag>
+                    </CardTopRow>
+                    <CardMeta>{`${res.beginTime} ~ ${res.endTime}`}</CardMeta>
+                    {Boolean(res.companionCnt) && (
+                      <CardMeta>{`동반 인원 ${res.companionCnt}명`}</CardMeta>
                     )}
-
-                    <ReservationActionRow>
+                    <CardActions>
                       {!isCheckinCompleted && (
-                        <SmallActionBtn onClick={() => handleCheckinStudyReservation(res.id)}>
-                          <CheckCircle size={13} />
-                          <span>입실 체크인</span>
-                        </SmallActionBtn>
+                        <PillButton
+                          tone="brand"
+                          full
+                          onClick={() => void handleCheckinStudyReservation(res.id)}
+                        >
+                          입실 체크인
+                        </PillButton>
                       )}
-                      <SmallActionBtn
-                        $danger
-                        onClick={() => handleCancelStudyReservation(res.id, res.roomName)}
+                      <PillButton
+                        tone="danger"
+                        full
+                        onClick={() => void handleCancelStudyReservation(res.id, res.roomName)}
                       >
-                        <X size={13} />
-                        <span>예약 취소</span>
-                      </SmallActionBtn>
-                    </ReservationActionRow>
-                  </Box>
+                        예약 취소
+                      </PillButton>
+                    </CardActions>
+                  </Card>
                 );
               })}
-            </ReservationList>
-          ) : (
-            <EmptyBox>
-              {!isMobileAppEnvironment()
-                ? "INTIP 모바일 앱에서 예약 내역을 확인할 수 있어요."
-                : isLinked === false
-                ? "포털 계정 연동 후 예약 내역을 확인할 수 있어요."
-                : "진행 중인 스터디룸 예약이 없어요."}
-            </EmptyBox>
-          )}
-
-          {/* 3-3. 내 선호좌석 목록 섹션 */}
-          <SubTitle style={{ marginTop: "24px" }}>내 선호좌석 ({favoriteSeats.length})</SubTitle>
-          {favoriteSeats.length > 0 ? (
-            <FavGrid>
-              {favoriteSeats.map((fav) => (
-                <FavCard key={fav.id}>
-                  <FavCardTop>
-                    <FavName>{fav.name}</FavName>
-                    <FavBadge $isAvail={!fav.isOccupied}>
-                      {!fav.isOccupied ? "배정 가능" : "이용 중"}
-                    </FavBadge>
-                  </FavCardTop>
-                  <FavBtnRow>
-                    {!fav.isOccupied ? (
-                      <FavActionBtn onClick={() => handleAssignSeat(fav)}>
-                        <CheckCircle size={13} />
-                        <span>즉시 배정</span>
-                      </FavActionBtn>
-                    ) : (
-                      <FavActionBtn onClick={() => handleRegisterSpecificSeatSniper(fav)}>
-                        <Bell size={13} />
-                        <span>빈자리 알림</span>
-                      </FavActionBtn>
-                    )}
-                    <FavDeleteBtn onClick={() => handleRemoveFavoriteSeat(fav.id)} title="선호좌석 해제">
-                      <X size={14} />
-                    </FavDeleteBtn>
-                  </FavBtnRow>
-                </FavCard>
-              ))}
-            </FavGrid>
-          ) : (
-            <EmptyBox>
-              {!isMobileAppEnvironment()
-                ? "INTIP 모바일 앱에서 선호좌석을 관리할 수 있어요."
-                : isLinked === false
-                ? "포털 계정 연동 후 선호좌석을 관리할 수 있어요."
-                : "등록된 선호좌석이 없어요. 열람실 좌석에서 ★을 눌러 등록해보세요."}
-            </EmptyBox>
+            </CardList>
           )}
         </Section>
+
+        <Section aria-label="선호 좌석">
+          <SectionHead title="선호 좌석" count={favoriteSeats.length} />
+          {favoriteSeats.length === 0 ? (
+            <Card><EmptyLine>{favFailed ? "선호 좌석을 불러오지 못했어요." : "선호 좌석이 없어요."}</EmptyLine></Card>
+          ) : (
+            <CardList>{favoriteSeats.map(renderFavoriteCard)}</CardList>
+          )}
+        </Section>
+      </>
+    );
+  };
+
+  const minQuota = studyRoomDetail?.minQuota || selectedStudyRoom?.minQuota || 1;
+  const maxQuota = studyRoomDetail?.maxQuota || selectedStudyRoom?.maxQuota || 10;
+  const minCompanions = Math.max(0, minQuota - 1);
+  const companionsSatisfied = companions.length >= minCompanions;
+  const currentDuration = parseTimeToMinutes(reserveEndTime) - parseTimeToMinutes(reserveBeginTime);
+
+  return (
+    <Page>
+      {isLinked === null ? (
+        skeletonCards(4)
+      ) : !isLinked ? (
+        renderUnlinked()
+      ) : (
+        <>
+          <SegmentedTabs
+            options={LIBRARY_TABS.map((tab) => ({
+              ...tab,
+              dot: tab.value === "my" && Boolean(mySeat || myStudyReservations.length > 0),
+            }))}
+            value={activeTab}
+            onChange={setActiveTab}
+            ariaLabel="학산도서관 메뉴"
+          />
+          {activeTab === "seats" && renderSeats()}
+          {activeTab === "study" && renderStudy()}
+          {activeTab === "my" && renderMy()}
+          {!isLoading && (
+            <MenuGroup>
+              <MenuItem
+                icon="bell"
+                title="내 알림"
+                info="빈자리 · 좌석 만료"
+                onClick={() => navigate(ROUTES.MYPAGE.SMART_WATCH)}
+              />
+            </MenuGroup>
+          )}
+        </>
       )}
 
-      {/* ================= 바텀시트 1: 열람실 좌석 선택 ================= */}
+      {/* 열람실 좌석 선택 */}
       <BottomSheet
         open={Boolean(selectedSeatRoom)}
         onOpenChange={(open) => {
@@ -1698,64 +1624,52 @@ export default function MobileLibraryHubPage() {
         }}
         height="85%"
         maxHeight="92%"
-        showCloseButton={true}
+        handle="compact"
       >
         <SheetContainer>
           <SheetHeader>
-            <SheetTitle>{selectedSeatRoom?.name} 좌석 선택</SheetTitle>
-            <SheetSubtitle>원하시는 좌석을 터치하여 배정하세요.</SheetSubtitle>
+            <SheetTitle>{selectedSeatRoom?.name}</SheetTitle>
+            <SheetSubtitle>빈 좌석을 누르면 바로 배정할 수 있어요.</SheetSubtitle>
           </SheetHeader>
-
           {isLoadingSeats ? (
-            <SeatGridContainer style={{ minHeight: "260px" }}>
-              {Array.from({ length: 24 }).map((_, i) => (
-                <Skeleton key={i} height="48px" style={{ borderRadius: "8px" }} />
+            <SeatGrid>
+              {Array.from({ length: 24 }, (_, i) => (
+                <Skeleton key={i} height="40px" style={{ borderRadius: "var(--radius-md)" }} />
               ))}
-            </SeatGridContainer>
+            </SeatGrid>
           ) : roomSeats.length === 0 ? (
-            <EmptyBox style={{ margin: "20px 0" }}>조회된 좌석이 없습니다.</EmptyBox>
+            <EmptyLine>조회된 좌석이 없어요.</EmptyLine>
           ) : (
             <>
-              <SeatLegendRow>
-                <SeatLegendItem>
-                  <SeatLegendBox $color="rgb(239, 246, 255)" $border="rgb(147, 197, 253)" />
-                  <span>배정 가능 (터치 시 배정)</span>
-                </SeatLegendItem>
-                <SeatLegendItem>
-                  <SeatLegendBox $color="rgb(254, 242, 242)" $border="rgb(252, 165, 165)" />
-                  <span>사용 중 (터치 시 알림)</span>
-                </SeatLegendItem>
-              </SeatLegendRow>
-
-              <SeatGridContainer>
+              <Legend>
+                <LegendItem><LegendBox $type="avail" />배정 가능</LegendItem>
+                <LegendItem><LegendBox $type="occ" />사용 중 (누르면 알림)</LegendItem>
+              </Legend>
+              <SeatGrid>
                 {roomSeats.map((seat) => {
                   const isAvailable = !seat.isOccupied && seat.isActive !== false;
                   return (
                     <SeatButton
                       key={seat.id}
-                      $isOccupied={seat.isOccupied}
-                      $isReservable={isAvailable}
-                      $isDisabled={seat.isActive === false}
+                      type="button"
+                      $available={isAvailable}
                       disabled={seat.isActive === false}
                       onClick={() => {
-                        if (isAvailable) {
-                          handleAssignSeat(seat);
-                        } else if (seat.isOccupied) {
-                          handleRegisterSpecificSeatSniper(seat);
-                        }
+                        if (isAvailable) void handleAssignSeat(seat);
+                        else if (seat.isOccupied) void handleRegisterSpecificSeatSniper(seat);
                       }}
                     >
-                      <span>{seat.code}</span>
+                      {seat.code}
                     </SeatButton>
                   );
                 })}
-              </SeatGridContainer>
+              </SeatGrid>
             </>
           )}
         </SheetContainer>
       </BottomSheet>
 
-      {/* ================= 바텀시트 2: 스터디룸 타임라인 및 예약 ================= */}
+      {/* 스터디룸 예약 */}
       <BottomSheet
         open={Boolean(selectedStudyRoom)}
         onOpenChange={(open) => {
@@ -1763,372 +1677,277 @@ export default function MobileLibraryHubPage() {
         }}
         height="90%"
         maxHeight="95%"
-        showCloseButton={true}
+        handle="compact"
       >
         <SheetContainer>
           <SheetHeader>
-            <SheetTitle>{selectedStudyRoom?.name} 예약</SheetTitle>
-            <RoomInfoBadgesRow>
-              <RoomInfoBadgeItem>
-                <MapPin size={12} />
-                <span>
-                  {studyRoomDetail?.building?.name || "중앙관"}{" "}
-                  {studyRoomDetail?.floor?.name || selectedStudyRoom?.location}
-                </span>
-              </RoomInfoBadgeItem>
-              <RoomInfoBadgeItem>
-                <Users size={12} />
-                <span>
-                  수용 {studyRoomDetail?.minQuota || selectedStudyRoom?.minQuota || 1} ~{" "}
-                  {studyRoomDetail?.maxQuota || selectedStudyRoom?.maxQuota || 10}명
-                </span>
-              </RoomInfoBadgeItem>
-              <RoomInfoBadgeItem>
-                <Clock size={12} />
-                <span>
-                  {studyRoomDetail?.rule?.minTime || 30} ~{" "}
-                  {studyRoomDetail?.rule?.maxTime || 240}분
-                </span>
-              </RoomInfoBadgeItem>
-            </RoomInfoBadgesRow>
+            <SheetTitle>{`${selectedStudyRoom?.name ?? ""} 예약`}</SheetTitle>
+            <SheetSubtitle>
+              {[
+                `${studyRoomDetail?.building?.name || "중앙관"} ${studyRoomDetail?.floor?.name || selectedStudyRoom?.location || ""}`.trim(),
+                `${minQuota}~${maxQuota}명`,
+                `${studyRoomDetail?.rule?.minTime || 30}~${studyRoomDetail?.rule?.maxTime || 240}분`,
+              ].join(" · ")}
+            </SheetSubtitle>
           </SheetHeader>
 
-          {/* 안내 및 주의사항 카드 */}
           {(studyRoomDetail?.description || studyRoomDetail?.attention) && (
-            <NoticeCard>
-              <NoticeHeader onClick={() => setShowAttention((prev) => !prev)}>
-                <NoticeTitle>
-                  <Info size={15} color="var(--interactive-primary)" />
-                  <span>공간 설명 및 이용 주의사항</span>
-                </NoticeTitle>
-                <NoticeToggleBtn type="button">
-                  {showAttention ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                </NoticeToggleBtn>
-              </NoticeHeader>
+            <Notice>
+              <NoticeToggle
+                type="button"
+                aria-expanded={showAttention}
+                onClick={() => setShowAttention((prev) => !prev)}
+              >
+                이용 안내와 주의사항
+                <Icon
+                  name={showAttention ? "chevron-up" : "chevron-down"}
+                  size={20}
+                  color="var(--text-tertiary)"
+                />
+              </NoticeToggle>
               {showAttention && (
                 <NoticeBody>
-                  {studyRoomDetail.description && (
-                    <NoticeSection>
-                      <NoticeSubTitle>공간 설명</NoticeSubTitle>
-                      <NoticeText>{studyRoomDetail.description}</NoticeText>
-                    </NoticeSection>
-                  )}
-                  {studyRoomDetail.attention && (
-                    <NoticeSection>
-                      <NoticeSubTitle>이용 주의사항</NoticeSubTitle>
-                      <NoticeText>{studyRoomDetail.attention}</NoticeText>
-                    </NoticeSection>
-                  )}
+                  {[studyRoomDetail.description, studyRoomDetail.attention]
+                    .filter(Boolean)
+                    .map((text, i) => <p key={i}>{text}</p>)}
                 </NoticeBody>
               )}
-            </NoticeCard>
+            </Notice>
           )}
 
-          {/* 날짜 선택 */}
-          <DateSelectorRow>
+          <ChoiceRow role="group" aria-label="날짜">
             {dateOptions.map((opt) => (
-              <DateBtn
+              <Choice
                 key={opt.value}
-                $active={selectedDate === opt.value}
-                onClick={() => handleDateChange(opt.value)}
+                type="button"
+                aria-pressed={selectedDate === opt.value}
+                $selected={selectedDate === opt.value}
+                onClick={() => void handleDateChange(opt.value)}
               >
                 {opt.label}
-              </DateBtn>
+              </Choice>
             ))}
-          </DateSelectorRow>
+          </ChoiceRow>
 
-          {/* 10분 단위 타임라인 */}
-          <TimelineSection>
-            <TimelineHeader>
-              <span>시간대별 현황 (10분 단위)</span>
-              <LegendRow>
-                <LegendItem>
-                  <LegendDot $type="avail" /> 가능
-                </LegendItem>
-                <LegendItem>
-                  <LegendDot $type="occ" /> 이용 중
-                </LegendItem>
-                <LegendItem>
-                  <LegendDot $type="past" /> 마감
-                </LegendItem>
-              </LegendRow>
-            </TimelineHeader>
-
+          <FieldGroup>
+            <FieldLabel>시간대별 현황</FieldLabel>
+            <Legend>
+              <LegendItem><LegendBox $type="avail" />가능</LegendItem>
+              <LegendItem><LegendBox $type="occ" />이용 중</LegendItem>
+              <LegendItem><LegendBox $type="past" />마감</LegendItem>
+            </Legend>
             {isLoadingTimeline ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "6px", padding: "8px 0" }}>
-                <Skeleton height="16px" width="100%" />
-                <Skeleton height="16px" width="100%" />
-                <Skeleton height="16px" width="100%" />
-              </div>
+              <Skeleton height="96px" width="100%" style={{ borderRadius: "var(--radius-md)" }} />
             ) : studyRoomDetail?.timeLine ? (
               <TimelineGrid>
                 {studyRoomDetail.timeLine.map((slot) => (
                   <HourSlot key={slot.hour}>
                     <HourLabel>{slot.hour}시</HourLabel>
-                    <MinuteBars>
-                      {slot.minutes.map((m, mIdx) => {
-                        const isPast = m.class === "disabled";
-                        const isOcc = m.class === "occupied";
-                        const timeStr = `${slot.hour < 10 ? `0${slot.hour}` : slot.hour}:${
-                          mIdx * 10 === 0 ? "00" : mIdx * 10
-                        }`;
-                        return (
-                          <MinuteBar
-                            key={mIdx}
-                            $type={isPast ? "past" : isOcc ? "occ" : "avail"}
-                            title={`${timeStr} ${isPast ? "(마감)" : isOcc ? "(이용 중)" : "(선택 가능)"}`}
-                            style={{ cursor: !isPast && !isOcc ? "pointer" : "default" }}
-                            onClick={() => {
-                              if (!isPast && !isOcc) {
-                                handleBeginTimeChange(timeStr);
-                              }
-                            }}
-                          />
-                        );
-                      })}
-                    </MinuteBars>
+                    {slot.minutes.map((m, mIdx) => {
+                      const type =
+                        m.class === "disabled" ? "past" : m.class === "occupied" ? "occ" : "avail";
+                      const timeStr = `${String(slot.hour).padStart(2, "0")}:${String(mIdx * 10).padStart(2, "0")}`;
+                      return (
+                        <MinuteBar
+                          key={mIdx}
+                          type="button"
+                          $type={type}
+                          disabled={type !== "avail"}
+                          aria-label={`${timeStr}부터`}
+                          onClick={() => handleBeginTimeChange(timeStr)}
+                        />
+                      );
+                    })}
                   </HourSlot>
                 ))}
               </TimelineGrid>
             ) : (
-              <EmptyBox>해당 일자의 타임라인 정보를 불러올 수 없습니다.</EmptyBox>
+              <EmptyLine>이 날짜의 시간표를 불러올 수 없어요.</EmptyLine>
             )}
-          </TimelineSection>
+          </FieldGroup>
 
-          {/* 예약 입력 폼 */}
-          <BookingForm>
-            {/* 시작 시간 & 종료 시간 */}
-            <TimeRangeRow>
-              <TimeSelectBox>
-                <FormLabel>시작 시간</FormLabel>
-                <FormSelect
-                  value={reserveBeginTime}
-                  onChange={(e) => handleBeginTimeChange(e.target.value)}
-                >
-                  {timeOptions10Min.map((t) => (
+          <PillRow>
+            <FieldGroup>
+              <FieldLabel as="label" htmlFor="study-begin">시작 시간</FieldLabel>
+              <SelectBox>
+              <Select
+                id="study-begin"
+                value={reserveBeginTime}
+                onChange={(e) => handleBeginTimeChange(e.target.value)}
+              >
+                {timeOptions10Min.map((t) => <option key={t} value={t}>{t}</option>)}
+              </Select>
+              <span><Icon name="chevron-down" size={20} color="var(--text-tertiary)" /></span>
+              </SelectBox>
+            </FieldGroup>
+            <FieldGroup>
+              <FieldLabel as="label" htmlFor="study-end">{`종료 시간 (${currentDuration}분)`}</FieldLabel>
+              <SelectBox>
+              <Select
+                id="study-end"
+                value={reserveEndTime}
+                onChange={(e) => {
+                  setReserveEndTime(e.target.value);
+                  const diff = parseTimeToMinutes(e.target.value) - parseTimeToMinutes(reserveBeginTime);
+                  setReserveDurationHours(Math.max(1, Math.round(diff / 60)));
+                }}
+              >
+                {timeOptions10Min
+                  .filter((t) => parseTimeToMinutes(t) > parseTimeToMinutes(reserveBeginTime))
+                  .map((t) => (
                     <option key={t} value={t}>
-                      {t}
+                      {`${t} (${parseTimeToMinutes(t) - parseTimeToMinutes(reserveBeginTime)}분)`}
                     </option>
                   ))}
-                </FormSelect>
-              </TimeSelectBox>
-              <TimeSelectBox>
-                <FormLabel>
-                  종료 시간
-                  <DurationSummaryText>
-                    ({parseTimeToMinutes(reserveEndTime) - parseTimeToMinutes(reserveBeginTime)}분)
-                  </DurationSummaryText>
-                </FormLabel>
-                <FormSelect
-                  value={reserveEndTime}
-                  onChange={(e) => {
-                    setReserveEndTime(e.target.value);
-                    const diff = parseTimeToMinutes(e.target.value) - parseTimeToMinutes(reserveBeginTime);
-                    setReserveDurationHours(Math.max(1, Math.round(diff / 60)));
-                  }}
-                >
-                  {timeOptions10Min
-                    .filter((t) => parseTimeToMinutes(t) > parseTimeToMinutes(reserveBeginTime))
-                    .map((t) => {
-                      const diffMin = parseTimeToMinutes(t) - parseTimeToMinutes(reserveBeginTime);
-                      return (
-                        <option key={t} value={t}>
-                          {t} ({diffMin}분)
-                        </option>
-                      );
-                    })}
-                </FormSelect>
-              </TimeSelectBox>
-            </TimeRangeRow>
+              </Select>
+              <span><Icon name="chevron-down" size={20} color="var(--text-tertiary)" /></span>
+              </SelectBox>
+            </FieldGroup>
+          </PillRow>
 
-            {/* 빠른 이용 시간 선택 */}
-            <FormGroup>
-              <FormLabel>이용 시간 빠른 선택</FormLabel>
-              <DurationBtnGroup>
-                {[30, 60, 120, 180, 240].map((mins) => {
-                  const minAllowed = studyRoomDetail?.rule?.minTime || 30;
-                  const maxAllowed = studyRoomDetail?.rule?.maxTime || 240;
-                  if (mins < minAllowed || mins > maxAllowed) return null;
-                  const currentDuration =
-                    parseTimeToMinutes(reserveEndTime) - parseTimeToMinutes(reserveBeginTime);
-                  return (
-                    <DurationBtn
-                      key={mins}
-                      $active={currentDuration === mins}
-                      onClick={() => handleSelectDuration(mins)}
-                    >
-                      {mins < 60 ? `${mins}분` : `${mins / 60}시간`}
-                    </DurationBtn>
-                  );
-                })}
-              </DurationBtnGroup>
-            </FormGroup>
-
-            {/* 사용 목적 */}
-            <FormGroup>
-              <FormLabel>
-                사용 목적 <span style={{ color: "var(--text-error)" }}>*필수</span>
-              </FormLabel>
-              <FormInput
-                type="text"
-                value={reservePurpose}
-                onChange={(e) => setReservePurpose(e.target.value)}
-                placeholder="예: 과제 및 스터디"
-              />
-            </FormGroup>
-
-            {/* 동반 이용자 등록 */}
-            {(() => {
-              const minQuota = studyRoomDetail?.minQuota || selectedStudyRoom?.minQuota || 1;
-              const minCompanions = Math.max(0, minQuota - 1);
-              const isSatisfied = companions.length >= minCompanions;
-
+          <ChoiceRow role="group" aria-label="이용 시간">
+            {[30, 60, 120, 180, 240].map((mins) => {
+              if (
+                mins < (studyRoomDetail?.rule?.minTime || 30) ||
+                mins > (studyRoomDetail?.rule?.maxTime || 240)
+              ) {
+                return null;
+              }
               return (
-                <CompanionSection>
-                  <CompanionHeader>
-                    <div>
-                      <CompanionTitle>동반 이용자 등록</CompanionTitle>
-                      {minCompanions > 0 && (
-                        <span style={{ fontSize: "11px", color: "var(--text-secondary)", marginLeft: "6px" }}>
-                          (본인 포함 {minQuota}~{studyRoomDetail?.maxQuota || selectedStudyRoom?.maxQuota || 10}인실)
-                        </span>
-                      )}
-                    </div>
-                    <CompanionQuotaBadge $isSatisfied={isSatisfied}>
-                      {minCompanions > 0
-                        ? `동반자 ${companions.length}/${minCompanions}명 ${isSatisfied ? "충족" : "필요"}`
-                        : `동반자 ${companions.length}명`}
-                    </CompanionQuotaBadge>
-                  </CompanionHeader>
-
-                  {minCompanions > 0 && !isSatisfied && (
-                    <span style={{ fontSize: "11.5px", color: "var(--text-error)" }}>
-                      ※ 동반 이용자를 최소 {minCompanions}명 이상 등록해야 예약이 가능합니다.
-                    </span>
-                  )}
-
-                  <CompanionInputRow>
-                    <CompanionInput
-                      type="text"
-                      placeholder="이름"
-                      value={companionName}
-                      onChange={(e) => setCompanionName(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleAddCompanion();
-                        }
-                      }}
-                    />
-                    <CompanionInput
-                      type="text"
-                      placeholder="학번"
-                      value={companionMemberNo}
-                      onChange={(e) => setCompanionMemberNo(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleAddCompanion();
-                        }
-                      }}
-                    />
-                    <CompanionAddBtn
-                      type="button"
-                      disabled={isSearchingCompanion || !companionName.trim() || !companionMemberNo.trim()}
-                      onClick={handleAddCompanion}
-                    >
-                      {isSearchingCompanion ? (
-                        <RefreshCw size={14} className="spin" />
-                      ) : (
-                        <UserPlus size={14} />
-                      )}
-                      <span>추가</span>
-                    </CompanionAddBtn>
-                  </CompanionInputRow>
-
-                  {companions.length > 0 && (
-                    <CompanionChipList>
-                      {companions.map((c) => (
-                        <CompanionChip key={c.id}>
-                          <span>
-                            {c.name} ({c.memberNo})
-                          </span>
-                          <CompanionChipDeleteBtn
-                            type="button"
-                            onClick={() => handleRemoveCompanion(c.id)}
-                            title="삭제"
-                          >
-                            <X size={14} />
-                          </CompanionChipDeleteBtn>
-                        </CompanionChip>
-                      ))}
-                    </CompanionChipList>
-                  )}
-                </CompanionSection>
+                <Choice
+                  key={mins}
+                  type="button"
+                  aria-pressed={currentDuration === mins}
+                  $selected={currentDuration === mins}
+                  onClick={() => handleSelectDuration(mins)}
+                >
+                  {mins < 60 ? `${mins}분` : `${mins / 60}시간`}
+                </Choice>
               );
-            })()}
+            })}
+          </ChoiceRow>
 
-            {/* 동반이용자 개인정보 동의 */}
-            <PrivacyAgreeContainer onClick={() => setIsPrivacyAgreed((prev) => !prev)}>
-              <PrivacyAgreeLabel>
-                <CustomCheckbox $checked={isPrivacyAgreed}>
-                  {isPrivacyAgreed && <Check size={11} color="var(--text-on-brand)" strokeWidth={3} />}
-                </CustomCheckbox>
-                <span>
-                  동반이용자 개인정보 수집 및 이용 동의 <span style={{ color: "var(--text-error)" }}>*필수</span>
-                </span>
-              </PrivacyAgreeLabel>
-              <PrivacyNoticeText>
-                스터디룸 이용 및 입실 확인 관리를 위해 동반이용자의 이름 및 학번 정보를 수집·이용하는 것에 동의합니다.
-              </PrivacyNoticeText>
-            </PrivacyAgreeContainer>
+          <InputField
+            label="사용 목적*"
+            value={reservePurpose}
+            onChange={setReservePurpose}
+            placeholder="예: 과제 및 스터디"
+          />
 
-            {/* 기타 요청사항 */}
-            <FormGroup>
-              <FormLabel>기타 요청사항 (선택)</FormLabel>
-              <FormInput
+          <FieldGroup>
+            <CardTopRow>
+              <FieldLabel>동반 이용자</FieldLabel>
+              <Tag $tone={companionsSatisfied ? "brand" : "danger"}>
+                {minCompanions > 0 ? `${companions.length}/${minCompanions}명` : `${companions.length}명`}
+              </Tag>
+            </CardTopRow>
+            {minCompanions > 0 && !companionsSatisfied && (
+              <FieldHelp>{`함께 이용할 사람을 ${minCompanions}명 이상 등록해주세요.`}</FieldHelp>
+            )}
+            <CompanionRow>
+              <TextInput
                 type="text"
-                value={reserveNotes}
-                onChange={(e) => setReserveNotes(e.target.value)}
-                placeholder="요청사항이 있을 경우 입력해주세요."
+                aria-label="동반 이용자 이름"
+                placeholder="이름"
+                value={companionName}
+                onChange={(e) => setCompanionName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleAddCompanion();
+                  }
+                }}
               />
-            </FormGroup>
+              <TextInput
+                type="text"
+                aria-label="동반 이용자 학번"
+                placeholder="학번"
+                value={companionMemberNo}
+                onChange={(e) => setCompanionMemberNo(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void handleAddCompanion();
+                  }
+                }}
+              />
+              <PillButton
+                size="L"
+                style={{ padding: "0 16px" }}
+                loading={isSearchingCompanion}
+                disabled={!companionName.trim() || !companionMemberNo.trim()}
+                onClick={() => void handleAddCompanion()}
+              >
+                추가
+              </PillButton>
+            </CompanionRow>
+            {companions.map((c) => (
+              <CardTopRow key={c.id}>
+                <CompanionName>{`${c.name} (${c.memberNo})`}</CompanionName>
+                <PillButton
+                  tone="secondary"
+                  aria-label={`${c.name} 삭제`}
+                  onClick={() => handleRemoveCompanion(c.id)}
+                >
+                  삭제
+                </PillButton>
+              </CardTopRow>
+            ))}
+          </FieldGroup>
 
-            <ModalActionBtnGroup>
-              <CapsuleButton
-                variant="primary"
-                fullWidth
-                disabled={isSubmittingBooking}
-                loading={isSubmittingBooking}
-                onClick={handleSubmitStudyBooking}
-                style={{ fontSize: "15px", padding: "12px 20px" }}
-              >
-                예약 신청하기
-              </CapsuleButton>
-              <SecondaryActionBtn
-                type="button"
-                onClick={handleRegisterStudySlotSniper}
-                style={{ width: "100%", padding: "12px", justifyContent: "center" }}
-              >
-                <Bell size={14} />
-                <span>이 시간대 취소표 알림 받기</span>
-              </SecondaryActionBtn>
-            </ModalActionBtnGroup>
-          </BookingForm>
+          <AgreeRow
+            type="button"
+            role="checkbox"
+            aria-checked={isPrivacyAgreed}
+            onClick={() => setIsPrivacyAgreed((prev) => !prev)}
+          >
+            <AgreeBox $checked={isPrivacyAgreed}>
+              {isPrivacyAgreed && <Icon name="check" size={16} color="var(--text-on-brand)" />}
+            </AgreeBox>
+            <AgreeText>
+              <strong>동반이용자 개인정보 수집 및 이용 동의 (필수)</strong>
+              <span>
+                스터디룸 이용 및 입실 확인 관리를 위해 동반이용자의 이름 및 학번 정보를
+                수집·이용하는 것에 동의해요.
+              </span>
+            </AgreeText>
+          </AgreeRow>
+
+          <InputField
+            label="기타 요청사항 (선택)"
+            value={reserveNotes}
+            onChange={setReserveNotes}
+            placeholder="요청사항이 있으면 입력해주세요"
+          />
+
+          <SheetActions>
+            <PillButton
+              tone="primary"
+              size="L"
+              full
+              loading={isSubmittingBooking}
+              onClick={() => void handleSubmitStudyBooking()}
+            >
+              예약하기
+            </PillButton>
+            <PillButton
+              tone="secondary"
+              size="L"
+              full
+              onClick={() => void handleRegisterStudySlotSniper()}
+            >
+              취소표 알림 받기
+            </PillButton>
+          </SheetActions>
         </SheetContainer>
       </BottomSheet>
 
-      {/* 확인/취소 공용 모달 */}
       <Modal
         isOpen={confirmModal.isOpen}
         onClose={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))}
         title={confirmModal.title}
         description={confirmModal.description}
-        primaryButton={{
-          text: "확인",
-          variant: "brand",
-          onClick: confirmModal.onConfirm,
-        }}
+        primaryButton={{ text: "확인", variant: "brand", onClick: confirmModal.onConfirm }}
         secondaryButton={{
           text: "취소",
           variant: "secondary",
@@ -2136,7 +1955,6 @@ export default function MobileLibraryHubPage() {
         }}
       />
 
-      {/* 안내 공용 모달 */}
       <Modal
         isOpen={alertModal.isOpen}
         onClose={() => setAlertModal((prev) => ({ ...prev, isOpen: false }))}
@@ -2148,1266 +1966,226 @@ export default function MobileLibraryHubPage() {
           onClick: () => setAlertModal((prev) => ({ ...prev, isOpen: false })),
         }}
       />
-
-      <FootnoteText>이 폰에서 직접 작업이 수행돼요.</FootnoteText>
-    </Container>
+    </Page>
   );
 }
 
-// ================= STYLES =================
+/** 카드 전체를 버튼처럼 누르게 한다. 안쪽 버튼에서 올라온 키 입력은 무시한다. */
+function tapProps(onTap: () => void) {
+  return {
+    role: "button" as const,
+    tabIndex: 0,
+    onClick: onTap,
+    onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
+      if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
+      e.preventDefault();
+      onTap();
+    },
+  };
+}
 
-const Container = styled.div`
-  padding: 16px ${MOBILE_PAGE_GUTTER} calc(24px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-  max-width: 600px;
-  margin: 0 auto;
-  min-height: 100vh;
-  box-sizing: border-box;
+/** "2026-11-30 13:00" → "13:00" */
+function timeOnly(value?: string): string {
+  if (!value) return "-";
+  return value.length >= 16 ? value.slice(11, 16) : value;
+}
 
-  @media ${DESKTOP_MEDIA} {
-    max-width: 1200px;
-    padding: 24px 0 calc(32px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
-  }
-`;
+type SlotType = "avail" | "occ" | "past";
 
-const FootnoteText = styled.p`
-  margin: 20px 0 0;
-  font-size: 12.5px;
-  color: var(--text-tertiary);
-  text-align: center;
-  line-height: 1.4;
-`;
+const SLOT_COLOR: Record<SlotType, ReturnType<typeof css>> = {
+  avail: css`
+    background: var(--blue-200);
+  `,
+  occ: css`
+    background: var(--gray-400);
+  `,
+  past: css`
+    background: var(--bg-disabled);
+  `,
+};
 
-const TabBar = styled.div`
-  display: flex;
-  background: var(--bg-muted);
-  padding: 4px;
-  border-radius: 14px;
-  margin-bottom: 16px;
-`;
-
-const TabItem = styled.button<{ $active: boolean }>`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 0;
-  font-size: 13px;
-  font-weight: ${({ $active }) => ($active ? "700" : "500")};
-  color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
-  background: ${({ $active }) => ($active ? "var(--bg-base)" : "transparent")};
-  border-radius: 10px;
-  border: none;
-  cursor: pointer;
-  box-shadow: ${({ $active }) => ($active ? "0 2px 6px rgba(0, 0, 0, 0.06)" : "none")};
-  position: relative;
-  transition: all 0.15s ease;
-`;
-
-const BadgeDot = styled.div`
-  position: absolute;
-  top: 8px;
-  right: 14px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--interactive-primary);
-`;
-
-const BannerCard = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  padding: 14px 16px;
-  margin-bottom: 16px;
-  cursor: pointer;
-  transition: transform 0.12s ease-in-out;
-
-  &:active {
-    transform: scale(0.98);
-    background: var(--bg-muted);
-  }
-`;
-
-const BannerLeft = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-`;
-
-const BannerText = styled.div`
-  display: flex;
-  flex-direction: column;
-  strong {
-    font-size: 14px;
-    color: var(--text-primary);
-  }
-  span {
-    font-size: 12px;
-    color: var(--text-secondary);
-    margin-top: 2px;
-  }
-`;
-
-const ToastMessage = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-success);
-  color: var(--border-success);
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 14px;
-`;
-
-const Section = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-`;
-
-const SectionHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-`;
-
-const SectionTitle = styled.h3`
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-  margin: 0;
-`;
-
-const SubTitle = styled.h4`
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  margin: 0 0 6px 4px;
-`;
-
-const RefreshButton = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  font-size: 12px;
-  color: var(--text-secondary);
-  cursor: pointer;
-`;
-
-const SkeletonList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  @media ${DESKTOP_MEDIA} {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 16px;
-  }
-`;
-
-const RoomGrid = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  @media ${DESKTOP_MEDIA} {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 16px;
-  }
-`;
-
-const RoomCardBox = styled(Box)`
-  width: 100%;
-  cursor: pointer;
-  transition: transform 0.12s ease-in-out;
-
-  &:active {
-    transform: scale(0.99);
-  }
-`;
-
-const RoomHeader = styled.div`
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 10px;
-  box-sizing: border-box;
-`;
-
-const RoomName = styled.div`
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-  flex: 1;
-`;
-
-const SeatBadge = styled.span<{ $isFull: boolean }>`
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 8px;
-  border-radius: 6px;
-  flex-shrink: 0;
-  background: ${({ $isFull }) => ($isFull ? "var(--bg-error)" : "var(--bg-brand)")};
-  color: ${({ $isFull }) => ($isFull ? "var(--text-error)" : "var(--text-brand)")};
-`;
-
-const ProgressBarContainer = styled.div`
-  width: 100%;
-  height: 6px;
-  background: var(--bg-muted);
-  border-radius: 999px;
-  overflow: hidden;
-  margin-bottom: 8px;
-`;
-
-const ProgressBarFill = styled.div<{ $rate: number; $isFull: boolean }>`
-  width: ${({ $rate }) => Math.min(100, Math.max(0, $rate))}%;
-  height: 100%;
-  background: ${({ $isFull }) => ($isFull ? "var(--text-error)" : "var(--interactive-primary)")};
-  border-radius: 999px;
-  transition: width 0.3s ease;
-`;
-
-const SeatStatRow = styled.div`
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--text-secondary);
-  margin-bottom: 4px;
-`;
-
-const ButtonRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-`;
-
-const PrimaryActionBtn = styled.button`
-  flex: 1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-on-brand);
-  background: var(--interactive-primary);
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-
-  &:active {
-    transform: scale(0.98);
-  }
-`;
-
-const SecondaryActionBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-
-  &:active {
-    transform: scale(0.98);
-  }
-`;
-
-const DangerActionBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-error);
-  background: var(--bg-error);
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: transform 0.12s ease;
-
-  &:active {
-    transform: scale(0.98);
-  }
-`;
-
-const FilterArea = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 14px;
-  width: 100%;
-  box-sizing: border-box;
-`;
-
-const SearchBox = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  padding: 9px 12px;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.15s ease;
-
-  &:focus-within {
-    border-color: var(--interactive-primary);
-  }
-`;
-
-const SearchInput = styled.input`
-  flex: 1;
-  border: none;
-  background: transparent;
-  font-size: 13.5px;
-  color: var(--text-primary);
-  outline: none;
+const keepWords = css`
   min-width: 0;
-
-  &::placeholder {
-    color: var(--text-tertiary);
-  }
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
-const ClearBtn = styled.button`
-  background: none;
-  border: none;
-  padding: 2px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-disabled);
+const TapCard = styled(Card)`
   cursor: pointer;
-  border-radius: 50%;
-
-  &:hover {
-    color: var(--text-primary);
-  }
-`;
-
-const ChipRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 2px;
-  width: 100%;
-  box-sizing: border-box;
-  -webkit-overflow-scrolling: touch;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const FilterChip = styled.button<{ $active: boolean }>`
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  font-size: 12.5px;
-  font-weight: ${({ $active }) => ($active ? "600" : "500")};
-  color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
-  background: ${({ $active }) => ($active ? "var(--bg-brand)" : "var(--bg-muted)")};
-  border: 1px solid ${({ $active }) => ($active ? "var(--interactive-primary)" : "var(--border-default)")};
-  border-radius: 999px;
-  cursor: pointer;
-  transition: all 0.12s ease;
-  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
 
   &:active {
-    transform: scale(0.97);
+    background: var(--bg-subtle);
   }
 `;
 
-const EmptyBox = styled.div`
+const CardTopRow = styled.div`
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 36px 16px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  color: var(--text-secondary);
-  text-align: center;
-  gap: 6px;
+  justify-content: space-between;
+  gap: var(--space-2);
   width: 100%;
-  box-sizing: border-box;
 `;
 
-const EmptyTitle = styled.div`
-  font-size: 14px;
-  font-weight: 600;
+const CardName = styled.h3`
+  ${typography.heading2}
+  ${keepWords}
+  margin: 0;
   color: var(--text-primary);
-  margin-top: 4px;
 `;
 
-const EmptyDesc = styled.div`
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.5;
+const CardMeta = styled.p`
+  ${typography.caption1}
+  ${keepWords}
+  margin: var(--space-2) 0 0;
+  color: var(--text-tertiary);
 `;
 
-const FavSection = styled.div`
+const CardActions = styled(PillRow)`
+  margin-top: var(--space-4);
+`;
+
+const CardActionStack = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-`;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
 
-const FavHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-`;
-
-const FavTitle = styled.span`
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-primary);
-`;
-
-const FavGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-
-  @media ${DESKTOP_MEDIA} {
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 12px;
+  /* 세로로 쌓을 때 flex: 1이 버튼 높이를 바꾸지 않게 한다. */
+  > button {
+    flex: 0 0 auto;
   }
 `;
 
-const FavCard = styled.div`
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const FavCardTop = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-`;
-
-const FavName = styled.div`
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
+const Progress = styled.div`
+  width: 100%;
+  height: 6px;
+  margin-top: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--bg-muted);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 `;
 
-const FavBadge = styled.span<{ $isAvail: boolean }>`
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 2px 5px;
-  border-radius: 4px;
-  background: ${({ $isAvail }) => ($isAvail ? "var(--bg-subtle)" : "var(--bg-error)")};
-  color: ${({ $isAvail }) => ($isAvail ? "var(--border-success)" : "var(--text-error)")};
-  border: 1px solid ${({ $isAvail }) => ($isAvail ? "var(--border-success)" : "var(--border-error)")};
+const ProgressFill = styled.div<{ $rate: number; $isFull: boolean }>`
+  width: ${({ $rate }) => $rate}%;
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: ${({ $isFull }) => ($isFull ? "var(--text-error)" : "var(--interactive-primary)")};
 `;
 
-const FavBtnRow = styled.div`
+const PreviewRow = styled.div`
   display: flex;
-  align-items: center;
-  gap: 4px;
-`;
-
-const FavActionBtn = styled.button`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 6px 8px;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: var(--text-brand);
-  background: var(--bg-brand);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-`;
-
-const FavDeleteBtn = styled.button`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 6px;
-  color: var(--text-disabled);
-  background: var(--bg-muted);
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-`;
-
-const StudyGrid = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-
-  @media ${DESKTOP_MEDIA} {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 16px;
-  }
-`;
-
-const StudyCardBox = styled(Box)`
-  width: 100%;
-  cursor: pointer;
-  transition: transform 0.12s ease-in-out;
-
-  &:active {
-    transform: scale(0.99);
-  }
-`;
-
-const StudyHeader = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  margin-bottom: 10px;
-`;
-
-const StudyHeaderLeft = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-`;
-
-const StudyTitleRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`;
-
-const StudyName = styled.div`
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--text-primary);
-`;
-
-const StudyLocation = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-secondary);
-`;
-
-const DisabledNoticeCard = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: 14px;
-  padding: 14px 16px;
-  margin-bottom: 8px;
-
-  @media ${DESKTOP_MEDIA} {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-  }
-`;
-
-const DisabledNoticeLeft = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 12px;
-`;
-
-const DisabledNoticeText = styled.div`
-  display: flex;
-  flex-direction: column;
   gap: 2px;
-  strong {
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--text-primary);
-  }
-  span {
-    font-size: 12px;
-    color: var(--text-secondary);
-    line-height: 1.4;
-  }
-`;
-
-const StudyOccupancyBadge = styled.span<{ $type: string }>`
-  font-size: 11px;
-  font-weight: 600;
-  padding: 3px 7px;
-  border-radius: 6px;
-  background: ${({ $type }) =>
-    $type === "avail" ? "var(--bg-subtle)" : $type === "warning" ? "var(--bg-warn)" : "var(--bg-error)"};
-  color: ${({ $type }) =>
-    $type === "avail" ? "var(--border-success)" : $type === "warning" ? "var(--text-warn)" : "var(--text-error)"};
-  border: 1px solid ${({ $type }) =>
-    $type === "avail" ? "var(--border-success)" : $type === "warning" ? "var(--border-warn)" : "var(--border-error)"};
-`;
-
-const QuotaBadge = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--bg-muted);
-  color: var(--text-secondary);
-  padding: 3px 7px;
-  border-radius: 6px;
-`;
-
-const StudyPreviewBarBox = styled.div`
   width: 100%;
-  box-sizing: border-box;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: 10px;
-  padding: 10px 12px;
-  margin-bottom: 10px;
+  margin-top: var(--space-3);
 `;
 
-const StudyPreviewSlotRow = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  gap: 3px;
-  height: 10px;
+const PreviewSlot = styled.div<{ $type: SlotType }>`
+  flex: 1 1 0;
+  height: 8px;
+  border-radius: var(--radius-full);
+  ${({ $type }) => SLOT_COLOR[$type]}
 `;
 
-const StudyPreviewSlot = styled.div<{ $type: string }>`
-  flex: 1;
-  border-radius: 3px;
-  background: ${({ $type }) =>
-    $type === "avail" ? "var(--border-success)" : $type === "occ" ? "var(--text-error)" : "var(--gray-300)"};
-`;
-
-const StudyPreviewTimeLabels = styled.div`
-  width: 100%;
-  box-sizing: border-box;
+const PreviewLabels = styled.div`
+  ${typography.caption1}
   display: flex;
   justify-content: space-between;
-  font-size: 10px;
-  color: var(--text-disabled);
-  margin-top: 4px;
+  margin-top: var(--space-1);
+  color: var(--text-tertiary);
 `;
 
-const TagRow = styled.div`
-  width: 100%;
-  box-sizing: border-box;
+const TagWrap = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
 `;
 
-const TagChip = styled.span`
-  font-size: 11px;
-  color: var(--text-secondary);
-  background: var(--bg-muted);
-  padding: 2px 7px;
-  border-radius: 6px;
-`;
-
-const ActiveSeatHeader = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-`;
-
-const ActiveBadge = styled.span<{ $isTemp?: boolean }>`
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: ${({ $isTemp }) => ($isTemp ? "var(--bg-warn)" : "var(--bg-subtle)")};
-  color: ${({ $isTemp }) => ($isTemp ? "var(--text-warn)" : "var(--border-success)")};
-  border: 1px solid ${({ $isTemp }) => ($isTemp ? "var(--border-warn)" : "var(--border-success)")};
-`;
-
-const SeatRoomTitle = styled.div`
-  font-size: 15px;
-  color: var(--text-primary);
-  strong {
-    font-size: 16px;
-    color: var(--text-brand);
-  }
-`;
-
-const TempNoticeBox = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  gap: 10px;
-  background: var(--bg-warn);
-  border: 1px solid var(--border-warn);
-  border-radius: 12px;
-  padding: 12px;
-  margin-bottom: 12px;
-`;
-
-const ExpiryBadge = styled.span<{ $urgent?: boolean }>`
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: 4px;
-  background: ${({ $urgent }) => ($urgent ? "var(--bg-error)" : "var(--bg-warn)")};
-  color: ${({ $urgent }) => ($urgent ? "var(--text-error)" : "var(--text-warn)")};
-`;
-
-const NoticeBulletList = styled.ul`
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 11.5px;
-  color: var(--text-warn);
-  line-height: 1.5;
-`;
-
-const SeatTimeInfo = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  margin-bottom: 14px;
-`;
-
-const ActionRow = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  gap: 8px;
-  margin-bottom: 10px;
-`;
-
-const ReminderRow = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 8px;
-  border-radius: 8px;
-  background: var(--bg-warn);
-  color: rgb(180, 83, 9);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-`;
-
-const ReservationList = styled.div`
-  width: 100%;
-  box-sizing: border-box;
+const TempNotice = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
-
-  @media ${DESKTOP_MEDIA} {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
-    gap: 16px;
-  }
+  gap: var(--space-1);
+  margin-top: var(--space-3);
 `;
 
-const ReservationTop = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-  strong {
-    font-size: 14px;
-    color: var(--text-primary);
-  }
+const TempNoticeTitle = styled.strong`
+  ${typography.label2}
+  ${keepWords}
+  color: var(--text-warn);
 `;
 
-const ReservationStatus = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--bg-brand);
-  color: var(--text-brand);
-  padding: 2px 6px;
-  border-radius: 4px;
-`;
-
-const ReservationTime = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
+const TempNoticeText = styled.p`
+  ${typography.body2}
+  ${keepWords}
+  margin: 0;
   color: var(--text-secondary);
-  margin-bottom: 4px;
 `;
 
-const ReservationNote = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  font-size: 11px;
-  color: var(--text-disabled);
-  margin-bottom: 10px;
-`;
-
-const ReservationActionRow = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  gap: 6px;
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-default);
-`;
-
-const SmallActionBtn = styled.button<{ $danger?: boolean }>`
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
-  background: ${({ $danger }) => ($danger ? "var(--bg-error)" : "var(--interactive-primary)")};
-  color: ${({ $danger }) => ($danger ? "var(--text-error)" : "var(--text-on-brand)")};
-`;
-
-// 바텀시트 공용 스타일
 const SheetContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding-bottom: 24px;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
 `;
 
 const SheetHeader = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-1);
+  padding-top: var(--space-4);
 `;
 
 const SheetTitle = styled.h2`
+  ${typography.title2}
+  ${keepWords}
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
   color: var(--text-primary);
 `;
 
-const SheetSubtitle = styled.div`
-  font-size: 13px;
-  color: var(--text-secondary);
+const SheetSubtitle = styled.p`
+  ${typography.body2}
+  ${keepWords}
+  margin: 0;
+  color: var(--text-tertiary);
 `;
 
-const SeatLegendRow = styled.div`
-  display: flex;
-  gap: 14px;
-  font-size: 12px;
-  color: var(--text-secondary);
-`;
-
-const SeatLegendItem = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-`;
-
-const SeatLegendBox = styled.div<{ $color: string; $border: string }>`
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  background: ${({ $color }) => $color};
-  border: 1px solid ${({ $border }) => $border};
-`;
-
-const SeatGridContainer = styled.div`
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  max-height: 420px;
-  overflow-y: auto;
-  padding: 4px;
-`;
-
-const SeatButton = styled.button<{
-  $isOccupied: boolean;
-  $isReservable: boolean;
-  $isDisabled: boolean;
-}>`
-  aspect-ratio: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  border: 1px solid
-    ${({ $isReservable, $isOccupied }) =>
-      $isReservable ? "var(--border-brand-subtle)" : $isOccupied ? "var(--border-error-subtle)" : "var(--border-default)"};
-  background: ${({ $isReservable, $isOccupied }) =>
-    $isReservable ? "var(--bg-brand)" : $isOccupied ? "var(--bg-error)" : "var(--bg-muted)"};
-  color: ${({ $isReservable, $isOccupied }) =>
-    $isReservable ? "var(--text-brand)" : $isOccupied ? "var(--text-error)" : "var(--text-tertiary)"};
-  cursor: ${({ $isDisabled }) => ($isDisabled ? "not-allowed" : "pointer")};
-  transition: transform 0.1s ease;
-
-  &:active {
-    transform: ${({ $isDisabled }) => ($isDisabled ? "none" : "scale(0.95)")};
-  }
-`;
-
-const RoomInfoBadgesRow = styled.div`
+const Legend = styled.div`
+  ${typography.caption1}
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 6px;
+  gap: var(--space-3);
+  color: var(--text-tertiary);
 `;
 
-const RoomInfoBadgeItem = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  background: var(--bg-muted);
-  padding: 3px 8px;
-  border-radius: 6px;
-`;
-
-const NoticeCard = styled.div`
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  overflow: hidden;
-`;
-
-const NoticeHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  cursor: pointer;
-`;
-
-const NoticeTitle = styled.div`
-  display: flex;
+const LegendItem = styled.span`
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-primary);
 `;
 
-const NoticeToggleBtn = styled.button`
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-`;
-
-const NoticeBody = styled.div`
-  padding: 0 14px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-`;
-
-const NoticeSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-`;
-
-const NoticeSubTitle = styled.div`
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-`;
-
-const NoticeText = styled.div`
-  font-size: 11.5px;
-  color: var(--text-secondary);
-  line-height: 1.45;
-  white-space: pre-wrap;
-`;
-
-const DateSelectorRow = styled.div`
-  display: flex;
-  gap: 8px;
-`;
-
-const DateBtn = styled.button<{ $active: boolean }>`
-  flex: 1;
-  padding: 10px;
-  font-size: 13px;
-  font-weight: ${({ $active }) => ($active ? "700" : "500")};
-  border-radius: 10px;
-  border: 1px solid ${({ $active }) => ($active ? "var(--text-brand)" : "var(--border-default)")};
-  background: ${({ $active }) => ($active ? "var(--bg-brand)" : "var(--bg-base)")};
-  color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
-  cursor: pointer;
-`;
-
-const TimelineSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  padding: 12px;
-`;
-
-const TimelineHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-`;
-
-const LegendRow = styled.div`
-  display: flex;
-  gap: 8px;
-`;
-
-const LegendItem = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 11px;
-  color: var(--text-secondary);
-`;
-
-const LegendDot = styled.div<{ $type: string }>`
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: ${({ $type }) =>
-    $type === "avail" ? "rgb(134, 239, 172)" : $type === "occ" ? "rgb(252, 165, 165)" : "var(--gray-300)"};
-`;
-
-const TimelineGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 6px;
-  max-height: 200px;
-  overflow-y: auto;
-  padding: 4px 0;
-`;
-
-const HourSlot = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-`;
-
-const HourLabel = styled.div`
-  font-size: 10px;
-  color: var(--text-disabled);
-  text-align: center;
-`;
-
-const MinuteBars = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-`;
-
-const MinuteBar = styled.div<{ $type: string }>`
-  height: 6px;
-  border-radius: 2px;
-  background: ${({ $type }) =>
-    $type === "avail" ? "rgb(134, 239, 172)" : $type === "occ" ? "rgb(252, 165, 165)" : "var(--gray-200)"};
-`;
-
-const BookingForm = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-`;
-
-const TimeRangeRow = styled.div`
-  display: flex;
-  gap: 10px;
-`;
-
-const TimeSelectBox = styled.div`
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`;
-
-const FormGroup = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-`;
-
-const FormLabel = styled.label`
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-`;
-
-const DurationSummaryText = styled.span`
-  color: var(--text-brand);
-`;
-
-const FormSelect = styled.select`
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-base);
-  font-size: 14px;
-  color: var(--text-primary);
-  outline: none;
-`;
-
-const FormInput = styled.input`
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-base);
-  font-size: 13px;
-  color: var(--text-primary);
-  outline: none;
-`;
-
-const DurationBtnGroup = styled.div`
-  display: flex;
-  gap: 6px;
-`;
-
-const DurationBtn = styled.button<{ $active: boolean }>`
-  flex: 1;
-  padding: 8px 0;
-  font-size: 12px;
-  font-weight: ${({ $active }) => ($active ? "700" : "500")};
-  border-radius: 8px;
-  border: 1px solid ${({ $active }) => ($active ? "var(--text-brand)" : "var(--border-default)")};
-  background: ${({ $active }) => ($active ? "var(--bg-brand)" : "var(--bg-muted)")};
-  color: ${({ $active }) => ($active ? "var(--text-brand)" : "var(--text-secondary)")};
-  cursor: pointer;
-`;
-
-const CompanionSection = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
-  padding: 12px;
-`;
-
-const CompanionHeader = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-`;
-
-const CompanionTitle = styled.span`
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-primary);
-`;
-
-const CompanionQuotaBadge = styled.span<{ $isSatisfied: boolean }>`
-  font-size: 11px;
-  font-weight: 600;
-  padding: 2px 6px;
+const LegendBox = styled.span<{ $type: SlotType }>`
+  width: 12px;
+  height: 12px;
   border-radius: 4px;
-  background: ${({ $isSatisfied }) => ($isSatisfied ? "var(--bg-subtle)" : "var(--bg-error)")};
-  color: ${({ $isSatisfied }) => ($isSatisfied ? "var(--border-success)" : "var(--text-error)")};
-  border: 1px solid ${({ $isSatisfied }) => ($isSatisfied ? "var(--border-success)" : "var(--border-error)")};
+  ${({ $type }) => SLOT_COLOR[$type]}
 `;
 
-const CompanionInputRow = styled.div`
-  display: flex;
-  gap: 6px;
+const SeatGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: var(--space-2);
 `;
 
-const CompanionInput = styled.input`
-  flex: 1;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-base);
-  font-size: 12px;
-  color: var(--text-primary);
-  outline: none;
-`;
-
-const CompanionAddBtn = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: none;
-  background: var(--interactive-primary);
-  color: var(--text-on-brand);
-  font-size: 12px;
-  font-weight: 600;
+const SeatButton = styled.button<{ $available: boolean }>`
+  ${typography.label2}
+  height: 44px;
+  padding: 0;
+  border: 1px solid
+    ${({ $available }) => ($available ? "var(--border-brand-subtle)" : "var(--border-default)")};
+  border-radius: 12px;
+  background: ${({ $available }) => ($available ? "var(--bg-brand)" : "var(--bg-muted)")};
+  color: ${({ $available }) => ($available ? "var(--text-brand)" : "var(--text-tertiary)")};
   cursor: pointer;
 
   &:disabled {
@@ -3417,75 +2195,219 @@ const CompanionAddBtn = styled.button`
   }
 `;
 
-const CompanionChipList = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-`;
-
-const CompanionChip = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 8px;
-  border-radius: 6px;
-  background: var(--bg-brand);
-  color: var(--text-brand);
-  font-size: 12px;
-`;
-
-const CompanionChipDeleteBtn = styled.button`
-  background: none;
-  border: none;
-  color: var(--text-brand);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  padding: 0;
-`;
-
-const PrivacyAgreeContainer = styled.div`
+const Notice = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--bg-muted);
-  border: 1px solid var(--border-default);
+`;
+
+const NoticeToggle = styled.button`
+  ${typography.label2}
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  text-align: left;
   cursor: pointer;
 `;
 
-const PrivacyAgreeLabel = styled.div`
+const NoticeBody = styled.div`
+  ${typography.body2}
+  color: var(--text-tertiary);
+
+  p {
+    ${keepWords}
+    margin: 0 0 var(--space-2);
+    white-space: pre-line;
+  }
+`;
+
+const ChoiceRow = styled.div`
   display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
+  gap: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+`;
+
+const Choice = styled.button<{ $selected: boolean }>`
+  ${typography.label2}
+  flex: 1 0 auto;
+  height: 40px;
+  padding: 0 var(--space-2);
+  border: 1px solid
+    ${({ $selected }) => ($selected ? "var(--border-brand-subtle)" : "var(--border-default)")};
+  border-radius: var(--radius-full);
+  background: ${({ $selected }) => ($selected ? "var(--bg-brand)" : "var(--bg-base)")};
+  color: ${({ $selected }) => ($selected ? "var(--text-brand)" : "var(--text-secondary)")};
+  white-space: nowrap;
+  cursor: pointer;
+`;
+
+const FieldGroup = styled.div`
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+`;
+
+const FieldLabel = styled.span`
+  ${typography.label2}
+  color: var(--text-secondary);
+`;
+
+const FieldHelp = styled.p`
+  ${typography.caption1}
+  ${keepWords}
+  margin: 0;
+  color: var(--text-error);
+`;
+
+const TimelineGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-2) 6px;
+`;
+
+const HourSlot = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  min-width: 0;
+`;
+
+const HourLabel = styled.span`
+  ${typography.caption1}
+  flex: 0 0 100%;
+  color: var(--text-tertiary);
+  text-align: center;
+`;
+
+const MinuteBar = styled.button<{ $type: SlotType }>`
+  flex: 1 1 0;
+  height: 16px;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+  ${({ $type }) => SLOT_COLOR[$type]}
+
+  &:disabled {
+    cursor: default;
+  }
+`;
+
+const fieldBox = css`
+  ${typography.body1}
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  box-sizing: border-box;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-subtle);
   color: var(--text-primary);
 `;
 
-const CustomCheckbox = styled.div<{ $checked: boolean }>`
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  border: 1.5px solid ${({ $checked }) => ($checked ? "var(--interactive-primary)" : "var(--border-default)")};
-  background: ${({ $checked }) => ($checked ? "var(--interactive-primary)" : "var(--bg-base)")};
+const SelectBox = styled.span`
+  position: relative;
+  display: block;
+
+  > :last-child {
+    position: absolute;
+    top: 14px;
+    right: 12px;
+    pointer-events: none;
+  }
+`;
+
+/* 기본 모양을 끄면 글자가 위에 붙으므로 줄 높이로 세로 가운데를 맞춘다. */
+const Select = styled.select`
+  ${fieldBox}
+  padding: 10px 32px 10px var(--space-3);
+  appearance: none;
+  text-overflow: ellipsis;
+
+  @media (max-width: 359px) {
+    padding-right: 28px;
+    font-size: var(--body-2-font-size);
+  }
+`;
+
+const TextInput = styled.input`
+  ${fieldBox}
+  flex: 1 1 0;
+
+  &::placeholder {
+    color: var(--text-tertiary);
+  }
+`;
+
+const CompanionRow = styled(PillRow)`
+  align-items: center;
+`;
+
+const CompanionName = styled.span`
+  ${typography.body2}
+  ${keepWords}
+  color: var(--text-primary);
+`;
+
+const AgreeRow = styled.button`
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+`;
+
+const AgreeBox = styled.span<{ $checked: boolean }>`
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.15s ease;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  border: 1px solid
+    ${({ $checked }) => ($checked ? "var(--border-brand)" : "var(--border-strong)")};
+  border-radius: 6px;
+  background: ${({ $checked }) => ($checked ? "var(--interactive-primary)" : "var(--bg-base)")};
 `;
 
-const PrivacyNoticeText = styled.div`
-  font-size: 11px;
-  color: var(--text-secondary);
-  line-height: 1.4;
-  padding-left: 24px;
-`;
-
-const ModalActionBtnGroup = styled.div`
+const AgreeText = styled.span`
+  ${typography.caption1}
+  ${keepWords}
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: var(--space-1);
+  color: var(--text-tertiary);
+
+  strong {
+    ${typography.label2}
+    color: var(--text-primary);
+  }
+`;
+
+const SheetActions = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+
+  > button {
+    flex: 0 0 auto;
+  }
 `;
