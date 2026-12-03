@@ -1,0 +1,338 @@
+import styled from "styled-components";
+import { RefreshCw, Search, X } from "lucide-react";
+import type { LibrarySeat, LibrarySeatRoom } from "@/apis/library";
+import Box from "@/components/common/Box";
+import Skeleton from "@/components/common/Skeleton";
+import FavoriteSeatGrid from "./FavoriteSeatGrid";
+import {
+  CardGrid,
+  ChipRow,
+  ClearBtn,
+  EmptyBox,
+  EmptyDesc,
+  EmptyTitle,
+  FilterArea,
+  FilterChip,
+  RefreshButton,
+  SearchBox,
+  SearchInput,
+  SecondaryActionBtn,
+  Section,
+  SectionHeader,
+  SectionTitle,
+  SubTitle,
+} from "./libraryStyles";
+
+export type SeatFilterType = "all" | "available" | "laptop";
+
+interface ReadingRoomsTabProps {
+  rooms: LibrarySeatRoom[];
+  filteredRooms: LibrarySeatRoom[];
+  favoriteSeats: LibrarySeat[];
+  searchQuery: string;
+  filter: SeatFilterType;
+  isLoading: boolean;
+  pendingAction: string | null;
+  onSearchChange: (q: string) => void;
+  onFilterChange: (f: SeatFilterType) => void;
+  onRefresh: () => void;
+  onOpenSeatPicker: (room: LibrarySeatRoom) => void;
+  onRegisterRoomSniper: (room: LibrarySeatRoom) => void;
+  onAssignSeat: (seat: LibrarySeat) => void;
+  onRegisterSeatSniper: (seat: LibrarySeat) => void;
+  onRemoveFavoriteSeat: (seatId: number) => void;
+}
+
+export default function ReadingRoomsTab({
+  rooms,
+  filteredRooms,
+  favoriteSeats,
+  searchQuery,
+  filter,
+  isLoading,
+  pendingAction,
+  onSearchChange,
+  onFilterChange,
+  onRefresh,
+  onOpenSeatPicker,
+  onRegisterRoomSniper,
+  onAssignSeat,
+  onRegisterSeatSniper,
+  onRemoveFavoriteSeat,
+}: ReadingRoomsTabProps) {
+  const hasActiveFilter = Boolean(searchQuery.trim()) || filter !== "all";
+
+  return (
+    <Section>
+      {favoriteSeats.length > 0 && (
+        <FavSection>
+          <SubTitle>내 선호좌석 ({favoriteSeats.length})</SubTitle>
+          <FavoriteSeatGrid
+            favoriteSeats={favoriteSeats}
+            pendingAction={pendingAction}
+            onAssignSeat={onAssignSeat}
+            onRegisterSniper={onRegisterSeatSniper}
+            onRemoveFavorite={onRemoveFavoriteSeat}
+          />
+        </FavSection>
+      )}
+
+      <SectionHeader>
+        <SectionTitle>열람실 좌석 현황 ({filteredRooms.length})</SectionTitle>
+        <RefreshButton type="button" onClick={onRefresh} disabled={isLoading}>
+          <RefreshCw size={14} />
+          <span>새로고침</span>
+        </RefreshButton>
+      </SectionHeader>
+
+      <FilterArea>
+        <SearchBox>
+          <Search size={16} color="var(--text-tertiary)" />
+          <SearchInput
+            type="text"
+            placeholder="열람실 이름 검색"
+            value={searchQuery}
+            onChange={(e) => onSearchChange(e.target.value)}
+          />
+          {searchQuery && (
+            <ClearBtn
+              type="button"
+              onClick={() => onSearchChange("")}
+              aria-label="검색어 지우기"
+            >
+              <X size={14} />
+            </ClearBtn>
+          )}
+        </SearchBox>
+        <ChipRow>
+          <FilterChip
+            type="button"
+            $active={filter === "all"}
+            onClick={() => onFilterChange("all")}
+          >
+            전체
+          </FilterChip>
+          <FilterChip
+            type="button"
+            $active={filter === "available"}
+            onClick={() => onFilterChange("available")}
+          >
+            잔여석 있음
+          </FilterChip>
+          <FilterChip
+            type="button"
+            $active={filter === "laptop"}
+            onClick={() => onFilterChange("laptop")}
+          >
+            노트북석
+          </FilterChip>
+        </ChipRow>
+      </FilterArea>
+
+      {isLoading ? (
+        <CardGrid>
+          {[1, 2, 3, 4].map((i) => (
+            <Box key={i} style={{ padding: "16px", width: "100%" }}>
+              <SkeletonRow>
+                <Skeleton width="45%" height="22px" style={{ borderRadius: "6px" }} />
+                <Skeleton width="64px" height="22px" style={{ borderRadius: "6px" }} />
+              </SkeletonRow>
+              <Skeleton
+                width="100%"
+                height="6px"
+                style={{ borderRadius: "999px", marginBottom: "8px" }}
+              />
+              <SkeletonMetaRow>
+                <Skeleton width="60px" height="14px" />
+                <Skeleton width="100px" height="14px" />
+              </SkeletonMetaRow>
+            </Box>
+          ))}
+        </CardGrid>
+      ) : rooms.length === 0 ? (
+        <EmptyBox>
+          <EmptyTitle>조회 가능한 열람실이 없어요</EmptyTitle>
+          <EmptyDesc>잠시 후 새로고침해 주세요.</EmptyDesc>
+        </EmptyBox>
+      ) : filteredRooms.length === 0 ? (
+        <EmptyBox>
+          <EmptyTitle>일치하는 열람실이 없어요</EmptyTitle>
+          <EmptyDesc>검색어나 필터 조건을 바꿔 보세요.</EmptyDesc>
+          {hasActiveFilter && (
+            <ResetFilterBtn
+              type="button"
+              onClick={() => {
+                onSearchChange("");
+                onFilterChange("all");
+              }}
+            >
+              필터 초기화
+            </ResetFilterBtn>
+          )}
+        </EmptyBox>
+      ) : (
+        <CardGrid>
+          {filteredRooms.map((room) => {
+            const total = room.seats?.total ?? room.totalSeats ?? 0;
+            const available = room.seats?.available ?? room.availableSeats ?? 0;
+            const occupied = room.seats?.occupied ?? room.occupiedSeats ?? 0;
+            const occupancyRate = total > 0 ? Math.round((occupied / total) * 100) : 0;
+            const isFull = available === 0 && total > 0;
+            const isSniperPending = pendingAction === `room-sniper-${room.id}`;
+
+            return (
+              <RoomCardBox
+                key={room.id}
+                onClick={() => onOpenSeatPicker(room)}
+                style={{ padding: "16px" }}
+              >
+                <RoomHeader>
+                  <RoomName>{room.name}</RoomName>
+                  <SeatBadge $isFull={isFull}>
+                    {isFull ? "만석" : `잔여 ${available}석`}
+                  </SeatBadge>
+                </RoomHeader>
+
+                <ProgressBarContainer>
+                  <ProgressBarFill $rate={occupancyRate} $isFull={isFull} />
+                </ProgressBarContainer>
+
+                <SeatStatRow>
+                  <span>총 {total}석</span>
+                  <span>
+                    이용 중 {occupied}석 ({occupancyRate}%)
+                  </span>
+                </SeatStatRow>
+
+                {isFull && (
+                  <SniperBtnRow>
+                    <SecondaryActionBtn
+                      type="button"
+                      disabled={pendingAction !== null}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRegisterRoomSniper(room);
+                      }}
+                      style={{ width: "100%" }}
+                    >
+                      {isSniperPending ? "알림 등록 중..." : "빈자리 알림 받기"}
+                    </SecondaryActionBtn>
+                  </SniperBtnRow>
+                )}
+              </RoomCardBox>
+            );
+          })}
+        </CardGrid>
+      )}
+    </Section>
+  );
+}
+
+const FavSection = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const SkeletonRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 12px;
+`;
+
+const SkeletonMetaRow = styled.div`
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+`;
+
+const ResetFilterBtn = styled.button`
+  margin-top: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+`;
+
+const RoomCardBox = styled(Box)`
+  width: 100%;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const RoomHeader = styled.div`
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  box-sizing: border-box;
+`;
+
+const RoomName = styled.div`
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+  flex: 1;
+`;
+
+const SeatBadge = styled.span<{ $isFull: boolean }>`
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+  background: ${({ $isFull }) => ($isFull ? "var(--bg-error)" : "var(--bg-brand)")};
+  color: ${({ $isFull }) => ($isFull ? "var(--text-error)" : "var(--text-brand)")};
+`;
+
+const ProgressBarContainer = styled.div`
+  width: 100%;
+  height: 6px;
+  background: var(--bg-muted);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+  margin-bottom: 8px;
+`;
+
+const ProgressBarFill = styled.div<{ $rate: number; $isFull: boolean }>`
+  width: ${({ $rate }) => Math.min(100, Math.max(0, $rate))}%;
+  height: 100%;
+  background: ${({ $isFull }) => ($isFull ? "var(--text-error)" : "var(--interactive-primary)")};
+  border-radius: var(--radius-full);
+  transition: width 0.3s ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const SeatStatRow = styled.div`
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+`;
+
+const SniperBtnRow = styled.div`
+  width: 100%;
+  margin-top: 12px;
+`;
