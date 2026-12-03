@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { X } from "lucide-react";
@@ -33,17 +33,11 @@ export default function PortalLinkBanner({
 }: PortalLinkBannerProps) {
   const navigate = useNavigate();
   const { userInfo } = useUserStore();
-  const [isDismissed, setIsDismissed] = useState(false);
+  const [isDismissed, setIsDismissed] = useState(() => {
+    if (!dismissKey || typeof window === "undefined") return false;
+    return sessionStorage.getItem(dismissKey) === "true";
+  });
   const inApp = isMobileAppEnvironment();
-
-  useEffect(() => {
-    if (dismissKey) {
-      const dismissed = sessionStorage.getItem(dismissKey);
-      if (dismissed === "true") {
-        setIsDismissed(true);
-      }
-    }
-  }, [dismissKey]);
 
   if (isDismissed) {
     return null;
