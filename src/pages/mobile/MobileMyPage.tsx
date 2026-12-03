@@ -1,37 +1,57 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
+import {
+  CalendarClock,
+  FlaskConical,
+  GraduationCap,
+  Layers,
+  Package,
+  PartyPopper,
+  Repeat,
+  Sun,
+  Utensils,
+} from "lucide-react";
+
 import { ROUTES } from "@/constants/routes";
+import {
+  ALL_MENU_CATEGORIES,
+  filterMenuServices,
+  getActiveMenuServices,
+  type AllMenuCustomIconName,
+  type AllMenuServiceItem,
+} from "@/constants/allMenuCatalog";
+import { SUPPORT_FORM_URL, SUPPORT_MAILTO } from "@/constants/support";
+import { useHeader } from "@/context/HeaderContext";
+import { useFeatureFlag } from "@/hooks/useFeatureFlags";
+import { usePollEntryEnabled } from "@/hooks/usePollAuth";
 import useUserStore from "@/stores/useUserStore";
+import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
+import { DESKTOP_MEDIA } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
+import {
+  clearRecentServices,
+  getRecentServiceIds,
+  recordRecentService,
+} from "@/utils/recentServices";
+import BottomSheet from "@/components/common/BottomSheet";
 import Icon from "@/components/common/Icon";
 import type { FontelloIconName } from "@/components/common/fontelloIcons";
-import Modal from "@/components/common/Modal";
 import Ripple from "@/components/common/Ripple";
 import ProfileImage from "@/components/mobile/common/ProfileImage";
-import BlockedUsersModal from "@/components/mobile/chat/BlockedUsersModal";
-import { MenuGroup, MenuItem } from "@/components/mobile/mypage/MenuGroup";
 import {
-  MyPageAccountMenu,
-  MyPageAdminMenu,
-  MyPageSupportMenu,
-  MyPageSystemMenu,
-  type MyPageMenuItem,
-} from "@/resources/strings/m-mypage";
-import { loginMascotFace } from "@/resources/assets/illustrations/login";
-import { useHeader } from "@/context/HeaderContext.tsx";
-import { deleteFcmToken } from "@/apis/members";
-import { mixpanelTrack } from "@/utils/mixpanel";
-import { DESKTOP_MEDIA } from "@/styles/responsive";
-import { clearTermsAgreement } from "@/components/common/TermsAgreement";
-import {
-  APPCENTER_URL,
-  SUPPORT_FORM_URL,
-  SUPPORT_MAILTO,
-} from "@/constants/support";
+  MenuGroup,
+  MenuGroupTitle,
+  MenuItem,
+} from "@/components/mobile/mypage/MenuGroup";
 
-/** 프로필 카드 아래 줄에 놓이는 활동 바로가기. */
-const COUNTERS: {
-  key: "posts" | "likes" | "comments" | "scraps";
+const MAIN_TAB_ROUTES = new Set<string>([
+  ROUTES.TIMETABLE.ROOT,
+  ROUTES.BUS.ROOT,
+]);
+
+const MY_ACTIVITY_ITEMS: {
+  key: string;
   title: string;
   icon: FontelloIconName;
   route: string;
@@ -42,233 +62,429 @@ const COUNTERS: {
     icon: "edit-pencil-01",
     route: ROUTES.MYPAGE.POSTS,
   },
-  { key: "likes", title: "좋아요", icon: "heart", route: ROUTES.MYPAGE.LIKES },
+  {
+    key: "likes",
+    title: "좋아요",
+    icon: "heart",
+    route: ROUTES.MYPAGE.LIKES,
+  },
   {
     key: "comments",
     title: "댓글",
     icon: "chat-circle",
     route: ROUTES.MYPAGE.COMMENTS,
   },
-  { key: "scraps", title: "스크랩", icon: "bookmark", route: "/save" },
+  {
+    key: "scraps",
+    title: "스크랩",
+    icon: "bookmark",
+    route: ROUTES.SAVE,
+  },
+  {
+    key: "friends",
+    title: "친구",
+    icon: "users",
+    route: ROUTES.FRIEND.LIST,
+  },
 ];
 
+function renderCustomLucideIcon(name: AllMenuCustomIconName, size: number) {
+  const props = { size, color: "var(--text-brand)", strokeWidth: 2 };
+  switch (name) {
+    case "lms":
+      return <GraduationCap {...props} />;
+    case "simulator":
+      return <Layers {...props} />;
+    case "cafeteria":
+      return <Utensils {...props} />;
+    case "brief":
+      return <Sun {...props} />;
+    case "routine":
+      return <Repeat {...props} />;
+    case "util":
+      return <Package {...props} />;
+    case "poll":
+      return <CalendarClock {...props} />;
+    case "festival":
+      return <PartyPopper {...props} />;
+    case "labs":
+      return <FlaskConical {...props} />;
+  }
+}
+
+function renderServiceGlyph(item: AllMenuServiceItem, size = 22) {
+  if (item.image) {
+    return (
+      <ServiceImageIcon
+        src={item.image}
+        alt=""
+        $size={size}
+        $monochrome={item.monochromeImage}
+      />
+    );
+  }
+  if (item.iconName) {
+    return renderCustomLucideIcon(item.iconName, size);
+  }
+  if (item.icon) {
+    return <Icon name={item.icon} size={size} color="var(--text-brand)" />;
+  }
+  return null;
+}
+
 export default function MobileMyPage() {
-  const { userInfo, setUserInfo, setTokenInfo } = useUserStore();
-  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
-  const [isBlockedUsersOpen, setIsBlockedUsersOpen] = useState(false);
   const navigate = useNavigate();
+  const { userInfo } = useUserStore();
   const isLoggedIn = userInfo.id !== 0;
-  const isAdmin = userInfo.role === "admin";
+
+  const { enabled: isFestivalEnabled } = useFeatureFlag(
+    FEATURE_FLAG_KEYS.FESTIVAL,
+  );
+  const { enabled: isLabsEnabled } = useFeatureFlag(FEATURE_FLAG_KEYS.LABS);
+  const isSchedulePollEnabled = usePollEntryEnabled();
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [recentIds, setRecentIds] = useState<string[]>(() =>
+    getRecentServiceIds(),
+  );
+  const [isSupportSheetOpen, setIsSupportSheetOpen] = useState(false);
 
   useHeader({
-    title: "마이페이지",
-    subHeader: null,
-    hasback: false,
+    visible: false,
+    pageBgColor: "var(--bg-subtle)",
   });
 
-  const handleLogout = async () => {
-    const fcmToken = localStorage.getItem("fcmToken");
-
-    if (fcmToken) {
-      try {
-        await deleteFcmToken(fcmToken);
-      } catch (error) {
-        console.error("FCM 토큰 삭제 실패:", error);
-      }
-    }
-
-    mixpanelTrack.userLoggedOut();
-    setUserInfo({ id: 0, nickname: "", role: "", fireId: 0, department: "" });
-    setTokenInfo({
-      accessToken: "",
-      accessTokenExpiredTime: "",
-      refreshToken: "",
-      refreshTokenExpiredTime: "",
-    });
-    localStorage.removeItem("tokenInfo");
-    // 다른 계정으로 로그인할 수 있으므로 약관 동의 이력도 초기화한다.
-    clearTermsAgreement();
-
-    navigate(ROUTES.HOME, { replace: true, state: { isTabNavigation: true } });
-  };
-
-  const handleClick = (title: string) => {
-    mixpanelTrack.mypageMenuClicked(title);
-    switch (title) {
-      case "프로필 수정":
-        navigate(ROUTES.MYPAGE.PROFILE);
-        break;
-      case "포털 계정 관리":
-        navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT);
-        break;
-      case "알림 설정":
-        navigate(ROUTES.MYPAGE.NOTIFICATION);
-        break;
-      case "차단 사용자 관리":
-        setIsBlockedUsersOpen(true);
-        break;
-      case "문의하기":
-        window.open(SUPPORT_FORM_URL);
-        break;
-      case "의견 보내기":
-        if (!isLoggedIn) {
-          navigate(
-            `${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.MYPAGE.SUGGESTION_WRITE)}`,
-          );
-          break;
-        }
-        mixpanelTrack.suggestionFormOpened("mypage");
-        navigate(ROUTES.MYPAGE.SUGGESTION_WRITE);
-        break;
-      case "개발자에게 메일 보내기":
-        // 부적절한 콘텐츠·악성 사용자 신고를 위한 개발자 직통 연락처
-        window.location.href = SUPPORT_MAILTO;
-        break;
-      case "인천대학교 IT Innovation LAB":
-        window.open(APPCENTER_URL);
-        break;
-      case "알림 설정 확인":
-        navigate(ROUTES.MYPAGE.FCM);
-        break;
-      case "관리자 페이지":
-        navigate("/admin");
-        break;
-      case "로그아웃":
-        setIsLogoutModalOpen(true);
-        break;
-      case "회원탈퇴":
-        navigate(ROUTES.MYPAGE.DELETE);
-        break;
-      default:
-        break;
-    }
-  };
-
-  const renderGroup = (items: MyPageMenuItem[]) => (
-    <MenuGroup>
-      {items.map((item) => (
-        <MenuItem
-          key={item.title}
-          {...item}
-          onClick={() => handleClick(item.title)}
-        />
-      ))}
-    </MenuGroup>
+  const activeServices = useMemo(
+    () =>
+      getActiveMenuServices({
+        festival: isFestivalEnabled,
+        labs: isLabsEnabled,
+        schedulePoll: isSchedulePollEnabled,
+      }),
+    [isFestivalEnabled, isLabsEnabled, isSchedulePollEnabled],
   );
 
-  const systemMenu = isAdmin
-    ? [...MyPageSystemMenu, MyPageAdminMenu]
-    : MyPageSystemMenu;
+  const serviceById = useMemo(
+    () => new Map(activeServices.map((item) => [item.id, item])),
+    [activeServices],
+  );
+
+  const quickShortcuts = useMemo(
+    () => activeServices.filter((item) => item.isQuickShortcut),
+    [activeServices],
+  );
+
+  const recentServices = useMemo(
+    () =>
+      recentIds
+        .map((id) => serviceById.get(id))
+        .filter((item): item is AllMenuServiceItem => Boolean(item)),
+    [recentIds, serviceById],
+  );
+
+  const trimmedQuery = searchQuery.trim();
+  const isSearching = trimmedQuery.length > 0;
+
+  const filteredServices = useMemo(
+    () => (isSearching ? filterMenuServices(activeServices, trimmedQuery) : []),
+    [activeServices, isSearching, trimmedQuery],
+  );
+
+  const categorizedSections = useMemo(
+    () =>
+      ALL_MENU_CATEGORIES.map((category) => ({
+        ...category,
+        items: activeServices.filter((item) => item.category === category.id),
+      })).filter((section) => section.items.length > 0),
+    [activeServices],
+  );
+
+  const resolveServiceRoute = (item: AllMenuServiceItem) => {
+    if (item.id === "dept-notice" && userInfo.department) {
+      return ROUTES.BOARD.DEPT_NOTICE_DETAIL(userInfo.department);
+    }
+    return item.route;
+  };
+
+  const handleServiceClick = (item: AllMenuServiceItem) => {
+    const targetRoute = resolveServiceRoute(item);
+
+    if (item.requiresAuth && !isLoggedIn) {
+      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(targetRoute)}`);
+      return;
+    }
+
+    const updatedRecent = recordRecentService(item.id);
+    setRecentIds(updatedRecent);
+    mixpanelTrack.featureClicked(item.title, "All Tab");
+
+    if (MAIN_TAB_ROUTES.has(targetRoute)) {
+      navigate(targetRoute, {
+        replace: true,
+        state: { isTabNavigation: true },
+      });
+      return;
+    }
+
+    navigate(targetRoute);
+  };
+
+  const handleClearRecent = () => {
+    clearRecentServices();
+    setRecentIds([]);
+  };
+
+  const handleUnifiedSearch = () => {
+    if (!trimmedQuery) return;
+    navigate(`${ROUTES.UNIFIED_SEARCH}?q=${encodeURIComponent(trimmedQuery)}`);
+  };
+
+  const renderMenuItem = (item: AllMenuServiceItem) => (
+    <MenuItem
+      key={item.id}
+      title={item.title}
+      info={item.info}
+      icon={item.icon}
+      image={item.image}
+      monochromeImage={item.monochromeImage}
+      iconElement={
+        item.iconName ? renderCustomLucideIcon(item.iconName, 22) : undefined
+      }
+      onClick={() => handleServiceClick(item)}
+    />
+  );
 
   return (
     <Page>
       <Body>
-        {isLoggedIn ? (
-          <ProfileCard>
-            <ProfileHeader onClick={() => handleClick("프로필 수정")}>
-              <Ripple />
-              <Avatar>
+        <TopBar>
+          {isLoggedIn ? (
+            <ProfileTrigger
+              type="button"
+              onClick={() => navigate(ROUTES.MYPAGE.PROFILE)}
+              aria-label="프로필 수정"
+            >
+              <MiniAvatar>
                 <ProfileImage fireId={userInfo.fireId} clickable={false} />
-              </Avatar>
-              <ProfileText>
-                {/* 실명이 있으면 실명을 앞세우고 닉네임은 보조로 내린다(FR-094) */}
-                <Nickname>{userInfo.realName || userInfo.nickname}</Nickname>
-                {userInfo.realName && (
-                  <SubNickname>{userInfo.nickname}</SubNickname>
-                )}
-                <Department>
-                  {userInfo.department || "학과 정보 없음"}
-                </Department>
-              </ProfileText>
+              </MiniAvatar>
+              <TopUserName>
+                {userInfo.realName || userInfo.nickname}
+              </TopUserName>
               <Icon
                 name="chevron-right"
-                size={24}
+                size={18}
                 color="var(--text-tertiary)"
               />
-            </ProfileHeader>
-            <Counters>
-              {COUNTERS.map(({ key, title, icon, route }) => (
-                <Counter
-                  key={key}
-                  onClick={() => {
-                    mixpanelTrack.mypageMenuClicked(title);
-                    navigate(route);
-                  }}
-                >
-                  <Icon
-                    name={icon}
-                    size={24}
-                    color="var(--text-brand)"
-                  />
-                  <CounterLabel>{title}</CounterLabel>
-                </Counter>
-              ))}
-            </Counters>
-          </ProfileCard>
-        ) : (
-          <LoginCard>
-            <LoginCopy>
-              <LoginTitle>
-                로그인 하시면
-                <br />
-                다양한 꿀기능을 사용할 수 있어요.
-              </LoginTitle>
-              <LoginSubtitle>
-                인천대학교 포털 시스템 계정으로 시작하세요.
-              </LoginSubtitle>
-            </LoginCopy>
-            {/* 버튼 뒤에서 얼굴만 빼꼼 내미는 횃불이. 버튼이 아랫부분을 가리는
-                게 의도라 절대배치로 겹쳐 둔다. */}
-            <MascotFace src={loginMascotFace} alt="" aria-hidden="true" />
-            <LoginButton type="button" onClick={() => navigate(ROUTES.LOGIN)}>
-              로그인
-            </LoginButton>
-          </LoginCard>
-        )}
-
-        {isLoggedIn && renderGroup(MyPageAccountMenu)}
-        {renderGroup(MyPageSupportMenu)}
-        {renderGroup(systemMenu)}
-
-        {isLoggedIn && (
-          <FooterActions>
-            <TextAction type="button" onClick={() => handleClick("로그아웃")}>
-              로그아웃
-            </TextAction>
-            {/* 앱 내 계정 삭제 진입점 (App Store 가이드라인 5.1.1(v)) */}
-            <TextAction
+            </ProfileTrigger>
+          ) : (
+            <ProfileTrigger
               type="button"
-              $muted
-              onClick={() => handleClick("회원탈퇴")}
+              onClick={() => navigate(ROUTES.LOGIN)}
             >
-              회원탈퇴
-            </TextAction>
-          </FooterActions>
+              <TopUserName>로그인하기</TopUserName>
+              <Icon
+                name="chevron-right"
+                size={18}
+                color="var(--text-tertiary)"
+              />
+            </ProfileTrigger>
+          )}
+
+          <TopUtilityActions>
+            <TopUtilityButton
+              type="button"
+              onClick={() => setIsSupportSheetOpen(true)}
+            >
+              문의
+            </TopUtilityButton>
+            <UtilityDivider aria-hidden="true" />
+            <TopUtilityButton
+              type="button"
+              onClick={() => navigate(ROUTES.MYPAGE.SETTINGS)}
+            >
+              설정
+            </TopUtilityButton>
+          </TopUtilityActions>
+        </TopBar>
+
+        <SearchBox>
+          <Icon name="search" size={18} color="var(--text-tertiary)" />
+          <SearchInput
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && filteredServices.length === 0) {
+                handleUnifiedSearch();
+              }
+            }}
+            placeholder="서비스 검색 (예: 학식, 도서관, LMS)"
+            aria-label="전체 서비스 검색"
+          />
+          {searchQuery.length > 0 && (
+            <ClearInputButton
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="검색어 지우기"
+            >
+              <Icon name="close-md" size={16} color="var(--text-tertiary)" />
+            </ClearInputButton>
+          )}
+        </SearchBox>
+
+        {isSearching ? (
+          <SearchResultSection>
+            {filteredServices.length > 0 ? (
+              <MenuGroup>
+                <MenuGroupTitle>
+                  검색 결과 ({filteredServices.length})
+                </MenuGroupTitle>
+                {filteredServices.map(renderMenuItem)}
+              </MenuGroup>
+            ) : (
+              <EmptySearchCard>
+                <EmptySearchTitle>
+                  '{trimmedQuery}'에 맞는 서비스가 없어요
+                </EmptySearchTitle>
+                <EmptySearchDescription>
+                  공지사항, 게시글, 전화번호부에서 찾고 싶다면 통합 검색을
+                  이용해보세요.
+                </EmptySearchDescription>
+              </EmptySearchCard>
+            )}
+
+            <UnifiedSearchButton type="button" onClick={handleUnifiedSearch}>
+              <Ripple />
+              <span>통합 검색에서 '{trimmedQuery}' 찾기</span>
+              <Icon
+                name="chevron-right"
+                size={18}
+                color="var(--text-brand)"
+              />
+            </UnifiedSearchButton>
+          </SearchResultSection>
+        ) : (
+          <>
+            {quickShortcuts.length > 0 && (
+              <QuickChipRow>
+                {quickShortcuts.map((item) => (
+                  <QuickChip
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleServiceClick(item)}
+                  >
+                    <Ripple />
+                    <QuickChipIcon>{renderServiceGlyph(item, 18)}</QuickChipIcon>
+                    <span>{item.shortTitle ?? item.title}</span>
+                  </QuickChip>
+                ))}
+              </QuickChipRow>
+            )}
+
+            {recentServices.length > 0 && (
+              <SectionCard>
+                <SectionHeaderRow>
+                  <SectionCardTitle>최근 이용한 서비스</SectionCardTitle>
+                  <ClearTextButton type="button" onClick={handleClearRecent}>
+                    지우기
+                  </ClearTextButton>
+                </SectionHeaderRow>
+                <RecentGrid>
+                  {recentServices.map((item) => (
+                    <RecentTile
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleServiceClick(item)}
+                    >
+                      <Ripple />
+                      <RecentIconBox>
+                        {renderServiceGlyph(item, 22)}
+                      </RecentIconBox>
+                      <RecentLabel>{item.shortTitle ?? item.title}</RecentLabel>
+                    </RecentTile>
+                  ))}
+                </RecentGrid>
+              </SectionCard>
+            )}
+
+            {isLoggedIn && (
+              <SectionCard>
+                <SectionHeaderRow>
+                  <SectionCardTitle>내 활동</SectionCardTitle>
+                </SectionHeaderRow>
+                <ActivityRow>
+                  {MY_ACTIVITY_ITEMS.map(({ key, title, icon, route }) => (
+                    <ActivityButton
+                      key={key}
+                      type="button"
+                      onClick={() => {
+                        mixpanelTrack.mypageMenuClicked(title);
+                        navigate(route);
+                      }}
+                    >
+                      <Ripple />
+                      <Icon name={icon} size={22} color="var(--text-brand)" />
+                      <ActivityLabel>{title}</ActivityLabel>
+                    </ActivityButton>
+                  ))}
+                </ActivityRow>
+              </SectionCard>
+            )}
+
+            {categorizedSections.map((section) => (
+              <MenuGroup key={section.id}>
+                <MenuGroupTitle>{section.title}</MenuGroupTitle>
+                {section.items.map(renderMenuItem)}
+              </MenuGroup>
+            ))}
+          </>
         )}
       </Body>
 
-      <Modal
-        isOpen={isLogoutModalOpen}
-        onClose={() => setIsLogoutModalOpen(false)}
-        title="INTIP에서 로그아웃 하시겠어요?"
-        primaryButton={{
-          text: "로그아웃",
-          variant: "danger",
-          onClick: () => {
-            setIsLogoutModalOpen(false);
-            void handleLogout();
-          },
-        }}
-        secondaryButton={{
-          text: "취소",
-          onClick: () => setIsLogoutModalOpen(false),
-        }}
-      />
-      <BlockedUsersModal
-        isOpen={isBlockedUsersOpen}
-        onOpenChange={setIsBlockedUsersOpen}
-        title="차단 사용자 관리"
-      />
+      <BottomSheet
+        open={isSupportSheetOpen}
+        onOpenChange={setIsSupportSheetOpen}
+      >
+        <SupportSheetContent>
+          <SupportSheetTitle>도움이 필요하신가요?</SupportSheetTitle>
+          <MenuGroup>
+            <MenuItem
+              title="의견 보내기"
+              icon="chat-dots"
+              description="앱 개선 제안이나 불편한 점을 남겨주세요."
+              onClick={() => {
+                setIsSupportSheetOpen(false);
+                if (!isLoggedIn) {
+                  navigate(
+                    `${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.MYPAGE.SUGGESTION_WRITE)}`,
+                  );
+                  return;
+                }
+                mixpanelTrack.suggestionFormOpened("all-tab");
+                navigate(ROUTES.MYPAGE.SUGGESTION_WRITE);
+              }}
+            />
+            <MenuItem
+              title="문의하기"
+              icon="question-mark-circle"
+              description="Google 설문으로 빠르게 문의할 수 있어요."
+              onClick={() => {
+                setIsSupportSheetOpen(false);
+                window.open(SUPPORT_FORM_URL);
+              }}
+            />
+            <MenuItem
+              title="개발자에게 메일 보내기"
+              icon="mail"
+              description="부적절한 콘텐츠·악성 사용자 신고 (24시간 이내 처리)"
+              onClick={() => {
+                setIsSupportSheetOpen(false);
+                window.location.href = SUPPORT_MAILTO;
+              }}
+            />
+          </MenuGroup>
+        </SupportSheetContent>
+      </BottomSheet>
     </Page>
   );
 }
@@ -278,8 +494,10 @@ const Page = styled.div`
   min-height: 100svh;
   box-sizing: border-box;
   background: var(--bg-subtle);
-  padding-top: var(--header-height, 56px);
-  padding-bottom: var(--nav-height, 100px);
+  padding-top: calc(
+    12px + var(--native-safe-area-inset-top, env(safe-area-inset-top, 0px))
+  );
+  padding-bottom: calc(var(--nav-height, 100px) + 24px);
 
   @media ${DESKTOP_MEDIA} {
     min-height: auto;
@@ -294,229 +512,375 @@ const Body = styled.div`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 20px;
-  padding: 20px 16px;
-`;
-
-const Card = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: 20px;
-`;
-
-const ProfileCard = styled(Card)`
-  display: flex;
-  flex-direction: column;
   align-items: stretch;
-  overflow: clip;
+  gap: 16px;
+  padding: 8px 16px 20px;
 `;
 
-const ProfileHeader = styled.button`
-  position: relative;
+const TopBar = styled.div`
   display: flex;
   align-items: center;
-  gap: 16px;
-  width: 100%;
-  padding: 20px;
-  box-sizing: border-box;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+`;
+
+const ProfileTrigger = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 2px;
   border: none;
   background: transparent;
-  font: inherit;
-  text-align: left;
   cursor: pointer;
-  overflow: hidden;
+  font: inherit;
 
-  &.active-touch {
-    background: var(--bg-muted);
+  &:active {
+    opacity: 0.7;
   }
 `;
 
-const Avatar = styled.div`
-  width: 60px;
-  height: 60px;
-  flex-shrink: 0;
+const MiniAvatar = styled.div`
+  width: 28px;
+  height: 28px;
   border-radius: var(--radius-full);
   overflow: hidden;
+  flex-shrink: 0;
   background: var(--border-brand-subtle);
 
   img {
     width: 100%;
     height: 100%;
-    border: none;
     object-fit: cover;
   }
 `;
 
-const ProfileText = styled.div`
-  flex: 1 0 0;
+const TopUserName = styled.span`
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 28px;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const TopUtilityActions = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+`;
+
+const TopUtilityButton = styled.button`
+  border: none;
+  background: transparent;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  cursor: pointer;
+
+  &:active {
+    opacity: 0.6;
+  }
+`;
+
+const UtilityDivider = styled.span`
+  width: 1px;
+  height: 12px;
+  background: var(--border-default);
+`;
+
+const SearchBox = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  box-sizing: border-box;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+`;
+
+const SearchInput = styled.input`
+  flex: 1;
   min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text-primary);
+
+  &::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  &::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+`;
+
+const ClearInputButton = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+`;
+
+const QuickChipRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0;
+  -webkit-overflow-scrolling: touch;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+`;
+
+const QuickChip = styled.button`
+  position: relative;
+  overflow: hidden;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+
+  &:active {
+    transform: scale(0.97);
+  }
+`;
+
+const QuickChipIcon = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+`;
+
+const ServiceImageIcon = styled.img<{ $size: number; $monochrome?: boolean }>`
+  width: ${({ $size }) => `${$size}px`};
+  height: ${({ $size }) => `${$size}px`};
+  object-fit: contain;
+  flex-shrink: 0;
+  ${({ $monochrome }) => ($monochrome ? "filter: brightness(0);" : "")}
+`;
+
+const SectionCard = styled.div`
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 12px;
 `;
 
-const Nickname = styled.span`
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const SubNickname = styled.span`
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const Department = styled.span`
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.6;
-  color: var(--text-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const Counters = styled.div`
+const SectionHeaderRow = styled.div`
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
 `;
 
-const Counter = styled.button`
+const SectionCardTitle = styled.h2`
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-tertiary);
+`;
+
+const ClearTextButton = styled.button`
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  cursor: pointer;
+
+  &:active {
+    opacity: 0.6;
+  }
+`;
+
+const RecentGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+`;
+
+const RecentTile = styled.button`
   position: relative;
-  flex: 1 0 0;
-  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 8px 0 16px;
+  gap: 6px;
+  padding: 6px 2px;
   border: none;
+  border-radius: 12px;
   background: transparent;
   font: inherit;
   cursor: pointer;
 
   &:active {
-    opacity: 0.6;
+    opacity: 0.7;
   }
 `;
 
-const CounterLabel = styled.span`
+const RecentIconBox = styled.div`
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
   display: flex;
-  align-items: baseline;
+  align-items: center;
+  justify-content: center;
+`;
+
+const RecentLabel = styled.span`
+  width: 100%;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const ActivityRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
+`;
+
+const ActivityButton = styled.button`
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 2px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+
+  &:active {
+    opacity: 0.65;
+  }
+`;
+
+const ActivityLabel = styled.span`
   font-size: 12px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 16px;
   color: var(--text-secondary);
   white-space: nowrap;
 `;
 
-const LoginCard = styled(Card)`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 100px;
-  padding: 40px 20px 20px;
-  overflow: clip;
-`;
-
-const LoginCopy = styled.div`
-  position: relative;
-  z-index: 2;
-  width: 100%;
+const SearchResultSection = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 0 8px;
+`;
+
+const EmptySearchCard = styled.div`
+  width: 100%;
   box-sizing: border-box;
-  color: var(--text-secondary);
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 20px;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+`;
+
+const EmptySearchTitle = styled.p`
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
   word-break: keep-all;
 `;
 
-const LoginTitle = styled.p`
+const EmptySearchDescription = styled.p`
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 28px;
-  letter-spacing: -0.2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+  word-break: keep-all;
 `;
 
-const LoginSubtitle = styled.p`
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-`;
-
-const MascotFace = styled.img`
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  bottom: 66px;
-  transform: translateX(-50%);
-  width: 100px;
-  height: 50px;
-  object-fit: contain;
-  pointer-events: none;
-`;
-
-const LoginButton = styled.button`
+const UnifiedSearchButton = styled.button`
   position: relative;
-  z-index: 2;
+  overflow: hidden;
   width: 100%;
-  height: 56px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: 12px 24px;
+  justify-content: space-between;
+  padding: 14px 18px;
   box-sizing: border-box;
-  border: none;
-  border-radius: var(--radius-full);
-  background: var(--blue-800);
-  color: var(--text-on-brand);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 24px;
-  letter-spacing: -0.2px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-
-  &:active {
-    background: var(--blue-700);
-  }
-`;
-
-const FooterActions = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 20px;
-`;
-
-const TextAction = styled.button<{ $muted?: boolean }>`
-  border: none;
-  background: transparent;
-  padding: 4px 8px;
+  border-radius: 16px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  font: inherit;
   font-size: 14px;
-  font-weight: 400;
-  line-height: 1.6;
-  color: ${({ $muted }) =>
-    $muted ? "var(--text-disabled)" : "var(--text-tertiary)"};
+  font-weight: 600;
+  color: var(--text-brand);
   cursor: pointer;
 
   &:active {
-    opacity: 0.6;
+    opacity: 0.75;
   }
+`;
+
+const SupportSheetContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 16px 20px;
+`;
+
+const SupportSheetTitle = styled.h2`
+  margin: 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
 `;

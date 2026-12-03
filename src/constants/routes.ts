@@ -100,6 +100,7 @@ export const ROUTES = {
   // 마이페이지
   MYPAGE: {
     ROOT: "/mypage",
+    SETTINGS: "/mypage/settings",
     PROFILE: "/mypage/profile",
     POSTS: "/mypage/post",
     LIKES: "/mypage/like",

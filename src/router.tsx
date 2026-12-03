@@ -40,6 +40,7 @@ const MobileCouncilNoticeDetailPage = lazyWithRetry(() => import("@/pages/mobile
 const MobilePetitionDetailPage = lazyWithRetry(() => import("@/pages/mobile/MobilePetitionDetailPage"));
 const MobileProfilePage = lazyWithRetry(() => import("@/pages/mobile/MobileProfilePage"));
 const MobileMyPagePost = lazyWithRetry(() => import("@/pages/mobile/MobileMyPagePost"));
+const MobileSettingsPage = lazyWithRetry(() => import("@/pages/mobile/MyPage/MobileSettingsPage"));
 const MobileMyPageLike = lazyWithRetry(() => import("@/pages/mobile/MobileMyPageLike"));
 const MobileMyPageComment = lazyWithRetry(() => import("@/pages/mobile/MobileMyPageComment"));
 const MobileDeletePage = lazyWithRetry(() => import("@/pages/mobile/MobileDelete"));
@@ -367,6 +368,7 @@ export const router = createBrowserRouter([
           },
 
           // 마이페이지 상세
+          { path: ROUTES.MYPAGE.SETTINGS, element: <MobileSettingsPage /> },
           { path: ROUTES.MYPAGE.PROFILE, element: <MobileProfilePage /> },
           { path: ROUTES.MYPAGE.POSTS, element: <MobileMyPagePost /> },
           { path: ROUTES.MYPAGE.LIKES, element: <MobileMyPageLike /> },
