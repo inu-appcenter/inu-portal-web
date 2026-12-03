@@ -1,80 +1,139 @@
 import styled from "styled-components";
-import Icon from "@/components/common/Icon";
+import { useNavigate } from "react-router-dom";
+import { ChevronRight } from "lucide-react";
+import { ROUTES } from "@/constants/routes";
 import { useDailyBriefAssignments } from "@/hooks/useDailyBriefSignals";
-
-const INU_LMS_URL = "https://lms.inu.ac.kr";
+import { typography } from "@/styles/typography";
+import { getLmsDeadlineMeta } from "@/utils/lmsFormat";
+import Skeleton from "@/components/common/Skeleton";
 
 export default function DailyBriefLmsCard() {
-  const { assignments, isLoading } = useDailyBriefAssignments();
-
-  const handleOpenLms = (url?: string) => {
-    window.open(url || INU_LMS_URL, "_blank", "noopener,noreferrer");
-  };
+  const navigate = useNavigate();
+  const { assignments, status, isLoading } = useDailyBriefAssignments();
 
   const urgentList = assignments.slice(0, 3);
 
-  const getDDayText = (daysRemaining?: number) => {
-    if (daysRemaining === undefined) return "마감 임박";
-    if (daysRemaining <= 0) return "D-Day";
-    return `D-${daysRemaining}`;
+  const handleOpenLmsHub = () => {
+    navigate(ROUTES.SERVICES.LMS);
+  };
+
+  const getContextIntro = () => {
+    if (status === "ready" && urgentList.length > 0) {
+      return `마감 예정인 이러닝 일정이 ${urgentList.length}건 있어요.`;
+    }
+    if (status === "unlinked" || status === "consent_required") {
+      return "포털 계정을 연결하면 이러닝 마감 일정을 바로 볼 수 있어요.";
+    }
+    return "이러닝 과제와 온라인 강의 일정을 확인해 보세요.";
+  };
+
+  const renderNonReadyState = () => {
+    if (status === "not_in_app") {
+      return (
+        <StateBox>
+          <StateTitle>INTIP 앱에서 확인할 수 있어요</StateTitle>
+          <StateSubtitle>
+            이러닝 마감 일정과 수강 강좌는 모바일 앱에서 제공돼요.
+          </StateSubtitle>
+        </StateBox>
+      );
+    }
+
+    if (status === "unlinked" || status === "consent_required") {
+      return (
+        <StateBox>
+          <StateTitle>포털 연동이 필요해요</StateTitle>
+          <StateSubtitle>
+            연동 후 마감 임박한 과제와 온라인 강의를 모아볼 수 있어요.
+          </StateSubtitle>
+        </StateBox>
+      );
+    }
+
+    if (status === "error") {
+      return (
+        <StateBox>
+          <StateTitle>일정을 불러오지 못했어요</StateTitle>
+          <StateSubtitle>이러닝 화면에서 다시 확인해 주세요.</StateSubtitle>
+        </StateBox>
+      );
+    }
+
+    return (
+      <StateBox>
+        <StateTitle>마감 임박한 과제가 없어요</StateTitle>
+        <StateSubtitle>
+          7일 이내로 마감되는 과제나 퀴즈가 없어요.
+        </StateSubtitle>
+      </StateBox>
+    );
   };
 
   return (
     <SectionWrapper>
-      <ContextIntro>
-        {urgentList.length > 0
-          ? `마감 임박한 이러닝 과제가 ${urgentList.length}개 있어요.`
-          : "이러닝 과제 및 동영상 출석을 확인해 보세요."}
-      </ContextIntro>
-      <CardContainer onClick={() => handleOpenLms()}>
+      <ContextIntro>{getContextIntro()}</ContextIntro>
+      <CardContainer
+        role="button"
+        tabIndex={0}
+        onClick={handleOpenLmsHub}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            handleOpenLmsHub();
+          }
+        }}
+      >
         <CardHeader>
-          <HeaderLeft>
-            <LmsIconCircle>📝</LmsIconCircle>
-            <CardTitle>이러닝 과제 알림</CardTitle>
-          </HeaderLeft>
-          <HeaderRightBadge>
-            <span>이러닝 열기</span>
-            <Icon name="link-external" size={13} color="var(--interactive-primary)" />
-          </HeaderRightBadge>
+          <CardTitle>이러닝 마감 일정</CardTitle>
+          <HeaderRightLink>
+            <span>전체 보기</span>
+            <ChevronRight size={14} aria-hidden="true" />
+          </HeaderRightLink>
         </CardHeader>
 
         <CardContent>
           {isLoading ? (
-            <LoadingContainer>
-              <LoadingPulse />
-              <LoadingText>이러닝 과제 확인 중...</LoadingText>
-            </LoadingContainer>
-          ) : urgentList.length === 0 ? (
-            <EmptyBox>
-              <EmptyEmoji>🎉</EmptyEmoji>
-              <EmptyTitle>마감 임박한 과제가 없어요!</EmptyTitle>
-              <EmptySubtitle>
-                모든 과제를 제출했거나 예정된 과제가 없습니다.
-              </EmptySubtitle>
-            </EmptyBox>
+            <SkeletonList>
+              {[1, 2].map((i) => (
+                <SkeletonRow key={i}>
+                  <Skeleton width="65%" height="16px" />
+                  <Skeleton width="44px" height="22px" style={{ borderRadius: "6px" }} />
+                </SkeletonRow>
+              ))}
+            </SkeletonList>
+          ) : status !== "ready" || urgentList.length === 0 ? (
+            renderNonReadyState()
           ) : (
             <AssignmentList>
-              {urgentList.map((item) => (
-                <AssignmentItem
-                  key={item.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenLms(item.url);
-                  }}
-                >
-                  <ItemLeft>
-                    <CourseName>
-                      {item.course?.fullname ||
-                        item.course?.shortname ||
-                        "강좌"}
-                    </CourseName>
-                    <AssignmentTitle>{item.name}</AssignmentTitle>
-                  </ItemLeft>
-                  <DDayBadge $urgent={Boolean(item.isUrgent)}>
-                    {getDDayText(item.daysRemaining)}
-                  </DDayBadge>
-                </AssignmentItem>
-              ))}
+              {urgentList.map((item) => {
+                const meta = getLmsDeadlineMeta(item.timesort);
+                return (
+                  <AssignmentItem
+                    key={item.id}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (item.url) {
+                        window.open(item.url, "_blank", "noopener,noreferrer");
+                      } else {
+                        handleOpenLmsHub();
+                      }
+                    }}
+                  >
+                    <ItemLeft>
+                      <CourseName>
+                        {item.course?.fullname ||
+                          item.course?.shortname ||
+                          "강좌"}
+                      </CourseName>
+                      <AssignmentTitle>{item.name}</AssignmentTitle>
+                    </ItemLeft>
+                    <DDayBadge $urgent={meta.isUrgent}>
+                      {meta.badgeText}
+                    </DDayBadge>
+                  </AssignmentItem>
+                );
+              })}
             </AssignmentList>
           )}
         </CardContent>
@@ -92,67 +151,57 @@ const SectionWrapper = styled.div`
 `;
 
 const ContextIntro = styled.p`
-  font-size: 15px;
-  font-weight: 600;
+  ${typography.heading2}
   color: var(--text-primary);
   margin: 0;
   padding: 0 4px;
-  letter-spacing: -0.3px;
 `;
 
 const CardContainer = styled.div`
-  background: rgba(255, 255, 255, 0.65);
-  border-radius: 28px;
-  padding: 22px 20px;
-  box-shadow:
-    0 4px 20px rgba(0, 0, 0, 0.04),
-    0 1px 3px rgba(0, 0, 0, 0.02);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 24px;
+  padding: 20px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.85);
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  transition: transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:active {
+    transform: scale(0.99);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 const CardHeader = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-`;
-
-const HeaderLeft = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-`;
-
-const LmsIconCircle = styled.div`
-  width: 36px;
-  height: 36px;
-  border-radius: 18px;
-  background: var(--bg-brand);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
+  gap: 8px;
 `;
 
 const CardTitle = styled.h2`
-  font-size: 17px;
-  font-weight: 800;
+  ${typography.title3}
   color: var(--text-primary);
-  letter-spacing: -0.4px;
   margin: 0;
 `;
 
-const HeaderRightBadge = styled.div`
+const HeaderRightLink = styled.div`
   display: flex;
   align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  font-weight: 700;
+  gap: 2px;
+  ${typography.label3}
+  font-weight: 600;
   color: var(--text-brand);
 `;
 
@@ -161,122 +210,113 @@ const CardContent = styled.div`
   flex-direction: column;
 `;
 
-const AssignmentList = styled.div`
+const SkeletonList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 `;
 
-const AssignmentItem = styled.div`
+const SkeletonRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px;
+  border-radius: 14px;
   background-color: var(--bg-subtle);
-  border-radius: 16px;
-  border: 1px solid var(--bg-base);
+`;
+
+const AssignmentList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const AssignmentItem = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 12px 14px;
+  background-color: var(--bg-subtle);
+  border-radius: 14px;
+  border: 1px solid var(--border-default);
+  text-align: left;
+  cursor: pointer;
   transition: background-color 0.15s ease;
 
   &:hover {
     background-color: var(--bg-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
 const ItemLeft = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   flex: 1;
   padding-right: 10px;
 `;
 
 const CourseName = styled.span`
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--gray-600);
+  ${typography.caption1}
+  color: var(--text-tertiary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 `;
 
 const AssignmentTitle = styled.span`
-  font-size: 14.5px;
-  font-weight: 700;
+  ${typography.label2}
+  font-weight: 600;
   color: var(--text-primary);
-  letter-spacing: -0.2px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 `;
 
 const DDayBadge = styled.span<{ $urgent?: boolean }>`
-  font-size: 12px;
-  font-weight: 800;
+  ${typography.caption1}
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   padding: 4px 8px;
   border-radius: 8px;
-  background-color: ${({ $urgent }) => ($urgent ? "var(--bg-error)" : "var(--bg-brand)")};
-  color: ${({ $urgent }) => ($urgent ? "var(--text-error)" : "var(--interactive-primary)")};
+  background-color: ${({ $urgent }) =>
+    $urgent ? "var(--bg-error)" : "var(--bg-brand)"};
+  color: ${({ $urgent }) =>
+    $urgent ? "var(--text-error)" : "var(--text-brand)"};
   white-space: nowrap;
+  flex-shrink: 0;
 `;
 
-const LoadingContainer = styled.div`
-  padding: 20px 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-`;
-
-const LoadingPulse = styled.div`
-  width: 12px;
-  height: 12px;
-  border-radius: 6px;
-  background-color: var(--interactive-primary);
-  animation: pulse 1.2s infinite ease-in-out;
-
-  @keyframes pulse {
-    0%,
-    100% {
-      transform: scale(0.8);
-      opacity: 0.5;
-    }
-    50% {
-      transform: scale(1.2);
-      opacity: 1;
-    }
-  }
-`;
-
-const LoadingText = styled.span`
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--gray-600);
-`;
-
-const EmptyBox = styled.div`
+const StateBox = styled.div`
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 16px 8px;
-  text-align: center;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
 `;
 
-const EmptyEmoji = styled.span`
-  font-size: 28px;
-  margin-bottom: 6px;
-`;
-
-const EmptyTitle = styled.h4`
-  font-size: 14.5px;
-  font-weight: 700;
+const StateTitle = styled.h4`
+  ${typography.label2}
+  font-weight: 600;
   color: var(--text-primary);
-  margin: 0 0 4px 0;
+  margin: 0;
 `;
 
-const EmptySubtitle = styled.p`
-  font-size: 13px;
-  color: var(--gray-600);
+const StateSubtitle = styled.p`
+  ${typography.caption1}
+  color: var(--text-secondary);
   margin: 0;
 `;
