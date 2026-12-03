@@ -4,12 +4,15 @@ import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import {
   ALL_NOTICE_CATEGORY,
-  getDepartmentNotices,
   getDepartmentNoticeSchedules,
   getNoticeListQueryKey,
   getNotices,
   NOTICE_LIST_STALE_TIME,
 } from "@/apis/notices";
+import {
+  fetchDepartmentNoticesByTarget,
+  resolveDeptNoticeTarget,
+} from "@/utils/deptNoticeQuery";
 import { Notice, DepartmentNotice } from "@/types/notices";
 import { ScheduleEvent, toScheduleEvent } from "@/types/schedules";
 import Box from "@/components/common/Box";
@@ -58,30 +61,49 @@ export default function NoticeTabWidget({
 
   // 학과 공지사항 가져오기
   useEffect(() => {
+    let isIgnored = false;
+
     const fetchDeptNotices = async () => {
       if (!tokenInfo.accessToken || !userInfo.department) {
         setDeptNotices([]);
         setIsLoadingDept(false);
         return;
       }
+
+      const target = resolveDeptNoticeTarget({
+        userDepartment: userInfo.department,
+        userDepartmentCode: userInfo.departmentCode,
+      });
+
+      if (!target) {
+        setDeptNotices([]);
+        setIsLoadingDept(false);
+        return;
+      }
+
       setIsLoadingDept(true);
       try {
-        const deptCode = findTitleOrCode(userInfo.department);
-        if (deptCode) {
-          const response = await getDepartmentNotices(deptCode, "date", 1);
+        const response = await fetchDepartmentNoticesByTarget(target, "date", 1);
+        if (!isIgnored) {
           setDeptNotices(response.data.contents);
-        } else {
-          setDeptNotices([]);
         }
       } catch (error) {
         console.error("학과 공지사항 가져오기 실패", error);
-        setDeptNotices([]);
+        if (!isIgnored) {
+          setDeptNotices([]);
+        }
       } finally {
-        setIsLoadingDept(false);
+        if (!isIgnored) {
+          setIsLoadingDept(false);
+        }
       }
     };
     fetchDeptNotices();
-  }, [tokenInfo.accessToken, userInfo.department]);
+
+    return () => {
+      isIgnored = true;
+    };
+  }, [tokenInfo.accessToken, userInfo.department, userInfo.departmentCode]);
 
   // 학과 공지 일정 상세 조회
   useEffect(() => {
