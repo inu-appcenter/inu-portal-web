@@ -25,7 +25,7 @@ export default function MainTabLayout({
 }) {
   const location = useLocation();
   const outlet = useOutlet();
-  const { setIsScrolled, pageBgColor } = useHeaderConfig(location.pathname);
+  const { setIsScrolled, pageBgColor, visible: isHeaderVisible } = useHeaderConfig(location.pathname);
   const headerRef = useRef<HTMLElement | null>(null);
 
   const isHome =
@@ -52,8 +52,14 @@ export default function MainTabLayout({
     return () => window.removeEventListener("scroll", handleScroll);
   }, [setIsScrolled]);
 
-  const measuredHeaderHeight = useMeasuredElementHeight(headerRef, showHeader);
-  const headerHeight = showHeader ? measuredHeaderHeight : 20;
+  const isHeaderRendered = showHeader && isHeaderVisible !== false;
+  const measuredHeaderHeight = useMeasuredElementHeight(
+    headerRef,
+    isHeaderRendered,
+    isHeaderRendered ? 64 : 0,
+    `${location.pathname}:${isHeaderRendered ? "1" : "0"}`,
+  );
+  const headerHeight = isHeaderRendered ? (measuredHeaderHeight || 64) : 0;
 
   const navHeight = showNav
     ? BOTTOM_NAV_SAFE_HEIGHT
