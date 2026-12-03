@@ -1,6 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import styled from "styled-components";
-import { AlertCircle } from "lucide-react";
 import InputField from "@/components/common/InputField";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import {
@@ -10,29 +9,41 @@ import {
   isMobileAppEnvironment,
 } from "@/apis/mobileAgentBridge";
 import { secureStorage } from "@/utils/secureStorage";
+import { secureStorageLabel } from "@/utils/secureStorageLabel";
 import { adaptAcademicInfoToStudentInfo } from "@/apis/portal";
+import { typography } from "@/styles/typography";
 import type { StudentInfo } from "@/types/portal";
 
 export interface PortalAccountFormProps {
   mode?: "page" | "modal";
   onSuccess?: (studentInfo?: StudentInfo) => void;
   onCancel?: () => void;
+  onSubmittingChange?: (submitting: boolean) => void;
   isRelink?: boolean;
 }
+
+type SubmittingStep = "idle" | "saving" | "verifying";
 
 export default function PortalAccountForm({
   mode = "page",
   onSuccess,
   onCancel,
+  onSubmittingChange,
   isRelink = false,
 }: PortalAccountFormProps) {
   const [studentId, setStudentId] = useState("");
   const [password, setPassword] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [submittingStep, setSubmittingStep] = useState<SubmittingStep>("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
+  const isSubmitting = submittingStep !== "idle";
   const isFormValid =
     studentId.trim().length > 0 && password.trim().length > 0;
+
+  useEffect(() => {
+    onSubmittingChange?.(isSubmitting);
+  }, [isSubmitting, onSubmittingChange]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,20 +53,25 @@ export default function PortalAccountForm({
     }
 
     if (!isMobileAppEnvironment()) {
-      setErrorMessage("포털 계정 등록은 INTIP 앱에서만 지원돼요.");
+      setErrorMessage("포털 계정 연결은 INTIP 모바일 앱에서만 이용할 수 있어요.");
       return;
     }
 
-    setIsSubmitting(true);
+    setSubmittingStep("saving");
     setErrorMessage("");
 
     try {
       const saveRes = await savePortalAccount(studentId.trim(), password.trim());
       if (!saveRes.success) {
-        setErrorMessage(saveRes.errorMessage || "계정 등록에 실패했어요.");
-        setIsSubmitting(false);
+        if (saveRes.errorCode === "CONSENT_REQUIRED") {
+          setErrorMessage("");
+        } else {
+          setErrorMessage(saveRes.errorMessage || "계정 연결에 실패했어요.");
+        }
         return;
       }
+
+      setSubmittingStep("verifying");
 
       // 학적 정보를 조회하여 유효성 확인 및 캐싱
       const academicRes = await fetchAcademicInfoFromApp().catch(() => null);
@@ -75,22 +91,28 @@ export default function PortalAccountForm({
         if (isCredError) {
           await deletePortalAccount().catch(() => {});
           setErrorMessage("학번 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.");
-          setIsSubmitting(false);
           return;
         }
       }
 
-      if (onSuccess) {
-        onSuccess(parsedStudent);
-      }
+      onSuccess?.(parsedStudent);
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : "등록 중 오류가 발생했어요.";
+        err instanceof Error ? err.message : "연결 중 오류가 발생했어요.";
       setErrorMessage(message);
     } finally {
-      setIsSubmitting(false);
+      setSubmittingStep("idle");
     }
   };
+
+  const submitLabel =
+    submittingStep === "saving"
+      ? "보안 저장소에 저장하고 있어요"
+      : submittingStep === "verifying"
+        ? "학교 포털에서 학적을 확인하고 있어요"
+        : isRelink
+          ? "포털 계정 다시 연결하기"
+          : "포털 계정 연결하기";
 
   return (
     <FormContainer onSubmit={handleSubmit} $mode={mode}>
@@ -99,31 +121,40 @@ export default function PortalAccountForm({
           label="포털 학번"
           type="text"
           inputMode="numeric"
+          autoComplete="username"
           placeholder="학번을 입력해 주세요"
           value={studentId}
           onChange={(val) => setStudentId(val)}
           disabled={isSubmitting}
         />
 
-        <InputField
-          label="포털 비밀번호"
-          type="password"
-          placeholder="포털 비밀번호를 입력해 주세요"
-          value={password}
-          onChange={(val) => setPassword(val)}
-          disabled={isSubmitting}
-        />
+        <PasswordFieldWrap>
+          <InputField
+            label="포털 비밀번호"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            placeholder="비밀번호를 입력해 주세요"
+            value={password}
+            onChange={(val) => setPassword(val)}
+            disabled={isSubmitting}
+          />
+          <PasswordToggleButton
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            disabled={isSubmitting}
+            aria-label={showPassword ? "비밀번호 숨기기" : "비밀번호 보기"}
+          >
+            {showPassword ? "숨기기" : "보기"}
+          </PasswordToggleButton>
+        </PasswordFieldWrap>
       </InputsSection>
 
       <SecurityInfoNotice>
-        입력한 포털 학번과 비밀번호는 외부에 저장되지 않고 이 기기의 보안 저장소에만 안전하게 보관돼요.
+        학번과 비밀번호는 {secureStorageLabel()}에만 보관하고 외부 서버로 보내지 않아요.
       </SecurityInfoNotice>
 
       {errorMessage && (
-        <ErrorNotice>
-          <AlertCircle size={15} color="var(--text-error)" />
-          <span>{errorMessage}</span>
-        </ErrorNotice>
+        <ErrorNotice role="alert">{errorMessage}</ErrorNotice>
       )}
 
       <ActionsSection>
@@ -134,16 +165,12 @@ export default function PortalAccountForm({
           loading={isSubmitting}
           disabled={!isFormValid || isSubmitting}
         >
-          {isSubmitting
-            ? "계정 정보를 확인하고 있어요..."
-            : isRelink
-              ? "포털 계정 다시 등록하기"
-              : "포털 계정 등록하기"}
+          {submitLabel}
         </CapsuleButton>
 
         {onCancel && (
           <CancelButton type="button" onClick={onCancel} disabled={isSubmitting}>
-            취소하고 돌아가기
+            취소
           </CancelButton>
         )}
       </ActionsSection>
@@ -156,39 +183,71 @@ const FormContainer = styled.form<{ $mode: "page" | "modal" }>`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: ${({ $mode }) => ($mode === "modal" ? "14px" : "18px")};
+  gap: ${({ $mode }) => ($mode === "modal" ? "12px" : "16px")};
 `;
 
 const InputsSection = styled.div`
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+`;
+
+const PasswordFieldWrap = styled.div`
+  position: relative;
+  width: 100%;
+
+  input {
+    padding-right: 52px;
+  }
+`;
+
+const PasswordToggleButton = styled.button`
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: none;
+  background: transparent;
+  ${typography.label3}
+  color: var(--text-tertiary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    color: var(--text-secondary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 `;
 
 const SecurityInfoNotice = styled.p`
   margin: 0;
-  padding: 12px 14px;
+  padding: 12px 16px;
   background: var(--bg-muted);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-default);
-  font-size: 13px;
+  ${typography.caption1}
   color: var(--text-secondary);
-  line-height: 1.5;
-  letter-spacing: -0.2px;
+  word-break: keep-all;
 `;
 
 const ErrorNotice = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  ${typography.body2}
   color: var(--text-error);
   background: var(--bg-error);
-  padding: 10px 12px;
+  padding: 12px 16px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-error-subtle);
-  line-height: 1.4;
+  word-break: keep-all;
 `;
 
 const ActionsSection = styled.div`
@@ -202,14 +261,14 @@ const ActionsSection = styled.div`
 const CancelButton = styled.button`
   background: none;
   border: none;
+  ${typography.label2}
   color: var(--text-tertiary);
-  font-size: 13.5px;
-  font-weight: 500;
   cursor: pointer;
+  min-height: 44px;
   padding: 8px 0;
   transition: color 0.15s ease;
 
-  &:hover {
+  &:hover:not(:disabled) {
     color: var(--text-secondary);
   }
 

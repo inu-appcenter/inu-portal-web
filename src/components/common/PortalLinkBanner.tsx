@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
-import { X, KeyRound, Smartphone } from "lucide-react";
+import { X } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import useUserStore from "@/stores/useUserStore";
 import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { typography } from "@/styles/typography";
 
 export interface PortalLinkBannerProps {
   title?: string;
@@ -49,7 +50,7 @@ export default function PortalLinkBanner({
   }
 
   const resolvedTitle =
-    title || (inApp ? "포털 계정 연동 필요" : "INTIP 앱에서 이용 가능");
+    title || (inApp ? "포털 계정 연결 필요" : "INTIP 앱에서 이용 가능");
 
   const resolvedDescription =
     description ||
@@ -60,7 +61,7 @@ export default function PortalLinkBanner({
       : "이러닝 및 도서관 기능은 INTIP 모바일 앱에서 이용할 수 있어요.");
 
   const resolvedActionText =
-    actionText || (inApp ? "연동" : "앱 열기");
+    actionText || (inApp ? "연결" : "앱 열기");
 
   const handleAction = () => {
     if (onAction) {
@@ -78,21 +79,18 @@ export default function PortalLinkBanner({
       sessionStorage.setItem(dismissKey, "true");
     }
     setIsDismissed(true);
-    if (onClose) {
-      onClose();
-    }
+    onClose?.();
   };
 
   return (
     <BannerWrapper style={style} className={className}>
       {!hideCloseButton && (
         <CloseButton onClick={handleClose} type="button" aria-label="닫기">
-          <X size={15} color="var(--text-tertiary)" />
+          <CloseIconCircle>
+            <X size={14} color="var(--text-tertiary)" />
+          </CloseIconCircle>
         </CloseButton>
       )}
-      <IconBox>
-        {inApp ? <KeyRound size={20} color="var(--text-brand)" /> : <Smartphone size={20} color="var(--text-brand)" />}
-      </IconBox>
       <TextContent>
         <Title>{resolvedTitle}</Title>
         <Description>{resolvedDescription}</Description>
@@ -108,52 +106,45 @@ const BannerWrapper = styled.div`
   position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   background: var(--bg-base);
   border: 1px solid var(--border-default);
-  border-radius: 20px;
-  padding: 16px 18px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+  border-radius: var(--radius-xl);
+  padding: 16px 20px;
+  box-shadow: var(--elevation-1-shadow);
   width: 100%;
   box-sizing: border-box;
   margin-bottom: 16px;
-  transition: transform 0.12s ease-in-out;
 `;
 
 const CloseButton = styled.button`
   position: absolute;
-  top: 10px;
-  right: 10px;
-  background: var(--bg-muted);
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
   border: none;
-  border-radius: 50%;
-  width: 22px;
-  height: 22px;
+  background: transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: background 0.15s ease;
-
-  &:hover {
-    background: var(--border-default);
-  }
+  transition: transform 0.15s ease;
 
   &:active {
     transform: scale(0.92);
   }
 `;
 
-const IconBox = styled.div`
-  width: 44px;
-  height: 44px;
-  border-radius: 14px;
-  background: var(--bg-brand);
+const CloseIconCircle = styled.span`
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background: var(--bg-muted);
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
 `;
 
 const TextContent = styled.div`
@@ -161,17 +152,14 @@ const TextContent = styled.div`
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  padding-right: 8px;
+  gap: 4px;
+  padding-right: 16px;
 `;
 
 const Title = styled.h4`
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+  ${typography.heading3}
   color: var(--text-primary);
-  line-height: 1.35;
-  letter-spacing: -0.2px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -179,10 +167,8 @@ const Title = styled.h4`
 
 const Description = styled.p`
   margin: 0;
-  font-size: 12.5px;
-  font-weight: 400;
+  ${typography.caption1}
   color: var(--text-secondary);
-  line-height: 1.35;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -190,15 +176,15 @@ const Description = styled.p`
 
 const ActionButton = styled.button`
   flex-shrink: 0;
+  min-height: 44px;
   background: var(--bg-brand);
   color: var(--text-brand);
   border: none;
-  border-radius: 12px;
-  padding: 10px 18px;
-  font-size: 14px;
-  font-weight: 700;
+  border-radius: var(--radius-md);
+  padding: 0 16px;
+  ${typography.label2}
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, transform 0.15s ease;
 
   &:hover {
     background: rgba(0, 97, 255, 0.12);

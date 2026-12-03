@@ -92,6 +92,29 @@ export function recordPortalSyncConsent(choice: PortalSyncConsentChoice = {}): v
 }
 
 /**
+ * 필수 동의가 있는 상태에서 [선택] AI 채팅 스크래핑 정보 활용 동의만 켜거나 끈다.
+ * 필수 동의가 없으면 아무것도 기록하지 않는다.
+ */
+export function setAiChatScrapingConsent(agreed: boolean): void {
+  const current = readConsent();
+  if (!current) return;
+
+  if (agreed) {
+    writeConsent({
+      version: current.version,
+      agreedAt: current.agreedAt,
+      aiChatAgreedAt: new Date().toISOString(),
+    });
+    return;
+  }
+
+  writeConsent({
+    version: current.version,
+    agreedAt: current.agreedAt,
+  });
+}
+
+/**
  * 동의 이력을 지운다. 포털 연결 해제·회원 탈퇴 시 호출해,
  * 다시 연결할 때 동의를 새로 받는다.
  */
