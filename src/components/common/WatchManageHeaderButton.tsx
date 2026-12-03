@@ -30,12 +30,12 @@ const Button = styled.button`
   justify-content: center;
   gap: 5px;
   min-height: 36px;
-  padding: 0 12px;
-  border: 1px solid var(--border-default);
+  padding: 0 8px;
+  border: none;
   border-radius: var(--radius-full);
-  background: var(--bg-base);
+  background: transparent;
   color: var(--text-secondary);
-  ${typography.label3}
+  ${typography.label2}
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
