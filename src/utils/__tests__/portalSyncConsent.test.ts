@@ -21,9 +21,11 @@ const {
   PORTAL_SYNC_CONSENT_STORAGE_KEY,
   PORTAL_SYNC_CONSENT_VERSION,
   clearPortalSyncConsent,
+  hasAiChatScrapingConsent,
   hasPortalSyncConsent,
   recordPortalSyncConsent,
   requestPortalSyncConsent,
+  setAiChatScrapingConsent,
   setPortalSyncConsentHostMounted,
   settlePortalSyncConsentRequest,
   usePortalSyncConsentStore,
@@ -103,5 +105,36 @@ describe("portalSyncConsent", () => {
     settlePortalSyncConsentRequest(false);
     await expect(request).resolves.toBe(false);
     expect(hasPortalSyncConsent()).toBe(false);
+  });
+
+  it("필수 동의가 있을 때 AI 채팅 선택 동의를 켜면 기존 필수 동의 시각은 유지된다", () => {
+    const agreedAt = "2026-10-15T00:00:00.000Z";
+    localStorage.setItem(
+      PORTAL_SYNC_CONSENT_STORAGE_KEY,
+      JSON.stringify({ version: PORTAL_SYNC_CONSENT_VERSION, agreedAt }),
+    );
+
+    setAiChatScrapingConsent(true);
+
+    expect(hasAiChatScrapingConsent()).toBe(true);
+    expect(usePortalSyncConsentStore.getState().consent?.agreedAt).toBe(agreedAt);
+  });
+
+  it("AI 채팅 선택 동의를 철회해도 필수 동의는 유지된다", () => {
+    recordPortalSyncConsent({ aiChat: true });
+    expect(hasAiChatScrapingConsent()).toBe(true);
+
+    setAiChatScrapingConsent(false);
+
+    expect(hasAiChatScrapingConsent()).toBe(false);
+    expect(hasPortalSyncConsent()).toBe(true);
+  });
+
+  it("필수 동의가 없으면 AI 채팅 선택 동의를 변경해도 저장되지 않는다", () => {
+    setAiChatScrapingConsent(true);
+
+    expect(hasPortalSyncConsent()).toBe(false);
+    expect(hasAiChatScrapingConsent()).toBe(false);
+    expect(usePortalSyncConsentStore.getState().consent).toBeNull();
   });
 });
