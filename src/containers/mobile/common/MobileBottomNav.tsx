@@ -50,8 +50,8 @@ const NAV_ITEMS: {
   },
   {
     to: ROUTES.MYPAGE.ROOT,
-    icon: "my",
-    label: "마이페이지",
+    icon: "hamburger-md",
+    label: "전체",
     tabKey: "mypage",
   },
 ];
