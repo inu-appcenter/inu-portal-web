@@ -1,23 +1,12 @@
 import styled from "styled-components";
 import { useRef } from "react";
 import { useNavigate } from "react-router-dom";
+import { LuCalendarClock, LuLayoutGrid, LuPartyPopper } from "react-icons/lu";
 
 import Chip from "@/components/common/Chip";
-
 import TooltipMessage from "@/components/common/TooltipMessage";
 import { torchAiLogo as AIIcon } from "@/resources/assets/illustrations/ai";
-import {
-  CallInuIcon,
-  UnidormIcon,
-} from "@/resources/assets/icons/mobile-home/chip";
 import { map as CampusMapIcon } from "@/resources/assets/illustrations/mobile-home/category-form";
-import { appcenterLogoMark as AppcenterLogo_NoText } from "@/resources/assets/illustrations/brand";
-import {
-  LuCalendarClock,
-  LuFlaskConical,
-  LuPartyPopper,
-  LuRepeat,
-} from "react-icons/lu";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { usePromotion } from "@/hooks/usePromotion";
@@ -29,9 +18,7 @@ import { usePollEntryEnabled } from "@/hooks/usePollAuth";
 
 const HomeChipGroup = () => {
   const navigate = useNavigate();
-  const phonebookTooltipAnchorRef = useRef<HTMLDivElement | null>(null);
   const festivalTooltipAnchorRef = useRef<HTMLDivElement | null>(null);
-  const { enabled: isLabsEnabled } = useFeatureFlag(FEATURE_FLAG_KEYS.LABS);
   const { enabled: isFestivalEnabled } = useFeatureFlag(
     FEATURE_FLAG_KEYS.FESTIVAL,
   );
@@ -45,16 +32,6 @@ const HomeChipGroup = () => {
   } = usePromotion(PROMOTIONS.HOME_FESTIVAL, { enabled: isFestivalEnabled });
 
   const chips = [
-    {
-      id: "campus-map",
-      iconSrc: CampusMapIcon,
-      title: "캠퍼스맵",
-      onClick: () => {
-        mixpanelTrack.featureClicked("캠퍼스맵", "Home Chip");
-        navigate(ROUTES.BOARD.CAMPUS);
-      },
-    },
-
     {
       id: "festival2026",
       iconComponent: LuPartyPopper,
@@ -74,37 +51,12 @@ const HomeChipGroup = () => {
       isActive: isFestivalEnabled,
     },
     {
-      id: "schedule-poll",
-      iconComponent: LuCalendarClock,
-      iconColor: "#4071B9",
-      iconSize: 22,
-      title: "시간 맞추기",
+      id: "campus-map",
+      iconSrc: CampusMapIcon,
+      title: "캠퍼스맵",
       onClick: () => {
-        mixpanelTrack.featureClicked("시간 맞추기", "Home Chip");
-        navigate(ROUTES.SCHEDULE_POLL.LIST);
-      },
-      isActive: isSchedulePollEnabled,
-    },
-    {
-      id: "phonebook",
-      iconComponent: CallInuIcon,
-      iconColor: "var(--interactive-primary)",
-      iconSize: 22,
-      title: "INU 전화번호부",
-      onClick: () => {
-        mixpanelTrack.featureClicked("INU 전화번호부", "Home Chip");
-        navigate(ROUTES.PHONEBOOK.ROOT);
-      },
-    },
-    {
-      id: "routine",
-      iconComponent: LuRepeat,
-      iconColor: "var(--interactive-primary)",
-      iconSize: 22,
-      title: "루틴",
-      onClick: () => {
-        mixpanelTrack.featureClicked("루틴", "Home Chip");
-        navigate(ROUTES.LABS.ROUTINE);
+        mixpanelTrack.featureClicked("캠퍼스맵", "Home Chip");
+        navigate(ROUTES.BOARD.CAMPUS);
       },
     },
     {
@@ -118,42 +70,30 @@ const HomeChipGroup = () => {
       isAIButton: true,
     },
     {
-      id: "more-apps",
-      iconSrc: AppcenterLogo_NoText,
-      title: "앱센터의 다른 앱",
-      onClick: () => {
-        mixpanelTrack.featureClicked("앱센터의 다른 앱", "Home Chip");
-        navigate(ROUTES.MORE_APPS.ROOT);
-      },
-    },
-
-    {
-      id: "lab",
-      iconComponent: LuFlaskConical,
-      title: "실험실",
-      onClick: () => {
-        mixpanelTrack.featureClicked("실험실", "Home Chip");
-        navigate(ROUTES.LABS.ROOT);
-      },
-      isActive: isLabsEnabled,
-    },
-
-    {
-      id: "unidorm",
-      iconComponent: UnidormIcon,
-      iconColor: "var(--interactive-primary)",
+      id: "schedule-poll",
+      iconComponent: LuCalendarClock,
+      iconColor: "#4071B9",
       iconSize: 22,
-      title: "유니돔",
-      isExternalLink: true,
+      title: "시간 맞추기",
       onClick: () => {
-        mixpanelTrack.featureClicked("유니돔", "Home Chip");
-        window.open(
-          "https://unidorm.inuappcenter.kr",
-          "_blank",
-          "noopener,noreferrer",
-        );
+        mixpanelTrack.featureClicked("시간 맞추기", "Home Chip");
+        navigate(ROUTES.SCHEDULE_POLL.LIST);
       },
-      isActive: false,
+      isActive: isSchedulePollEnabled,
+    },
+    {
+      id: "all-services",
+      iconComponent: LuLayoutGrid,
+      iconColor: "var(--text-secondary)",
+      iconSize: 18,
+      title: "전체 보기",
+      onClick: () => {
+        mixpanelTrack.featureClicked("전체 보기", "Home Chip");
+        navigate(ROUTES.MYPAGE.ROOT, {
+          replace: true,
+          state: { isTabNavigation: true },
+        });
+      },
     },
   ];
 
@@ -163,9 +103,7 @@ const HomeChipGroup = () => {
         {chips
           .filter((chip) => chip.isActive !== false)
           .map((chip) => {
-            const isPhonebookChip = chip.id === "phonebook";
             const isFestivalChip = chip.id === "festival2026";
-
             const reserveTooltipSpace =
               isFestivalChip && isFestivalTooltipVisible;
 
@@ -175,13 +113,7 @@ const HomeChipGroup = () => {
                 $reserveTooltipSpace={reserveTooltipSpace}
               >
                 <TooltipAnchor
-                  ref={
-                    isPhonebookChip
-                      ? phonebookTooltipAnchorRef
-                      : isFestivalChip
-                        ? festivalTooltipAnchorRef
-                        : undefined
-                  }
+                  ref={isFestivalChip ? festivalTooltipAnchorRef : undefined}
                 >
                   <Chip
                     iconSrc={chip.iconSrc}
@@ -189,7 +121,6 @@ const HomeChipGroup = () => {
                     iconColor={chip.iconColor}
                     iconSize={chip.iconSize}
                     title={chip.title}
-                    isExternalLink={chip.isExternalLink}
                     isAIButton={chip.isAIButton}
                     onClick={chip.onClick}
                   />
