@@ -134,14 +134,16 @@ describe("watchJobs 유틸", () => {
     expect(countActiveWatchJobsByCategory(jobs, "assignment")).toBe(1);
   });
 
-  it("buildSmartWatchUrl이 filter와 from 쿼리를 올바르게 조합한다", () => {
-    expect(buildSmartWatchUrl()).toBe(ROUTES.MYPAGE.SMART_WATCH);
-    expect(buildSmartWatchUrl({ filter: "all" })).toBe(ROUTES.MYPAGE.SMART_WATCH);
+  it("buildSmartWatchUrl이 알림함 빈자리·마감 탭 URL과 filter/from 쿼리를 올바르게 조합한다", () => {
+    expect(buildSmartWatchUrl()).toBe(`${ROUTES.BOARD.ALERT}?tab=watch`);
+    expect(buildSmartWatchUrl({ filter: "all" })).toBe(
+      `${ROUTES.BOARD.ALERT}?tab=watch`,
+    );
     expect(buildSmartWatchUrl({ filter: "library", from: "library" })).toBe(
-      `${ROUTES.MYPAGE.SMART_WATCH}?filter=library&from=library`,
+      `${ROUTES.BOARD.ALERT}?tab=watch&filter=library&from=library`,
     );
     expect(buildSmartWatchUrl({ filter: "assignment", from: "lms" })).toBe(
-      `${ROUTES.MYPAGE.SMART_WATCH}?filter=assignment&from=lms`,
+      `${ROUTES.BOARD.ALERT}?tab=watch&filter=assignment&from=lms`,
     );
   });
 });

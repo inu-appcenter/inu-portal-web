@@ -6,6 +6,7 @@ import useUserStore from "@/stores/useUserStore";
 import { getMembers, patchChatPushSetting } from "@/apis/members";
 import { ROUTES } from "@/constants/routes";
 import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
+import { buildSmartWatchUrl } from "@/utils/watchJobs";
 import Box from "@/components/common/Box";
 import TitleContentArea from "@/components/desktop/common/TitleContentArea";
 import Divider from "@/components/common/Divider";
@@ -150,7 +151,7 @@ export default function MobileNotificationSettingsPage() {
 
             <SettingRow onClick={() => {
               mixpanelTrack.mypageMenuClicked("알림설정 - 스마트 감시 관리");
-              navigate(ROUTES.MYPAGE.SMART_WATCH);
+              navigate(buildSmartWatchUrl());
             }}>
               <RowContent>
                 <RowTitle>빈자리·마감 알림</RowTitle>

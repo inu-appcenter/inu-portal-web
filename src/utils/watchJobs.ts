@@ -230,15 +230,12 @@ export function buildSmartWatchUrl(options?: {
   filter?: WatchFilterParam;
   from?: WatchFromParam;
 }): string {
-  const params = new URLSearchParams();
+  const params = new URLSearchParams({ tab: "watch" });
   if (options?.filter && options.filter !== "all") {
     params.set("filter", options.filter);
   }
   if (options?.from) {
     params.set("from", options.from);
   }
-  const query = params.toString();
-  return query
-    ? `${ROUTES.MYPAGE.SMART_WATCH}?${query}`
-    : ROUTES.MYPAGE.SMART_WATCH;
+  return `${ROUTES.BOARD.ALERT}?${params.toString()}`;
 }
