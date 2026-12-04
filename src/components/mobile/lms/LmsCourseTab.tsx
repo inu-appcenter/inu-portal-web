@@ -1,25 +1,36 @@
 import { useMemo, useState } from "react";
 import styled from "styled-components";
-import { ChevronRight, RefreshCw } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { LmsCourse } from "@/apis/lms";
 import EmptyState from "@/components/common/EmptyState";
 import SearchFilterBar from "@/components/common/SearchFilterBar";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { typography } from "@/styles/typography";
+import { formatSyncClock } from "@/utils/syncTime";
+
+export interface CourseSummaryMeta {
+  upcomingCount: number;
+  hasUrgent: boolean;
+  grade?: string;
+}
 
 interface LmsCourseTabProps {
   courses: LmsCourse[];
+  courseSummaryMap: Map<number, CourseSummaryMeta>;
   errorMessage?: string | null;
-  isRefreshing: boolean;
-  onRefresh: () => void;
+  lastUpdatedAt?: number | null;
+  isRetrying: boolean;
+  onRetry: () => void;
   onSelectCourse: (course: LmsCourse) => void;
 }
 
 export default function LmsCourseTab({
   courses,
+  courseSummaryMap,
   errorMessage,
-  isRefreshing,
-  onRefresh,
+  lastUpdatedAt = null,
+  isRetrying,
+  onRetry,
   onSelectCourse,
 }: LmsCourseTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -34,16 +45,17 @@ export default function LmsCourseTab({
     );
   }, [courses, searchQuery]);
 
+  const syncClock = formatSyncClock(lastUpdatedAt);
+  const emptyText = syncClock
+    ? `${syncClock} 기준 수강 중인 강좌가 없어요.`
+    : "수강 중인 강좌가 없어요.";
+
   return (
     <SectionWrapper as="section" aria-label="수강 중인 강좌">
       <SectionTop>
         <SectionTitle>
           수강 중인 강좌 <CountText>{filteredCourses.length}</CountText>
         </SectionTitle>
-        <RefreshBtn type="button" disabled={isRefreshing} onClick={onRefresh}>
-          <RefreshCw size={14} aria-hidden="true" />
-          <span>{isRefreshing ? "불러오는 중" : "새로고침"}</span>
-        </RefreshBtn>
       </SectionTop>
 
       {courses.length > 0 && (
@@ -58,13 +70,13 @@ export default function LmsCourseTab({
       {errorMessage ? (
         <StateCard>
           <ErrorText>{errorMessage}</ErrorText>
-          <RetryBtn type="button" onClick={onRefresh}>
-            다시 시도
+          <RetryBtn type="button" disabled={isRetrying} onClick={onRetry}>
+            {isRetrying ? "불러오는 중..." : "다시 시도"}
           </RetryBtn>
         </StateCard>
       ) : courses.length === 0 ? (
         <StateCard>
-          <EmptyState padding="24px 0">수강 중인 강좌가 없어요.</EmptyState>
+          <EmptyState padding="24px 0">{emptyText}</EmptyState>
         </StateCard>
       ) : filteredCourses.length === 0 ? (
         <StateCard>
@@ -72,33 +84,50 @@ export default function LmsCourseTab({
         </StateCard>
       ) : (
         <ListContainer>
-          {filteredCourses.map((course) => (
-            <CourseButton
-              key={course.id}
-              type="button"
-              onClick={() => onSelectCourse(course)}
-            >
-              <CourseHeader>
-                <CourseTitleWrap>
-                  <CourseTitle>{course.fullname}</CourseTitle>
-                  {course.shortname && (
-                    <CourseCode>{course.shortname}</CourseCode>
-                  )}
-                </CourseTitleWrap>
-                <ChevronRight
-                  size={18}
-                  color="var(--text-tertiary)"
-                  aria-hidden="true"
-                />
-              </CourseHeader>
-              <CourseMetaRow>
-                <MetaCount>
-                  수강생 {course.enrolledusercount ?? 0}명
-                </MetaCount>
-                <OpenDetailText>주차별 진도</OpenDetailText>
-              </CourseMetaRow>
-            </CourseButton>
-          ))}
+          {filteredCourses.map((course) => {
+            const summary = courseSummaryMap.get(course.id);
+            return (
+              <CourseButton
+                key={course.id}
+                type="button"
+                onClick={() => onSelectCourse(course)}
+              >
+                <CourseHeader>
+                  <CourseTitleWrap>
+                    <CourseTitle>{course.fullname}</CourseTitle>
+                    {course.shortname && (
+                      <CourseCode>{course.shortname}</CourseCode>
+                    )}
+                  </CourseTitleWrap>
+                  <ChevronRight
+                    size={18}
+                    color="var(--text-tertiary)"
+                    aria-hidden="true"
+                  />
+                </CourseHeader>
+
+                {(summary && (summary.upcomingCount > 0 || summary.grade)) && (
+                  <SummaryBadgeRow>
+                    {summary.upcomingCount > 0 && (
+                      <UpcomingBadge $urgent={summary.hasUrgent}>
+                        마감 예정 {summary.upcomingCount}건
+                      </UpcomingBadge>
+                    )}
+                    {summary.grade && (
+                      <GradePill>성적 {summary.grade}</GradePill>
+                    )}
+                  </SummaryBadgeRow>
+                )}
+
+                <CourseMetaRow>
+                  <MetaCount>
+                    수강생 {course.enrolledusercount ?? 0}명
+                  </MetaCount>
+                  <OpenDetailText>주차별 진도</OpenDetailText>
+                </CourseMetaRow>
+              </CourseButton>
+            );
+          })}
         </ListContainer>
       )}
     </SectionWrapper>
@@ -117,7 +146,7 @@ const SectionTop = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2px;
+  padding: 2px 2px 0;
   width: 100%;
   box-sizing: border-box;
 `;
@@ -132,30 +161,6 @@ const CountText = styled.span`
   font-variant-numeric: tabular-nums;
   color: var(--text-brand);
   margin-left: 4px;
-`;
-
-const RefreshBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 6px;
-  background: none;
-  border: none;
-  ${typography.label3}
-  color: var(--text-tertiary);
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-    border-radius: 8px;
-  }
 `;
 
 const StateCard = styled.div`
@@ -187,6 +192,16 @@ const RetryBtn = styled.button`
   color: var(--text-primary);
   ${typography.label2}
   cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const ListContainer = styled.div`
@@ -256,6 +271,36 @@ const CourseCode = styled.div`
   color: var(--text-tertiary);
   margin-top: 4px;
   font-variant-numeric: tabular-nums;
+`;
+
+const SummaryBadgeRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+`;
+
+const UpcomingBadge = styled.span<{ $urgent: boolean }>`
+  ${typography.caption1}
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: ${({ $urgent }) =>
+    $urgent ? "var(--bg-error)" : "var(--bg-brand)"};
+  color: ${({ $urgent }) =>
+    $urgent ? "var(--text-error)" : "var(--text-brand)"};
+`;
+
+const GradePill = styled.span`
+  ${typography.caption1}
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-default);
 `;
 
 const CourseMetaRow = styled.div`

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import styled from "styled-components";
-import { Bell, Check, Clock, ExternalLink, RefreshCw } from "lucide-react";
+import { Bell, Check, Clock, ExternalLink } from "lucide-react";
 import type { LmsAssignmentEvent } from "@/apis/lms";
 import Box from "@/components/common/Box";
 import EmptyState from "@/components/common/EmptyState";
@@ -14,6 +14,7 @@ import {
   getLmsDeadlineMeta,
   getLmsModuleTypeLabel,
 } from "@/utils/lmsFormat";
+import { formatSyncClock } from "@/utils/syncTime";
 import {
   findActiveAssignmentWatch,
   type UnifiedWatchJob,
@@ -26,9 +27,11 @@ interface LmsAssignmentTabProps {
   watchJobs: UnifiedWatchJob[];
   registeringId: number | null;
   errorMessage?: string | null;
-  isRefreshing: boolean;
-  onRefresh: () => void;
+  lastUpdatedAt?: number | null;
+  isRetrying: boolean;
+  onRetry: () => void;
   onOpenUrl: (url?: string) => void;
+  onSelectCourseById?: (courseId: number, courseName?: string) => void;
   onToggleReminder: (item: LmsAssignmentEvent) => void;
 }
 
@@ -45,9 +48,11 @@ export default function LmsAssignmentTab({
   watchJobs,
   registeringId,
   errorMessage,
-  isRefreshing,
-  onRefresh,
+  lastUpdatedAt = null,
+  isRetrying,
+  onRetry,
   onOpenUrl,
+  onSelectCourseById,
   onToggleReminder,
 }: LmsAssignmentTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,16 +80,17 @@ export default function LmsAssignmentTab({
     });
   }, [assignments, searchQuery, filterType]);
 
+  const syncClock = formatSyncClock(lastUpdatedAt);
+  const emptyText = syncClock
+    ? `${syncClock} 기준 마감 예정인 과제나 학습 일정이 없어요.`
+    : "마감 예정인 과제나 학습 일정이 없어요.";
+
   return (
     <SectionWrapper as="section" aria-label="마감 예정 과제 및 학습">
       <SectionTop>
         <SectionTitle>
           마감 예정 일정 <CountText>{filteredAssignments.length}</CountText>
         </SectionTitle>
-        <RefreshBtn type="button" disabled={isRefreshing} onClick={onRefresh}>
-          <RefreshCw size={14} aria-hidden="true" />
-          <span>{isRefreshing ? "불러오는 중" : "새로고침"}</span>
-        </RefreshBtn>
       </SectionTop>
 
       {assignments.length > 0 && (
@@ -103,15 +109,13 @@ export default function LmsAssignmentTab({
       {errorMessage ? (
         <StateCard>
           <ErrorText>{errorMessage}</ErrorText>
-          <RetryBtn type="button" onClick={onRefresh}>
-            다시 시도
+          <RetryBtn type="button" disabled={isRetrying} onClick={onRetry}>
+            {isRetrying ? "불러오는 중..." : "다시 시도"}
           </RetryBtn>
         </StateCard>
       ) : assignments.length === 0 ? (
         <StateCard>
-          <EmptyState padding="24px 0">
-            마감 예정인 과제나 학습 일정이 없어요.
-          </EmptyState>
+          <EmptyState padding="24px 0">{emptyText}</EmptyState>
         </StateCard>
       ) : filteredAssignments.length === 0 ? (
         <StateCard>
@@ -132,6 +136,8 @@ export default function LmsAssignmentTab({
             );
             const isRegistering = registeringId === item.id;
             const typeLabel = getLmsModuleTypeLabel(item.modulename);
+            const courseId = item.course?.id;
+            const courseName = item.course?.fullname || "강좌";
 
             return (
               <Box
@@ -144,9 +150,17 @@ export default function LmsAssignmentTab({
               >
                 <AssignTop>
                   <MetaLeft>
-                    <CourseNameBadge>
-                      {item.course?.fullname || "강좌"}
-                    </CourseNameBadge>
+                    {courseId && onSelectCourseById ? (
+                      <CourseNameButton
+                        type="button"
+                        onClick={() => onSelectCourseById(courseId, courseName)}
+                        aria-label={`${courseName} 강좌 상세 보기`}
+                      >
+                        {courseName}
+                      </CourseNameButton>
+                    ) : (
+                      <CourseNameBadge>{courseName}</CourseNameBadge>
+                    )}
                     <TypeLabel>{typeLabel}</TypeLabel>
                   </MetaLeft>
                   <DueBadge
@@ -217,7 +231,7 @@ const SectionTop = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2px;
+  padding: 2px 2px 0;
   width: 100%;
   box-sizing: border-box;
 `;
@@ -232,30 +246,6 @@ const CountText = styled.span`
   font-variant-numeric: tabular-nums;
   color: var(--text-brand);
   margin-left: 4px;
-`;
-
-const RefreshBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 6px;
-  background: none;
-  border: none;
-  ${typography.label3}
-  color: var(--text-tertiary);
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-    border-radius: 8px;
-  }
 `;
 
 const StateCard = styled.div`
@@ -287,6 +277,16 @@ const RetryBtn = styled.button`
   color: var(--text-primary);
   ${typography.label2}
   cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const ListContainer = styled.div`
@@ -332,6 +332,31 @@ const CourseNameBadge = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+`;
+
+const CourseNameButton = styled.button`
+  ${typography.caption1}
+  font-weight: 600;
+  color: var(--text-brand);
+  background: var(--bg-brand);
+  border: none;
+  padding: 3px 8px;
+  border-radius: 6px;
+  max-width: 72%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: opacity 0.12s ease;
+
+  &:active {
+    opacity: 0.75;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const TypeLabel = styled.span`
