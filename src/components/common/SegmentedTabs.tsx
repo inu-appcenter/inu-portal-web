@@ -6,6 +6,7 @@ export interface SegmentedTabOption<T extends string> {
   label: string;
   count?: number;
   showDot?: boolean;
+  dotTone?: "brand" | "error";
 }
 
 interface SegmentedTabsProps<T extends string> {
@@ -38,7 +39,12 @@ export default function SegmentedTabs<T extends string>({
             {typeof opt.count === "number" && opt.count > 0 && (
               <CountBadge $active={isActive}>{opt.count}</CountBadge>
             )}
-            {opt.showDot && <IndicatorDot aria-hidden="true" />}
+            {opt.showDot && (
+              <IndicatorDot
+                $tone={opt.dotTone ?? "brand"}
+                aria-hidden="true"
+              />
+            )}
           </TabButton>
         );
       })}
@@ -96,10 +102,11 @@ const CountBadge = styled.span<{ $active: boolean }>`
   border-radius: var(--radius-full);
 `;
 
-const IndicatorDot = styled.span`
+const IndicatorDot = styled.span<{ $tone: "brand" | "error" }>`
   width: 6px;
   height: 6px;
   border-radius: var(--radius-full);
-  background: var(--interactive-primary);
+  background: ${({ $tone }) =>
+    $tone === "error" ? "var(--text-error)" : "var(--interactive-primary)"};
   flex-shrink: 0;
 `;
