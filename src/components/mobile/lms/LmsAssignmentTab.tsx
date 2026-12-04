@@ -27,9 +27,11 @@ interface LmsAssignmentTabProps {
   watchJobs: UnifiedWatchJob[];
   registeringId: number | null;
   errorMessage?: string | null;
+  isAuthError?: boolean;
   lastUpdatedAt?: number | null;
   isRetrying: boolean;
   onRetry: () => void;
+  onRelinkPortal?: () => void;
   onOpenUrl: (url?: string) => void;
   onSelectCourseById?: (courseId: number, courseName?: string) => void;
   onToggleReminder: (item: LmsAssignmentEvent) => void;
@@ -48,9 +50,11 @@ export default function LmsAssignmentTab({
   watchJobs,
   registeringId,
   errorMessage,
+  isAuthError = false,
   lastUpdatedAt = null,
   isRetrying,
   onRetry,
+  onRelinkPortal,
   onOpenUrl,
   onSelectCourseById,
   onToggleReminder,
@@ -109,9 +113,15 @@ export default function LmsAssignmentTab({
       {errorMessage ? (
         <StateCard>
           <ErrorText>{errorMessage}</ErrorText>
-          <RetryBtn type="button" disabled={isRetrying} onClick={onRetry}>
-            {isRetrying ? "불러오는 중..." : "다시 시도"}
-          </RetryBtn>
+          {isAuthError && onRelinkPortal ? (
+            <RetryBtn type="button" onClick={onRelinkPortal}>
+              포털 계정 다시 연동하기
+            </RetryBtn>
+          ) : (
+            <RetryBtn type="button" disabled={isRetrying} onClick={onRetry}>
+              {isRetrying ? "불러오는 중..." : "다시 시도"}
+            </RetryBtn>
+          )}
         </StateCard>
       ) : assignments.length === 0 ? (
         <StateCard>

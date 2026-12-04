@@ -61,6 +61,7 @@ import LmsGradeTab from "@/components/mobile/lms/LmsGradeTab";
 
 type HubGateState = "ready" | "web" | "unlinked" | "consent" | "fatal_error";
 type LmsTabKey = "assignments" | "courses" | "grades";
+type TabErrorState = { reason: LmsErrorReason; message: string } | null;
 
 export default function MobileLmsHubPage() {
   const navigate = useNavigate();
@@ -84,9 +85,9 @@ export default function MobileLmsHubPage() {
   const [courses, setCourses] = useState<LmsCourse[]>([]);
   const [grades, setGrades] = useState<LmsCourseGrade[]>([]);
 
-  const [assignError, setAssignError] = useState<string | null>(null);
-  const [courseError, setCourseError] = useState<string | null>(null);
-  const [gradeError, setGradeError] = useState<string | null>(null);
+  const [assignError, setAssignError] = useState<TabErrorState>(null);
+  const [courseError, setCourseError] = useState<TabErrorState>(null);
+  const [gradeError, setGradeError] = useState<TabErrorState>(null);
 
   const [tabUpdatedAt, setTabUpdatedAt] = useState<
     Record<LmsTabKey, number | null>
@@ -229,11 +230,18 @@ export default function MobileLmsHubPage() {
           return;
         }
 
+        const authFailure = failures.find((f) => f.reason === "AUTH_EXPIRED");
+        if (mode === "initial" && authFailure) {
+          setGateState("fatal_error");
+          setFatalError({
+            reason: authFailure.reason,
+            message: authFailure.message,
+          });
+          return;
+        }
+
         if (failures.length === 3) {
           if (mode === "initial") {
-            const authFailure = failures.find(
-              (f) => f.reason === "AUTH_EXPIRED",
-            );
             const primaryFailure = authFailure || failures[0];
             setGateState("fatal_error");
             setFatalError({
@@ -260,21 +268,30 @@ export default function MobileLmsHubPage() {
           setAssignments(assignRes.data);
           setAssignError(null);
         } else {
-          setAssignError(assignRes.message);
+          setAssignError({
+            reason: assignRes.reason,
+            message: assignRes.message,
+          });
         }
 
         if (courseRes.ok) {
           setCourses(courseRes.data);
           setCourseError(null);
         } else {
-          setCourseError(courseRes.message);
+          setCourseError({
+            reason: courseRes.reason,
+            message: courseRes.message,
+          });
         }
 
         if (gradeRes.ok) {
           setGrades(gradeRes.data);
           setGradeError(null);
         } else {
-          setGradeError(gradeRes.message);
+          setGradeError({
+            reason: gradeRes.reason,
+            message: gradeRes.message,
+          });
         }
 
         setTabUpdatedAt((prev) => ({
@@ -318,7 +335,7 @@ export default function MobileLmsHubPage() {
             setGateState("consent");
             return;
           }
-          setAssignError(res.message);
+          setAssignError({ reason: res.reason, message: res.message });
         }
       } else if (tab === "courses") {
         const res = await fetchMyLmsCourses();
@@ -332,7 +349,7 @@ export default function MobileLmsHubPage() {
             setGateState("consent");
             return;
           }
-          setCourseError(res.message);
+          setCourseError({ reason: res.reason, message: res.message });
         }
       } else {
         const res = await fetchCourseGradesOverview();
@@ -346,7 +363,7 @@ export default function MobileLmsHubPage() {
             setGateState("consent");
             return;
           }
-          setGradeError(res.message);
+          setGradeError({ reason: res.reason, message: res.message });
         }
       }
     } finally {
@@ -685,10 +702,12 @@ export default function MobileLmsHubPage() {
               assignments={assignments}
               watchJobs={unifiedWatchJobs}
               registeringId={registeringId}
-              errorMessage={assignError}
+              errorMessage={assignError?.message ?? null}
+              isAuthError={assignError?.reason === "AUTH_EXPIRED"}
               lastUpdatedAt={tabUpdatedAt.assignments}
               isRetrying={retryingTab === "assignments"}
               onRetry={() => void retryTab("assignments")}
+              onRelinkPortal={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
               onOpenUrl={handleOpenUrl}
               onSelectCourseById={handleOpenCourseById}
               onToggleReminder={(item) =>
@@ -701,10 +720,12 @@ export default function MobileLmsHubPage() {
             <LmsCourseTab
               courses={courses}
               courseSummaryMap={courseSummaryMap}
-              errorMessage={courseError}
+              errorMessage={courseError?.message ?? null}
+              isAuthError={courseError?.reason === "AUTH_EXPIRED"}
               lastUpdatedAt={tabUpdatedAt.courses}
               isRetrying={retryingTab === "courses"}
               onRetry={() => void retryTab("courses")}
+              onRelinkPortal={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
               onSelectCourse={(course) => void handleOpenCourseDetail(course)}
             />
           )}
@@ -713,10 +734,12 @@ export default function MobileLmsHubPage() {
             <LmsGradeTab
               grades={grades}
               courseNameMap={courseNameFallbackMap}
-              errorMessage={gradeError}
+              errorMessage={gradeError?.message ?? null}
+              isAuthError={gradeError?.reason === "AUTH_EXPIRED"}
               lastUpdatedAt={tabUpdatedAt.grades}
               isRetrying={retryingTab === "grades"}
               onRetry={() => void retryTab("grades")}
+              onRelinkPortal={() => navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT)}
               onSelectCourseById={handleOpenCourseById}
             />
           )}

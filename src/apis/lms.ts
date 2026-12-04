@@ -68,6 +68,7 @@ export type LmsFetchResult<T> =
   | { ok: false; reason: LmsErrorReason; message: string };
 
 const LMS_SERVER_URL = "https://lms.inu.ac.kr/webservice/rest/server.php";
+let cachedLmsUserId: number | null = null;
 
 /**
  * 모바일 브릿지 오류 응답을 표준 LmsErrorReason으로 분류한다.
@@ -273,6 +274,57 @@ export async function getUpcomingLmsAssignments(
   return res.ok ? res.data : [];
 }
 
+async function resolveLmsUserId(): Promise<LmsFetchResult<number>> {
+  const lmsStatus = await checkLmsAccountLinked();
+  const linkedUserId = lmsStatus.user?.id as number | undefined;
+  if (linkedUserId) {
+    cachedLmsUserId = linkedUserId;
+    return { ok: true, data: linkedUserId };
+  }
+
+  if (!lmsStatus.linked) {
+    cachedLmsUserId = null;
+    return {
+      ok: false,
+      reason: "AUTH_EXPIRED",
+      message: getDefaultErrorMessage("AUTH_EXPIRED"),
+    };
+  }
+
+  if (cachedLmsUserId) {
+    return { ok: true, data: cachedLmsUserId };
+  }
+
+  // linked=true이지만 user.id가 캐시되지 않은 경우 사이트 정보 API로 userid 보완 조회
+  const siteRes = await executeAgentActionBridge({
+    actionId: `act_lms_site_info_${Date.now()}`,
+    authDomain: "LMS",
+    request: {
+      method: "GET",
+      url: LMS_SERVER_URL,
+      params: {
+        wsfunction: "core_webservice_get_site_info",
+      },
+    },
+  });
+
+  if (!siteRes.success) {
+    return makeFailure<number>(siteRes);
+  }
+
+  const siteData = siteRes.data as { userid?: number } | undefined;
+  if (typeof siteData?.userid === "number" && siteData.userid > 0) {
+    cachedLmsUserId = siteData.userid;
+    return { ok: true, data: siteData.userid };
+  }
+
+  return {
+    ok: false,
+    reason: "AUTH_EXPIRED",
+    message: getDefaultErrorMessage("AUTH_EXPIRED"),
+  };
+}
+
 /**
  * 2. 수강 중인 강좌 목록 조회 (에러 상태 포함)
  */
@@ -286,14 +338,9 @@ export async function fetchMyLmsCourses(): Promise<LmsFetchResult<LmsCourse[]>> 
   }
 
   try {
-    const lmsStatus = await checkLmsAccountLinked();
-    const userId = lmsStatus.user?.id as number | undefined;
-    if (!lmsStatus.linked || !userId) {
-      return {
-        ok: false,
-        reason: "AUTH_EXPIRED",
-        message: "포털 계정을 연동하면 수강 중인 강좌를 불러올 수 있어요.",
-      };
+    const userRes = await resolveLmsUserId();
+    if (!userRes.ok) {
+      return userRes;
     }
 
     const res = await executeAgentActionBridge({
@@ -304,7 +351,7 @@ export async function fetchMyLmsCourses(): Promise<LmsFetchResult<LmsCourse[]>> 
         url: LMS_SERVER_URL,
         params: {
           wsfunction: "core_enrol_get_users_courses",
-          userid: userId,
+          userid: userRes.data,
         },
       },
     });
@@ -418,14 +465,9 @@ export async function fetchCourseCompletionMap(
   }
 
   try {
-    const lmsStatus = await checkLmsAccountLinked();
-    const userId = lmsStatus.user?.id as number | undefined;
-    if (!lmsStatus.linked || !userId) {
-      return {
-        ok: false,
-        reason: "AUTH_EXPIRED",
-        message: "포털 계정 연동 상태를 확인해 주세요.",
-      };
+    const userRes = await resolveLmsUserId();
+    if (!userRes.ok) {
+      return userRes;
     }
 
     const res = await executeAgentActionBridge({
@@ -437,7 +479,7 @@ export async function fetchCourseCompletionMap(
         params: {
           wsfunction: "core_completion_get_activities_completion_status",
           courseid: courseId,
-          userid: userId,
+          userid: userRes.data,
         },
       },
     });
