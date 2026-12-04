@@ -93,7 +93,8 @@ const PillButton = styled.button<{ $status: RefreshSyncStatus }>`
   min-height: 44px;
   padding: 0 16px;
   border-radius: var(--radius-full);
-  background: rgba(255, 255, 255, 0.84);
+  background: var(--bg-blur);
+  background: color-mix(in srgb, var(--bg-base) 86%, transparent);
   ${effects.floatingButton}
   border: 1px solid
     ${({ $status }) => {
@@ -113,7 +114,7 @@ const PillButton = styled.button<{ $status: RefreshSyncStatus }>`
 
   &:active:not(:disabled) {
     transform: scale(0.97);
-    background: rgba(255, 255, 255, 0.96);
+    background: var(--bg-base);
   }
 
   &:disabled {

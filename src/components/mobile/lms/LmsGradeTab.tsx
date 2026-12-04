@@ -11,9 +11,11 @@ interface LmsGradeTabProps {
   grades: LmsCourseGrade[];
   courseNameMap: Map<number, string>;
   errorMessage?: string | null;
+  isAuthError?: boolean;
   lastUpdatedAt?: number | null;
   isRetrying: boolean;
   onRetry: () => void;
+  onRelinkPortal?: () => void;
   onSelectCourseById?: (courseId: number, courseName?: string) => void;
 }
 
@@ -21,9 +23,11 @@ export default function LmsGradeTab({
   grades,
   courseNameMap,
   errorMessage,
+  isAuthError = false,
   lastUpdatedAt = null,
   isRetrying,
   onRetry,
+  onRelinkPortal,
   onSelectCourseById,
 }: LmsGradeTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
@@ -62,9 +66,15 @@ export default function LmsGradeTab({
       {errorMessage ? (
         <StateCard>
           <ErrorText>{errorMessage}</ErrorText>
-          <RetryBtn type="button" disabled={isRetrying} onClick={onRetry}>
-            {isRetrying ? "불러오는 중..." : "다시 시도"}
-          </RetryBtn>
+          {isAuthError && onRelinkPortal ? (
+            <RetryBtn type="button" onClick={onRelinkPortal}>
+              포털 계정 다시 연동하기
+            </RetryBtn>
+          ) : (
+            <RetryBtn type="button" disabled={isRetrying} onClick={onRetry}>
+              {isRetrying ? "불러오는 중..." : "다시 시도"}
+            </RetryBtn>
+          )}
         </StateCard>
       ) : grades.length === 0 ? (
         <StateCard>
