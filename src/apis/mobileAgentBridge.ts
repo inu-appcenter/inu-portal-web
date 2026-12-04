@@ -1,3 +1,9 @@
+import {
+  createWebBridgeClient,
+  isMobileAppEnvironment as isRnWebViewEnvironment,
+  isExtensionAgentEnvironment,
+  isLocalActionRunnerAvailable,
+} from "@inu-appcenter/inu-action-core/web";
 import useUserStore from "@/stores/useUserStore";
 import { secureStorage } from "@/utils/secureStorage";
 import {
@@ -99,8 +105,16 @@ declare global {
  * 모바일 앱(React Native) 웹뷰 환경인지 확인
  */
 export function isMobileAppEnvironment(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.ReactNativeWebView);
+  return isRnWebViewEnvironment();
 }
+
+export { isExtensionAgentEnvironment, isLocalActionRunnerAvailable as isPortalAgentAvailable };
+
+const portalWebBridge = createWebBridgeClient({
+  unavailableMessage:
+    "모바일 앱(INTIP 앱) 또는 PC 크롬 확장(인천대 서비스 연동 도우미) 환경에서만 학교 시스템 직접 연동이 가능합니다.",
+  nativeEventNames: ["intipAgentResult"],
+});
 
 /**
  * 휴대폰에 학교 계정(포털·도서관·이러닝)을 처음 등록·연동할 때 사용하는 브릿지 액션.
@@ -129,7 +143,7 @@ const PORTAL_SCRAPE_ACTIONS = new Set([
  * 계정 등록 시에는 동의 시트를 띄우고, 조회/실행 시에는 동의가 없으면 차단한다.
  */
 async function sendBridgeAction<T = any>(type: string, payload?: any, timeoutMs = 15000): Promise<AgentActionResult<T>> {
-  if (isMobileAppEnvironment()) {
+  if (isLocalActionRunnerAvailable()) {
     if (PORTAL_REGISTER_ACTIONS.has(type)) {
       const agreed = await requestPortalSyncConsent();
       if (!agreed) {
@@ -147,13 +161,11 @@ async function sendBridgeAction<T = any>(type: string, payload?: any, timeoutMs 
       };
     }
   }
-  return dispatchBridgeAction<T>(type, payload, timeoutMs);
+  return portalWebBridge.sendAction<T>(type, payload, timeoutMs);
 }
 
 /**
- * 사용자가 직접 누른 동작용: 조회/실행 브릿지가 동의 없음(CONSENT_REQUIRED)으로 막히면
- * 에러 문구를 띄우는 대신 동의 시트를 열고, 동의하면 같은 동작을 한 번 더 실행한다.
- * (자동 조회는 sendBridgeAction 그대로 — 화면 진입만으로 시트가 뜨지 않게.)
+ * 동의 시트 후 재시도용 실행 헬퍼
  */
 export async function withPortalConsent<T extends { errorCode?: string }>(run: () => Promise<T>): Promise<T> {
   const first = await run();
@@ -162,63 +174,7 @@ export async function withPortalConsent<T extends { errorCode?: string }>(run: (
   return agreed ? run() : first;
 }
 
-function dispatchBridgeAction<T>(type: string, payload: unknown, timeoutMs: number): Promise<AgentActionResult<T>> {
-  return new Promise((resolve) => {
-    if (!isMobileAppEnvironment()) {
-      resolve({
-        success: false,
-        errorCode: 'NOT_IN_MOBILE_APP',
-        errorMessage: '모바일 앱(INTIP 앱) 환경에서만 학교 시스템 직접 연동이 가능합니다.',
-      });
-      return;
-    }
-
-    const expectedResultType = `${type}Result`;
-    const requestId = `req_${type}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-    let timer: NodeJS.Timeout;
-
-    const handler = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const detail = customEvent.detail;
-      if (!detail) return;
-
-      // detail에 requestId가 있으면 requestId로 매칭, 없으면(하위 호환) type으로 매칭
-      const isMatch = detail.requestId ? detail.requestId === requestId : detail.type === expectedResultType;
-      if (!isMatch) return;
-
-      clearTimeout(timer);
-      window.removeEventListener('intipAgentResult', handler);
-      const resolvedData = detail.data?.data !== undefined ? detail.data.data : detail.data;
-      const resolvedErrorCode = detail.errorCode || detail.data?.errorCode;
-      const resolvedErrorMessage = detail.errorMessage || detail.data?.errorMessage;
-      resolve({
-        success: detail.success,
-        data: resolvedData,
-        errorCode: resolvedErrorCode,
-        errorMessage: resolvedErrorMessage,
-      });
-    };
-
-    window.addEventListener('intipAgentResult', handler);
-
-    timer = setTimeout(() => {
-      window.removeEventListener('intipAgentResult', handler);
-      resolve({
-        success: false,
-        errorCode: 'TIMEOUT',
-        errorMessage: '요청 시간이 초과되었습니다.',
-      });
-    }, timeoutMs);
-
-    window.ReactNativeWebView?.postMessage(
-      JSON.stringify({
-        type,
-        requestId,
-        payload,
-      })
-    );
-  });
-}
+// dispatchBridgeAction는 @inu-appcenter/inu-action-core/web의 portalWebBridge.sendAction으로 통합됨
 
 /**
  * 포털 계정(학번/비밀번호) 기기 내 등록 여부 확인
@@ -843,9 +799,15 @@ export async function cancelLmsDeadlineOngoingBridge(): Promise<AgentActionResul
  */
 export async function resolveClientContext(): Promise<Record<string, any>> {
   const isApp = isMobileAppEnvironment();
-  const context: Record<string, any> = { isApp };
+  const hasExtension = isExtensionAgentEnvironment();
+  const hasActionRunner = isLocalActionRunnerAvailable();
+  const context: Record<string, any> = {
+    isApp,
+    hasExtension,
+    hasActionRunner,
+  };
 
-  if (!isApp) {
+  if (!hasActionRunner) {
     return context;
   }
 

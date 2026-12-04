@@ -29,6 +29,7 @@
     "@fullcalendar/react": "^6.1.15",
     "@headlessui/react": "^2.2.9",
     "@hotwired/turbo": "^8.0.23",
+    "@inu-appcenter/inu-action-core": "^2.0.0",
     "@material/web": "^2.5.0",
     "@mui/material": "^9.4.0",
     "@stomp/stompjs": "^7.3.0",
