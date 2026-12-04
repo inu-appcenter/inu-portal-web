@@ -26,9 +26,9 @@ import {
 } from "@/apis/mobileAgentBridge";
 import { ROUTES } from "@/constants/routes";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
-import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
+import { SAFE_AREA } from "@/styles/safeArea";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
-import { buildLmsReminderTitle } from "@/utils/lmsFormat";
+import { buildLmsReminderTitle, getLmsDeadlineMeta } from "@/utils/lmsFormat";
 import {
   hasPortalSyncConsent,
   requestPortalSyncConsent,
@@ -42,6 +42,9 @@ import {
   type UnifiedWatchJob,
 } from "@/utils/watchJobs";
 import Box from "@/components/common/Box";
+import FloatingRefreshPill, {
+  type RefreshSyncStatus,
+} from "@/components/common/FloatingRefreshPill";
 import Modal from "@/components/common/Modal";
 import SegmentedTabs, {
   type SegmentedTabOption,
@@ -51,7 +54,9 @@ import WatchManageHeaderButton from "@/components/common/WatchManageHeaderButton
 import LmsAccessGate from "@/components/mobile/lms/LmsAccessGate";
 import LmsAssignmentTab from "@/components/mobile/lms/LmsAssignmentTab";
 import LmsCourseDetailSheet from "@/components/mobile/lms/LmsCourseDetailSheet";
-import LmsCourseTab from "@/components/mobile/lms/LmsCourseTab";
+import LmsCourseTab, {
+  type CourseSummaryMeta,
+} from "@/components/mobile/lms/LmsCourseTab";
 import LmsGradeTab from "@/components/mobile/lms/LmsGradeTab";
 
 type HubGateState = "ready" | "web" | "unlinked" | "consent" | "fatal_error";
@@ -72,6 +77,8 @@ export default function MobileLmsHubPage() {
 
   const [isInitialLoading, setIsInitialLoading] = useState<boolean>(inApp);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
+  const [retryingTab, setRetryingTab] = useState<LmsTabKey | null>(null);
+  const [refreshError, setRefreshError] = useState<boolean>(false);
 
   const [assignments, setAssignments] = useState<LmsAssignmentEvent[]>([]);
   const [courses, setCourses] = useState<LmsCourse[]>([]);
@@ -80,6 +87,14 @@ export default function MobileLmsHubPage() {
   const [assignError, setAssignError] = useState<string | null>(null);
   const [courseError, setCourseError] = useState<string | null>(null);
   const [gradeError, setGradeError] = useState<string | null>(null);
+
+  const [tabUpdatedAt, setTabUpdatedAt] = useState<
+    Record<LmsTabKey, number | null>
+  >({
+    assignments: null,
+    courses: null,
+    grades: null,
+  });
 
   const [localWatchJobs, setLocalWatchJobs] = useState<LocalWatchJob[]>([]);
   const [registeringId, setRegisteringId] = useState<number | null>(null);
@@ -158,99 +173,184 @@ export default function MobileLmsHubPage() {
     }
   }, []);
 
-  const loadData = useCallback(async (mode: "initial" | "refresh" = "initial") => {
-    if (!isMobileAppEnvironment()) {
-      setGateState("web");
-      setIsInitialLoading(false);
-      return;
-    }
+  const loadData = useCallback(
+    async (mode: "initial" | "refresh" | "manual" = "initial") => {
+      if (!isMobileAppEnvironment()) {
+        setGateState("web");
+        setIsInitialLoading(false);
+        return;
+      }
 
-    if (mode === "initial") {
-      setIsInitialLoading(true);
-    } else {
-      setIsRefreshing(true);
-    }
+      if (mode === "initial") {
+        setIsInitialLoading(true);
+      } else {
+        setIsRefreshing(true);
+      }
 
+      try {
+        const linkRes = await checkLmsAccountLinked().catch(() => ({
+          linked: false,
+        }));
+        if (!linkRes.linked) {
+          setGateState("unlinked");
+          setFatalError(null);
+          return;
+        }
+
+        if (!hasPortalSyncConsent()) {
+          setGateState("consent");
+          setFatalError(null);
+          return;
+        }
+
+        const [assignRes, courseRes, gradeRes, localWatchRes] =
+          await Promise.all([
+            fetchUpcomingLmsAssignments(),
+            fetchMyLmsCourses(),
+            fetchCourseGradesOverview(),
+            getLocalWatchJobsFromApp().catch(() => ({
+              success: false,
+              data: [],
+            })),
+          ]);
+
+        if (localWatchRes.success && Array.isArray(localWatchRes.data)) {
+          setLocalWatchJobs(localWatchRes.data);
+        }
+
+        const failures = [assignRes, courseRes, gradeRes].filter(
+          (r): r is { ok: false; reason: LmsErrorReason; message: string } =>
+            !r.ok,
+        );
+
+        if (failures.some((f) => f.reason === "CONSENT_REQUIRED")) {
+          setGateState("consent");
+          setFatalError(null);
+          return;
+        }
+
+        if (failures.length === 3) {
+          if (mode === "initial") {
+            const authFailure = failures.find(
+              (f) => f.reason === "AUTH_EXPIRED",
+            );
+            const primaryFailure = authFailure || failures[0];
+            setGateState("fatal_error");
+            setFatalError({
+              reason: primaryFailure.reason,
+              message: primaryFailure.message,
+            });
+          } else {
+            setRefreshError(true);
+            if (mode === "manual") {
+              showToast("이러닝 정보를 새로 불러오지 못했어요.", {
+                bottomOffset: 84,
+              });
+            }
+          }
+          return;
+        }
+
+        const now = Date.now();
+        setGateState("ready");
+        setFatalError(null);
+        setRefreshError(false);
+
+        if (assignRes.ok) {
+          setAssignments(assignRes.data);
+          setAssignError(null);
+        } else {
+          setAssignError(assignRes.message);
+        }
+
+        if (courseRes.ok) {
+          setCourses(courseRes.data);
+          setCourseError(null);
+        } else {
+          setCourseError(courseRes.message);
+        }
+
+        if (gradeRes.ok) {
+          setGrades(gradeRes.data);
+          setGradeError(null);
+        } else {
+          setGradeError(gradeRes.message);
+        }
+
+        setTabUpdatedAt((prev) => ({
+          assignments: assignRes.ok ? now : prev.assignments,
+          courses: courseRes.ok ? now : prev.courses,
+          grades: gradeRes.ok ? now : prev.grades,
+        }));
+
+        if (mode === "manual") {
+          if (failures.length === 0) {
+            showToast("이러닝 정보를 새로 불러왔어요.", {
+              bottomOffset: 84,
+            });
+          } else {
+            showToast("일부 정보를 불러오지 못했어요.", {
+              bottomOffset: 84,
+            });
+          }
+        }
+      } finally {
+        setIsInitialLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [],
+  );
+
+  const retryTab = useCallback(async (tab: LmsTabKey) => {
+    if (!isMobileAppEnvironment()) return;
+    setRetryingTab(tab);
     try {
-      const linkRes = await checkLmsAccountLinked().catch(() => ({
-        linked: false,
-      }));
-      if (!linkRes.linked) {
-        setGateState("unlinked");
-        setFatalError(null);
-        return;
-      }
-
-      if (!hasPortalSyncConsent()) {
-        setGateState("consent");
-        setFatalError(null);
-        return;
-      }
-
-      const [assignRes, courseRes, gradeRes, localWatchRes] = await Promise.all(
-        [
-          fetchUpcomingLmsAssignments(),
-          fetchMyLmsCourses(),
-          fetchCourseGradesOverview(),
-          getLocalWatchJobsFromApp().catch(() => ({
-            success: false,
-            data: [],
-          })),
-        ],
-      );
-
-      if (localWatchRes.success && Array.isArray(localWatchRes.data)) {
-        setLocalWatchJobs(localWatchRes.data);
-      }
-
-      const failures = [assignRes, courseRes, gradeRes].filter(
-        (r): r is { ok: false; reason: LmsErrorReason; message: string } =>
-          !r.ok,
-      );
-
-      if (failures.some((f) => f.reason === "CONSENT_REQUIRED")) {
-        setGateState("consent");
-        setFatalError(null);
-        return;
-      }
-
-      if (failures.length === 3) {
-        const authFailure = failures.find((f) => f.reason === "AUTH_EXPIRED");
-        const primaryFailure = authFailure || failures[0];
-        setGateState("fatal_error");
-        setFatalError({
-          reason: primaryFailure.reason,
-          message: primaryFailure.message,
-        });
-        return;
-      }
-
-      setGateState("ready");
-      setFatalError(null);
-
-      if (assignRes.ok) {
-        setAssignments(assignRes.data);
-        setAssignError(null);
+      if (tab === "assignments") {
+        const res = await fetchUpcomingLmsAssignments();
+        if (res.ok) {
+          setAssignments(res.data);
+          setAssignError(null);
+          setRefreshError(false);
+          setTabUpdatedAt((prev) => ({ ...prev, assignments: Date.now() }));
+        } else {
+          if (res.reason === "CONSENT_REQUIRED") {
+            setGateState("consent");
+            return;
+          }
+          setAssignError(res.message);
+        }
+      } else if (tab === "courses") {
+        const res = await fetchMyLmsCourses();
+        if (res.ok) {
+          setCourses(res.data);
+          setCourseError(null);
+          setRefreshError(false);
+          setTabUpdatedAt((prev) => ({ ...prev, courses: Date.now() }));
+        } else {
+          if (res.reason === "CONSENT_REQUIRED") {
+            setGateState("consent");
+            return;
+          }
+          setCourseError(res.message);
+        }
       } else {
-        setAssignError(assignRes.message);
-      }
-
-      if (courseRes.ok) {
-        setCourses(courseRes.data);
-        setCourseError(null);
-      } else {
-        setCourseError(courseRes.message);
-      }
-
-      if (gradeRes.ok) {
-        setGrades(gradeRes.data);
-        setGradeError(null);
-      } else {
-        setGradeError(gradeRes.message);
+        const res = await fetchCourseGradesOverview();
+        if (res.ok) {
+          setGrades(res.data);
+          setGradeError(null);
+          setRefreshError(false);
+          setTabUpdatedAt((prev) => ({ ...prev, grades: Date.now() }));
+        } else {
+          if (res.reason === "CONSENT_REQUIRED") {
+            setGateState("consent");
+            return;
+          }
+          setGradeError(res.message);
+        }
       }
     } finally {
-      setIsInitialLoading(false);
-      setIsRefreshing(false);
+      setRetryingTab(null);
     }
   }, []);
 
@@ -282,7 +382,7 @@ export default function MobileLmsHubPage() {
     }
   };
 
-  const handleOpenCourseDetail = async (course: LmsCourse) => {
+  const handleOpenCourseDetail = useCallback(async (course: LmsCourse) => {
     setSelectedCourse(course);
     setIsLoadingCourseDetail(true);
     setCourseDetailError(null);
@@ -304,7 +404,71 @@ export default function MobileLmsHubPage() {
     } finally {
       setIsLoadingCourseDetail(false);
     }
-  };
+  }, []);
+
+  // courseId 기준 통합 파생 맵 (3개 탭 유기적 연동)
+  const courseMap = useMemo(() => {
+    const map = new Map<number, LmsCourse>();
+    courses.forEach((c) => map.set(c.id, c));
+    return map;
+  }, [courses]);
+
+  const courseNameFallbackMap = useMemo(() => {
+    const map = new Map<number, string>();
+    assignments.forEach((item) => {
+      if (item.course?.id && item.course.fullname) {
+        map.set(item.course.id, item.course.fullname);
+      }
+    });
+    courses.forEach((c) => {
+      if (c.fullname) {
+        map.set(c.id, c.fullname);
+      }
+    });
+    return map;
+  }, [assignments, courses]);
+
+  const courseSummaryMap = useMemo(() => {
+    const map = new Map<number, CourseSummaryMeta>();
+    assignments.forEach((item) => {
+      const courseId = item.course?.id;
+      if (!courseId) return;
+      const prev = map.get(courseId) ?? { upcomingCount: 0, hasUrgent: false };
+      const meta = getLmsDeadlineMeta(item.timesort);
+      if (!meta.isOverdue) {
+        prev.upcomingCount += 1;
+        if (meta.isUrgent) prev.hasUrgent = true;
+      }
+      map.set(courseId, prev);
+    });
+    grades.forEach((g) => {
+      const prev = map.get(g.courseid) ?? { upcomingCount: 0, hasUrgent: false };
+      if (g.grade && g.grade !== "-") {
+        prev.grade = g.grade;
+      }
+      map.set(g.courseid, prev);
+    });
+    return map;
+  }, [assignments, grades]);
+
+  const handleOpenCourseById = useCallback(
+    (courseId: number, fallbackName?: string) => {
+      const matched = courseMap.get(courseId);
+      if (matched) {
+        void handleOpenCourseDetail(matched);
+        return;
+      }
+      void handleOpenCourseDetail({
+        id: courseId,
+        fullname:
+          fallbackName ||
+          courseNameFallbackMap.get(courseId) ||
+          `과목 ID ${courseId}`,
+        shortname: "",
+      });
+    },
+    [courseMap, courseNameFallbackMap, handleOpenCourseDetail],
+  );
 
   const handleOpenUrl = (url?: string) => {
     if (!url) return;
@@ -370,6 +534,7 @@ export default function MobileLmsHubPage() {
       }
 
       showToast(`'${item.name}' 마감 알림을 켰어요.`, {
+        bottomOffset: 84,
         action: {
           text: "관리",
           onClick: handleOpenWatchManager,
@@ -400,7 +565,7 @@ export default function MobileLmsHubPage() {
         ),
       );
       setCancelTarget(null);
-      showToast("마감 알림을 껐어요.");
+      showToast("마감 알림을 껐어요.", { bottomOffset: 84 });
     } finally {
       setIsCancellingReminder(false);
     }
@@ -408,12 +573,58 @@ export default function MobileLmsHubPage() {
 
   const tabOptions: ReadonlyArray<SegmentedTabOption<LmsTabKey>> = useMemo(
     () => [
-      { key: "assignments", label: "마감 일정", count: assignments.length },
-      { key: "courses", label: "수강 강좌", count: courses.length },
-      { key: "grades", label: "성적 요약" },
+      {
+        key: "assignments",
+        label: "마감 일정",
+        count: assignments.length,
+        showDot: Boolean(assignError),
+        dotTone: "error",
+      },
+      {
+        key: "courses",
+        label: "수강 강좌",
+        count: courses.length,
+        showDot: Boolean(courseError),
+        dotTone: "error",
+      },
+      {
+        key: "grades",
+        label: "성적 요약",
+        showDot: Boolean(gradeError),
+        dotTone: "error",
+      },
     ],
-    [assignments.length, courses.length],
+    [
+      assignments.length,
+      courses.length,
+      assignError,
+      courseError,
+      gradeError,
+    ],
   );
+
+  const activeTabError =
+    activeTab === "assignments"
+      ? assignError
+      : activeTab === "courses"
+        ? courseError
+        : gradeError;
+  const hasAnyTabError = Boolean(assignError || courseError || gradeError);
+
+  const syncStatus: RefreshSyncStatus =
+    isRefreshing || retryingTab !== null
+      ? "syncing"
+      : refreshError || activeTabError
+        ? "error"
+        : hasAnyTabError
+          ? "partial"
+          : "synced";
+
+  const currentLastUpdatedAt =
+    tabUpdatedAt[activeTab] ??
+    tabUpdatedAt.assignments ??
+    tabUpdatedAt.courses ??
+    tabUpdatedAt.grades;
 
   return (
     <Container as="main">
@@ -475,9 +686,11 @@ export default function MobileLmsHubPage() {
               watchJobs={unifiedWatchJobs}
               registeringId={registeringId}
               errorMessage={assignError}
-              isRefreshing={isRefreshing}
-              onRefresh={() => void loadData("refresh")}
+              lastUpdatedAt={tabUpdatedAt.assignments}
+              isRetrying={retryingTab === "assignments"}
+              onRetry={() => void retryTab("assignments")}
               onOpenUrl={handleOpenUrl}
+              onSelectCourseById={handleOpenCourseById}
               onToggleReminder={(item) =>
                 void handleToggleAssignmentReminder(item)
               }
@@ -487,9 +700,11 @@ export default function MobileLmsHubPage() {
           {activeTab === "courses" && (
             <LmsCourseTab
               courses={courses}
+              courseSummaryMap={courseSummaryMap}
               errorMessage={courseError}
-              isRefreshing={isRefreshing}
-              onRefresh={() => void loadData("refresh")}
+              lastUpdatedAt={tabUpdatedAt.courses}
+              isRetrying={retryingTab === "courses"}
+              onRetry={() => void retryTab("courses")}
               onSelectCourse={(course) => void handleOpenCourseDetail(course)}
             />
           )}
@@ -497,14 +712,23 @@ export default function MobileLmsHubPage() {
           {activeTab === "grades" && (
             <LmsGradeTab
               grades={grades}
-              courses={courses}
+              courseNameMap={courseNameFallbackMap}
               errorMessage={gradeError}
-              isRefreshing={isRefreshing}
-              onRefresh={() => void loadData("refresh")}
+              lastUpdatedAt={tabUpdatedAt.grades}
+              isRetrying={retryingTab === "grades"}
+              onRetry={() => void retryTab("grades")}
+              onSelectCourseById={handleOpenCourseById}
             />
           )}
         </>
       )}
+
+      <FloatingRefreshPill
+        status={syncStatus}
+        lastUpdatedAt={currentLastUpdatedAt}
+        visible={gateState === "ready" && !isInitialLoading && !selectedCourse}
+        onRefresh={() => void loadData("manual")}
+      />
 
       <LmsCourseDetailSheet
         course={selectedCourse}
@@ -563,11 +787,11 @@ const Container = styled.div`
   min-height: 100dvh;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 16px ${MOBILE_PAGE_GUTTER} ${PAGE_BOTTOM_SAFE_PADDING};
+  padding: 16px ${MOBILE_PAGE_GUTTER} calc(88px + ${SAFE_AREA.BOTTOM});
 
   @media ${DESKTOP_MEDIA} {
     max-width: 1200px;
-    padding: 24px 0 ${PAGE_BOTTOM_SAFE_PADDING};
+    padding: 24px 0 calc(88px + ${SAFE_AREA.BOTTOM});
   }
 `;
 

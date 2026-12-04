@@ -1,27 +1,30 @@
 import { useMemo, useState } from "react";
 import styled from "styled-components";
-import { RefreshCw } from "lucide-react";
-import type { LmsCourse, LmsCourseGrade } from "@/apis/lms";
-import Box from "@/components/common/Box";
+import type { LmsCourseGrade } from "@/apis/lms";
 import EmptyState from "@/components/common/EmptyState";
 import SearchFilterBar from "@/components/common/SearchFilterBar";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { typography } from "@/styles/typography";
+import { formatSyncClock } from "@/utils/syncTime";
 
 interface LmsGradeTabProps {
   grades: LmsCourseGrade[];
-  courses: LmsCourse[];
+  courseNameMap: Map<number, string>;
   errorMessage?: string | null;
-  isRefreshing: boolean;
-  onRefresh: () => void;
+  lastUpdatedAt?: number | null;
+  isRetrying: boolean;
+  onRetry: () => void;
+  onSelectCourseById?: (courseId: number, courseName?: string) => void;
 }
 
 export default function LmsGradeTab({
   grades,
-  courses,
+  courseNameMap,
   errorMessage,
-  isRefreshing,
-  onRefresh,
+  lastUpdatedAt = null,
+  isRetrying,
+  onRetry,
+  onSelectCourseById,
 }: LmsGradeTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -29,11 +32,15 @@ export default function LmsGradeTab({
     const q = searchQuery.trim().toLowerCase();
     if (!q) return grades;
     return grades.filter((g) => {
-      const matchCourse = courses.find((c) => c.id === g.courseid);
-      const name = matchCourse?.fullname || `과목 ID ${g.courseid}`;
+      const name = courseNameMap.get(g.courseid) || `과목 ID ${g.courseid}`;
       return name.toLowerCase().includes(q);
     });
-  }, [grades, courses, searchQuery]);
+  }, [grades, courseNameMap, searchQuery]);
+
+  const syncClock = formatSyncClock(lastUpdatedAt);
+  const emptyText = syncClock
+    ? `${syncClock} 기준 조회된 성적이 없어요. 학기 말 성적 공개 기간에 다시 확인해 보세요.`
+    : "조회된 성적이 없어요. 학기 말 성적 공개 기간에 다시 확인해 보세요.";
 
   return (
     <SectionWrapper as="section" aria-label="과목별 성적 현황">
@@ -41,10 +48,6 @@ export default function LmsGradeTab({
         <SectionTitle>
           과목별 성적 현황 <CountText>{filteredGrades.length}</CountText>
         </SectionTitle>
-        <RefreshBtn type="button" disabled={isRefreshing} onClick={onRefresh}>
-          <RefreshCw size={14} aria-hidden="true" />
-          <span>{isRefreshing ? "불러오는 중" : "새로고침"}</span>
-        </RefreshBtn>
       </SectionTop>
 
       {grades.length > 0 && (
@@ -59,15 +62,13 @@ export default function LmsGradeTab({
       {errorMessage ? (
         <StateCard>
           <ErrorText>{errorMessage}</ErrorText>
-          <RetryBtn type="button" onClick={onRefresh}>
-            다시 시도
+          <RetryBtn type="button" disabled={isRetrying} onClick={onRetry}>
+            {isRetrying ? "불러오는 중..." : "다시 시도"}
           </RetryBtn>
         </StateCard>
       ) : grades.length === 0 ? (
         <StateCard>
-          <EmptyState padding="24px 0">
-            조회된 성적이 없어요. 학기 말 성적 공개 기간에 다시 확인해 보세요.
-          </EmptyState>
+          <EmptyState padding="24px 0">{emptyText}</EmptyState>
         </StateCard>
       ) : filteredGrades.length === 0 ? (
         <StateCard>
@@ -76,26 +77,20 @@ export default function LmsGradeTab({
       ) : (
         <ListContainer>
           {filteredGrades.map((g) => {
-            const matchCourse = courses.find((c) => c.id === g.courseid);
+            const courseName =
+              courseNameMap.get(g.courseid) || `과목 ID ${g.courseid}`;
             return (
-              <Box
+              <GradeCardButton
                 key={g.courseid}
-                style={{
-                  padding: "16px",
-                  width: "100%",
-                  boxSizing: "border-box",
-                }}
+                type="button"
+                onClick={() => onSelectCourseById?.(g.courseid, courseName)}
               >
-                <GradeCardInner>
-                  <GradeLeft>
-                    <GradeCourseName>
-                      {matchCourse?.fullname || `과목 ID ${g.courseid}`}
-                    </GradeCourseName>
-                    {g.rawgrade && <GradeRaw>원점수 {g.rawgrade}</GradeRaw>}
-                  </GradeLeft>
-                  <GradeBadge>{g.grade || "-"}</GradeBadge>
-                </GradeCardInner>
-              </Box>
+                <GradeLeft>
+                  <GradeCourseName>{courseName}</GradeCourseName>
+                  {g.rawgrade && <GradeRaw>원점수 {g.rawgrade}</GradeRaw>}
+                </GradeLeft>
+                <GradeBadge>{g.grade || "-"}</GradeBadge>
+              </GradeCardButton>
             );
           })}
         </ListContainer>
@@ -116,7 +111,7 @@ const SectionTop = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 2px;
+  padding: 2px 2px 0;
   width: 100%;
   box-sizing: border-box;
 `;
@@ -131,30 +126,6 @@ const CountText = styled.span`
   font-variant-numeric: tabular-nums;
   color: var(--text-brand);
   margin-left: 4px;
-`;
-
-const RefreshBtn = styled.button`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 44px;
-  padding: 0 6px;
-  background: none;
-  border: none;
-  ${typography.label3}
-  color: var(--text-tertiary);
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-    border-radius: 8px;
-  }
 `;
 
 const StateCard = styled.div`
@@ -186,6 +157,16 @@ const RetryBtn = styled.button`
   color: var(--text-primary);
   ${typography.label2}
   cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const ListContainer = styled.div`
@@ -202,13 +183,35 @@ const ListContainer = styled.div`
   }
 `;
 
-const GradeCardInner = styled.div`
+const GradeCardButton = styled.button`
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
+  padding: 16px;
   box-sizing: border-box;
+  border-radius: 16px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.15s ease,
+    transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:active {
+    transform: scale(0.985);
+    background: var(--bg-subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 const GradeLeft = styled.div`
