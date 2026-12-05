@@ -24,7 +24,8 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
   const {
     iframeRef,
     isPortalModalOpen,
-    setIsPortalModalOpen,
+    handlePortalModalSuccess,
+    handlePortalModalClose,
     sendClientContextToIframe,
     aiState,
     setAiState,
@@ -253,11 +254,8 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
       {/* 학적/포털 연동 계정 모달 */}
       <PortalAccountModal
         isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalModalOpen(false);
-          sendClientContextToIframe(true);
-        }}
+        onClose={handlePortalModalClose}
+        onSuccess={handlePortalModalSuccess}
       />
     </>
   );

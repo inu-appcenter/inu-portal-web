@@ -9,8 +9,13 @@ import { getValidAccessToken } from "@/apis/tokenInstance";
 
 export default function AgentPage() {
   const navigate = useNavigate();
-  const { iframeRef, isPortalModalOpen, setIsPortalModalOpen, sendClientContextToIframe } =
-    useAgentBridge({ onClose: () => navigate(-1) });
+  const {
+    iframeRef,
+    isPortalModalOpen,
+    handlePortalModalSuccess,
+    handlePortalModalClose,
+    sendClientContextToIframe,
+  } = useAgentBridge({ onClose: () => navigate(-1) });
 
   const [authToken, setAuthToken] = useState<string>(() => {
     try {
@@ -64,11 +69,8 @@ export default function AgentPage() {
       />
       <PortalAccountModal
         isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalModalOpen(false);
-          sendClientContextToIframe(true);
-        }}
+        onClose={handlePortalModalClose}
+        onSuccess={handlePortalModalSuccess}
       />
     </FullPageContainer>
   );

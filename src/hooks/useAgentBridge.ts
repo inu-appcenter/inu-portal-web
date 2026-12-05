@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import {
   resolveClientContext,
   executeAgentActionBridge,
+  withPortalConsent,
   registerLocalWatchJobInApp,
   cancelLocalWatchJobInApp,
 } from "@/apis/mobileAgentBridge";
@@ -24,6 +25,20 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
   const [recognizedText, setRecognizedText] = useState<string>("");
   const pendingContextPromiseRef = useRef<Promise<Record<string, any>> | null>(null);
   const cachedClientContextRef = useRef<Record<string, any> | null>(null);
+  const pendingAuthActionRef = useRef<{ requestId?: string; instruction: any } | null>(null);
+
+  const postActionResultToIframe = useCallback((requestId: string | undefined, result: any) => {
+    if (iframeRef.current?.contentWindow) {
+      iframeRef.current.contentWindow.postMessage(
+        {
+          type: "AGENT_ACTION_RESULT",
+          requestId,
+          result,
+        },
+        "*"
+      );
+    }
+  }, []);
 
   const sendHostCommand = useCallback((action: 'TRIGGER_OPEN' | 'FORCE_CLOSE' | 'SET_EXPANDED' | 'SET_HALF' | 'RESUME', state?: AIState) => {
     if (iframeRef.current?.contentWindow) {
@@ -153,16 +168,26 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
           sendClientContextToIframe();
         } else if (data.type === "EXECUTE_AGENT_ACTION" && data.instruction) {
           console.log("[useAgentBridge] Relaying action to native bridge:", data.instruction);
-          const result = await executeAgentActionBridge(data.instruction);
-          if (iframeRef.current?.contentWindow) {
-            iframeRef.current.contentWindow.postMessage(
-              {
-                type: "AGENT_ACTION_RESULT",
+          try {
+            const result = await withPortalConsent(() => executeAgentActionBridge(data.instruction));
+            if (
+              !result.success &&
+              (result.errorCode === "AUTH_REQUIRED" || result.errorCode === "NO_CREDENTIALS")
+            ) {
+              pendingAuthActionRef.current = {
                 requestId: data.requestId,
-                result,
-              },
-              "*"
-            );
+                instruction: data.instruction,
+              };
+              setIsPortalModalOpen(true);
+              return;
+            }
+            postActionResultToIframe(data.requestId, result);
+          } catch (relayErr: any) {
+            postActionResultToIframe(data.requestId, {
+              success: false,
+              errorCode: "BRIDGE_RELAY_ERROR",
+              errorMessage: relayErr?.message || "기기 브릿지 중계 중 오류가 발생했습니다.",
+            });
           }
         } else if (data.type === "REGISTER_LOCAL_WATCH_JOB" && data.payload) {
           console.log("[useAgentBridge] Registering local watch job:", data.payload);
@@ -186,11 +211,47 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
     };
   }, [navigate, options, sendClientContextToIframe]);
 
+  const handlePortalModalSuccess = useCallback(async () => {
+    setIsPortalModalOpen(false);
+    await sendClientContextToIframe(true);
+    const pending = pendingAuthActionRef.current;
+    if (pending) {
+      pendingAuthActionRef.current = null;
+      try {
+        const retryResult = await withPortalConsent(() =>
+          executeAgentActionBridge(pending.instruction)
+        );
+        postActionResultToIframe(pending.requestId, retryResult);
+      } catch (relayErr: any) {
+        postActionResultToIframe(pending.requestId, {
+          success: false,
+          errorCode: "BRIDGE_RELAY_ERROR",
+          errorMessage: relayErr?.message || "포털 연동 후 재실행 중 오류가 발생했습니다.",
+        });
+      }
+    }
+  }, [postActionResultToIframe, sendClientContextToIframe]);
+
+  const handlePortalModalClose = useCallback(() => {
+    setIsPortalModalOpen(false);
+    const pending = pendingAuthActionRef.current;
+    if (pending) {
+      pendingAuthActionRef.current = null;
+      postActionResultToIframe(pending.requestId, {
+        success: false,
+        errorCode: "AUTH_CANCELLED",
+        errorMessage: "포털 연동이 취소되었습니다.",
+      });
+    }
+  }, [postActionResultToIframe]);
+
   return {
     iframeRef,
     isPortalModalOpen,
     setIsPortalModalOpen,
     sendClientContextToIframe,
+    handlePortalModalSuccess,
+    handlePortalModalClose,
     aiState,
     setAiState,
     recognizedText,
