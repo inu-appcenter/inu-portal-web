@@ -25,6 +25,32 @@ import type {
 export const normalizeFull = (value: string): string =>
   value.toLowerCase().replace(/[\s·,()[\]{}/\\&+.'"’-]/g, "");
 
+const ROMAN_NUMERALS: [RegExp, string][] = [
+  [/Ⅰ/g, "1"],
+  [/Ⅱ/g, "2"],
+  [/Ⅲ/g, "3"],
+  [/Ⅳ/g, "4"],
+  [/Ⅴ/g, "5"],
+  [/Ⅵ/g, "6"],
+  // "자기설계세미나 I"·"(II)"처럼 띄어 쓰거나 괄호로 감싼 로마 숫자만 바꾼다("AI"는 그대로).
+  [/(?<=[\s(])IV(?=[\s)]|$)/g, "4"],
+  [/(?<=[\s(])III(?=[\s)]|$)/g, "3"],
+  [/(?<=[\s(])II(?=[\s)]|$)/g, "2"],
+  [/(?<=[\s(])I(?=[\s)]|$)/g, "1"],
+  // "비즈니스프로그래밍I"·"자기설계세미나II"처럼 한글 바로 뒤에 붙은 경우도 바꾼다.
+  [/(?<=[가-힣])IV(?=[\s)]|$)/g, "4"],
+  [/(?<=[가-힣])III(?=[\s)]|$)/g, "3"],
+  [/(?<=[가-힣])II(?=[\s)]|$)/g, "2"],
+  [/(?<=[가-힣])I(?=[\s)]|$)/g, "1"],
+];
+
+/** 과목명의 로마 숫자를 아라비아 숫자로 바꾼다("대학영어회화Ⅰ"·"대학영어회화 II"). */
+export const replaceRomanNumerals = (name: string): string =>
+  ROMAN_NUMERALS.reduce(
+    (value, [pattern, digit]) => value.replace(pattern, digit),
+    name,
+  );
+
 /** 끝자리 숫자를 뗀 형태. "대학수학" 요건이 대학수학(1)·(2)를 함께 잡을 때 쓴다. */
 export const normalizeBase = (value: string): string =>
   normalizeFull(value).replace(/[0-9]+$/, "");
@@ -206,7 +232,8 @@ export const scoreMatch = (
   requirement: ResolvedRequirement,
   subject: EvaluatedSubject,
 ): number => {
-  const name = normalizeFull(subject.name);
+  // 직접 입력한 과목명은 "대학영어회화Ⅰ"처럼 로마 숫자일 수 있다. 카탈로그는 아라비아 숫자다.
+  const name = normalizeFull(replaceRomanNumerals(subject.name));
   if (!name) return MATCH_SCORE.NONE;
 
   if (requirement.courses.some((entry) => entry.normalized === name)) {

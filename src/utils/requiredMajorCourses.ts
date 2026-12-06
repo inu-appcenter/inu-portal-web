@@ -5,7 +5,7 @@ import type {
   RequiredMajorCourseProgress,
   RequiredMajorCourseSet,
 } from "@/types/graduation";
-import { normalizeFull } from "./requiredCourseMatch";
+import { normalizeFull, replaceRomanNumerals } from "./requiredCourseMatch";
 
 /**
  * 입학연도에 맞는 전공필수 과목. 교육과정표가 없는 학번(2016학번 이전 등)은 null.
@@ -34,35 +34,12 @@ export const loadRequiredMajorCourses = async (
   );
 };
 
-const ROMAN_NUMERALS: [RegExp, string][] = [
-  [/Ⅰ/g, "1"],
-  [/Ⅱ/g, "2"],
-  [/Ⅲ/g, "3"],
-  [/Ⅳ/g, "4"],
-  [/Ⅴ/g, "5"],
-  [/Ⅵ/g, "6"],
-  // "자기설계세미나 I"·"(II)"처럼 띄어 쓰거나 괄호로 감싼 로마 숫자만 바꾼다("AI"는 그대로).
-  [/(?<=[\s(])IV(?=[\s)]|$)/g, "4"],
-  [/(?<=[\s(])III(?=[\s)]|$)/g, "3"],
-  [/(?<=[\s(])II(?=[\s)]|$)/g, "2"],
-  [/(?<=[\s(])I(?=[\s)]|$)/g, "1"],
-  // "비즈니스프로그래밍I"·"자기설계세미나II"처럼 한글 바로 뒤에 붙은 경우도 바꾼다.
-  [/(?<=[가-힣])IV(?=[\s)]|$)/g, "4"],
-  [/(?<=[가-힣])III(?=[\s)]|$)/g, "3"],
-  [/(?<=[가-힣])II(?=[\s)]|$)/g, "2"],
-  [/(?<=[가-힣])I(?=[\s)]|$)/g, "1"],
-  // 국어국문 교육과정표는 "자기설계 Seminar1", 성적표는 "자기설계세미나1"로 적는다.
-  [/seminar/gi, "세미나"],
-];
-
-/** 교육과정표와 성적표의 과목명 표기 차이("C언어프로그래밍(2)"·"자기설계세미나 I")를 없앤다. */
+/**
+ * 교육과정표와 성적표의 과목명 표기 차이("C언어프로그래밍(2)"·"자기설계세미나 I")를 없앤다.
+ * 국어국문 교육과정표는 "자기설계 Seminar1", 성적표는 "자기설계세미나1"로 적는다.
+ */
 export const normalizeMajorCourseName = (name: string): string =>
-  normalizeFull(
-    ROMAN_NUMERALS.reduce(
-      (value, [pattern, digit]) => value.replace(pattern, digit),
-      name,
-    ),
-  );
+  normalizeFull(replaceRomanNumerals(name).replace(/seminar/gi, "세미나"));
 
 /** 취득한 과목 중 이름이 같은 과목이 있으면 이수로 본다. */
 export const matchRequiredMajorCourses = (
