@@ -7,6 +7,7 @@ import { useAgentBridge } from "@/hooks/useAgentBridge";
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
+import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 
 interface AgentChatModalProps {
   isOpen: boolean;
@@ -25,7 +26,8 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
   const {
     iframeRef,
     isPortalModalOpen,
-    setIsPortalModalOpen,
+    handlePortalModalSuccess,
+    handlePortalModalClose,
     sendClientContextToIframe,
   } = useAgentBridge({ onClose });
 
@@ -74,7 +76,8 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
     return url;
   }, []);
 
-  const iframeSrc = `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP`;
+  const appParam = isMobileAppEnvironment() ? "&isApp=true" : "";
+  const iframeSrc = `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP${appParam}`;
 
   const handleFullscreen = () => {
     onClose();
@@ -134,11 +137,8 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
       )}
       <PortalAccountModal
         isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalModalOpen(false);
-          sendClientContextToIframe(true);
-        }}
+        onClose={handlePortalModalClose}
+        onSuccess={handlePortalModalSuccess}
       />
     </AnimatePresence>
   );

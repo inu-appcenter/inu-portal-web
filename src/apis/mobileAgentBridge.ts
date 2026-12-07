@@ -179,12 +179,24 @@ export async function withPortalConsent<T extends { errorCode?: string }>(run: (
 /**
  * 포털 계정(학번/비밀번호) 기기 내 등록 여부 및 단말기 지원 기능(capabilities) 확인
  */
-export async function checkPortalAccountStatus(): Promise<{ linked: boolean; capabilities: string[] }> {
-  const res = await sendBridgeAction<{ linked: boolean; capabilities?: unknown }>('checkPortalAccount');
+export async function checkPortalAccountStatus(): Promise<{
+  linked: boolean;
+  studentId: string;
+  capabilities: string[];
+}> {
+  const res = await sendBridgeAction<{
+    linked: boolean;
+    studentId?: string;
+    capabilities?: unknown;
+  }>('checkPortalAccount');
+  const linked = Boolean(res.success && res.data?.linked);
   const rawCaps = res.success ? res.data?.capabilities : undefined;
   const capabilities = Array.isArray(rawCaps) ? rawCaps.map(String) : [];
+  const rawStudentId =
+    typeof res.data?.studentId === 'string' ? res.data.studentId.trim() : '';
   return {
-    linked: Boolean(res.success && res.data?.linked),
+    linked,
+    studentId: linked ? rawStudentId || resolveCurrentStudentId() : '',
     capabilities,
   };
 }
@@ -825,8 +837,11 @@ export async function resolveClientContext(): Promise<Record<string, any>> {
   }
 
   try {
-    const { linked, capabilities } = await checkPortalAccountStatus();
-    context.portal = { linked };
+    const { linked, studentId, capabilities } = await checkPortalAccountStatus();
+    context.portal = {
+      linked,
+      studentId: linked ? studentId || resolveCurrentStudentId() : '',
+    };
     context.capabilities = capabilities;
     context.browserActions = capabilities.includes('browser_action');
   } catch (err) {
