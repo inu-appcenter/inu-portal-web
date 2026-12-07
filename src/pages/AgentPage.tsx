@@ -6,6 +6,7 @@ import { useAgentBridge } from "@/hooks/useAgentBridge";
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
+import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 
 export default function AgentPage() {
   const navigate = useNavigate();
@@ -51,7 +52,8 @@ export default function AgentPage() {
     return url;
   }, []);
 
-  const iframeSrc = `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP`;
+  const appParam = isMobileAppEnvironment() ? "&isApp=true" : "";
+  const iframeSrc = `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP${appParam}`;
 
   return (
     <FullPageContainer>

@@ -6,6 +6,7 @@ import { useAgentBridge, AIState } from "@/hooks/useAgentBridge";
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
+import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 
 interface AgentFloatingBottomSheetProps {
   isOpen: boolean;
@@ -106,7 +107,8 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
   }, []);
 
   const iframeSrc = useMemo(() => {
-    return `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP&mode=floating`;
+    const appParam = isMobileAppEnvironment() ? "&isApp=true" : "";
+    return `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP&mode=floating${appParam}`;
   }, [resolvedAgentUrl, authToken]);
 
   // 바텀시트 상태별 높이 계산

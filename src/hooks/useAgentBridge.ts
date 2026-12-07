@@ -3,12 +3,28 @@ import { useNavigate } from "react-router-dom";
 import {
   resolveClientContext,
   executeAgentActionBridge,
+  deletePortalAccount,
   withPortalConsent,
   registerLocalWatchJobInApp,
   cancelLocalWatchJobInApp,
 } from "@/apis/mobileAgentBridge";
+import {
+  hasPortalSyncConsent,
+  clearPortalSyncConsent,
+} from "@/utils/portalSyncConsent";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
+
+const PORTAL_UNLINK_CACHE_KEYS = [
+  "portal_student_info",
+  "portal_info_last_updated",
+  "portal_dormitory_student_info",
+  "portal_dormitory_student_info_last_updated",
+  "portal_dormitory_last_updated",
+  "portal_lab_academic_report",
+  "portal_lab_timetable_list",
+  "portal_lab_timetable_last_updated",
+];
 
 export type AIState = 'closed' | 'listening' | 'recognized' | 'thinking' | 'answering' | 'expanded';
 
@@ -26,19 +42,27 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
   const pendingContextPromiseRef = useRef<Promise<Record<string, any>> | null>(null);
   const cachedClientContextRef = useRef<Record<string, any> | null>(null);
   const pendingAuthActionRef = useRef<{ requestId?: string; instruction: any } | null>(null);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const aiStateRef = useRef(aiState);
+  aiStateRef.current = aiState;
 
-  const postActionResultToIframe = useCallback((requestId: string | undefined, result: any) => {
+  const postToIframe = useCallback((message: Record<string, any>) => {
     if (iframeRef.current?.contentWindow) {
-      iframeRef.current.contentWindow.postMessage(
-        {
-          type: "AGENT_ACTION_RESULT",
-          requestId,
-          result,
-        },
-        "*"
-      );
+      iframeRef.current.contentWindow.postMessage(message, "*");
     }
   }, []);
+
+  const postActionResultToIframe = useCallback(
+    (requestId: string | undefined, result: any) => {
+      postToIframe({
+        type: "AGENT_ACTION_RESULT",
+        requestId,
+        result,
+      });
+    },
+    [postToIframe],
+  );
 
   const sendHostCommand = useCallback((action: 'TRIGGER_OPEN' | 'FORCE_CLOSE' | 'SET_EXPANDED' | 'SET_HALF' | 'RESUME', state?: AIState) => {
     if (iframeRef.current?.contentWindow) {
@@ -126,6 +150,9 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
   useEffect(() => {
     const handleMessage = async (event: MessageEvent) => {
       try {
+        const targetWin = iframeRef.current?.contentWindow;
+        if (!targetWin || event.source !== targetWin) return;
+
         const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
         if (!data || typeof data !== "object") return;
 
@@ -135,7 +162,7 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
             return;
           }
           if (data.url.startsWith("http://") || data.url.startsWith("https://")) {
-            options?.onClose?.();
+            optionsRef.current?.onClose?.();
             if (window.ReactNativeWebView) {
               window.ReactNativeWebView.postMessage(
                 JSON.stringify({ type: "openUrl", payload: { url: data.url } })
@@ -146,8 +173,8 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
           } else {
             // 내부 상세 화면으로 이동: 뒤로가기 복귀 시 에이전트 복원을 위한 세션 플래그 설정
             sessionStorage.setItem("INTIP_AGENT_RESUME_ON_BACK", "true");
-            sessionStorage.setItem("INTIP_AGENT_PREV_STATE", aiState);
-            options?.onClose?.();
+            sessionStorage.setItem("INTIP_AGENT_PREV_STATE", aiStateRef.current);
+            optionsRef.current?.onClose?.();
             navigate(data.url);
           }
         } else if (data.type === "AI_STATE_CHANGE" && data.state) {
@@ -155,21 +182,62 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
           if (data.payload?.recognizedText !== undefined) {
             setRecognizedText(data.payload.recognizedText);
           }
-          options?.onStateChange?.(data.state, data.payload);
+          optionsRef.current?.onStateChange?.(data.state, data.payload);
           if (data.state === "closed") {
-            options?.onClose?.();
+            optionsRef.current?.onClose?.();
           }
         } else if (data.type === "AGENT_CLOSE" || data.type === "FORCE_CLOSE") {
           setAiState("closed");
-          options?.onClose?.();
+          optionsRef.current?.onClose?.();
         } else if (data.type === "OPEN_PORTAL_ACCOUNT_MODAL" || data.type === "openPortalAccountModal") {
           setIsPortalModalOpen(true);
         } else if (data.type === "GET_CLIENT_CONTEXT") {
-          sendClientContextToIframe();
+          void sendClientContextToIframe(Boolean(data.forceRefresh));
+        } else if (data.type === "UNLINK_PORTAL_ACCOUNT") {
+          try {
+            const res = await deletePortalAccount();
+            if (res.success) {
+              clearPortalSyncConsent();
+              for (const key of PORTAL_UNLINK_CACHE_KEYS) {
+                try {
+                  localStorage.removeItem(key);
+                } catch {}
+              }
+              await sendClientContextToIframe(true);
+            }
+            postToIframe({
+              type: "UNLINK_PORTAL_ACCOUNT_RESULT",
+              requestId: data.requestId,
+              success: Boolean(res.success),
+              errorMessage: res.errorMessage,
+            });
+          } catch (unlinkErr: any) {
+            postToIframe({
+              type: "UNLINK_PORTAL_ACCOUNT_RESULT",
+              requestId: data.requestId,
+              success: false,
+              errorMessage: unlinkErr?.message || "포털 연동 해제에 실패했어요.",
+            });
+          }
         } else if (data.type === "EXECUTE_AGENT_ACTION" && data.instruction) {
           console.log("[useAgentBridge] Relaying action to native bridge:", data.instruction);
           try {
-            const result = await withPortalConsent(() => executeAgentActionBridge(data.instruction));
+            const needsConsent = !hasPortalSyncConsent();
+            if (needsConsent) {
+              postToIframe({
+                type: "AGENT_ACTION_WAITING_USER",
+                requestId: data.requestId,
+              });
+            }
+            const result = await withPortalConsent(() => {
+              if (needsConsent) {
+                postToIframe({
+                  type: "AGENT_ACTION_RESUMED",
+                  requestId: data.requestId,
+                });
+              }
+              return executeAgentActionBridge(data.instruction);
+            });
             if (
               !result.success &&
               (result.errorCode === "AUTH_REQUIRED" || result.errorCode === "NO_CREDENTIALS")
@@ -178,6 +246,10 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
                 requestId: data.requestId,
                 instruction: data.instruction,
               };
+              postToIframe({
+                type: "AGENT_ACTION_WAITING_USER",
+                requestId: data.requestId,
+              });
               setIsPortalModalOpen(true);
               return;
             }
@@ -199,24 +271,27 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
       } catch {}
     };
 
-    const handleCustomPortalEvent = () => {
-      setIsPortalModalOpen(true);
-    };
-
     window.addEventListener("message", handleMessage);
-    window.addEventListener("openPortalAccountModal", handleCustomPortalEvent);
     return () => {
       window.removeEventListener("message", handleMessage);
-      window.removeEventListener("openPortalAccountModal", handleCustomPortalEvent);
     };
-  }, [navigate, options, sendClientContextToIframe]);
+  }, [navigate, postActionResultToIframe, postToIframe, sendClientContextToIframe]);
 
   const handlePortalModalSuccess = useCallback(async () => {
     setIsPortalModalOpen(false);
-    await sendClientContextToIframe(true);
+    const ctx = await sendClientContextToIframe(true);
+    postToIframe({
+      type: "PORTAL_AUTH_COMPLETED",
+      linked: true,
+      studentId: ctx?.portal?.studentId || "",
+    });
     const pending = pendingAuthActionRef.current;
     if (pending) {
       pendingAuthActionRef.current = null;
+      postToIframe({
+        type: "AGENT_ACTION_RESUMED",
+        requestId: pending.requestId,
+      });
       try {
         const retryResult = await withPortalConsent(() =>
           executeAgentActionBridge(pending.instruction)
@@ -230,7 +305,7 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
         });
       }
     }
-  }, [postActionResultToIframe, sendClientContextToIframe]);
+  }, [postActionResultToIframe, postToIframe, sendClientContextToIframe]);
 
   const handlePortalModalClose = useCallback(() => {
     setIsPortalModalOpen(false);
