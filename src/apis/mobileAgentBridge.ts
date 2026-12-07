@@ -177,11 +177,24 @@ export async function withPortalConsent<T extends { errorCode?: string }>(run: (
 // dispatchBridgeAction는 @inu-appcenter/inu-action-core/web의 portalWebBridge.sendAction으로 통합됨
 
 /**
+ * 포털 계정(학번/비밀번호) 기기 내 등록 여부 및 단말기 지원 기능(capabilities) 확인
+ */
+export async function checkPortalAccountStatus(): Promise<{ linked: boolean; capabilities: string[] }> {
+  const res = await sendBridgeAction<{ linked: boolean; capabilities?: unknown }>('checkPortalAccount');
+  const rawCaps = res.success ? res.data?.capabilities : undefined;
+  const capabilities = Array.isArray(rawCaps) ? rawCaps.map(String) : [];
+  return {
+    linked: Boolean(res.success && res.data?.linked),
+    capabilities,
+  };
+}
+
+/**
  * 포털 계정(학번/비밀번호) 기기 내 등록 여부 확인
  */
 export async function checkPortalAccountLinked(): Promise<boolean> {
-  const res = await sendBridgeAction<{ linked: boolean }>('checkPortalAccount');
-  return Boolean(res.success && res.data?.linked);
+  const { linked } = await checkPortalAccountStatus();
+  return linked;
 }
 
 /**
@@ -812,8 +825,10 @@ export async function resolveClientContext(): Promise<Record<string, any>> {
   }
 
   try {
-    const portalLinked = await checkPortalAccountLinked();
-    context.portal = { linked: portalLinked };
+    const { linked, capabilities } = await checkPortalAccountStatus();
+    context.portal = { linked };
+    context.capabilities = capabilities;
+    context.browserActions = capabilities.includes('browser_action');
   } catch (err) {
     console.debug('[resolveClientContext] non-blocking context gathering error:', err);
   }
