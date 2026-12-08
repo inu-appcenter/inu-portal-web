@@ -28,9 +28,17 @@ const PORTAL_UNLINK_CACHE_KEYS = [
 
 export type AIState = 'closed' | 'listening' | 'recognized' | 'thinking' | 'answering' | 'expanded';
 
+export interface AgentExpandPayload {
+  roomId: string;
+  room?: unknown;
+  draft?: string;
+}
+
 interface UseAgentBridgeOptions {
   onClose?: () => void;
   onStateChange?: (state: AIState, payload?: any) => void;
+  closeOnInternalNavigate?: boolean;
+  onExpandToFullscreen?: (payload: AgentExpandPayload) => void;
 }
 
 export function useAgentBridge(options?: UseAgentBridgeOptions) {
@@ -64,18 +72,31 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
     [postToIframe],
   );
 
-  const sendHostCommand = useCallback((action: 'TRIGGER_OPEN' | 'FORCE_CLOSE' | 'SET_EXPANDED' | 'SET_HALF' | 'RESUME', state?: AIState) => {
-    if (iframeRef.current?.contentWindow) {
-      iframeRef.current.contentWindow.postMessage(
-        {
-          type: "HOST_COMMAND",
-          action,
-          state,
-        },
-        "*"
-      );
-    }
-  }, []);
+  const sendHostCommand = useCallback(
+    (
+      action:
+        | 'TRIGGER_OPEN'
+        | 'FORCE_CLOSE'
+        | 'HANDOFF_CLOSE'
+        | 'REQUEST_EXPAND'
+        | 'SET_EXPANDED'
+        | 'SET_HALF'
+        | 'RESUME',
+      state?: AIState,
+    ) => {
+      if (iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage(
+          {
+            type: "HOST_COMMAND",
+            action,
+            state,
+          },
+          "*"
+        );
+      }
+    },
+    [],
+  );
 
   const sendClientContextToIframe = useCallback(async (forceRefresh = false) => {
     try {
@@ -171,12 +192,16 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
               window.open(data.url, "_blank", "noopener,noreferrer");
             }
           } else {
-            // 내부 상세 화면으로 이동: 뒤로가기 복귀 시 에이전트 복원을 위한 세션 플래그 설정
-            sessionStorage.setItem("INTIP_AGENT_RESUME_ON_BACK", "true");
-            sessionStorage.setItem("INTIP_AGENT_PREV_STATE", aiStateRef.current);
-            optionsRef.current?.onClose?.();
+            // 내부 상세 화면으로 이동: 플로팅 시트는 뒤로가기 복귀 시 복원, 전체화면 웹뷰는 스택을 유지한 채 위에 쌓는다
+            if (optionsRef.current?.closeOnInternalNavigate !== false) {
+              sessionStorage.setItem("INTIP_AGENT_RESUME_ON_BACK", "true");
+              sessionStorage.setItem("INTIP_AGENT_PREV_STATE", aiStateRef.current);
+              optionsRef.current?.onClose?.();
+            }
             navigate(data.url);
           }
+        } else if (data.type === "AI_EXPAND_TO_FULLSCREEN") {
+          optionsRef.current?.onExpandToFullscreen?.(data.payload || { roomId: "" });
         } else if (data.type === "AI_STATE_CHANGE" && data.state) {
           setAiState(data.state);
           if (data.payload?.recognizedText !== undefined) {
