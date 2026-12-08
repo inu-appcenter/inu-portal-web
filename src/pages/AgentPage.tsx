@@ -1,22 +1,41 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useCallback } from "react";
 import styled from "styled-components";
-import { useNavigate } from "react-router-dom";
-import { X } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAgentBridge } from "@/hooks/useAgentBridge";
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
 import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
+import { supportsMultiWebView } from "@/utils/appBridgeAdapter";
+import { ROUTES } from "@/constants/routes";
+
+const HANDOFF_STORAGE_KEY = "INTIP_AGENT_HANDOFF_V1";
 
 export default function AgentPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const roomId = searchParams.get("roomId") || "";
+
+  const handleClose = useCallback(() => {
+    if (supportsMultiWebView()) {
+      navigate(-1);
+      return;
+    }
+    if (window.history.length > 1) {
+      navigate(-1);
+      return;
+    }
+    window.close();
+    navigate(ROUTES.HOME, { replace: true });
+  }, [navigate]);
+
   const {
     iframeRef,
     isPortalModalOpen,
     handlePortalModalSuccess,
     handlePortalModalClose,
     sendClientContextToIframe,
-  } = useAgentBridge({ onClose: () => navigate(-1) });
+  } = useAgentBridge({ onClose: handleClose, closeOnInternalNavigate: false });
 
   const [authToken, setAuthToken] = useState<string>(() => {
     try {
@@ -53,21 +72,42 @@ export default function AgentPage() {
   }, []);
 
   const appParam = isMobileAppEnvironment() ? "&isApp=true" : "";
-  const iframeSrc = `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP${appParam}`;
+  const roomParam = roomId ? `&roomId=${encodeURIComponent(roomId)}` : "";
+  const iframeSrc = `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP&mode=fullscreen${roomParam}${appParam}`;
+
+  const handleIframeLoad = useCallback(() => {
+    void sendClientContextToIframe();
+    try {
+      const raw = localStorage.getItem(HANDOFF_STORAGE_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      const fresh = typeof parsed?.ts === "number" && Date.now() - parsed.ts < 30_000;
+      const matchesRoom = !roomId || parsed?.roomId === roomId;
+      if (fresh && matchesRoom) {
+        localStorage.removeItem(HANDOFF_STORAGE_KEY);
+        iframeRef.current?.contentWindow?.postMessage(
+          {
+            type: "INTIP_HANDOFF_ROOM",
+            roomId: parsed.roomId,
+            room: parsed.room,
+            draft: parsed.draft,
+          },
+          "*",
+        );
+      }
+    } catch {
+      // 무시
+    }
+  }, [iframeRef, roomId, sendClientContextToIframe]);
 
   return (
     <FullPageContainer>
-      <CloseButton onClick={() => navigate(-1)} title="닫기">
-        <X size={18} />
-      </CloseButton>
       <IframeElement
         ref={iframeRef}
         src={iframeSrc}
         title="INU AI Campus Assistant"
         allow="clipboard-write; clipboard-read"
-        onLoad={() => {
-          sendClientContextToIframe();
-        }}
+        onLoad={handleIframeLoad}
       />
       <PortalAccountModal
         isOpen={isPortalModalOpen}
@@ -85,39 +125,13 @@ const FullPageContainer = styled.div`
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-subtle);
+  background-color: var(--bg-base);
   overflow: hidden;
   padding-top: var(--native-safe-area-inset-top, env(safe-area-inset-top, 0px));
   padding-bottom: var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   padding-left: var(--native-safe-area-inset-left, env(safe-area-inset-left, 0px));
   padding-right: var(--native-safe-area-inset-right, env(safe-area-inset-right, 0px));
   box-sizing: border-box;
-`;
-
-const CloseButton = styled.button`
-  position: absolute;
-  top: calc(var(--native-safe-area-inset-top, env(safe-area-inset-top, 0px)) + 14px);
-  right: calc(var(--native-safe-area-inset-right, env(safe-area-inset-right, 0px)) + 14px);
-  z-index: 50;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  cursor: pointer;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--gray-700);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  transition: all 0.2s ease;
-
-  &:hover {
-    background: var(--bg-base);
-    color: var(--text-primary);
-    transform: scale(1.05);
-  }
 `;
 
 const IframeElement = styled.iframe`
