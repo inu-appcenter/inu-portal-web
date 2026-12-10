@@ -351,7 +351,7 @@ const CardTitle = styled.h2`
 
 const RecommendNote = styled.span`
   ${typography.caption1}
-  color: var(--gray-600);
+  color: var(--gray-700);
 `;
 
 const ChipRow = styled.div`
@@ -397,7 +397,7 @@ const StopChip = styled.button<{ $selected: boolean }>`
 const FirstVisitHint = styled.p`
   ${typography.caption1}
   margin: -6px 0 0;
-  color: var(--gray-600);
+  color: var(--gray-700);
 `;
 
 const ArrivalList = styled.ul<{ $stale: boolean }>`
@@ -453,13 +453,13 @@ const ArrivalTime = styled.span<{ $imminent: boolean; $muted: boolean }>`
     $imminent
       ? "var(--interactive-primary)"
       : $muted
-        ? "var(--gray-600)"
+        ? "var(--gray-700)"
         : "var(--text-primary)"};
 `;
 
 const StationText = styled.span`
   ${typography.caption1}
-  color: var(--gray-600);
+  color: var(--gray-700);
 `;
 
 const CardFooter = styled.div`
@@ -473,7 +473,7 @@ const CardFooter = styled.div`
 
 const UpdatedText = styled.span`
   ${typography.caption1}
-  color: var(--gray-600);
+  color: var(--gray-700);
 `;
 
 const TextLinkButton = styled.button`
@@ -512,7 +512,7 @@ const StateTitle = styled.p`
 const StateHint = styled.p`
   ${typography.body2}
   margin: 0;
-  color: var(--gray-600);
+  color: var(--gray-700);
 `;
 
 const StateActions = styled.div`
