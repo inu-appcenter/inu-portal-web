@@ -1,15 +1,14 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useMemo } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
 import useBusArrival from "@/hooks/useBusArrival";
-import useUserStore from "@/stores/useUserStore";
-import { useTimetableStore } from "@/stores/useTimetableStore";
-import { useTimeTables, useTimeTableDetail } from "@/hooks/useTimeTables";
+import { useBusDirection } from "@/hooks/useBusDirection";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
 import type { BusData } from "@/types/bus";
 import { getBusToneColor } from "@/components/mobile/bus/busCircleTone";
+import { getBusTabDisplayLabel } from "@/components/mobile/bus/data/busTabLabels";
 import {
   isImminentArrival,
   isMissingArrivalTime,
@@ -93,79 +92,8 @@ function compareBusesByArrival(
 export default function DailyBriefBusCard() {
   const navigate = useNavigate();
   const now = new Date();
-  const currentMinutes = now.getHours() * 60 + now.getMinutes();
-  const todayDayOfWeek = (now.getDay() + 6) % 7;
-
-  const { tokenInfo } = useUserStore();
-  const isLoggedIn = Boolean(tokenInfo?.accessToken);
-  const { timetables, selectedSemester } = useTimetableStore();
-
-  useTimeTables(undefined, undefined, {
-    enabled: isLoggedIn,
-  });
-
-  // 대표 시간표 조회
-  const representativeTimetableId = useMemo(() => {
-    if (!isLoggedIn) return null;
-    const targetSemester =
-      selectedSemester ||
-      (timetables.find((t) => t.isRepresentative)?.semester ??
-        timetables[0]?.semester);
-    const inSemester = targetSemester
-      ? timetables.filter((t) => t.semester === targetSemester)
-      : timetables;
-    return (
-      inSemester.find((t) => t.isRepresentative)?.id ??
-      inSemester[0]?.id ??
-      timetables.find((t) => t.isRepresentative)?.id ??
-      timetables[0]?.id ??
-      null
-    );
-  }, [isLoggedIn, selectedSemester, timetables]);
-
-  useTimeTableDetail(representativeTimetableId, {
-    enabled: isLoggedIn && representativeTimetableId != null,
-  });
-
-  const activeTimetable = useMemo(
-    () =>
-      timetables.find((timetable) => timetable.id === representativeTimetableId),
-    [representativeTimetableId, timetables],
-  );
-
-  // 오늘 마지막 수업 종료 시간 계산
-  const defaultRecommendedType = useMemo<"go-school" | "go-home">(() => {
-    if (activeTimetable && activeTimetable.events) {
-      const todayClasses = activeTimetable.events.filter(
-        (cls) => cls.day === todayDayOfWeek,
-      );
-
-      if (todayClasses.length > 0) {
-        // 마지막 수업 찾기
-        const lastClass = todayClasses.reduce((prev, curr) =>
-          curr.endTime > prev.endTime ? curr : prev,
-        );
-        const lastClassStartMins = Math.round(lastClass.startTime * 60);
-
-        // 마지막 수업 시작 15분 전부터는 하교 버스를 우선 추천
-        if (currentMinutes >= lastClassStartMins - 15) {
-          return "go-home";
-        }
-        return "go-school";
-      }
-    }
-
-    // 시간표가 없거나 비로그인 시 시계 기준 (14시 이전 등교, 14시 이후 하교)
-    return now.getHours() < 14 ? "go-school" : "go-home";
-  }, [activeTimetable, todayDayOfWeek, currentMinutes, now]);
-
-  const [busDirection, setBusDirection] = useState<"go-school" | "go-home">(
-    defaultRecommendedType,
-  );
-
-  useEffect(() => {
-    setBusDirection(defaultRecommendedType);
-  }, [defaultRecommendedType]);
+  const { direction: busDirection, setDirection: setBusDirection } =
+    useBusDirection();
 
   const {
     tabs: dynamicTabs,
@@ -282,7 +210,7 @@ export default function DailyBriefBusCard() {
           <HeaderLeft>
             <CardTitle>
               {primaryStop?.stopName
-                ? `${primaryStop.stopName} 버스`
+                ? `${getBusTabDisplayLabel(primaryStop.stopName)} 버스`
                 : "실시간 버스"}
             </CardTitle>
             <DirectionToggleGroup onClick={(e) => e.stopPropagation()}>

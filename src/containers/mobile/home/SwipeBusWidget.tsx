@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
 import useBusArrival from "@/hooks/useBusArrival";
+import { useRecommendedBusDirection } from "@/hooks/useBusDirection";
 import { ROUTES } from "@/constants/routes";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
 import Skeleton from "@/components/common/Skeleton";
@@ -11,6 +12,7 @@ import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
 import type { BusData } from "@/types/bus";
 import { getBusToneColor } from "@/components/mobile/bus/busCircleTone";
 import { isMissingArrivalTime } from "@/components/mobile/bus/busArrivalDisplay";
+import { getBusTabDisplayLabel } from "@/components/mobile/bus/data/busTabLabels";
 
 const BusIcon = ({ color }: { color: string }) => (
   <svg
@@ -207,7 +209,7 @@ function BusStopCard({
       onClick={() => onClick(isMorning ? "go-school" : "go-home", stopName)}
     >
       <WidgetHeader>
-        <WidgetTitle>{stopName}</WidgetTitle>
+        <WidgetTitle>{getBusTabDisplayLabel(stopName)}</WidgetTitle>
         <WidgetSubTitle>{sectionLabel}</WidgetSubTitle>
       </WidgetHeader>
 
@@ -290,6 +292,8 @@ export default function SwipeBusWidget({ initialStopName, initialType, onNavigat
     };
   }, []);
 
+  const recommendedDirection = useRecommendedBusDirection();
+
   // 등교/하교 기준 시간대 또는 질의된 정류장 방향 판별
   const resolvedType = useMemo(() => {
     if (initialType === "go-home" || initialType === "go-school") {
@@ -305,9 +309,8 @@ export default function SwipeBusWidget({ initialStopName, initialType, onNavigat
         return "go-school";
       }
     }
-    const now = new Date();
-    return now.getHours() < 14 ? "go-school" : "go-home";
-  }, [initialType, initialStopName]);
+    return recommendedDirection;
+  }, [initialType, initialStopName, recommendedDirection]);
 
   const currentType = resolvedType;
   const isMorning = currentType === "go-school";
@@ -468,7 +471,7 @@ export default function SwipeBusWidget({ initialStopName, initialType, onNavigat
             onClick={() => {
               swiperInstance?.slideTo(index);
             }}
-            aria-label={`${stop.stopName} 버스 보기`}
+            aria-label={`${getBusTabDisplayLabel(stop.stopName)} 버스 보기`}
             aria-current={index === activeIndex}
           />
         ))}

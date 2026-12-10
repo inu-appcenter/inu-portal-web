@@ -12,6 +12,7 @@ import {
   BUS_MAP_FALLBACK_COORD,
   getBusMapPageConfig,
 } from "@/components/mobile/bus/data/busMapConfig";
+import { getBusTabDisplayLabel } from "@/components/mobile/bus/data/busTabLabels";
 import { MenuItemType, useHeader } from "@/context/HeaderContext";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import {
@@ -119,7 +120,14 @@ export default function MobileBusMapPage() {
   const selectedBus =
     selectedStop?.buses.find((bus) => bus.id === selectedBusId) ?? null;
 
-  const tabCategories = useMemo(() => tabs.map((tab) => tab.label), [tabs]);
+  const tabCategories = useMemo(
+    () =>
+      tabs.map((tab) => ({
+        label: getBusTabDisplayLabel(tab.label),
+        value: tab.label,
+      })),
+    [tabs],
+  );
 
   const subHeader = useMemo(() => {
     if (tabCategories.length === 0) return null;
