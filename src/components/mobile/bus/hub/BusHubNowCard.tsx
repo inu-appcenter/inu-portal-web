@@ -26,6 +26,11 @@ import {
   setRecentBusStop,
 } from "@/utils/busRecentStop";
 import { mixpanelTrack } from "@/utils/mixpanel";
+import { useNow } from "@/hooks/useNow";
+import {
+  formatMinutesLeft,
+  getCommuteShuttleStatus,
+} from "@/components/mobile/bus/shuttle/shuttleSchedule";
 
 const DIRECTION_OPTIONS = [
   { key: "go-school", label: "학교 갈래요" },
@@ -124,6 +129,8 @@ export default function BusHubNowCard() {
           />
         </>
       )}
+
+      <ShuttleLine direction={direction} />
     </Card>
   );
 }
@@ -255,6 +262,41 @@ function StopArrivals({
         </TextLinkButton>
       </CardFooter>
     </>
+  );
+}
+
+/** 방향에 맞는 인천대입구 셔틀 안내 한 줄. 해당 시간이 아니면 보이지 않는다. */
+function ShuttleLine({ direction }: { direction: BusDirection }) {
+  const navigate = useNavigate();
+  const now = useNow();
+  const status = getCommuteShuttleStatus(now);
+
+  let text: string | null = null;
+  if (direction === "go-school") {
+    if (status.kind === "to-school-running") {
+      text = `인천대입구역 셔틀 수시 운행 중 (${status.end}까지)`;
+    } else if (status.kind === "to-school-later") {
+      text = `인천대입구역 셔틀 ${status.start}부터 수시 운행`;
+    }
+  } else if (status.kind === "to-home-next") {
+    text = `하교 셔틀 ${status.departure} 생활원 출발 (${formatMinutesLeft(status.minutesLeft)})`;
+  }
+
+  if (!text) {
+    return null;
+  }
+
+  return (
+    <ShuttleLineButton
+      type="button"
+      onClick={() =>
+        navigate(getPreferredBusUiRoute("shuttle", "인천대입구 셔틀"))
+      }
+    >
+      <ShuttleTag>셔틀</ShuttleTag>
+      <span>{text}</span>
+      <FiChevronRight size={16} aria-hidden="true" />
+    </ShuttleLineButton>
   );
 }
 
@@ -527,6 +569,38 @@ const InlineRetry = styled.button`
   cursor: pointer;
 
   ${focusRing}
+`;
+
+const ShuttleLineButton = styled.button`
+  ${typography.body2}
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  text-align: left;
+  cursor: pointer;
+
+  span:nth-child(2) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  ${focusRing}
+`;
+
+const ShuttleTag = styled.span`
+  ${typography.label3}
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--bg-muted);
+  color: var(--gray-700);
+  font-weight: 700;
 `;
 
 const SkeletonList = styled.div`
