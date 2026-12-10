@@ -98,7 +98,12 @@ export function formatArrivalTime(arrivalInfo?: ArrivalInfo | null) {
  * 문구 판단은 "1분"으로 시작할 때만 맞다고 본다("11분"을 잘못 잡지 않도록).
  */
 export function isImminentArrival(arrivalInfo?: ArrivalInfo | null) {
-  if (!arrivalInfo || isEstimatedArrival(arrivalInfo)) {
+  // "도착정보 없음"도 seconds 0으로 내려오므로 먼저 걸러야 곧 도착으로 오인하지 않는다.
+  if (
+    !arrivalInfo ||
+    isMissingArrivalTime(arrivalInfo.time) ||
+    isEstimatedArrival(arrivalInfo)
+  ) {
     return false;
   }
 

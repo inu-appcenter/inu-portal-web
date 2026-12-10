@@ -9,6 +9,9 @@ import { FiChevronRight } from "react-icons/fi";
 import BusCircle from "@/components/mobile/bus/BusCircle";
 import BusRouteBar from "@/components/mobile/bus/BusRouteBar";
 import BusHistoryModal from "@/components/mobile/bus/BusHistoryModal";
+import BusViewToggle, {
+  type BusViewMode,
+} from "@/components/mobile/bus/map/BusViewToggle";
 import { BUS_MAP_BOTTOM_SHEET_HEIGHT } from "@/components/mobile/bus/map/busMapSheetConfig";
 
 import BusStopSwitcher, {
@@ -41,6 +44,9 @@ interface BusMapPanelProps {
   onSelectStop?: (stopId: string) => void;
   snap: string | number | null;
   setSnap: (snap: string | number | null) => void;
+  /** 모바일 지도 | 목록 전환. 주면 패널 머리에 전환 버튼을 보인다(데스크톱은 CSS로 숨김). */
+  viewMode?: BusViewMode;
+  onChangeViewMode?: (mode: BusViewMode) => void;
 }
 
 type BusSortMode = "arrival" | "default";
@@ -55,6 +61,8 @@ export default function BusMapPanel({
   onSelectStop,
   snap,
   setSnap,
+  viewMode,
+  onChangeViewMode,
 }: BusMapPanelProps) {
   const navigate = useNavigate();
   const busListRef = useRef<HTMLDivElement | null>(null);
@@ -272,6 +280,14 @@ export default function BusMapPanel({
             <PanelHeader>
               <PanelHeaderTopRow>
                 <PanelTitle>{selectedStop.stopName}</PanelTitle>
+                {viewMode && onChangeViewMode ? (
+                  <ViewToggleSlot data-vaul-no-drag="">
+                    <BusViewToggle
+                      value={viewMode}
+                      onChange={onChangeViewMode}
+                    />
+                  </ViewToggleSlot>
+                ) : null}
                 <SortSelectWrapper data-vaul-no-drag={isDesktop ? undefined : ""}>
                   <SortSelect
                     data-vaul-no-drag={isDesktop ? undefined : ""}
@@ -295,15 +311,6 @@ export default function BusMapPanel({
                 업데이트: {formatTime(lastUpdated)}
               </LastUpdatedText>
               <RightHeaderActionRow>
-                <TimetableTriggerBtn
-                  type="button"
-                  onClick={() => {
-                    setHistoryTargetRouteNo(undefined);
-                    setHistoryModalOpen(true);
-                  }}
-                >
-                  <Calendar size={14} aria-hidden="true" /> 시간표 / 과거 이력
-                </TimetableTriggerBtn>
                 <RefreshButton
                   type="button"
                   onClick={handleRefresh}
@@ -793,18 +800,20 @@ const PanelHeader = styled.div`
 
 const PanelHeaderTopRow = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px 12px;
 `;
 
+/* 정류장 이름은 줄이지 않고, 자리가 모자라면 전환·정렬 버튼이 다음 줄로 내려간다. */
 const PanelTitle = styled.h2`
+  flex: 1 0 auto;
   margin: 0;
   font-size: 20px;
   line-height: 1.2;
   color: var(--text-primary);
   word-break: keep-all;
-  min-width: 0;
 `;
 
 const PanelDescription = styled.p`
@@ -814,6 +823,10 @@ const PanelDescription = styled.p`
   color: var(--text-secondary);
   white-space: pre-wrap;
   word-break: keep-all;
+`;
+
+const ViewToggleSlot = styled.div`
+  flex-shrink: 0;
 `;
 
 const SortSelectWrapper = styled.div`
@@ -861,39 +874,6 @@ const RightHeaderActionRow = styled.div`
   display: flex;
   align-items: center;
   gap: 6px;
-`;
-
-const TimetableTriggerBtn = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 10px;
-  background-color: var(--bg-success);
-  color: var(--green-700);
-  border: 1px solid var(--green-200);
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s;
-  position: relative;
-  min-height: 32px;
-
-  /* 보이는 크기는 32px, 터치 영역은 위아래로 늘려 44px */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -6px 0;
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-  }
-
-  &:hover {
-    background-color: rgba(16, 185, 129, 0.2);
-  }
 `;
 
 const CardTimetableActionRow = styled.div`
