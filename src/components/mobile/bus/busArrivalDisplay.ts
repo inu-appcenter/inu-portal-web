@@ -20,6 +20,17 @@ const DYNAMIC_STATION_TEXT: Record<DynamicArrivalStation, (date: Date) => string
       : "운행 시간 아님",
 };
 
+/** 실시간이 아니라 시간표·통계·과거 기록으로 추정한 도착 정보의 station 문구. */
+const ESTIMATED_STATION_TEXTS = new Set(["시간표 기반", "통계 추정", "과거 기록 기반"]);
+
+/** 서버·변환 단계에서 내려오는 "도착 정보 없음" 계열 문구. */
+const MISSING_ARRIVAL_TIME_TEXTS = ["도착정보 없음", "도착 정보 없음"];
+
+/** 곧 도착으로 강조하는 기준(초). */
+const IMMINENT_ARRIVAL_SECONDS = 90;
+
+export type ArrivalBadgeKind = "live" | "estimated" | "last" | "unsupported";
+
 export function getArrivalStationText(
   arrivalInfo?: ArrivalInfo | null,
   options: ArrivalStationTextOptions = {},
@@ -47,6 +58,64 @@ export function getArrivalStationText(
   }
 
   return "";
+}
+
+/** 도착 시각 문구가 비어 있거나 "도착 정보 없음"류인지. */
+export function isMissingArrivalTime(time?: string | null) {
+  if (!time || time === "정보 없음") {
+    return true;
+  }
+
+  return MISSING_ARRIVAL_TIME_TEXTS.some((text) => time.includes(text));
+}
+
+/** 시간표·통계·과거 기록으로 추정한 도착 정보인지. */
+export function isEstimatedArrival(arrivalInfo?: ArrivalInfo | null) {
+  return ESTIMATED_STATION_TEXTS.has(getArrivalStationText(arrivalInfo));
+}
+
+/**
+ * 곧 도착(약 1분 이내)인지. 남은 초가 있으면 그 값으로, 없으면 문구로 판단한다.
+ * 문구 판단은 "1분"으로 시작할 때만 맞다고 본다("11분"을 잘못 잡지 않도록).
+ */
+export function isImminentArrival(arrivalInfo?: ArrivalInfo | null) {
+  if (!arrivalInfo || isEstimatedArrival(arrivalInfo)) {
+    return false;
+  }
+
+  if (typeof arrivalInfo.seconds === "number" && arrivalInfo.seconds >= 0) {
+    return arrivalInfo.seconds <= IMMINENT_ARRIVAL_SECONDS;
+  }
+
+  const time = arrivalInfo.time ?? "";
+  return time === "곧 도착" || /^1분(\s|$)/.test(time);
+}
+
+/**
+ * 도착 정보에 붙일 상태 배지 종류. 실시간 행은 기본적으로 배지 없이 두고,
+ * 추정·막차·실시간 미지원처럼 실시간과 다른 경우만 배지로 알린다.
+ */
+export function getArrivalBadgeKind(
+  arrivalInfo: ArrivalInfo | null | undefined,
+  options: { supportsLiveArrival?: boolean } = {},
+): ArrivalBadgeKind | null {
+  if (options.supportsLiveArrival === false) {
+    return "unsupported";
+  }
+
+  if (!arrivalInfo || isMissingArrivalTime(arrivalInfo.time)) {
+    return null;
+  }
+
+  if (isEstimatedArrival(arrivalInfo)) {
+    return "estimated";
+  }
+
+  if (arrivalInfo.isLastBus) {
+    return "last";
+  }
+
+  return null;
 }
 
 function isWeekdayMorningShuttleOperating(date: Date) {

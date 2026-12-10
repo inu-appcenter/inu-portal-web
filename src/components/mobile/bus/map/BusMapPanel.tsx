@@ -19,7 +19,14 @@ import useBusArrival from "@/hooks/useBusArrival";
 import { ROUTES } from "@/constants/routes";
 import type { BusData } from "@/types/bus";
 import type { BusMapStop } from "@/components/mobile/bus/data/busMapConfig";
-import { getArrivalStationText } from "@/components/mobile/bus/busArrivalDisplay";
+import {
+  getArrivalBadgeKind,
+  getArrivalStationText,
+  isEstimatedArrival,
+  isImminentArrival,
+  isMissingArrivalTime,
+} from "@/components/mobile/bus/busArrivalDisplay";
+import ArrivalBadge from "@/components/mobile/bus/ArrivalBadge";
 import { getBusCircleTone } from "@/components/mobile/bus/busCircleTone";
 import { isRedBusSectionLabel } from "@/components/mobile/bus/busCircleTone";
 
@@ -294,7 +301,7 @@ export default function BusMapPanel({
                     setHistoryModalOpen(true);
                   }}
                 >
-                  <Calendar size={12} /> 시간표 / 과거 이력
+                  <Calendar size={14} aria-hidden="true" /> 시간표 / 과거 이력
                 </TimetableTriggerBtn>
                 <RefreshButton
                   type="button"
@@ -302,8 +309,9 @@ export default function BusMapPanel({
                   $isFetching={isFetching}
                   $isCooldown={isSelectedStopCooldown}
                   disabled={isSelectedStopCooldown || isFetching}
+                  aria-label="도착 정보 새로고침"
                 >
-                  <RotateCw size={12} />
+                  <RotateCw size={16} aria-hidden="true" />
                 </RefreshButton>
               </RightHeaderActionRow>
             </RefreshRow>
@@ -359,11 +367,14 @@ export default function BusMapPanel({
                         ) : null}
                         {section.buses.map((bus) => {
                           const isSelected = selectedBusId === bus.id;
-                          const isEstimatedArrival = isEstimatedArrivalInfo(bus);
+                          const isEstimated = isEstimatedArrival(bus.arrivalInfo);
                           const statusContent = renderBusStatus(
                             bus,
                             selectedStop.supportsLiveArrival,
                           );
+                          const badgeKind = getArrivalBadgeKind(bus.arrivalInfo, {
+                            supportsLiveArrival: selectedStop.supportsLiveArrival,
+                          });
                           const showBusNotice =
                             isSelected && Boolean(bus.busNotice);
                           const canShowRouteProgress =
@@ -392,7 +403,13 @@ export default function BusMapPanel({
                                     />
                                     <ArrivalInfo>
                                       <ArrivalWrapper>
-                                        <ArrivalTime $isEstimated={isEstimatedArrival}>
+                                        <ArrivalTime
+                                          $isEstimated={isEstimated}
+                                          $isImminent={
+                                            selectedStop.supportsLiveArrival &&
+                                            isImminentArrival(bus.arrivalInfo)
+                                          }
+                                        >
                                           {getBusDisplayTime(
                                             bus,
                                             selectedStop.supportsLiveArrival,
@@ -402,6 +419,9 @@ export default function BusMapPanel({
                                           <StatusBadge>
                                             {statusContent}
                                           </StatusBadge>
+                                        ) : null}
+                                        {badgeKind ? (
+                                          <ArrivalBadge kind={badgeKind} />
                                         ) : null}
                                       </ArrivalWrapper>
                                     </ArrivalInfo>
@@ -422,7 +442,7 @@ export default function BusMapPanel({
                                       setHistoryModalOpen(true);
                                     }}
                                   >
-                                    <Calendar size={11} /> {bus.number}번 과거 도착 시간표 조회
+                                    <Calendar size={14} aria-hidden="true" /> {bus.number}번 과거 도착 시간표 조회
                                   </CardTimetableBtn>
                                 </CardTimetableActionRow>
                               )}
@@ -619,7 +639,7 @@ function getBusArrivalPriority(bus: BusData) {
 
 function getBusDisplayTime(bus: BusData, supportsLiveArrival: boolean) {
   if (bus.arrivalInfo?.time) {
-    if (isEstimatedArrivalInfo(bus)) {
+    if (isEstimatedArrival(bus.arrivalInfo)) {
       const seconds = bus.arrivalInfo.seconds;
       if (typeof seconds === "number") {
         const minutes = Math.max(1, Math.round(seconds / 60));
@@ -633,47 +653,29 @@ function getBusDisplayTime(bus: BusData, supportsLiveArrival: boolean) {
   return supportsLiveArrival ? "정보 확인" : "노선 보기";
 }
 
-function isEstimatedArrivalInfo(bus: BusData) {
-  const stationText = getArrivalStationText(bus.arrivalInfo);
-  return (
-    stationText === "시간표 기반" ||
-    stationText === "통계 추정" ||
-    stationText === "과거 기록 기반"
-  );
-}
-
+/** 실시간 행의 보조 문구(남은 정류장·혼잡도). 추정·막차·미지원은 ArrivalBadge가 맡는다. */
 function renderBusStatus(bus: BusData, supportsLiveArrival: boolean) {
-  if (!supportsLiveArrival) {
-    return "실시간 미지원";
-  }
-
-  if (!bus.arrivalInfo) {
+  if (!supportsLiveArrival || !bus.arrivalInfo) {
     return null;
   }
 
   const { status, isLastBus, time } = bus.arrivalInfo;
-  const stationText = getArrivalStationText(bus.arrivalInfo);
 
-  if (time === "도착정보 없음") {
+  if (isMissingArrivalTime(time) || isEstimatedArrival(bus.arrivalInfo)) {
     return null;
   }
 
-  if (isEstimatedArrivalInfo(bus)) {
-    return "⏱️ 이전 기록 기반";
-  }
+  const stationText = getArrivalStationText(bus.arrivalInfo);
+  const showStatus = Boolean(status) && !isLastBus;
 
-  if (!stationText && !status && !isLastBus) {
+  if (!stationText && !showStatus) {
     return null;
   }
 
   return (
     <>
       {stationText ? `${stationText} ` : ""}
-      {isLastBus ? (
-        <LastBus>막차운행</LastBus>
-      ) : status ? (
-        <StatusText $status={status}>{status}</StatusText>
-      ) : null}
+      {showStatus ? <StatusText $status={status}>{status}</StatusText> : null}
     </>
   );
 }
@@ -870,15 +872,29 @@ const TimetableTriggerBtn = styled.button`
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
-  background-color: rgba(16, 185, 129, 0.12);
-  color: var(--border-success);
-  border: 1px solid rgba(16, 185, 129, 0.25);
-  border-radius: 6px;
-  font-size: 11px;
+  padding: 0 10px;
+  background-color: var(--bg-success);
+  color: var(--green-700);
+  border: 1px solid var(--green-200);
+  border-radius: 8px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s;
+  position: relative;
+  min-height: 32px;
+
+  /* 보이는 크기는 32px, 터치 영역은 위아래로 늘려 44px */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 
   &:hover {
     background-color: rgba(16, 185, 129, 0.2);
@@ -897,14 +913,28 @@ const CardTimetableBtn = styled.button`
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 8px;
+  padding: 0 10px;
   background-color: var(--bg-brand);
   color: var(--text-brand);
   border: 1px solid var(--border-brand-subtle);
-  border-radius: 4px;
-  font-size: 11px;
+  border-radius: 8px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+  position: relative;
+  min-height: 32px;
+
+  /* 보이는 크기는 32px, 터치 영역은 위아래로 늘려 44px */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 
   &:hover {
     background-color: var(--blue-100);
@@ -912,25 +942,32 @@ const CardTimetableBtn = styled.button`
 `;
 
 const LastUpdatedText = styled.span`
-  font-size: 11px;
-  color: var(--text-tertiary);
+  font-size: 12px;
+  color: var(--gray-600);
 `;
 
 const RefreshButton = styled.button<{
   $isFetching: boolean;
   $isCooldown: boolean;
 }>`
-  width: 22px;
-  height: 22px;
+  /* 터치 영역 44px, 음수 여백으로 행 높이는 그대로 둔다 */
+  width: 44px;
+  height: 44px;
+  margin: -11px -11px -11px -6px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-tertiary);
+  color: var(--gray-600);
   cursor: pointer;
   padding: 0;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: -6px;
+  }
 
   ${({ $isFetching }) =>
     $isFetching &&
@@ -1074,11 +1111,19 @@ const ArrivalWrapper = styled.div`
   min-width: 0;
 `;
 
-const ArrivalTime = styled.span<{ $isEstimated?: boolean }>`
-  font-weight: 500;
+const ArrivalTime = styled.span<{
+  $isEstimated?: boolean;
+  $isImminent?: boolean;
+}>`
+  font-weight: ${({ $isImminent }) => ($isImminent ? 700 : 500)};
   font-size: 15px;
   line-height: 1.2;
-  color: ${({ $isEstimated }) => ($isEstimated ? "var(--gray-600)" : "var(--text-primary)")};
+  color: ${({ $isEstimated, $isImminent }) =>
+    $isImminent
+      ? "var(--interactive-primary)"
+      : $isEstimated
+        ? "var(--gray-600)"
+        : "var(--text-primary)"};
   white-space: nowrap;
 `;
 
@@ -1124,11 +1169,6 @@ const StatusText = styled.span<{ $status?: string }>`
         return "inherit";
     }
   }};
-`;
-
-const LastBus = styled.span`
-  font-weight: 500;
-  color: var(--text-error);
 `;
 
 const SkeletonCard = styled.div`
@@ -1192,12 +1232,26 @@ const ErrorRetryButton = styled.button`
   color: var(--interactive-primary);
   background: none;
   border: none;
-  padding: 4px 8px;
+  padding: 0 10px;
   cursor: pointer;
   border-radius: 6px;
   white-space: nowrap;
 
   &:hover {
     background: var(--blue-50);
+  }
+  position: relative;
+  min-height: 32px;
+
+  /* 보이는 크기는 32px, 터치 영역은 위아래로 늘려 44px */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
   }
 `;

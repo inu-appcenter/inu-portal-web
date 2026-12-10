@@ -3,25 +3,20 @@ import styled from "styled-components";
 import { ROUTES } from "@/constants/routes";
 import { SHUTTLE_ROUTES } from "@/constants/bus";
 import ImageWithSkeleton from "@/components/common/ImageWithSkeleton";
+import BusEntryCard from "@/components/mobile/bus/BusEntryCard";
 
 export default function ShuttleCardSection() {
   const navigate = useNavigate();
 
   return (
     <Wrapper>
-      {/* 탑승방법 버튼 */}
-      <CardWrapper
-        onClick={() => {
-          navigate(ROUTES.BUS.SHUTTLE_HELLO);
-        }}
-      >
-        <ImageWithSkeleton
-          src="/Bus/탑승방법버튼.svg"
-          alt="탑승방법버튼"
-          skeletonHeight="100px"
-          borderRadius="16px"
+      <HowToCardCell>
+        <BusEntryCard
+          title="셔틀 타는 방법"
+          description="헬로버스 앱 설치부터 노선 등록, 알림존 설정까지"
+          onClick={() => navigate(ROUTES.BUS.SHUTTLE_HELLO)}
         />
-      </CardWrapper>
+      </HowToCardCell>
 
       {/* 노선 카드 렌더링 */}
       {SHUTTLE_ROUTES.filter((route) => route.isActive).map((route) => (
@@ -53,6 +48,14 @@ const Wrapper = styled.div`
 
   @media (min-width: 600px) {
     grid-template-columns: repeat(2, 1fr);
+  }
+`;
+
+const HowToCardCell = styled.div`
+  width: 100%;
+
+  @media (min-width: 600px) {
+    grid-column: 1 / -1;
   }
 `;
 

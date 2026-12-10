@@ -3,7 +3,13 @@ import { BusData } from "@/types/bus.ts";
 import BusCircle from "./BusCircle.tsx";
 import Box from "@/components/common/Box";
 import { FiChevronRight } from "react-icons/fi";
-import { getArrivalStationText } from "@/components/mobile/bus/busArrivalDisplay";
+import {
+  getArrivalBadgeKind,
+  getArrivalStationText,
+  isEstimatedArrival,
+  isImminentArrival,
+} from "@/components/mobile/bus/busArrivalDisplay";
+import ArrivalBadge from "@/components/mobile/bus/ArrivalBadge";
 import { getBusCircleTone } from "@/components/mobile/bus/busCircleTone";
 import AutoMarquee from "@/components/common/AutoMarquee";
 import { livePulseRing } from "@/styles/motion";
@@ -42,9 +48,9 @@ export default function BusItem({
 }: BusItemProps) {
   const stationText = getArrivalStationText(arrivalInfo);
   const isImminent =
-    arrivalInfo?.time === "곧 도착" ||
-    Boolean(arrivalInfo?.time?.includes("1분")) ||
-    stationText === "1정류장 전";
+    isImminentArrival(arrivalInfo) || arrivalInfo?.restCount === 1;
+  const badgeKind = getArrivalBadgeKind(arrivalInfo);
+  const isEstimated = isEstimatedArrival(arrivalInfo);
 
   return (
     <Box onClick={onClick}>
@@ -58,30 +64,19 @@ export default function BusItem({
             <TimeInfo>
               <ArrivalWrapper>
                 <MainTime>{isImminent && <LivePulseDot />}{arrivalInfo.time}</MainTime>
-                {(arrivalInfo.status || stationText) && (
+                {!isEstimated && (arrivalInfo.status || stationText) && (
                   <LabelWrapper>
                     <StatusInfo>
-                      {stationText === "시간표 기반" ||
-                      stationText === "통계 추정" ||
-                      stationText === "과거 기록 기반" ? (
-                        <span style={{ color: "var(--interactive-primary)", fontWeight: 600 }}>
-                          ⏱️ 이전 기록 기반
-                        </span>
-                      ) : (
-                        <>
-                          {stationText}{" "}
-                          {arrivalInfo.isLastBus ? (
-                            <LastBus>🚨막차</LastBus>
-                          ) : (
-                            <StatusText $status={arrivalInfo.status}>
-                              {arrivalInfo.status}
-                            </StatusText>
-                          )}
-                        </>
+                      {stationText}{" "}
+                      {!arrivalInfo.isLastBus && (
+                        <StatusText $status={arrivalInfo.status}>
+                          {arrivalInfo.status}
+                        </StatusText>
                       )}
                     </StatusInfo>
                   </LabelWrapper>
                 )}
+                {badgeKind && <ArrivalBadge kind={badgeKind} />}
               </ArrivalWrapper>
             </TimeInfo>
           )}
@@ -136,7 +131,7 @@ const LivePulseDot = styled.span`
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background-color: var(--red-500);
+  background-color: var(--interactive-primary);
   margin-right: 6px;
   vertical-align: middle;
   animation: ${livePulseRing} 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
@@ -183,7 +178,3 @@ const StatusText = styled.span<{ $status?: string }>`
   }};
 `;
 
-const LastBus = styled.span`
-  font-weight: 500;
-  color: var(--text-error);
-`;

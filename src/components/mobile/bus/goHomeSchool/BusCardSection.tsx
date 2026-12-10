@@ -1,30 +1,48 @@
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
-import { squishActive } from "@/styles/motion";
+import BusEntryCard, {
+  type BusEntryCardTone,
+} from "@/components/mobile/bus/BusEntryCard";
+import {
+  busMascotGoHome,
+  busMascotGoSchool,
+  busMascotShuttle,
+} from "@/resources/assets/illustrations/bus";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
 const BUS_PAGE_TABLET_MEDIA = "(min-width: 760px)";
 
-const BUS_CARDS = [
+const BUS_CARDS: ReadonlyArray<{
+  type: "go-school" | "go-home" | "shuttle";
+  title: string;
+  description: string;
+  tone: BusEntryCardTone;
+  illustration: string;
+}> = [
   {
-    src: "/Bus/학교갈래요버튼.webp",
-    alt: "학교갈래요버튼",
     type: "go-school",
-    featured: true,
+    title: "학교 갈래요",
+    description: "인천대입구역·지식정보단지역에서 학교로 가는 버스",
+    tone: "brand",
+    illustration: busMascotGoSchool,
   },
   {
-    src: "/Bus/집갈래요버튼.webp",
-    alt: "집갈래요버튼",
     type: "go-home",
+    title: "집 갈래요",
+    description: "학교에서 인천대입구역·지식정보단지역으로 가는 버스",
+    tone: "success",
+    illustration: busMascotGoHome,
   },
   {
-    src: "/Bus/셔틀버스버튼.webp",
-    alt: "셔틀버스버튼",
     type: "shuttle",
+    title: "셔틀버스",
+    description: "사범대·인천대입구역 셔틀과 통학버스 시간표",
+    tone: "warn",
+    illustration: busMascotShuttle,
   },
-] as const;
+];
 
 export default function BusCardSection() {
   const navigate = useNavigate();
@@ -37,23 +55,26 @@ export default function BusCardSection() {
   return (
     <Wrapper>
       <FeatureColumn>
-        <CardButton
-          type="button"
+        <BusEntryCard
+          featured
+          title={featuredCard.title}
+          description={featuredCard.description}
+          tone={featuredCard.tone}
+          illustration={featuredCard.illustration}
           onClick={() => handleCardClick(featuredCard.type)}
-        >
-          <CardImg src={featuredCard.src} alt={featuredCard.alt} $featured />
-        </CardButton>
+        />
       </FeatureColumn>
 
       <StackColumn>
         {stackCards.map((card) => (
-          <CardButton
+          <BusEntryCard
             key={card.type}
-            type="button"
+            title={card.title}
+            description={card.description}
+            tone={card.tone}
+            illustration={card.illustration}
             onClick={() => handleCardClick(card.type)}
-          >
-            <CardImg src={card.src} alt={card.alt} />
-          </CardButton>
+          />
         ))}
       </StackColumn>
     </Wrapper>
@@ -100,54 +121,5 @@ const StackColumn = styled.div`
 
   @media ${DESKTOP_MEDIA} {
     gap: var(--bus-desktop-column-gap, 16px);
-  }
-`;
-
-const CardButton = styled.button`
-  display: block;
-  width: 100%;
-  max-width: 500px;
-  margin: 0 auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-  appearance: none;
-  ${squishActive}
-
-  @media ${BUS_PAGE_TABLET_MEDIA} {
-    max-width: none;
-    margin: 0;
-  }
-
-  @media ${DESKTOP_MEDIA} {
-    &:hover,
-    &:focus-visible {
-      transform: translateY(-1px);
-    }
-  }
-`;
-
-const CardImg = styled.img<{ $featured?: boolean }>`
-  display: block;
-  width: 100%;
-  border-radius: 18px;
-  box-shadow: 0 12px 28px rgba(20, 35, 67, 0.08);
-  transition: box-shadow 0.2s ease;
-
-  @media ${BUS_PAGE_TABLET_MEDIA} {
-    border-radius: ${({ $featured }) => ($featured ? "20px" : "16px")};
-    box-shadow: 0 10px 22px rgba(20, 35, 67, 0.08);
-  }
-
-  @media ${DESKTOP_MEDIA} {
-    border-radius: ${({ $featured }) => ($featured ? "22px" : "18px")};
-    box-shadow: 0 10px 24px rgba(20, 35, 67, 0.08);
-
-    ${CardButton}:hover &,
-    ${CardButton}:focus-visible & {
-      box-shadow: 0 14px 28px rgba(20, 35, 67, 0.1);
-    }
   }
 `;
