@@ -20,6 +20,7 @@ import { ROUTES } from "@/constants/routes";
 import type { BusData } from "@/types/bus";
 import type { BusMapStop } from "@/components/mobile/bus/data/busMapConfig";
 import {
+  formatArrivalTime,
   getArrivalBadgeKind,
   getArrivalStationText,
   isEstimatedArrival,
@@ -639,15 +640,9 @@ function getBusArrivalPriority(bus: BusData) {
 
 function getBusDisplayTime(bus: BusData, supportsLiveArrival: boolean) {
   if (bus.arrivalInfo?.time) {
-    if (isEstimatedArrival(bus.arrivalInfo)) {
-      const seconds = bus.arrivalInfo.seconds;
-      if (typeof seconds === "number") {
-        const minutes = Math.max(1, Math.round(seconds / 60));
-        return `약 ${minutes}분`;
-      }
-      return bus.arrivalInfo.time.replace(/\s*\d+초$/, "");
-    }
-    return bus.arrivalInfo.time;
+    return isMissingArrivalTime(bus.arrivalInfo.time)
+      ? bus.arrivalInfo.time
+      : formatArrivalTime(bus.arrivalInfo);
   }
 
   return supportsLiveArrival ? "정보 확인" : "노선 보기";

@@ -75,6 +75,25 @@ export function isEstimatedArrival(arrivalInfo?: ArrivalInfo | null) {
 }
 
 /**
+ * 도착 시각 표시 문구. 정보가 없으면 "정보 없음", 추정치는 초를 버리고 "약 N분"으로 보인다
+ * (과거 기록으로 만든 값을 초 단위로 보이면 실시간처럼 읽히기 때문).
+ */
+export function formatArrivalTime(arrivalInfo?: ArrivalInfo | null) {
+  if (!arrivalInfo || isMissingArrivalTime(arrivalInfo.time)) {
+    return "정보 없음";
+  }
+
+  if (isEstimatedArrival(arrivalInfo)) {
+    if (typeof arrivalInfo.seconds === "number") {
+      return `약 ${Math.max(1, Math.round(arrivalInfo.seconds / 60))}분`;
+    }
+    return arrivalInfo.time.replace(/\s*\d+초$/, "");
+  }
+
+  return arrivalInfo.time;
+}
+
+/**
  * 곧 도착(약 1분 이내)인지. 남은 초가 있으면 그 값으로, 없으면 문구로 판단한다.
  * 문구 판단은 "1분"으로 시작할 때만 맞다고 본다("11분"을 잘못 잡지 않도록).
  */

@@ -8,7 +8,8 @@ import { useRecommendedBusDirection } from "@/hooks/useBusDirection";
 import { ROUTES } from "@/constants/routes";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
 import Skeleton from "@/components/common/Skeleton";
-import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
+import { useBusStopGroups } from "@/hooks/useBusStopGroups";
+import { sortBusesByArrival } from "@/components/mobile/bus/busArrivalSort";
 import type { BusData } from "@/types/bus";
 import { getBusToneColor } from "@/components/mobile/bus/busCircleTone";
 import { isMissingArrivalTime } from "@/components/mobile/bus/busArrivalDisplay";
@@ -95,65 +96,6 @@ function isShuttleActive(parsedTime: string, isMorning: boolean): boolean {
   }
 }
 
-function getBusArrivalPriority(bus: BusData) {
-  if (bus.number === "셔틀") {
-    return {
-      bucket: -1, // 활성화된 셔틀은 최우선순위
-      seconds: 0,
-    };
-  }
-
-  const arrivalInfo = bus.arrivalInfo;
-
-  if (
-    arrivalInfo &&
-    typeof arrivalInfo.seconds === "number" &&
-    typeof arrivalInfo.restCount === "number"
-  ) {
-    return {
-      bucket: 0,
-      seconds: arrivalInfo.seconds,
-    };
-  }
-
-  if (arrivalInfo) {
-    return {
-      bucket: 1,
-      seconds: Number.MAX_SAFE_INTEGER,
-    };
-  }
-
-  return {
-    bucket: 2,
-    seconds: Number.MAX_SAFE_INTEGER,
-  };
-}
-
-function compareBusesByArrival(
-  left: BusData,
-  right: BusData,
-  orderLookup: Map<number | string, number>,
-) {
-  const leftPriority = getBusArrivalPriority(left);
-  const rightPriority = getBusArrivalPriority(right);
-
-  if (leftPriority.bucket !== rightPriority.bucket) {
-    return leftPriority.bucket - rightPriority.bucket;
-  }
-
-  if (leftPriority.seconds !== rightPriority.seconds) {
-    return leftPriority.seconds - rightPriority.seconds;
-  }
-
-  const leftKey = left.routeId ?? left.id;
-  const rightKey = right.routeId ?? right.id;
-
-  return (
-    (orderLookup.get(leftKey) ?? Number.MAX_SAFE_INTEGER) -
-    (orderLookup.get(rightKey) ?? Number.MAX_SAFE_INTEGER)
-  );
-}
-
 interface BusStopCardProps {
   stopName: string;
   sectionLabel: string;
@@ -189,15 +131,11 @@ function BusStopCard({
     });
   }, [busArrivalList, isMorning]);
 
-  // 실시간 남은 시간(seconds) 기준 오름차순 정렬 (미배차/정보 없음은 최하위 배치, 운행 셔틀은 최우선순위)
-  const sortedBuses = useMemo(() => {
-    const orderLookup = new Map(
-      busList.map((bus, index) => [bus.routeId ?? bus.id, index]),
-    );
-    return [...filteredBuses].sort((left, right) =>
-      compareBusesByArrival(left, right, orderLookup),
-    );
-  }, [filteredBuses, busList]);
+  // 빨리 오는 순 정렬 (도착 정보 없음은 맨 뒤, 운행 중인 셔틀은 맨 앞)
+  const sortedBuses = useMemo(
+    () => sortBusesByArrival(filteredBuses, busList),
+    [filteredBuses, busList],
+  );
 
   // 상위 3개 노선만 슬라이싱
   const displayBuses = useMemo(() => {
@@ -314,33 +252,20 @@ export default function SwipeBusWidget({ initialStopName, initialType, onNavigat
 
   const currentType = resolvedType;
   const isMorning = currentType === "go-school";
-  const { tabs: dynamicTabs, stops: dynamicStops } = useDynamicBusRoutes(currentType);
+  const { groups } = useBusStopGroups(currentType);
 
   // 시간대 기준 정류장 데이터 구성 (순수 서버 API 데이터 기반)
-  const busStops = useMemo(() => {
-    if (!dynamicTabs || dynamicTabs.length === 0 || !dynamicStops || dynamicStops.length === 0) {
-      return [];
-    }
-
-    return dynamicTabs.map((tab) => {
-      const tabStops = dynamicStops.filter((s) => tab.stopIds.includes(s.id));
-      const firstStop = tabStops[0];
-      const allBuses = tabStops.flatMap((s) => s.buses);
-      // 중복 버스 제거
-      const uniqueBuses = Array.from(
-        new Map(allBuses.map((b) => [b.routeId || b.id, b])).values(),
-      );
-
-      return {
-        key: `${currentType}-${tab.label}`,
-        stopName: tab.label,
-        sectionLabel: firstStop?.stopName || tab.label,
-        bstopId: firstStop?.bstopId || "",
-        busList: uniqueBuses,
-      };
-    });
-  }, [currentType, dynamicTabs, dynamicStops]);
-
+  const busStops = useMemo(
+    () =>
+      groups.map((group) => ({
+        key: group.key,
+        stopName: group.tabLabel,
+        sectionLabel: group.sectionLabel,
+        bstopId: group.bstopId,
+        busList: group.busList,
+      })),
+    [groups],
+  );
 
   const storageKey = isMorning
     ? "swipe_bus_index_morning"

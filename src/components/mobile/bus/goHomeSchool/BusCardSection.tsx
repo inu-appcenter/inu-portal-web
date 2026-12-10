@@ -44,9 +44,9 @@ const BUS_CARDS: ReadonlyArray<{
   },
 ];
 
+/** 인입런 허브의 방향별 진입 카드. 노선 지도·셔틀 화면으로 들어간다. */
 export default function BusCardSection() {
   const navigate = useNavigate();
-  const [featuredCard, ...stackCards] = BUS_CARDS;
   const handleCardClick = (type: (typeof BUS_CARDS)[number]["type"]) => {
     mixpanelTrack.busChecked(type, "N/A", "Category Select");
     navigate(getPreferredBusUiRoute(type));
@@ -54,72 +54,31 @@ export default function BusCardSection() {
 
   return (
     <Wrapper>
-      <FeatureColumn>
+      {BUS_CARDS.map((card) => (
         <BusEntryCard
-          featured
-          title={featuredCard.title}
-          description={featuredCard.description}
-          tone={featuredCard.tone}
-          illustration={featuredCard.illustration}
-          onClick={() => handleCardClick(featuredCard.type)}
+          key={card.type}
+          title={card.title}
+          description={card.description}
+          tone={card.tone}
+          illustration={card.illustration}
+          onClick={() => handleCardClick(card.type)}
         />
-      </FeatureColumn>
-
-      <StackColumn>
-        {stackCards.map((card) => (
-          <BusEntryCard
-            key={card.type}
-            title={card.title}
-            description={card.description}
-            tone={card.tone}
-            illustration={card.illustration}
-            onClick={() => handleCardClick(card.type)}
-          />
-        ))}
-      </StackColumn>
+      ))}
     </Wrapper>
   );
 }
 
 const Wrapper = styled.div`
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: 12px;
   width: 100%;
 
   @media ${BUS_PAGE_TABLET_MEDIA} {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 0.86fr);
-    gap: 14px;
-    align-items: start;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   @media ${DESKTOP_MEDIA} {
-    grid-template-columns:
-      var(--bus-feature-column, minmax(0, 1.04fr))
-      var(--bus-stack-column, minmax(300px, 0.88fr));
-    gap: var(--bus-desktop-column-gap, 16px);
-    align-items: start;
-  }
-`;
-
-const FeatureColumn = styled.div`
-  width: 100%;
-  min-width: 0;
-`;
-
-const StackColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-
-  @media ${BUS_PAGE_TABLET_MEDIA} {
-    gap: 14px;
-  }
-
-  @media ${DESKTOP_MEDIA} {
-    gap: var(--bus-desktop-column-gap, 16px);
+    grid-template-columns: 1fr;
   }
 `;

@@ -2,7 +2,8 @@ import React, { useMemo } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
-import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
+import { useBusStopGroups } from "@/hooks/useBusStopGroups";
+import { sortBusesByArrival } from "@/components/mobile/bus/busArrivalSort";
 import useBusArrival from "@/hooks/useBusArrival";
 import { useBusDirection } from "@/hooks/useBusDirection";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
@@ -30,102 +31,26 @@ const BusIcon = ({ color }: { color: string }) => (
   </svg>
 );
 
-function getBusArrivalPriority(bus: BusData) {
-  if (bus.number === "셔틀") {
-    return {
-      bucket: -1,
-      seconds: 0,
-    };
-  }
-
-  const arrivalInfo = bus.arrivalInfo;
-
-  if (
-    arrivalInfo &&
-    typeof arrivalInfo.seconds === "number" &&
-    arrivalInfo.seconds > 0
-  ) {
-    return {
-      bucket: 0,
-      seconds: arrivalInfo.seconds,
-    };
-  }
-
-  if (arrivalInfo && !isMissingArrivalTime(arrivalInfo.time)) {
-    return {
-      bucket: 1,
-      seconds: Number.MAX_SAFE_INTEGER,
-    };
-  }
-
-  return {
-    bucket: 2,
-    seconds: Number.MAX_SAFE_INTEGER,
-  };
-}
-
-function compareBusesByArrival(
-  left: BusData,
-  right: BusData,
-  orderLookup: Map<number | string, number>,
-) {
-  const leftPriority = getBusArrivalPriority(left);
-  const rightPriority = getBusArrivalPriority(right);
-
-  if (leftPriority.bucket !== rightPriority.bucket) {
-    return leftPriority.bucket - rightPriority.bucket;
-  }
-
-  if (leftPriority.seconds !== rightPriority.seconds) {
-    return leftPriority.seconds - rightPriority.seconds;
-  }
-
-  const leftKey = left.routeId ?? left.id;
-  const rightKey = right.routeId ?? right.id;
-
-  return (
-    (orderLookup.get(leftKey) ?? Number.MAX_SAFE_INTEGER) -
-    (orderLookup.get(rightKey) ?? Number.MAX_SAFE_INTEGER)
-  );
-}
-
 export default function DailyBriefBusCard() {
   const navigate = useNavigate();
   const now = new Date();
   const { direction: busDirection, setDirection: setBusDirection } =
     useBusDirection();
 
-  const {
-    tabs: dynamicTabs,
-    stops: dynamicStops,
-    isLoading: isRoutesLoading,
-  } = useDynamicBusRoutes(busDirection);
+  const { groups, isLoading: isRoutesLoading } =
+    useBusStopGroups(busDirection);
 
-  // 대표 정류장 정보 구성
+  // 대표 정류장: 방향의 첫 번째 탭
   const primaryStop = useMemo(() => {
-    if (
-      !dynamicTabs ||
-      dynamicTabs.length === 0 ||
-      !dynamicStops ||
-      dynamicStops.length === 0
-    ) {
-      return null;
-    }
-    const tab = dynamicTabs[0];
-    const tabStops = dynamicStops.filter((s) => tab.stopIds.includes(s.id));
-    const firstStop = tabStops[0];
-    const allBuses = tabStops.flatMap((s) => s.buses);
-    const uniqueBuses = Array.from(
-      new Map(allBuses.map((b) => [b.routeId || b.id, b])).values(),
-    );
-
+    const group = groups[0];
+    if (!group) return null;
     return {
-      stopName: tab.label,
-      sectionLabel: firstStop?.stopName || tab.label,
-      bstopId: firstStop?.bstopId || "",
-      busList: uniqueBuses,
+      stopName: group.tabLabel,
+      sectionLabel: group.sectionLabel,
+      bstopId: group.bstopId,
+      busList: group.busList,
     };
-  }, [dynamicTabs, dynamicStops]);
+  }, [groups]);
 
   // 실시간 버스 도착 정보 조회
   const { busArrivalList, isLoading: isArrivalLoading } = useBusArrival(
@@ -151,17 +76,11 @@ export default function DailyBriefBusCard() {
       return [];
     }
 
-    const orderLookup = new Map(
-      (primaryStop?.busList || []).map((bus, index) => [
-        bus.routeId ?? bus.id,
-        index,
-      ]),
-    );
-
     // 셔틀 제외 및 빠른 도착순 정렬
-    const sorted = [...busArrivalList]
-      .filter((b) => b.number !== "셔틀")
-      .sort((left, right) => compareBusesByArrival(left, right, orderLookup));
+    const sorted = sortBusesByArrival(
+      busArrivalList.filter((b) => b.number !== "셔틀"),
+      primaryStop?.busList || [],
+    );
 
     return sorted.slice(0, 4).map((bus: BusData) => {
       const rawTime = bus.arrivalInfo?.time ?? "정보 없음";
