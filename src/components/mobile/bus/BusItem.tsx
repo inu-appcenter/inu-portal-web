@@ -167,11 +167,11 @@ const StatusText = styled.span<{ $status?: string }>`
   color: ${({ $status }) => {
     switch ($status) {
       case "여유":
-        return "var(--border-success)";
+        return "var(--green-700)";
       case "보통":
         return "var(--text-brand)";
       case "혼잡":
-        return "var(--text-error)";
+        return "var(--red-600)";
       default:
         return "inherit";
     }

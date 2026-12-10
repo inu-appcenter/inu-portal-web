@@ -1028,7 +1028,7 @@ const BusSectionHeading = styled.div<{ $isRed: boolean }>`
   display: flex;
   align-items: center;
   gap: 10px;
-  color: ${({ $isRed }) => ($isRed ? "var(--red-500)" : "var(--interactive-primary)")};
+  color: ${({ $isRed }) => ($isRed ? "var(--red-600)" : "var(--interactive-primary)")};
   font-size: 14px;
   font-weight: 700;
   line-height: 1.2;
@@ -1160,11 +1160,11 @@ const StatusText = styled.span<{ $status?: string }>`
   color: ${({ $status }) => {
     switch ($status) {
       case "여유":
-        return "var(--border-success)";
+        return "var(--green-700)";
       case "보통":
         return "var(--text-brand)";
       case "혼잡":
-        return "var(--text-error)";
+        return "var(--red-600)";
       default:
         return "inherit";
     }
