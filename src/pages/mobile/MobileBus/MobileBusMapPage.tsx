@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { postApiLogs } from "@/apis/members";
-import BusUiWelcomeModal from "@/components/mobile/bus/BusUiWelcomeModal";
 import CategorySelectorNew from "@/components/mobile/common/CategorySelectorNew";
 import BusInteractiveMap from "@/components/mobile/bus/map/BusInteractiveMap";
 import BusMapPanel from "@/components/mobile/bus/map/BusMapPanel";
@@ -13,16 +12,8 @@ import {
   getBusMapPageConfig,
 } from "@/components/mobile/bus/data/busMapConfig";
 import { getBusTabDisplayLabel } from "@/components/mobile/bus/data/busTabLabels";
-import { MenuItemType, useHeader } from "@/context/HeaderContext";
+import { useHeader } from "@/context/HeaderContext";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
-import {
-  buildBusUiRoute,
-  getStoredBusUiVersion,
-  hasSeenBusUiWelcomeModal,
-  isSwitchableBusInfoType,
-  markBusUiWelcomeModalSeen,
-  setStoredBusUiVersion,
-} from "@/utils/busUiPreference";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
 import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
@@ -66,15 +57,6 @@ export default function MobileBusMapPage() {
   const selectedCategory = tabs.some((tab) => tab.label === requestedCategory)
     ? (requestedCategory ?? defaultCategory)
     : defaultCategory;
-  const shouldUseLegacyUi =
-    isSwitchableBusInfoType(type) && getStoredBusUiVersion() === "legacy";
-  const redirectTarget = shouldUseLegacyUi
-    ? buildBusUiRoute({
-        type,
-        category: selectedCategory,
-        version: "legacy",
-      })
-    : null;
   const activeTab =
     tabs.find((tab) => tab.label === selectedCategory) ?? tabs[0] ?? null;
 
@@ -100,7 +82,6 @@ export default function MobileBusMapPage() {
       ? window.matchMedia(DESKTOP_MEDIA).matches
       : false,
   );
-  const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
 
   const selectedStop =
     visibleStops.find((stop) => stop.id === selectedStopId) ??
@@ -140,65 +121,18 @@ export default function MobileBusMapPage() {
   }, [selectedCategory, tabCategories]);
 
 
-  const menuItems = useMemo<MenuItemType[] | undefined>(() => {
-    if (!isSwitchableBusInfoType(type)) {
-      return undefined;
-    }
-
-    return [
-      {
-        label: "구버전으로 돌아가기",
-        onClick: () => {
-          mixpanelTrack.busUiSwitched("legacy", "New Map UI");
-          setStoredBusUiVersion("legacy");
-          navigate(
-            buildBusUiRoute({
-              type,
-              category: selectedCategory,
-              version: "legacy",
-            }),
-            { replace: true },
-          );
-        },
-      },
-    ];
-  }, [navigate, selectedCategory, type]);
-
   useHeader({
     title: pageConfig?.title ?? "버스 지도",
     subHeader: pageConfig ? subHeader : null,
-    menuItems,
     floatingSubHeader: true,
     noBlur: true,
   });
 
   useEffect(() => {
-    if (pageConfig && type && !redirectTarget) {
+    if (pageConfig && type) {
       mixpanelTrack.busChecked(type, "N/A", selectedCategory, "new");
     }
-  }, [pageConfig, type, selectedCategory, redirectTarget]);
-
-  useEffect(() => {
-    if (redirectTarget) {
-      navigate(redirectTarget, { replace: true });
-      return;
-    }
-
-    return undefined;
-  }, [navigate, redirectTarget]);
-
-  useEffect(() => {
-    if (redirectTarget || !isSwitchableBusInfoType(type)) {
-      return;
-    }
-
-    if (hasSeenBusUiWelcomeModal()) {
-      return;
-    }
-
-    markBusUiWelcomeModalSeen();
-    setIsWelcomeModalOpen(true);
-  }, [redirectTarget, type]);
+  }, [pageConfig, type, selectedCategory]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(DESKTOP_MEDIA);
@@ -220,7 +154,7 @@ export default function MobileBusMapPage() {
   }, []);
 
   useEffect(() => {
-    if (redirectTarget || !pageConfig || !type) {
+    if (!pageConfig || !type) {
       return;
     }
 
@@ -229,7 +163,7 @@ export default function MobileBusMapPage() {
     };
 
     void logApi();
-  }, [pageConfig, redirectTarget, type]);
+  }, [pageConfig, type]);
 
   // 카테고리(탭)가 변경되었을 때만 정류장 및 버스 선택 리셋
   useEffect(() => {
@@ -253,7 +187,7 @@ export default function MobileBusMapPage() {
 
 
   useLayoutEffect(() => {
-    if (redirectTarget || !pageConfig || typeof window === "undefined") {
+    if (!pageConfig || typeof window === "undefined") {
       return;
     }
 
@@ -303,7 +237,7 @@ export default function MobileBusMapPage() {
 
       window.scrollTo(0, scrollY);
     };
-  }, [pageConfig, redirectTarget]);
+  }, [pageConfig]);
 
   const center = useMemo(() => {
     if (!selectedStop) {
@@ -373,10 +307,6 @@ export default function MobileBusMapPage() {
     setSelectedBusId((prev) => (prev === busId ? null : busId));
     setSnap(BUS_MAP_BOTTOM_SHEET_HEIGHT.DEFAULT);
   };
-
-  if (redirectTarget) {
-    return null;
-  }
 
   if (!pageConfig) {
     return (
@@ -449,11 +379,6 @@ export default function MobileBusMapPage() {
           />
         ) : null}
       </PageWrapper>
-
-      <BusUiWelcomeModal
-        isOpen={isWelcomeModalOpen}
-        onClose={() => setIsWelcomeModalOpen(false)}
-      />
     </>
   );
 }
