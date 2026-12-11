@@ -453,7 +453,9 @@ const ArrivalRow = styled.button`
   ${focusRing}
 `;
 
+/* 배지가 없는 행에서도 화살표가 배지 칸으로 밀려 들어오지 않게 마지막 칸에 고정한다. */
 const RowChevron = styled(FiChevronRight)`
+  grid-column: 4;
   color: var(--gray-500);
 `;
 

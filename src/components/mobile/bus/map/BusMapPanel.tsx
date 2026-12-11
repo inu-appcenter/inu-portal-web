@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import styled, { css, keyframes } from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useNavigate } from "react-router-dom";
@@ -325,18 +333,6 @@ export default function BusMapPanel({
                     ))
                   : displayedBuses.map((bus) => {
                       const isSelected = selectedBusId === bus.id;
-                      const canShowRouteProgress =
-                        isSelected &&
-                        selectedStop.supportsLiveArrival &&
-                        Boolean(selectedStop.bstopId && bus.lastStopId);
-                      // 도착 정보가 없는 행은 이미 배차를 보이므로 아래 줄에서는 운행시간만.
-                      const service = isSelected
-                        ? getServiceSummary(bus.busNotice, {
-                            omitHeadway:
-                              selectedStop.supportsLiveArrival &&
-                              isMissingArrivalTime(bus.arrivalInfo?.time ?? ""),
-                          })
-                        : null;
 
                       return (
                         <BusItem
@@ -352,51 +348,66 @@ export default function BusMapPanel({
                             onClick={() => handleBusClick(bus)}
                           />
 
-                          {isSelected ? (
-                            <ExpandedBody>
-                              {canShowRouteProgress ? (
-                                <BusRouteBar
-                                  bare
-                                  bus={bus}
-                                  bstopId={selectedStop.bstopId ?? ""}
-                                  currentArrival={{
-                                    arrivalInfo: bus.arrivalInfo,
-                                    isFetching,
-                                    lastUpdated,
-                                    refetch,
-                                    isCooldown: isSelectedStopCooldown,
-                                    startCooldown: () =>
-                                      startRefreshCooldown(
-                                        selectedStopCooldownKey,
-                                      ),
-                                  }}
-                                />
-                              ) : null}
+                          <Collapsible open={isSelected}>
+                            {() => {
+                              const canShowRouteProgress =
+                                selectedStop.supportsLiveArrival &&
+                                Boolean(selectedStop.bstopId && bus.lastStopId);
+                              // 도착 정보가 없는 행은 이미 배차를 보이므로 아래 줄에서는 운행시간만.
+                              const service = getServiceSummary(bus.busNotice, {
+                                omitHeadway:
+                                  selectedStop.supportsLiveArrival &&
+                                  isMissingArrivalTime(bus.arrivalInfo?.time),
+                              });
 
-                              {service?.extra.length ? (
-                                <BusNoticeText>
-                                  {service.extra.join("\n")}
-                                </BusNoticeText>
-                              ) : null}
+                              return (
+                                <ExpandedBody>
+                                  {canShowRouteProgress ? (
+                                    <BusRouteBar
+                                      bare
+                                      bus={bus}
+                                      bstopId={selectedStop.bstopId ?? ""}
+                                      currentArrival={{
+                                        arrivalInfo: bus.arrivalInfo,
+                                        isFetching,
+                                        lastUpdated,
+                                        refetch,
+                                        isCooldown: isSelectedStopCooldown,
+                                        startCooldown: () =>
+                                          startRefreshCooldown(
+                                            selectedStopCooldownKey,
+                                          ),
+                                      }}
+                                    />
+                                  ) : null}
 
-                              <ExpandedFooter>
-                                <ServiceText>{service?.summary}</ServiceText>
-                                {selectedStop.bstopId ? (
-                                  <HistoryLink
-                                    type="button"
-                                    onClick={() => {
-                                      setHistoryTargetRouteNo(bus.number);
-                                      setHistoryModalOpen(true);
-                                    }}
-                                    aria-label={`${bus.number}번 지난 도착 시간 보기`}
-                                  >
-                                    지난 도착 시간
-                                    <FiChevronRight size={14} aria-hidden="true" />
-                                  </HistoryLink>
-                                ) : null}
-                              </ExpandedFooter>
-                            </ExpandedBody>
-                          ) : null}
+                                  {service.extra.length ? (
+                                    <BusNoticeText>
+                                      {service.extra.join("\n")}
+                                    </BusNoticeText>
+                                  ) : null}
+
+                                  <ExpandedFooter>
+                                    <ServiceText>{service.summary}</ServiceText>
+                                    {selectedStop.bstopId ? (
+                                      <HistoryLink
+                                        type="button"
+                                        tabIndex={isSelected ? undefined : -1}
+                                        onClick={() => {
+                                          setHistoryTargetRouteNo(bus.number);
+                                          setHistoryModalOpen(true);
+                                        }}
+                                        aria-label={`${bus.number}번 지난 도착 시간 보기`}
+                                      >
+                                        지난 도착 시간
+                                        <FiChevronRight size={14} aria-hidden="true" />
+                                      </HistoryLink>
+                                    ) : null}
+                                  </ExpandedFooter>
+                                </ExpandedBody>
+                              );
+                            }}
+                          </Collapsible>
                         </BusItem>
                       );
                     })}
@@ -503,6 +514,57 @@ export function SkyviewButton({
     >
       스카이뷰
     </SkyviewPill>
+  );
+}
+
+const COLLAPSE_MS = 240;
+
+/**
+ * 높이 0 ↔ 내용 높이를 grid-template-rows(0fr ↔ 1fr)로 부드럽게 바꾼다.
+ * 닫히는 동안에는 내용을 남겨 두고, 다 닫힌 뒤에 빼서 접힌 버스의 위치 조회가 돌지 않게 한다.
+ */
+function Collapsible({
+  open,
+  children,
+}: {
+  open: boolean;
+  children: () => ReactNode;
+}) {
+  const [isRendered, setIsRendered] = useState(open);
+  const outerRef = useRef<HTMLDivElement | null>(null);
+
+  if (open && !isRendered) {
+    setIsRendered(true);
+  }
+
+  // 펼칠 때: 닫힌 높이(0fr)에서 시작하도록 한 번 그 값으로 그린 뒤 인라인 값을 지워 1fr로 넘긴다.
+  // requestAnimationFrame은 웹뷰가 잠깐 멈추면 늦게 와서 쓰지 않는다.
+  useLayoutEffect(() => {
+    const element = outerRef.current;
+    if (!open || !element) return;
+
+    element.style.gridTemplateRows = "0fr";
+    element.style.opacity = "0";
+    void element.offsetHeight;
+    element.style.gridTemplateRows = "";
+    element.style.opacity = "";
+  }, [open, isRendered]);
+
+  // 닫힐 때: 접히는 동안은 내용을 남겨 두고, 다 접힌 뒤에 빼서 위치 조회가 돌지 않게 한다.
+  useEffect(() => {
+    if (open) return;
+    const timer = window.setTimeout(() => setIsRendered(false), COLLAPSE_MS);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+
+  if (!isRendered) {
+    return null;
+  }
+
+  return (
+    <CollapseOuter ref={outerRef} $expanded={open} aria-hidden={!open}>
+      <CollapseInner>{children()}</CollapseInner>
+    </CollapseOuter>
   );
 }
 
@@ -873,27 +935,57 @@ const BusList = styled.ul`
     flex-shrink: 0;
   }
 
-  /* 행 사이 구분선. 펼친 버스(파란 상자) 앞뒤에는 긋지 않는다. */
-  & > li + li {
-    border-top: 1px solid var(--border-default);
+  /* 행 사이 구분선은 상자 안쪽(글자 폭)에만 긋고, 펼친 버스(파란 상자) 앞뒤에는 긋지 않는다. */
+  & > li + li::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    height: 1px;
+    background: var(--border-default);
   }
 
-  & > li[data-selected="true"],
-  & > li[data-selected="true"] + li {
-    border-top-color: transparent;
+  & > li[data-selected="true"]::before,
+  & > li[data-selected="true"] + li::before {
+    display: none;
   }
 `;
 
+/*
+ * 모든 행이 같은 상자(좌우 12px 바깥으로)를 갖고, 펼친 행만 배경을 칠한다.
+ * 상자 크기가 그대로라 펼칠 때 번호·화살표가 옆으로 움직이지 않는다.
+ */
 const BusItem = styled.li<{ $selected: boolean }>`
-  ${({ $selected }) =>
-    $selected
-      ? css`
-          margin: 6px -8px;
-          padding: 4px 8px 12px;
-          border-radius: 16px;
-          background: var(--bg-brand);
-        `
-      : ""}
+  position: relative;
+  margin: 0 -12px;
+  padding: 0 4px;
+  border-radius: 16px;
+  background: ${({ $selected }) =>
+    $selected ? "var(--bg-brand)" : "transparent"};
+  transition: background-color ${COLLAPSE_MS}ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const CollapseOuter = styled.div<{ $expanded: boolean }>`
+  display: grid;
+  grid-template-rows: ${({ $expanded }) => ($expanded ? "1fr" : "0fr")};
+  opacity: ${({ $expanded }) => ($expanded ? 1 : 0)};
+  transition:
+    grid-template-rows ${COLLAPSE_MS}ms cubic-bezier(0.2, 0, 0, 1),
+    opacity ${COLLAPSE_MS}ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const CollapseInner = styled.div`
+  min-height: 0;
+  overflow: hidden;
 `;
 
 const BusRowButton = styled.button`
@@ -901,9 +993,9 @@ const BusRowButton = styled.button`
   grid-template-columns: 60px minmax(0, 1fr) auto 16px;
   align-items: center;
   gap: 10px;
-  width: calc(100% + 16px);
+  width: 100%;
   min-height: 66px;
-  margin: 0 -8px;
+  margin: 0;
   padding: 8px;
   border: 0;
   border-radius: 12px;
@@ -995,7 +1087,9 @@ const RouteText = styled.span`
   text-overflow: ellipsis;
 `;
 
+/* 배지가 없는 행에서도 화살표가 배지 칸으로 밀려 들어오지 않게 마지막 칸에 고정한다. */
 const RowChevron = styled(FiChevronRight)<{ $open: boolean }>`
+  grid-column: 4;
   color: var(--gray-500);
   transform: rotate(${({ $open }) => ($open ? "90deg" : "0deg")});
   transition: transform 160ms ease-out;
@@ -1009,7 +1103,7 @@ const ExpandedBody = styled.div`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 0 4px;
+  padding: 0 8px 12px;
 `;
 
 const BusNoticeText = styled.p`
