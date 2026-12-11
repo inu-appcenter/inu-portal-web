@@ -7,7 +7,6 @@ import BusInteractiveMap from "@/components/mobile/bus/map/BusInteractiveMap";
 import BusMapPanel from "@/components/mobile/bus/map/BusMapPanel";
 import BusStopSwitcher from "@/components/mobile/bus/map/BusStopSwitcher";
 import BusDirectionTitle from "@/components/mobile/bus/map/BusDirectionTitle";
-import { type BusViewMode } from "@/components/mobile/bus/map/BusViewToggle";
 import { BUS_MAP_BOTTOM_SHEET_HEIGHT } from "@/components/mobile/bus/map/busMapSheetConfig";
 import {
   BUS_MAP_FALLBACK_COORD,
@@ -15,7 +14,7 @@ import {
 } from "@/components/mobile/bus/data/busMapConfig";
 import { getBusTabDisplayLabel } from "@/components/mobile/bus/data/busTabLabels";
 import { useHeader } from "@/context/HeaderContext";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
 import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
@@ -50,8 +49,6 @@ export default function MobileBusMapPage() {
   );
   const type = searchParams.get("type");
   const requestedCategory = searchParams.get("category");
-  const viewMode: BusViewMode =
-    searchParams.get("view") === "list" ? "list" : "map";
 
   const pageConfig = useMemo(() => getBusMapPageConfig(type), [type]);
   const { tabs: dynamicTabs, stops: dynamicStops } = useDynamicBusRoutes(type);
@@ -127,26 +124,12 @@ export default function MobileBusMapPage() {
 
   const handleSwitchDirection = useCallback(
     (next: "go-school" | "go-home") => {
-      // 방향이 바뀌면 정류장 탭도 달라지므로 category는 버리고 보기 방식만 유지한다.
+      // 방향이 바뀌면 정류장 탭도 달라지므로 category는 버린다.
       const params = new URLSearchParams();
       params.set("type", next);
-      if (viewMode === "list") params.set("view", "list");
       navigate(`${location.pathname}?${params.toString()}`, { replace: true });
     },
-    [location.pathname, navigate, viewMode],
-  );
-
-  const handleChangeView = useCallback(
-    (next: BusViewMode) => {
-      const params = new URLSearchParams(location.search);
-      if (next === "list") {
-        params.set("view", "list");
-      } else {
-        params.delete("view");
-      }
-      navigate(`${location.pathname}?${params.toString()}`, { replace: true });
-    },
-    [location.pathname, location.search, navigate],
+    [location.pathname, navigate],
   );
 
   // 헤더 설정은 참조가 바뀔 때마다 다시 그려지므로 요소를 메모해 둔다.
@@ -367,32 +350,6 @@ export default function MobileBusMapPage() {
     );
   }
 
-  if (!isDesktop && viewMode === "list") {
-    return (
-      <ListPageWrapper>
-        <BusStopSwitcher
-          options={stopSwitcherOptions}
-          selectedStopId={selectedStop.id}
-          onSelectStop={handleSelectStop}
-        />
-        <ListPanelArea>
-          {/* 목록 보기는 지도 없이 시트 내용을 화면 전체로 보여 준다(데스크톱 패널과 같은 배치). */}
-          <BusMapPanel
-            key={selectedCategory}
-            isDesktop
-            selectedStop={selectedStop}
-            selectedBusId={selectedBusId}
-            onSelectBus={handleSelectBus}
-            snap={snap}
-            setSnap={setSnap}
-            viewMode={viewMode}
-            onChangeViewMode={handleChangeView}
-          />
-        </ListPanelArea>
-      </ListPageWrapper>
-    );
-  }
-
   return (
     <>
       <PageWrapper>
@@ -441,8 +398,6 @@ export default function MobileBusMapPage() {
             onSelectStop={handleSelectStop}
             snap={snap}
             setSnap={setSnap}
-            viewMode={viewMode}
-            onChangeViewMode={handleChangeView}
           />
         ) : null}
       </PageWrapper>
@@ -468,29 +423,6 @@ const PageWrapper = styled.div`
     margin-top: 0;
     padding-bottom: 0;
     overflow: hidden;
-  }
-`;
-
-const ListPageWrapper = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  height: calc(100dvh - ${MOBILE_HEADER_SAFE_TOP}px);
-  margin-top: -${MOBILE_HEADER_OVERLAY_OFFSET}px;
-  padding: ${MOBILE_FULL_HEADER_OFFSET}px ${MOBILE_PAGE_GUTTER} 16px;
-  box-sizing: border-box;
-  overflow: hidden;
-`;
-
-const ListPanelArea = styled.div`
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-
-  > * {
-    flex: 1;
   }
 `;
 
