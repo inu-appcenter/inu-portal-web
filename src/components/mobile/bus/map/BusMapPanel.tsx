@@ -886,7 +886,8 @@ const ListViewport = styled.div<{
   min-height: 0;
   overflow: hidden;
   display: flex;
-  margin-top: ${({ $isDesktop }) => ($isDesktop ? "12px" : "6px")};
+  /* 펼친 버스 상자가 글자 폭보다 좌우 12px 넓어서, 목록 칸을 그만큼 넓히고 안쪽 여백으로 되돌린다. */
+  margin: ${({ $isDesktop }) => ($isDesktop ? "12px" : "6px")} -12px 0;
   max-height: ${({ $isDesktop, $snap }) =>
     $isDesktop
       ? "none"
@@ -902,10 +903,11 @@ const BusList = styled.ul`
   flex: 1;
   min-height: 0;
   margin: 0;
-  padding: 0 0 calc(64px + ${SAFE_AREA.BOTTOM});
+  padding: 0 12px calc(64px + ${SAFE_AREA.BOTTOM});
   list-style: none;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
