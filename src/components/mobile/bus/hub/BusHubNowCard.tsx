@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import styled, { css } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 import { FiChevronRight } from "react-icons/fi";
 import { RotateCw } from "lucide-react";
 import Skeleton from "@/components/common/Skeleton";
@@ -37,6 +37,8 @@ import {
 } from "@/components/mobile/bus/shuttle/shuttleSchedule";
 
 const SKELETON_ROW_COUNT = 3;
+/** 손으로 새로고침한 뒤 다시 누를 수 있을 때까지(ms). 자동 갱신은 30초마다 따로 돈다. */
+const MANUAL_REFRESH_COOLDOWN_MS = 10_000;
 /** 노선이 이만큼 이상이면 카드가 화면 높이를 채우고 행이 그 높이를 나눠 갖는다. */
 const FILL_ROUTE_COUNT = 3;
 
@@ -153,6 +155,26 @@ function StopArrivals({
   const hasArrivalData = busArrivalList.some((bus) => bus.arrivalInfo);
   const isStale = isError && hasArrivalData;
   const updatedText = formatClock(lastUpdated);
+  const [isCoolingDown, setIsCoolingDown] = useState(false);
+
+  useEffect(() => {
+    if (!isCoolingDown) {
+      return;
+    }
+    const timer = window.setTimeout(
+      () => setIsCoolingDown(false),
+      MANUAL_REFRESH_COOLDOWN_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isCoolingDown]);
+
+  const handleRefresh = () => {
+    if (isFetching || isCoolingDown) {
+      return;
+    }
+    setIsCoolingDown(true);
+    void refetch();
+  };
 
   if (isLoading && !hasArrivalData) {
     return <ArrivalSkeleton />;
@@ -240,9 +262,19 @@ function StopArrivals({
       </ArrivalList>
 
       <CardFooter>
-        <UpdatedText>
-          {updatedText} 업데이트 · 30초마다 갱신
-        </UpdatedText>
+        <UpdatedRow>
+          <UpdatedText>{updatedText} 업데이트</UpdatedText>
+          <RefreshButton
+            type="button"
+            onClick={handleRefresh}
+            disabled={isFetching || isCoolingDown}
+            aria-label={
+              isFetching ? "도착 정보 새로고침 중" : "도착 정보 새로고침"
+            }
+          >
+            <RefreshIcon size={16} aria-hidden="true" $spinning={isFetching} />
+          </RefreshButton>
+        </UpdatedRow>
         <TextLinkButton
           type="button"
           onClick={onOpen}
@@ -460,6 +492,57 @@ const CardFooter = styled.div`
   justify-content: space-between;
   gap: 8px;
   margin-bottom: -8px;
+`;
+
+const UpdatedRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 2px;
+`;
+
+const spin = keyframes`
+  to {
+    transform: rotate(360deg);
+  }
+`;
+
+/* 보이는 아이콘 16px, 터치 영역 44px. 누른 뒤 잠깐은 비활성으로 연타를 막는다. */
+const RefreshButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: -12px 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--gray-700);
+  cursor: pointer;
+
+  &:active:not(:disabled) {
+    background: var(--bg-subtle);
+  }
+
+  &:disabled {
+    color: var(--gray-400);
+    cursor: default;
+  }
+
+  ${focusRing}
+`;
+
+const RefreshIcon = styled(RotateCw)<{ $spinning: boolean }>`
+  animation: ${({ $spinning }) =>
+    $spinning
+      ? css`
+          ${spin} 800ms linear infinite
+        `
+      : "none"};
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;
 
 const UpdatedText = styled.span`
