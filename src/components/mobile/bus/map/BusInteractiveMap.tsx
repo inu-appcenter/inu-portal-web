@@ -219,35 +219,16 @@ export default function BusInteractiveMap({
 
     const applyBounds = () => {
       if (mapRef.current) {
-        // 1. setBounds 시 하단 패딩은 기본값(32px) 수준으로 주어 줌아웃을 최소화합니다.
+        // 위(제목·탭 줄)와 아래(시트·정류장 칩 줄)가 가리는 높이를 그대로 여백으로 줘서,
+        // 노선 전체가 보이는 지도 안에 들어오는 가장 가까운 축척과 그 가운데 위치를 한 번에 정한다.
+        // 전에는 아래 여백을 32px만 주고 한 단계 축소한 뒤 중심만 옮겨서, 세로로 긴 노선(자연대 8·8A번 등)은
+        // 위아래가 탭 줄과 시트에 가려졌다.
         mapRef.current.setBounds(
           bounds,
           routePadding.top,
           routePadding.right,
-          32,
+          routePadding.bottom,
           routePadding.left,
-        );
-
-        // 2. 사용자의 배율 요구(한 단계 더 작게)에 맞게 레벨을 1단계 올려 줌아웃(배율 축소)합니다.
-        const currentLevel = mapRef.current.getLevel();
-        mapRef.current.setLevel(currentLevel + 1);
-
-        // 3. 줌 배율이 조절된 상태에서, 바텀시트 가림막 크기만큼 중심 좌표만 Y축 위로 즉시 이동(setCenter)시킵니다.
-        // panTo 애니메이션을 사용하면 순간적인 스냅 후 부드러운 패닝이 이어지며 화면이 두 번 끊기거나 깜빡이는 느낌이 들므로,
-        // 동기적인 setCenter를 사용해 한 프레임에 최종 보정된 지도가 깜빡임 없이 즉시 나타나게 합니다.
-        const currentCenter = mapRef.current.getCenter();
-        const targetLatLng = {
-          lat: currentCenter.getLat(),
-          lng: currentCenter.getLng()
-        };
-        const adjustedCenter = getAdjustedCenterFromPadding(
-          mapRef.current,
-          targetLatLng,
-          routePadding
-        );
-
-        mapRef.current.setCenter(
-          new window.kakao.maps.LatLng(adjustedCenter.lat, adjustedCenter.lng)
         );
       }
     };
