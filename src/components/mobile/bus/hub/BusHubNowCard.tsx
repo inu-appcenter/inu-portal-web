@@ -130,17 +130,12 @@ export default function BusHubNowCard({
           <StateHint>다른 탭을 골라 보세요.</StateHint>
         </StateBox>
       ) : (
-        <>
-          {recentStop === null && groups.length > 1 ? (
-            <FirstVisitHint>고른 정류장은 다음에도 먼저 보여 드려요.</FirstVisitHint>
-          ) : null}
-          <StopArrivals
-            key={selectedGroup.key}
-            group={selectedGroup}
-            isActive={isActive}
-            onOpen={(busId) => openStop(selectedGroup, busId)}
-          />
-        </>
+        <StopArrivals
+          key={selectedGroup.key}
+          group={selectedGroup}
+          isActive={isActive}
+          onOpen={(busId) => openStop(selectedGroup, busId)}
+        />
       )}
 
       <ShuttleLine direction={direction} />
@@ -505,12 +500,6 @@ const StopChip = styled.button<{ $selected: boolean }>`
   }
 
   ${focusRing}
-`;
-
-const FirstVisitHint = styled.p`
-  ${typography.caption1}
-  margin: 0;
-  color: var(--gray-700);
 `;
 
 /* 카드가 화면을 채우면 남는 높이를 행이 나눠 가진다(행당 50~76px). */
