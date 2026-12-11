@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { typography } from "@/styles/typography";
 
 export interface BusStopSwitcherOption {
   id: string;
@@ -59,17 +60,17 @@ export default function BusStopSwitcher({
   );
 }
 
+/* 지도 위에 떠 있는 흰 알약. 고른 정류장만 파랗게 채운다. */
 const StopSwitcherRail = styled.div`
   max-width: 100%;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px;
+  height: 44px;
+  padding: 4px;
+  box-sizing: border-box;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 10px 24px rgba(22, 40, 74, 0.14);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: var(--bg-base);
+  box-shadow: 0 2px 8px rgba(20, 35, 67, 0.16);
   overflow-x: auto;
   pointer-events: auto;
 
@@ -79,28 +80,26 @@ const StopSwitcherRail = styled.div`
 `;
 
 const StopSwitcherButton = styled.button<{ $selected: boolean }>`
+  ${typography.label2}
   border: 0;
   flex-shrink: 0;
   min-width: 0;
+  height: 36px;
   border-radius: 999px;
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1;
+  padding: 0 14px;
+  font-weight: ${({ $selected }) => ($selected ? 700 : 500)};
   white-space: nowrap;
   cursor: pointer;
-  color: ${({ $selected }) => ($selected ? "var(--text-on-brand)" : "var(--text-secondary)")};
+  color: ${({ $selected }) =>
+    $selected ? "var(--text-on-brand)" : "var(--text-secondary)"};
   background: ${({ $selected }) =>
-    $selected ? "var(--interactive-primary)" : "rgba(240, 245, 252, 0.92)"};
-  box-shadow: ${({ $selected }) =>
-    $selected ? "0 8px 16px rgba(31, 95, 188, 0.24)" : "none"};
+    $selected ? "var(--interactive-primary)" : "transparent"};
   transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    box-shadow 0.18s ease,
-    transform 0.18s ease;
+    background-color 160ms ease-out,
+    color 160ms ease-out;
 
-  &:active {
-    transform: scale(0.98);
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
   }
 `;

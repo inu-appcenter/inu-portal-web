@@ -1,27 +1,24 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { postApiLogs } from "@/apis/members";
-import BusUiWelcomeModal from "@/components/mobile/bus/BusUiWelcomeModal";
 import CategorySelectorNew from "@/components/mobile/common/CategorySelectorNew";
 import BusInteractiveMap from "@/components/mobile/bus/map/BusInteractiveMap";
-import BusMapPanel from "@/components/mobile/bus/map/BusMapPanel";
+import BusMapPanel, {
+  SkyviewButton,
+} from "@/components/mobile/bus/map/BusMapPanel";
 import BusStopSwitcher from "@/components/mobile/bus/map/BusStopSwitcher";
+import BusDirectionTitle from "@/components/mobile/bus/map/BusDirectionTitle";
 import { BUS_MAP_BOTTOM_SHEET_HEIGHT } from "@/components/mobile/bus/map/busMapSheetConfig";
 import {
   BUS_MAP_FALLBACK_COORD,
   getBusMapPageConfig,
+  type BusMapStop,
 } from "@/components/mobile/bus/data/busMapConfig";
-import { MenuItemType, useHeader } from "@/context/HeaderContext";
+import { getBusTabDisplayLabel } from "@/components/mobile/bus/data/busTabLabels";
+import { getStopShortLabel } from "@/components/mobile/bus/busRouteText";
+import { useHeader } from "@/context/HeaderContext";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
-import {
-  buildBusUiRoute,
-  getStoredBusUiVersion,
-  hasSeenBusUiWelcomeModal,
-  isSwitchableBusInfoType,
-  markBusUiWelcomeModalSeen,
-  setStoredBusUiVersion,
-} from "@/utils/busUiPreference";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
 import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
@@ -36,17 +33,6 @@ const MOBILE_HEADER_OVERLAY_OFFSET =
   MOBILE_FULL_HEADER_OFFSET - MOBILE_HEADER_SAFE_TOP;
 const MOBILE_ROUTE_TOP_PADDING = 190;
 
-const STOP_SWITCHER_LABELS: Record<string, string> = {
-  "go-school-INU2": "2번 출구",
-  "go-school-INU1": "1번 출구",
-  "go-school-BIT3": "3번 출구",
-  "go-home-main-out": "정문(길 건너)",
-  "go-home-main-in": "정문(앞)",
-  "go-home-science": "자연대",
-  "go-home-engineering": "공과대",
-  "go-home-dorm": "기숙사",
-};
-
 export default function MobileBusMapPage() {
   const location = useLocation();
   const navigate = useNavigate();
@@ -56,6 +42,7 @@ export default function MobileBusMapPage() {
   );
   const type = searchParams.get("type");
   const requestedCategory = searchParams.get("category");
+  const requestedBusId = Number(searchParams.get("bus")) || null;
 
   const pageConfig = useMemo(() => getBusMapPageConfig(type), [type]);
   const { tabs: dynamicTabs, stops: dynamicStops } = useDynamicBusRoutes(type);
@@ -65,15 +52,6 @@ export default function MobileBusMapPage() {
   const selectedCategory = tabs.some((tab) => tab.label === requestedCategory)
     ? (requestedCategory ?? defaultCategory)
     : defaultCategory;
-  const shouldUseLegacyUi =
-    isSwitchableBusInfoType(type) && getStoredBusUiVersion() === "legacy";
-  const redirectTarget = shouldUseLegacyUi
-    ? buildBusUiRoute({
-        type,
-        category: selectedCategory,
-        version: "legacy",
-      })
-    : null;
   const activeTab =
     tabs.find((tab) => tab.label === selectedCategory) ?? tabs[0] ?? null;
 
@@ -94,12 +72,12 @@ export default function MobileBusMapPage() {
     BUS_MAP_BOTTOM_SHEET_HEIGHT.DEFAULT,
   );
   const [mapFocusTrigger, setMapFocusTrigger] = useState(0);
+  const [isSkyview, setIsSkyview] = useState(false);
   const [isDesktop, setIsDesktop] = useState(() =>
     typeof window !== "undefined"
       ? window.matchMedia(DESKTOP_MEDIA).matches
       : false,
   );
-  const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
 
   const selectedStop =
     visibleStops.find((stop) => stop.id === selectedStopId) ??
@@ -112,14 +90,24 @@ export default function MobileBusMapPage() {
     () =>
       activeStops.map((stop) => ({
         id: stop.id,
-        label: STOP_SWITCHER_LABELS[stop.id] ?? stop.stopName,
+        label: getStopShortLabel(
+          stop.stopName,
+          activeTab ? getBusTabDisplayLabel(activeTab.label) : "",
+        ),
       })),
-    [activeStops],
+    [activeStops, activeTab],
   );
   const selectedBus =
     selectedStop?.buses.find((bus) => bus.id === selectedBusId) ?? null;
 
-  const tabCategories = useMemo(() => tabs.map((tab) => tab.label), [tabs]);
+  const tabCategories = useMemo(
+    () =>
+      tabs.map((tab) => ({
+        label: getBusTabDisplayLabel(tab.label),
+        value: tab.label,
+      })),
+    [tabs],
+  );
 
   const subHeader = useMemo(() => {
     if (tabCategories.length === 0) return null;
@@ -132,65 +120,39 @@ export default function MobileBusMapPage() {
   }, [selectedCategory, tabCategories]);
 
 
-  const menuItems = useMemo<MenuItemType[] | undefined>(() => {
-    if (!isSwitchableBusInfoType(type)) {
-      return undefined;
-    }
+  const handleSwitchDirection = useCallback(
+    (next: "go-school" | "go-home") => {
+      // 방향이 바뀌면 정류장 탭도 달라지므로 category는 버린다.
+      const params = new URLSearchParams();
+      params.set("type", next);
+      navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+    },
+    [location.pathname, navigate],
+  );
 
-    return [
-      {
-        label: "구버전으로 돌아가기",
-        onClick: () => {
-          mixpanelTrack.busUiSwitched("legacy", "New Map UI");
-          setStoredBusUiVersion("legacy");
-          navigate(
-            buildBusUiRoute({
-              type,
-              category: selectedCategory,
-              version: "legacy",
-            }),
-            { replace: true },
-          );
-        },
-      },
-    ];
-  }, [navigate, selectedCategory, type]);
+  // 헤더 설정은 참조가 바뀔 때마다 다시 그려지므로 요소를 메모해 둔다.
+  const headerTitle = useMemo(
+    () =>
+      type === "go-school" || type === "go-home" ? (
+        <BusDirectionTitle direction={type} onSwitch={handleSwitchDirection} />
+      ) : (
+        (pageConfig?.title ?? "버스 지도")
+      ),
+    [handleSwitchDirection, pageConfig?.title, type],
+  );
 
   useHeader({
-    title: pageConfig?.title ?? "버스 지도",
+    title: headerTitle,
     subHeader: pageConfig ? subHeader : null,
-    menuItems,
     floatingSubHeader: true,
     noBlur: true,
   });
 
   useEffect(() => {
-    if (pageConfig && type && !redirectTarget) {
+    if (pageConfig && type) {
       mixpanelTrack.busChecked(type, "N/A", selectedCategory, "new");
     }
-  }, [pageConfig, type, selectedCategory, redirectTarget]);
-
-  useEffect(() => {
-    if (redirectTarget) {
-      navigate(redirectTarget, { replace: true });
-      return;
-    }
-
-    return undefined;
-  }, [navigate, redirectTarget]);
-
-  useEffect(() => {
-    if (redirectTarget || !isSwitchableBusInfoType(type)) {
-      return;
-    }
-
-    if (hasSeenBusUiWelcomeModal()) {
-      return;
-    }
-
-    markBusUiWelcomeModalSeen();
-    setIsWelcomeModalOpen(true);
-  }, [redirectTarget, type]);
+  }, [pageConfig, type, selectedCategory]);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia(DESKTOP_MEDIA);
@@ -212,7 +174,7 @@ export default function MobileBusMapPage() {
   }, []);
 
   useEffect(() => {
-    if (redirectTarget || !pageConfig || !type) {
+    if (!pageConfig || !type) {
       return;
     }
 
@@ -221,14 +183,28 @@ export default function MobileBusMapPage() {
     };
 
     void logApi();
-  }, [pageConfig, redirectTarget, type]);
+  }, [pageConfig, type]);
 
-  // 카테고리(탭)가 변경되었을 때만 정류장 및 버스 선택 리셋
+  // 카테고리(탭)가 변경되었을 때만 정류장 및 버스 선택 리셋.
+  // 허브에서 버스를 눌러 들어오면(?bus=) 기본 정류장 대신 그 버스가 서는 정류장을 열고 버스를 펼쳐 둔다.
+  // 노선을 불러오기 전에는 탭이 비어 있어 selectedCategory가 ""이다가 탭 이름으로 바뀌므로,
+  // 이 효과가 돌 때는 정류장 목록이 이미 있다.
   useEffect(() => {
-    setSelectedStopId(defaultStop?.id ?? activeStops[0]?.id ?? null);
-    setSelectedBusId(null);
+    const requestedBus = findRequestedBus(activeStops, requestedBusId);
+
+    setSelectedStopId(
+      requestedBus?.stop.id ?? defaultStop?.id ?? activeStops[0]?.id ?? null,
+    );
+    setSelectedBusId(requestedBus?.bus.id ?? null);
     setSnap(BUS_MAP_BOTTOM_SHEET_HEIGHT.DEFAULT);
     setMapFocusTrigger((prev) => prev + 1);
+
+    if (requestedBusId !== null && activeStops.length > 0) {
+      // 한 번 쓰고 나면 주소에서 지운다(새로고침·정류장 전환 때 다시 펼쳐지지 않게).
+      const params = new URLSearchParams(location.search);
+      params.delete("bus");
+      navigate(`${location.pathname}?${params.toString()}`, { replace: true });
+    }
   }, [selectedCategory]);
 
   // 선택된 정류장이 현재 탭의 정류장 목록에 없으면 기본 정류장으로 보정
@@ -243,9 +219,8 @@ export default function MobileBusMapPage() {
     }
   }, [activeStops, defaultStop?.id, selectedStopId]);
 
-
   useLayoutEffect(() => {
-    if (redirectTarget || !pageConfig || typeof window === "undefined") {
+    if (!pageConfig || typeof window === "undefined") {
       return;
     }
 
@@ -295,7 +270,7 @@ export default function MobileBusMapPage() {
 
       window.scrollTo(0, scrollY);
     };
-  }, [pageConfig, redirectTarget]);
+  }, [pageConfig]);
 
   const center = useMemo(() => {
     if (!selectedStop) {
@@ -366,10 +341,6 @@ export default function MobileBusMapPage() {
     setSnap(BUS_MAP_BOTTOM_SHEET_HEIGHT.DEFAULT);
   };
 
-  if (redirectTarget) {
-    return null;
-  }
-
   if (!pageConfig) {
     return (
       <FallbackWrapper>
@@ -416,6 +387,18 @@ export default function MobileBusMapPage() {
             </DesktopStopSwitcherDock>
           ) : null}
 
+          {isDesktop ? (
+            <DesktopSkyviewDock>
+              <SkyviewButton
+                isSkyview={isSkyview}
+                onToggle={() => setIsSkyview((prev) => !prev)}
+              />
+            </DesktopSkyviewDock>
+          ) : (
+            // 헤더 제목·탭이 지도 글자와 겹쳐 읽히지 않게 위쪽을 흰색으로 흐린다.
+            <TopScrim aria-hidden="true" />
+          )}
+
           <BusInteractiveMap
             activeStops={visibleStops}
             selectedStopId={selectedStop.id}
@@ -424,6 +407,7 @@ export default function MobileBusMapPage() {
             routeViewportPadding={routeViewportPadding}
             onSelectStop={handleSelectStop}
             mapFocusTrigger={mapFocusTrigger}
+            isSkyview={isSkyview}
           />
         </MapArea>
 
@@ -436,18 +420,26 @@ export default function MobileBusMapPage() {
             stopOptions={stopSwitcherOptions}
             selectedStopId={selectedStop.id}
             onSelectStop={handleSelectStop}
+            isSkyview={isSkyview}
+            onToggleSkyview={() => setIsSkyview((prev) => !prev)}
             snap={snap}
             setSnap={setSnap}
           />
         ) : null}
       </PageWrapper>
-
-      <BusUiWelcomeModal
-        isOpen={isWelcomeModalOpen}
-        onClose={() => setIsWelcomeModalOpen(false)}
-      />
     </>
   );
+}
+
+/** 허브에서 넘겨준 버스 id(정류장마다 다르다)로 그 버스가 서는 정류장과 버스를 찾는다. */
+function findRequestedBus(stops: BusMapStop[], busId: number | null) {
+  if (busId === null) return null;
+
+  for (const stop of stops) {
+    const bus = stop.buses.find((candidate) => candidate.id === busId);
+    if (bus) return { stop, bus };
+  }
+  return null;
 }
 
 const PageWrapper = styled.div`
@@ -500,6 +492,28 @@ const DesktopStopSwitcherDock = styled.div`
   > * {
     pointer-events: auto;
   }
+`;
+
+const DesktopSkyviewDock = styled.div`
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+`;
+
+const TopScrim = styled.div`
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  height: ${MOBILE_HEADER_SAFE_TOP + 118}px;
+  background: linear-gradient(
+    var(--bg-base) ${MOBILE_HEADER_SAFE_TOP + 34}px,
+    rgba(255, 255, 255, 0.82) ${MOBILE_HEADER_SAFE_TOP + 62}px,
+    rgba(255, 255, 255, 0)
+  );
+  pointer-events: none;
 `;
 
 const FallbackWrapper = styled.div`
