@@ -19,6 +19,11 @@ interface BusRouteBarProps {
   bus: BusData;
   bstopId: string;
   embedded?: boolean;
+  /**
+   * 노선 지도 목록 안에서 펼친 버스용. 도착 시간·갱신은 행이 이미 보여 주므로
+   * 업데이트 줄과 버스 위 말풍선을 빼고 위치 줄만 그린다.
+   */
+  bare?: boolean;
   currentArrival?: ControlledCurrentArrival;
 }
 
@@ -28,6 +33,7 @@ export default function BusRouteBar({
   bus,
   bstopId,
   embedded = false,
+  bare = false,
   currentArrival,
 }: BusRouteBarProps) {
   const singleBusList = useMemo(() => [bus], [bus]);
@@ -152,14 +158,15 @@ function shortenStopName(name: string): string {
       isCurrent,
       isLastStop,
       showBus,
-      showInfoBox: showBus,
+      showInfoBox: showBus && !bare,
       showPassBus,
       passText: `${route.length - passRestCount - 1} 정류장 지남`,
     };
   });
 
+  const hasPassBus = dots.some((dot) => dot.showPassBus);
   const lineContent = (
-    <LineArea $embedded={embedded}>
+    <LineArea $embedded={embedded} $compactTop={bare && !hasPassBus}>
       <Line>
         <Arrow />
         <DotList>
@@ -201,6 +208,10 @@ function shortenStopName(name: string): string {
       </Line>
     </LineArea>
   );
+
+  if (bare) {
+    return <BusRouteBarWrapper $embedded>{lineContent}</BusRouteBarWrapper>;
+  }
 
   return (
     <BusRouteBarWrapper $embedded={embedded}>
@@ -294,12 +305,13 @@ const EmbeddedBody = styled.div`
   background: rgba(245, 249, 255, 0.55);
 `;
 
-const LineArea = styled.div<{ $embedded: boolean }>`
+const LineArea = styled.div<{ $embedded: boolean; $compactTop?: boolean }>`
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: ${({ $embedded }) => ($embedded ? "64px 16px 24px" : "64px 20px 20px")};
+  padding: ${({ $embedded, $compactTop }) =>
+    $compactTop ? "40px 8px 26px" : $embedded ? "64px 16px 24px" : "64px 20px 20px"};
 `;
 
 const Line = styled.div`

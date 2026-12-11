@@ -15,6 +15,7 @@ import {
 } from "@/components/mobile/bus/busArrivalDisplay";
 import { sortBusesByArrival } from "@/components/mobile/bus/busArrivalSort";
 import { getBusToneColor } from "@/components/mobile/bus/busCircleTone";
+import { getHeadwayText } from "@/components/mobile/bus/busNoticeText";
 import useBusArrival from "@/hooks/useBusArrival";
 import type { BusDirection } from "@/hooks/useBusDirection";
 import { type BusStopGroup, useBusStopGroups } from "@/hooks/useBusStopGroups";
@@ -72,9 +73,9 @@ export default function BusHubNowCard({
     setRecentStopState(group.tabLabel);
   };
 
-  const openStop = (group: BusStopGroup) => {
+  const openStop = (group: BusStopGroup, busId?: number) => {
     mixpanelTrack.busChecked(direction, "N/A", group.tabLabel, "hub");
-    navigate(getPreferredBusUiRoute(direction, group.tabLabel));
+    navigate(getPreferredBusUiRoute(direction, group.tabLabel, busId));
   };
 
   const chipHeader = isRoutesLoading ? (
@@ -128,7 +129,7 @@ export default function BusHubNowCard({
             key={selectedGroup.key}
             group={selectedGroup}
             isActive={isActive}
-            onOpen={() => openStop(selectedGroup)}
+            onOpen={(busId) => openStop(selectedGroup, busId)}
           />
         </>
       )}
@@ -145,7 +146,8 @@ function StopArrivals({
 }: {
   group: BusStopGroup;
   isActive: boolean;
-  onOpen: () => void;
+  /** busId를 주면 노선 지도에서 그 버스가 서는 정류장이 펼쳐진 채로 열린다. */
+  onOpen: (busId?: number) => void;
 }) {
   // 넘기는 순간 빈 카드가 보이지 않게 숨은 탭도 첫 조회는 한다.
   const [hasSettled, setHasSettled] = useState(false);
@@ -209,7 +211,7 @@ function StopArrivals({
           >
             <RotateCw size={14} aria-hidden="true" /> 다시 시도
           </SecondaryButton>
-          <TextLinkButton type="button" onClick={onOpen}>
+          <TextLinkButton type="button" onClick={() => onOpen()}>
             노선 지도 보기
           </TextLinkButton>
         </StateActions>
@@ -251,7 +253,7 @@ function StopArrivals({
             <li key={`${bus.routeId ?? bus.id}-${bus.number}`}>
               <ArrivalRow
                 type="button"
-                onClick={onOpen}
+                onClick={() => onOpen(bus.id)}
                 aria-label={`${bus.number}번 ${timeText}${stationText ? `, ${stationText}` : ""}. 노선 지도 열기`}
               >
                 <RouteNumber style={{ color: getBusToneColor(bus.number) }}>
@@ -293,7 +295,7 @@ function StopArrivals({
         </UpdatedRow>
         <TextLinkButton
           type="button"
-          onClick={onOpen}
+          onClick={() => onOpen()}
           aria-label={`${group.displayLabel} 전체 노선 보기`}
         >
           전체 노선
@@ -351,12 +353,6 @@ function ArrivalSkeleton() {
       ))}
     </SkeletonList>
   );
-}
-
-/** busNotice("운행시간 | …\n배차간격 | 5 ~ 8분")에서 배차 간격만 짧게 뽑는다. */
-function getHeadwayText(busNotice?: string) {
-  const match = busNotice?.match(/배차간격\s*\|\s*([^\n]+)/);
-  return match ? `배차 ${match[1].replace(/\s*~\s*/, "~").trim()}` : "";
 }
 
 function formatClock(date: Date) {

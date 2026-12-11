@@ -55,6 +55,8 @@ interface BusInteractiveMapProps {
   };
   onSelectStop: (stopId: string) => void;
   mapFocusTrigger?: number;
+  /** 스카이뷰 버튼은 지도 밖(시트 위)에 있어서 지도 종류를 밖에서 받는다. */
+  isSkyview?: boolean;
 }
 
 const DEFAULT_MARKER_IMAGE = "/Bus/marker/횃불이마커.png";
@@ -67,6 +69,7 @@ export default function BusInteractiveMap({
   routeViewportPadding,
   onSelectStop,
   mapFocusTrigger,
+  isSkyview = false,
 }: BusInteractiveMapProps) {
   const { loading, error } = useKakaoMapLoader();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -137,10 +140,6 @@ export default function BusInteractiveMap({
     mapRef.current = map;
     setMapInstance(map);
 
-    // 스카이뷰/지도 타입 전환 컨트롤 추가
-    const mapTypeControl = new window.kakao.maps.MapTypeControl();
-    map.addControl(mapTypeControl, window.kakao.maps.ControlPosition.TOPRIGHT);
-
     // 레이아웃 지연 보정 및 초기 중심 설정
     window.setTimeout(() => {
       if (mapRef.current) {
@@ -156,6 +155,15 @@ export default function BusInteractiveMap({
   }, [loading, error]);
 
 
+
+  useEffect(() => {
+    if (!mapInstance || !window.kakao?.maps) return;
+    mapInstance.setMapTypeId(
+      isSkyview
+        ? window.kakao.maps.MapTypeId.HYBRID
+        : window.kakao.maps.MapTypeId.ROADMAP,
+    );
+  }, [isSkyview, mapInstance]);
 
   // 2. 정류장 선택(selectedStopId 변경) 또는 포커스 트리거 발생 시 지도를 해당 정류장 위치로 레벨 3(가깝게) 이동
   useEffect(() => {
