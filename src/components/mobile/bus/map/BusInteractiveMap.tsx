@@ -59,6 +59,8 @@ interface BusInteractiveMapProps {
   isSkyview?: boolean;
 }
 
+const STOP_MARKER_LIFT = 26;
+
 const DEFAULT_MARKER_IMAGE = "/Bus/marker/횃불이마커.png";
 
 export default function BusInteractiveMap({
@@ -103,15 +105,12 @@ export default function BusInteractiveMap({
     const defaultLeft = routeViewportPadding?.left ?? 32;
     let defaultBottom = routeViewportPadding?.bottom ?? 32;
 
-    // 모바일이면서 정류장 단독 뷰일 경우 (selectedBus가 없을 때)
-    // 노선용 15% 마진 패딩 대신 약 6% 마진 패딩 수준이 되도록 bottom 패딩 값을 축소 보정합니다.
+    // 모바일 정류장 단독 뷰(selectedBus 없음): 마커는 기준점 위로 그려지므로
+    // 기준점을 보이는 지도 가운데보다 조금(약 26px) 아래에 두어 마커 몸통이 가운데에 오게 한다.
     if (typeof window !== "undefined" && !selectedBus && routeViewportPadding) {
       const isDesktopView = window.matchMedia("(min-width: 1024px)").matches;
       if (!isDesktopView) {
-        const mapHeight = Math.max(window.innerHeight, 320);
-        // 마진율 차이 9% 만큼 차감 (15% -> 6%)
-        const diffOffset = Math.round(mapHeight * 0.09);
-        defaultBottom = Math.max(84, defaultBottom - diffOffset);
+        defaultBottom = Math.max(84, defaultBottom - STOP_MARKER_LIFT * 2);
       }
     }
 

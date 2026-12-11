@@ -31,7 +31,14 @@ const MOBILE_FULL_HEADER_OFFSET =
 const MOBILE_HEADER_SAFE_TOP = 16;
 const MOBILE_HEADER_OVERLAY_OFFSET =
   MOBILE_FULL_HEADER_OFFSET - MOBILE_HEADER_SAFE_TOP;
-const MOBILE_ROUTE_TOP_PADDING = 190;
+// 지도 위를 가리는 높이(지도 기준 px). 위: 제목 줄 + 탭 줄. 아래: 시트 높이(snap) + 시트 위로 튀어나온 정류장 칩 줄.
+// 노선·정류장은 이 둘을 뺀 '보이는 지도'의 가운데에 와야 하므로, 위·아래 여백을 같은 값(MOBILE_ROUTE_MARGIN)으로 더한다.
+// 한쪽에만 여백을 더 주면 그 절반만큼 중심이 밀린다(전에는 아래에만 15%를 더 줘서 노선이 위로 치우쳤다).
+// 390×844에서 잰 값: 지도는 화면 위 8px 바깥에서 시작하고 탭 줄 아래 끝은 114px → 위 122px.
+// 아래는 정류장 칩 줄 위 끝까지가 snap×화면 높이보다 14px 적다.
+const MOBILE_MAP_TOP_COVER = 122;
+const MOBILE_SHEET_COVER_OFFSET = -14;
+const MOBILE_ROUTE_MARGIN = 40;
 
 export default function MobileBusMapPage() {
   const location = useLocation();
@@ -305,17 +312,20 @@ export default function MobileBusMapPage() {
     const activeSnap =
       typeof snap === "number" ? snap : BUS_MAP_BOTTOM_SHEET_HEIGHT.DEFAULT;
     const mapHeight = Math.max(window.innerHeight, 320);
-    // 바텀시트 실제 높이(activeSnap)보다 약 15% 정도 여백을 더 주어
-    // 노선 하단부 핀이 바텀시트 상단선 위로 온전히 드러나도록 보정합니다.
     const bottomPadding = Math.round(
       Math.min(
         mapHeight * 0.85,
-        Math.max(84, mapHeight * (activeSnap + 0.15)),
+        Math.max(
+          84,
+          mapHeight * activeSnap +
+            MOBILE_SHEET_COVER_OFFSET +
+            MOBILE_ROUTE_MARGIN,
+        ),
       ),
     );
 
     return {
-      top: MOBILE_ROUTE_TOP_PADDING,
+      top: MOBILE_MAP_TOP_COVER + MOBILE_ROUTE_MARGIN,
       right: 28,
       bottom: bottomPadding,
       left: 28,
