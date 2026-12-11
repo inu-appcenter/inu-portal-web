@@ -12,16 +12,19 @@ export default function HubMascotCard({
   label,
   header,
   tone = "base",
+  fill = false,
   children,
 }: {
   mascot: string;
   label: string;
   header: ReactNode;
   tone?: "base" | "brand";
+  /** 페이지의 남은 높이를 채운다(스크롤 없이 한 화면). */
+  fill?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Card aria-label={label} $tone={tone}>
+    <Card aria-label={label} $tone={tone} $fill={fill}>
       <HeaderRow>
         <HeaderContent>{header}</HeaderContent>
         <Mascot src={mascot} alt="" aria-hidden="true" draggable={false} />
@@ -31,8 +34,9 @@ export default function HubMascotCard({
   );
 }
 
-const Card = styled.section<{ $tone: "base" | "brand" }>`
+const Card = styled.section<{ $tone: "base" | "brand"; $fill: boolean }>`
   position: relative;
+  flex: ${({ $fill }) => ($fill ? "1 0 auto" : "0 0 auto")};
   display: flex;
   flex-direction: column;
   gap: 12px;

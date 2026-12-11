@@ -36,7 +36,9 @@ import {
   getCommuteShuttleStatus,
 } from "@/components/mobile/bus/shuttle/shuttleSchedule";
 
-const VISIBLE_BUS_COUNT = 3;
+const SKELETON_ROW_COUNT = 3;
+/** 노선이 이만큼 이상이면 카드가 화면 높이를 채우고 행이 그 높이를 나눠 갖는다. */
+const FILL_ROUTE_COUNT = 3;
 
 /**
  * 인입런 허브 맨 위 카드. 지금 갈 방향(시간표·시각으로 추천)과 최근 본 정류장의
@@ -100,6 +102,10 @@ export default function BusHubNowCard({
       label="지금 오는 버스"
       mascot={direction === "go-home" ? busMascotGoHome : busMascotGoSchool}
       header={chipHeader}
+      fill={
+        isRoutesLoading ||
+        (selectedGroup?.busList.length ?? 0) >= FILL_ROUTE_COUNT
+      }
     >
       {isRoutesLoading ? (
         <ArrivalSkeleton />
@@ -144,11 +150,7 @@ function StopArrivals({
       ),
     [busArrivalList, group.busList],
   );
-  const visibleBuses = sortedBuses.slice(0, VISIBLE_BUS_COUNT);
   const hasArrivalData = busArrivalList.some((bus) => bus.arrivalInfo);
-  const hasUpcomingBus = sortedBuses.some(
-    (bus) => !isMissingArrivalTime(bus.arrivalInfo?.time),
-  );
   const isStale = isError && hasArrivalData;
   const updatedText = formatClock(lastUpdated);
 
@@ -177,23 +179,6 @@ function StopArrivals({
     );
   }
 
-  if (!hasUpcomingBus) {
-    return (
-      <StateBox>
-        <StateTitle>지금은 도착 예정인 버스가 없어요</StateTitle>
-        <StateHint>
-          운행이 끝났거나 첫차 전이에요. 노선 지도에서 과거 도착 시간표를 볼 수
-          있어요.
-        </StateHint>
-        <StateActions>
-          <TextLinkButton type="button" onClick={onOpen}>
-            노선·시간표 보기
-          </TextLinkButton>
-        </StateActions>
-      </StateBox>
-    );
-  }
-
   return (
     <>
       {isStale ? (
@@ -210,37 +195,41 @@ function StopArrivals({
       ) : null}
 
       <ArrivalList aria-label={`${group.displayLabel} 도착 정보`}>
-        {visibleBuses.map((bus, index) => {
+        {/* 노선은 정보가 없어도 빠지지 않는다. 빨리 오는 순, 정보 없는 노선은 맨 아래. */}
+        {sortedBuses.map((bus) => {
           const arrivalInfo = bus.arrivalInfo;
+          const isMissing = isMissingArrivalTime(arrivalInfo?.time);
           const badgeKind = getArrivalBadgeKind(arrivalInfo);
-          const stationText =
-            arrivalInfo && !isEstimatedArrival(arrivalInfo)
+          const stationText = isMissing
+            ? getHeadwayText(bus.busNotice)
+            : arrivalInfo && !isEstimatedArrival(arrivalInfo)
               ? getArrivalStationText(arrivalInfo)
               : "";
+          const timeText = isMissing
+            ? "도착 정보 없음"
+            : formatArrivalTime(arrivalInfo);
 
           return (
             <li key={`${bus.routeId ?? bus.id}-${bus.number}`}>
               <ArrivalRow
                 type="button"
                 onClick={onOpen}
-                aria-label={`${bus.number}번 ${formatArrivalTime(arrivalInfo)}${stationText ? `, ${stationText}` : ""}. 노선 지도 열기`}
+                aria-label={`${bus.number}번 ${timeText}${stationText ? `, ${stationText}` : ""}. 노선 지도 열기`}
               >
                 <RouteNumber style={{ color: getBusToneColor(bus.number) }}>
                   {bus.number}
                 </RouteNumber>
                 <ArrivalText>
                   <ArrivalTime
-                    $lead={index === 0}
+                    $missing={isMissing}
                     $imminent={isImminentArrival(arrivalInfo)}
-                    $muted={
-                      isStale ||
-                      isMissingArrivalTime(arrivalInfo?.time) ||
-                      isEstimatedArrival(arrivalInfo)
-                    }
+                    $muted={isStale || isEstimatedArrival(arrivalInfo)}
                   >
-                    {formatArrivalTime(arrivalInfo)}
+                    {timeText}
                   </ArrivalTime>
-                  {stationText ? <StationText>{stationText}</StationText> : null}
+                  {stationText ? (
+                    <StationText $ownLine={isMissing}>{stationText}</StationText>
+                  ) : null}
                 </ArrivalText>
                 {badgeKind ? <ArrivalBadge kind={badgeKind} /> : null}
                 <RowChevron size={16} aria-hidden="true" />
@@ -309,11 +298,17 @@ function ShuttleLine({ direction }: { direction: BusDirection }) {
 function ArrivalSkeleton() {
   return (
     <SkeletonList aria-label="도착 정보를 불러오는 중" role="status">
-      {Array.from({ length: VISIBLE_BUS_COUNT }).map((_, index) => (
+      {Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
         <Skeleton key={index} width="100%" height={44} />
       ))}
     </SkeletonList>
   );
+}
+
+/** busNotice("운행시간 | …\n배차간격 | 5 ~ 8분")에서 배차 간격만 짧게 뽑는다. */
+function getHeadwayText(busNotice?: string) {
+  const match = busNotice?.match(/배차간격\s*\|\s*([^\n]+)/);
+  return match ? `배차 ${match[1].replace(/\s*~\s*/, "~").trim()}` : "";
 }
 
 function formatClock(date: Date) {
@@ -370,12 +365,20 @@ const FirstVisitHint = styled.p`
   color: var(--gray-700);
 `;
 
+/* 카드가 화면을 채우면 남는 높이를 행이 나눠 가진다(행당 50~76px). */
 const ArrivalList = styled.ul`
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
+
+  li {
+    display: flex;
+    flex: 1 0 auto;
+    max-height: 76px;
+  }
 
   li + li {
     border-top: 1px solid var(--border-default);
@@ -388,9 +391,10 @@ const ArrivalRow = styled.button`
   align-items: center;
   gap: 10px;
   width: calc(100% + 16px);
-  min-height: 56px;
+  min-height: 50px;
+  align-self: stretch;
   margin: 0 -8px;
-  padding: 8px;
+  padding: 4px 8px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -425,25 +429,28 @@ const ArrivalText = styled.span`
   min-width: 0;
 `;
 
-/* 화면의 답은 남은 시간이다. 가장 빨리 오는 버스를 가장 크게 둔다. */
+/* 화면의 답은 남은 시간이다. 빨리 오는 순으로 정렬돼 있으니 크기는 모두 같게 둔다. */
 const ArrivalTime = styled.span<{
-  $lead: boolean;
+  $missing: boolean;
   $imminent: boolean;
   $muted: boolean;
 }>`
-  ${({ $lead }) => ($lead ? typography.title2 : typography.title3)}
+  ${({ $missing }) => ($missing ? typography.label1 : typography.title2)}
   font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  color: ${({ $imminent, $muted }) =>
-    $imminent
-      ? "var(--interactive-primary)"
-      : $muted
-        ? "var(--gray-600)"
-        : "var(--text-primary)"};
+  font-weight: ${({ $missing }) => ($missing ? 600 : 700)};
+  color: ${({ $imminent, $muted, $missing }) =>
+    $missing
+      ? "var(--gray-700)"
+      : $imminent
+        ? "var(--interactive-primary)"
+        : $muted
+          ? "var(--gray-600)"
+          : "var(--text-primary)"};
 `;
 
-const StationText = styled.span`
+const StationText = styled.span<{ $ownLine: boolean }>`
   ${typography.caption1}
+  flex-basis: ${({ $ownLine }) => ($ownLine ? "100%" : "auto")};
   color: var(--gray-700);
 `;
 

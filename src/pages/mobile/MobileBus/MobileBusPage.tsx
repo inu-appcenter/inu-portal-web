@@ -65,8 +65,10 @@ const MobileBusPageWrapper = styled.div`
   flex-direction: column;
   gap: 24px;
   width: 100%;
+  /* 화면이 충분하면 카드가 남은 높이를 채워 스크롤 없이 한 화면에 끝난다. */
+  min-height: 100dvh;
   padding: calc(var(--header-height, 56px) + 10px) ${MOBILE_PAGE_GUTTER}
-    calc(var(--nav-height, 100px) + 32px);
+    calc(var(--nav-height, 100px) + 12px);
   box-sizing: border-box;
 
   @media ${BUS_PAGE_TABLET_MEDIA} {
@@ -77,6 +79,7 @@ const MobileBusPageWrapper = styled.div`
 
   @media ${DESKTOP_MEDIA} {
     width: min(100%, 720px);
+    min-height: 0;
     padding: calc(var(--header-height, 56px) + 12px) 0 40px;
   }
 `;
