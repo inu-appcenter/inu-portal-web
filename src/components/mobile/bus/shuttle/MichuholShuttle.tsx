@@ -1,4 +1,3 @@
-import { useEffect, useRef } from "react";
 import styled from "styled-components";
 import { educationCollegeShuttleSchedule } from "@/resources/assets/illustrations/bus";
 import { EDUCATION_COLLEGE_SHUTTLE as TIMETABLE } from "@/constants/shuttleTimetable";
@@ -21,11 +20,8 @@ const MichuholShuttle = () => {
   const now = useNow();
   const nextIndex = getNextTripIndex(TIMETABLE, now);
   const nextTrip = nextIndex >= 0 ? TIMETABLE.trips[nextIndex] : null;
-  const nextRowRef = useRef<HTMLTableRowElement | null>(null);
-
-  useEffect(() => {
-    nextRowRef.current?.scrollIntoView({ block: "nearest" });
-  }, [nextIndex]);
+  // 다음 회차로 자동 스크롤하지 않는다. 이 화면은 스와이퍼의 숨은 슬라이드로도 그려져서,
+  // scrollIntoView가 스와이퍼 틀까지 밀어 다른 탭(통학 셔틀) 위쪽이 잘렸다.
 
   return (
     <ShuttleWrapper>
@@ -66,7 +62,6 @@ const MichuholShuttle = () => {
                 return (
                   <Row
                     key={trip[0]}
-                    ref={isNext ? nextRowRef : undefined}
                     $state={isNext ? "next" : isPast ? "past" : "upcoming"}
                     aria-current={isNext ? "true" : undefined}
                   >
