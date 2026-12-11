@@ -16,6 +16,7 @@ import {
   type BusMapStop,
 } from "@/components/mobile/bus/data/busMapConfig";
 import { getBusTabDisplayLabel } from "@/components/mobile/bus/data/busTabLabels";
+import { getStopShortLabel } from "@/components/mobile/bus/busRouteText";
 import { useHeader } from "@/context/HeaderContext";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
@@ -31,16 +32,6 @@ const MOBILE_HEADER_SAFE_TOP = 16;
 const MOBILE_HEADER_OVERLAY_OFFSET =
   MOBILE_FULL_HEADER_OFFSET - MOBILE_HEADER_SAFE_TOP;
 const MOBILE_ROUTE_TOP_PADDING = 190;
-
-/**
- * 정류장 고르기 버튼 이름. 탭 이름이 이미 위에 있으니 정류장 이름 앞의 같은 말은 뗀다
- * ("인천대입구역.롯데몰" → "롯데몰"). 떼고 남는 게 없으면 원래 이름을 쓴다.
- */
-function getStopSwitcherLabel(stopName: string, tabLabel: string) {
-  if (!tabLabel || !stopName.startsWith(tabLabel)) return stopName;
-  const rest = stopName.slice(tabLabel.length).replace(/^[\s.·/-]+/, "");
-  return rest || stopName;
-}
 
 export default function MobileBusMapPage() {
   const location = useLocation();
@@ -99,7 +90,7 @@ export default function MobileBusMapPage() {
     () =>
       activeStops.map((stop) => ({
         id: stop.id,
-        label: getStopSwitcherLabel(
+        label: getStopShortLabel(
           stop.stopName,
           activeTab ? getBusTabDisplayLabel(activeTab.label) : "",
         ),
@@ -440,23 +431,12 @@ export default function MobileBusMapPage() {
   );
 }
 
-/**
- * 허브에서 넘겨준 버스 id로 정류장과 버스를 찾는다. 같은 노선이 탭 안 여러 정류장에 서면
- * 허브가 도착 정보를 가져온 첫 정류장을 고른다.
- */
+/** 허브에서 넘겨준 버스 id(정류장마다 다르다)로 그 버스가 서는 정류장과 버스를 찾는다. */
 function findRequestedBus(stops: BusMapStop[], busId: number | null) {
   if (busId === null) return null;
 
-  const requested = stops
-    .flatMap((stop) => stop.buses)
-    .find((bus) => bus.id === busId);
-  if (!requested) return null;
-
-  const routeKey = requested.routeId ?? requested.number;
   for (const stop of stops) {
-    const bus = stop.buses.find(
-      (candidate) => (candidate.routeId ?? candidate.number) === routeKey,
-    );
+    const bus = stop.buses.find((candidate) => candidate.id === busId);
     if (bus) return { stop, bus };
   }
   return null;

@@ -41,6 +41,10 @@ import {
   getServiceSummary,
 } from "@/components/mobile/bus/busNoticeText";
 import { typography } from "@/styles/typography";
+import {
+  getBusDestination,
+  getBusViaText,
+} from "@/components/mobile/bus/busRouteText";
 
 interface BusMapPanelProps {
   isDesktop?: boolean;
@@ -597,14 +601,15 @@ function BusRow({
       : "";
   const showStatus =
     !isMissing && !isEstimated && Boolean(arrivalInfo?.status) && !arrivalInfo?.isLastBus;
-  const routeText = formatRouteText(bus);
+  const destination = getBusDestination(bus);
+  const viaText = getBusViaText(bus);
 
   return (
     <BusRowButton
       type="button"
       onClick={onClick}
       aria-expanded={isSelected}
-      aria-label={`${bus.number}번 ${timeText}${stationText ? `, ${stationText}` : ""}${
+      aria-label={`${bus.number}번${destination ? ` ${destination}행` : ""} ${timeText}${stationText ? `, ${stationText}` : ""}${
         showStatus ? ` ${arrivalInfo?.status}` : ""
       }`}
     >
@@ -633,7 +638,13 @@ function BusRow({
             </StationText>
           ) : null}
         </RowMainLine>
-        {routeText ? <RouteText>{routeText}</RouteText> : null}
+        {destination || viaText ? (
+          <RouteText>
+            {destination ? <Destination>{destination}행</Destination> : null}
+            {destination && viaText ? " · " : ""}
+            {viaText}
+          </RouteText>
+        ) : null}
       </RowText>
       {badgeKind ? <ArrivalBadge kind={badgeKind} /> : null}
       <RowChevron
@@ -643,36 +654,6 @@ function BusRow({
       />
     </BusRowButton>
   );
-}
-
-function cleanRouteStopName(name: string): string {
-  if (!name) return "";
-  return name
-    .replace(/인천대학교/g, "")
-    .replace(/^인천대(?!(?:입구|교))/g, "")
-    .trim();
-}
-
-/** 지금 정류장(첫 정류장)은 제목에 이미 있으니 빼고, 다음 정류장부터 보인다. */
-function formatRouteText(bus: BusData) {
-  if (bus.routeNotice) {
-    return bus.routeNotice.replace(/->/g, "→").replace(/\.\.\./g, "…");
-  }
-
-  const rawRoute = (bus.route || []).filter(Boolean);
-  const cleanedRoute = (rawRoute.length > 1 ? rawRoute.slice(1) : rawRoute)
-    .map(cleanRouteStopName)
-    .filter(Boolean);
-
-  if (cleanedRoute.length === 0) {
-    return "";
-  }
-
-  if (cleanedRoute.length <= 3) {
-    return cleanedRoute.join(" → ");
-  }
-
-  return `${cleanedRoute[0]} → … → ${cleanedRoute[cleanedRoute.length - 1]}`;
 }
 
 /** 관리자 안내문 앞의 "※"는 떼고 보인다. */
@@ -1088,6 +1069,11 @@ const RouteText = styled.span`
 `;
 
 /* 배지가 없는 행에서도 화살표가 배지 칸으로 밀려 들어오지 않게 마지막 칸에 고정한다. */
+const Destination = styled.span`
+  color: var(--text-secondary);
+  font-weight: 600;
+`;
+
 const RowChevron = styled(FiChevronRight)<{ $open: boolean }>`
   grid-column: 4;
   color: var(--gray-500);

@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useIsFetching } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import styled, { css, keyframes } from "styled-components";
 import { FiChevronRight } from "react-icons/fi";
@@ -16,9 +17,17 @@ import {
 import { sortBusesByArrival } from "@/components/mobile/bus/busArrivalSort";
 import { getBusToneColor } from "@/components/mobile/bus/busCircleTone";
 import { getHeadwayText } from "@/components/mobile/bus/busNoticeText";
+import {
+  getBusDestination,
+  getStopShortLabel,
+} from "@/components/mobile/bus/busRouteText";
 import useBusArrival from "@/hooks/useBusArrival";
 import type { BusDirection } from "@/hooks/useBusDirection";
-import { type BusStopGroup, useBusStopGroups } from "@/hooks/useBusStopGroups";
+import {
+  type BusStopGroup,
+  type BusStopGroupStop,
+  useBusStopGroups,
+} from "@/hooks/useBusStopGroups";
 import { typography } from "@/styles/typography";
 import HubMascotCard from "./HubMascotCard";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
@@ -149,31 +158,13 @@ function StopArrivals({
   /** busId를 주면 노선 지도에서 그 버스가 서는 정류장이 펼쳐진 채로 열린다. */
   onOpen: (busId?: number) => void;
 }) {
-  // 넘기는 순간 빈 카드가 보이지 않게 숨은 탭도 첫 조회는 한다.
-  const [hasSettled, setHasSettled] = useState(false);
-  const { busArrivalList, isLoading, isError, isFetching, refetch, lastUpdated } =
-    useBusArrival(
-      group.bstopId,
-      group.busList,
-      Boolean(group.bstopId) && (isActive || !hasSettled),
-    );
-
-  if (!hasSettled && (busArrivalList.length > 0 || isError)) {
-    setHasSettled(true);
-  }
-
-  const sortedBuses = useMemo(
-    () =>
-      sortBusesByArrival(
-        busArrivalList.filter((bus) => bus.number !== "셔틀"),
-        group.busList,
-      ),
-    [busArrivalList, group.busList],
-  );
-  const hasArrivalData = busArrivalList.some((bus) => bus.arrivalInfo);
-  const isStale = isError && hasArrivalData;
-  const updatedText = formatClock(lastUpdated);
+  const [refreshToken, setRefreshToken] = useState(0);
   const [isCoolingDown, setIsCoolingDown] = useState(false);
+  const [updatedByStop, setUpdatedByStop] = useState<Record<string, number>>({});
+  const isFetching = useIsFetching({ queryKey: ["busArrival"] }) > 0;
+  const now = useNow();
+  const stops = group.stops.filter((stop) => stop.busList.length > 0);
+  const showStopLabels = stops.length > 1;
 
   useEffect(() => {
     if (!isCoolingDown) {
@@ -191,93 +182,42 @@ function StopArrivals({
       return;
     }
     setIsCoolingDown(true);
-    void refetch();
+    setRefreshToken((prev) => prev + 1);
   };
 
-  if (isLoading && !hasArrivalData) {
-    return <ArrivalSkeleton />;
-  }
-
-  if (isError && !hasArrivalData) {
-    return (
-      <StateBox role="alert">
-        <StateTitle>도착 정보를 불러오지 못했어요</StateTitle>
-        <StateHint>인터넷 연결을 확인하고 다시 시도해 주세요.</StateHint>
-        <StateActions>
-          <SecondaryButton
-            type="button"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-          >
-            <RotateCw size={14} aria-hidden="true" /> 다시 시도
-          </SecondaryButton>
-          <TextLinkButton type="button" onClick={() => onOpen()}>
-            노선 지도 보기
-          </TextLinkButton>
-        </StateActions>
-      </StateBox>
+  const handleUpdated = useCallback((stopId: string, time: number) => {
+    setUpdatedByStop((prev) =>
+      prev[stopId] === time ? prev : { ...prev, [stopId]: time },
     );
-  }
+  }, []);
+
+  // 정류장이 여럿이면 가장 오래된 갱신 시각을 보여 준다(그보다 새 정보는 다 들어 있다).
+  const updatedTimes = stops
+    .map((stop) => updatedByStop[stop.id])
+    .filter((time): time is number => typeof time === "number");
+  const updatedText = formatClock(
+    updatedTimes.length ? new Date(Math.min(...updatedTimes)) : now,
+  );
 
   return (
     <>
-      {isStale ? (
-        <StaleNotice role="status">
-          연결이 불안정해서 {updatedText} 기준 정보를 보여 드려요.
-          <InlineRetry
-            type="button"
-            onClick={() => void refetch()}
-            disabled={isFetching}
-          >
-            다시 시도
-          </InlineRetry>
-        </StaleNotice>
-      ) : null}
-
-      <ArrivalList aria-label={`${group.displayLabel} 도착 정보`}>
-        {/* 노선은 정보가 없어도 빠지지 않는다. 빨리 오는 순, 정보 없는 노선은 맨 아래. */}
-        {sortedBuses.map((bus) => {
-          const arrivalInfo = bus.arrivalInfo;
-          const isMissing = isMissingArrivalTime(arrivalInfo?.time);
-          const badgeKind = getArrivalBadgeKind(arrivalInfo);
-          const stationText = isMissing
-            ? getHeadwayText(bus.busNotice)
-            : arrivalInfo && !isEstimatedArrival(arrivalInfo)
-              ? getArrivalStationText(arrivalInfo)
-              : "";
-          const timeText = isMissing
-            ? "도착 정보 없음"
-            : formatArrivalTime(arrivalInfo);
-
-          return (
-            <li key={`${bus.routeId ?? bus.id}-${bus.number}`}>
-              <ArrivalRow
-                type="button"
-                onClick={() => onOpen(bus.id)}
-                aria-label={`${bus.number}번 ${timeText}${stationText ? `, ${stationText}` : ""}. 노선 지도 열기`}
-              >
-                <RouteNumber style={{ color: getBusToneColor(bus.number) }}>
-                  {bus.number}
-                </RouteNumber>
-                <ArrivalText>
-                  <ArrivalTime
-                    $missing={isMissing}
-                    $imminent={isImminentArrival(arrivalInfo)}
-                    $muted={isStale || isEstimatedArrival(arrivalInfo)}
-                  >
-                    {timeText}
-                  </ArrivalTime>
-                  {stationText ? (
-                    <StationText $ownLine={isMissing}>{stationText}</StationText>
-                  ) : null}
-                </ArrivalText>
-                {badgeKind ? <ArrivalBadge kind={badgeKind} /> : null}
-                <RowChevron size={16} aria-hidden="true" />
-              </ArrivalRow>
-            </li>
-          );
-        })}
-      </ArrivalList>
+      <StopSections>
+        {stops.map((stop) => (
+          <StopSection
+            key={stop.id}
+            stop={stop}
+            label={
+              showStopLabels
+                ? getStopShortLabel(stop.stopName, group.displayLabel)
+                : null
+            }
+            isActive={isActive}
+            refreshToken={refreshToken}
+            onUpdated={handleUpdated}
+            onOpen={onOpen}
+          />
+        ))}
+      </StopSections>
 
       <CardFooter>
         <UpdatedRow>
@@ -303,6 +243,170 @@ function StopArrivals({
         </TextLinkButton>
       </CardFooter>
     </>
+  );
+}
+
+/**
+ * 탭 안 정류장 하나. 도착 정보는 정류장마다 따로 가져와야 맞는다
+ * (예전에는 첫 정류장 것만 가져와서 다른 정류장 노선은 늘 "도착 정보 없음"이었다).
+ */
+function StopSection({
+  stop,
+  label,
+  isActive,
+  refreshToken,
+  onUpdated,
+  onOpen,
+}: {
+  stop: BusStopGroupStop;
+  /** 정류장이 하나뿐인 탭은 묶음 이름을 보이지 않는다. */
+  label: string | null;
+  isActive: boolean;
+  refreshToken: number;
+  onUpdated: (stopId: string, time: number) => void;
+  onOpen: (busId?: number) => void;
+}) {
+  // 넘기는 순간 빈 카드가 보이지 않게 숨은 탭도 첫 조회는 한다.
+  const [hasSettled, setHasSettled] = useState(false);
+  const { busArrivalList, isLoading, isError, isFetching, refetch, lastUpdated } =
+    useBusArrival(
+      stop.bstopId,
+      stop.busList,
+      Boolean(stop.bstopId) && (isActive || !hasSettled),
+    );
+
+  if (!hasSettled && (busArrivalList.length > 0 || isError)) {
+    setHasSettled(true);
+  }
+
+  const lastUpdatedTime = lastUpdated.getTime();
+  useEffect(() => {
+    if (busArrivalList.length > 0) {
+      onUpdated(stop.id, lastUpdatedTime);
+    }
+  }, [busArrivalList.length, lastUpdatedTime, onUpdated, stop.id]);
+
+  useEffect(() => {
+    if (refreshToken > 0) {
+      void refetch();
+    }
+    // refetch는 렌더마다 새로 만들어져서 새로고침 버튼을 누를 때만 돈다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [refreshToken]);
+
+  const sortedBuses = useMemo(
+    () =>
+      sortBusesByArrival(
+        busArrivalList.filter((bus) => bus.number !== "셔틀"),
+        stop.busList,
+      ),
+    [busArrivalList, stop.busList],
+  );
+  const hasArrivalData = busArrivalList.some((bus) => bus.arrivalInfo);
+  const isStale = isError && hasArrivalData;
+  const heading = label ? <StopLabel>{label}</StopLabel> : null;
+
+  if (isLoading && !hasArrivalData) {
+    return (
+      <StopSectionBox>
+        {heading}
+        <ArrivalSkeleton count={Math.min(stop.busList.length, SKELETON_ROW_COUNT)} />
+      </StopSectionBox>
+    );
+  }
+
+  if (isError && !hasArrivalData) {
+    return (
+      <StopSectionBox>
+        {heading}
+        <StateBox role="alert">
+          <StateTitle>도착 정보를 불러오지 못했어요</StateTitle>
+          <StateHint>인터넷 연결을 확인하고 다시 시도해 주세요.</StateHint>
+          <StateActions>
+            <SecondaryButton
+              type="button"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+            >
+              <RotateCw size={14} aria-hidden="true" /> 다시 시도
+            </SecondaryButton>
+            <TextLinkButton type="button" onClick={() => onOpen()}>
+              노선 지도 보기
+            </TextLinkButton>
+          </StateActions>
+        </StateBox>
+      </StopSectionBox>
+    );
+  }
+
+  return (
+    <StopSectionBox>
+      {heading}
+      {isStale ? (
+        <StaleNotice role="status">
+          연결이 불안정해서 {formatClock(lastUpdated)} 기준 정보를 보여 드려요.
+          <InlineRetry
+            type="button"
+            onClick={() => void refetch()}
+            disabled={isFetching}
+          >
+            다시 시도
+          </InlineRetry>
+        </StaleNotice>
+      ) : null}
+
+      <ArrivalList aria-label={`${label ?? stop.stopName} 도착 정보`}>
+        {/* 노선은 정보가 없어도 빠지지 않는다. 빨리 오는 순, 정보 없는 노선은 맨 아래. */}
+        {sortedBuses.map((bus) => {
+          const arrivalInfo = bus.arrivalInfo;
+          const isMissing = isMissingArrivalTime(arrivalInfo?.time);
+          const badgeKind = getArrivalBadgeKind(arrivalInfo);
+          const stationText =
+            !isMissing && arrivalInfo && !isEstimatedArrival(arrivalInfo)
+              ? getArrivalStationText(arrivalInfo)
+              : "";
+          const destination = getBusDestination(bus);
+          const subText = [
+            destination ? `${destination}행` : "",
+            isMissing ? getHeadwayText(bus.busNotice) : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          const timeText = isMissing
+            ? "도착 정보 없음"
+            : formatArrivalTime(arrivalInfo);
+
+          return (
+            <li key={`${bus.routeId ?? bus.id}-${bus.number}`}>
+              <ArrivalRow
+                type="button"
+                onClick={() => onOpen(bus.id)}
+                aria-label={`${bus.number}번${destination ? ` ${destination}행` : ""} ${timeText}${stationText ? `, ${stationText}` : ""}. 노선 지도 열기`}
+              >
+                <RouteNumber style={{ color: getBusToneColor(bus.number) }}>
+                  {bus.number}
+                </RouteNumber>
+                <ArrivalText>
+                  <ArrivalMainLine>
+                    <ArrivalTime
+                      $missing={isMissing}
+                      $imminent={isImminentArrival(arrivalInfo)}
+                      $muted={isStale || isEstimatedArrival(arrivalInfo)}
+                    >
+                      {timeText}
+                    </ArrivalTime>
+                    {stationText ? <StationText>{stationText}</StationText> : null}
+                  </ArrivalMainLine>
+                  {subText ? <SubText>{subText}</SubText> : null}
+                </ArrivalText>
+                {badgeKind ? <ArrivalBadge kind={badgeKind} /> : null}
+                <RowChevron size={16} aria-hidden="true" />
+              </ArrivalRow>
+            </li>
+          );
+        })}
+      </ArrivalList>
+    </StopSectionBox>
   );
 }
 
@@ -345,10 +449,10 @@ function ShuttleLine({ direction }: { direction: BusDirection }) {
   );
 }
 
-function ArrivalSkeleton() {
+function ArrivalSkeleton({ count = SKELETON_ROW_COUNT }: { count?: number }) {
   return (
     <SkeletonList aria-label="도착 정보를 불러오는 중" role="status">
-      {Array.from({ length: SKELETON_ROW_COUNT }).map((_, index) => (
+      {Array.from({ length: Math.max(count, 1) }).map((_, index) => (
         <Skeleton key={index} width="100%" height={44} />
       ))}
     </SkeletonList>
@@ -469,9 +573,16 @@ const RouteNumber = styled.span`
 
 const ArrivalText = styled.span`
   display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+`;
+
+const ArrivalMainLine = styled.span`
+  display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 2px 8px;
+  gap: 0 8px;
   min-width: 0;
 `;
 
@@ -494,10 +605,39 @@ const ArrivalTime = styled.span<{
           : "var(--text-primary)"};
 `;
 
-const StationText = styled.span<{ $ownLine: boolean }>`
+const StationText = styled.span`
   ${typography.caption1}
-  flex-basis: ${({ $ownLine }) => ($ownLine ? "100%" : "auto")};
   color: var(--gray-700);
+`;
+
+/* "공과대학행 · 배차 5~8분": 어디로 가는 버스인지는 모든 행에 붙는다. */
+const SubText = styled.span`
+  ${typography.caption1}
+  color: var(--gray-700);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
+/* 정류장이 여럿인 탭: 정류장마다 묶고, 묶음은 남는 높이를 나눠 가진다. */
+const StopSections = styled.div`
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const StopSectionBox = styled.section`
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+`;
+
+const StopLabel = styled.h3`
+  ${typography.label3}
+  margin: 0 0 2px;
+  color: var(--gray-700);
+  font-weight: 700;
 `;
 
 const CardFooter = styled.div`
