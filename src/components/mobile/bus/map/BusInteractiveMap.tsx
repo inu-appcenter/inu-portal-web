@@ -74,6 +74,7 @@ export default function BusInteractiveMap({
   const { loading, error } = useKakaoMapLoader();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<kakao.maps.Map | null>(null);
+  const mapCreatedRef = useRef(false);
   const [mapInstance, setMapInstance] = useState<kakao.maps.Map | null>(null);
 
   const previousRouteKeyRef = useRef<string | null>(null);
@@ -124,8 +125,10 @@ export default function BusInteractiveMap({
 
   // 1. 지도 초기화 및 스카이뷰 컨트롤 추가
   useEffect(() => {
-    if (loading || error || !containerRef.current || mapRef.current) return;
+    if (loading || error || !containerRef.current || mapCreatedRef.current)
+      return;
     if (!window.kakao?.maps) return;
+    mapCreatedRef.current = true;
 
     const initialCenter = selectedRouteKey
       ? center
@@ -137,20 +140,18 @@ export default function BusInteractiveMap({
     };
 
     const map = new window.kakao.maps.Map(containerRef.current, options);
-    mapRef.current = map;
-    setMapInstance(map);
 
-    // 레이아웃 지연 보정 및 초기 중심 설정
+    // 레이아웃 지연 보정 및 초기 중심 설정.
+    // 지도를 밖에 알리는 것(mapRef·setMapInstance)은 이 보정이 끝난 뒤에 한다. 먼저 알리면 허브에서 버스를
+    // 골라 들어왔을 때 노선 맞춤(setBounds)이 먼저 돌고, 이 보정의 setCenter가 그 결과를 정류장 중심으로 덮어썼다.
     window.setTimeout(() => {
-      if (mapRef.current) {
-        mapRef.current.relayout();
-        const finalCenter = selectedRouteKey
-          ? center
-          : getAdjustedCenterFromPadding(mapRef.current, center, routePadding);
-        mapRef.current.setCenter(
-          new window.kakao.maps.LatLng(finalCenter.lat, finalCenter.lng),
-        );
-      }
+      map.relayout();
+      const finalCenter = getAdjustedCenterFromPadding(map, center, routePadding);
+      map.setCenter(
+        new window.kakao.maps.LatLng(finalCenter.lat, finalCenter.lng),
+      );
+      mapRef.current = map;
+      setMapInstance(map);
     }, 100);
   }, [loading, error]);
 
