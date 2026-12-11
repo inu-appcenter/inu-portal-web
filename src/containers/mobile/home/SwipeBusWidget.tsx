@@ -3,13 +3,16 @@ import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { Swiper, SwiperSlide } from "swiper/react";
 import "swiper/css";
-import useBusArrival from "@/hooks/useBusArrival";
+import { type ArrivalStop, useStopsArrival } from "@/hooks/useBusArrival";
 import { useRecommendedBusDirection } from "@/hooks/useBusDirection";
 import { ROUTES } from "@/constants/routes";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
 import Skeleton from "@/components/common/Skeleton";
 import { useBusStopGroups } from "@/hooks/useBusStopGroups";
-import { sortBusesByArrival } from "@/components/mobile/bus/busArrivalSort";
+import {
+  sortBusesByArrival,
+  uniqueBusesByRoute,
+} from "@/components/mobile/bus/busArrivalSort";
 import type { BusData } from "@/types/bus";
 import { getBusToneColor } from "@/components/mobile/bus/busCircleTone";
 import { isMissingArrivalTime } from "@/components/mobile/bus/busArrivalDisplay";
@@ -99,7 +102,9 @@ function isShuttleActive(parsedTime: string, isMorning: boolean): boolean {
 interface BusStopCardProps {
   stopName: string;
   sectionLabel: string;
-  bstopId: string;
+  /** 탭 안 정류장들. 도착 정보는 정류장마다 따로 가져온다. */
+  stops: ArrivalStop[];
+  /** 정렬 기준이 되는 노선 순서(관리자가 정한 순서). */
   busList: BusData[];
   isMorning: boolean;
   enabled?: boolean;
@@ -111,14 +116,14 @@ interface BusStopCardProps {
 function BusStopCard({
   stopName,
   sectionLabel,
-  bstopId,
+  stops,
   busList,
   isMorning,
   enabled = true,
   onClick,
   onBusClick,
 }: BusStopCardProps) {
-  const { busArrivalList, isLoading } = useBusArrival(bstopId, busList, enabled);
+  const { busArrivalList, isLoading } = useStopsArrival(stops, enabled);
 
   const filteredBuses = useMemo(() => {
     return busArrivalList.filter((bus) => {
@@ -133,7 +138,7 @@ function BusStopCard({
 
   // 빨리 오는 순 정렬 (도착 정보 없음은 맨 뒤, 운행 중인 셔틀은 맨 앞)
   const sortedBuses = useMemo(
-    () => sortBusesByArrival(filteredBuses, busList),
+    () => uniqueBusesByRoute(sortBusesByArrival(filteredBuses, busList)),
     [filteredBuses, busList],
   );
 
@@ -148,7 +153,8 @@ function BusStopCard({
     >
       <WidgetHeader>
         <WidgetTitle>{getBusTabDisplayLabel(stopName)}</WidgetTitle>
-        <WidgetSubTitle>{sectionLabel}</WidgetSubTitle>
+        {/* 정류장이 여럿인 탭은 노선마다 서는 곳이 달라 첫 정류장 이름을 붙이지 않는다. */}
+        {stops.length > 1 ? null : <WidgetSubTitle>{sectionLabel}</WidgetSubTitle>}
       </WidgetHeader>
 
       <BusInfoList>
@@ -261,7 +267,7 @@ export default function SwipeBusWidget({ initialStopName, initialType, onNavigat
         key: group.key,
         stopName: group.tabLabel,
         sectionLabel: group.sectionLabel,
-        bstopId: group.bstopId,
+        stops: group.stops,
         busList: group.busList,
       })),
     [groups],
@@ -318,7 +324,8 @@ export default function SwipeBusWidget({ initialStopName, initialType, onNavigat
       navigate(`${ROUTES.BUS.INFO}?type=shuttle&category=인천대입구 셔틀`);
     } else {
       const type = isMorning ? "go-school" : "go-home";
-      const baseRoute = getPreferredBusUiRoute(type, stopName);
+      // 누른 버스가 서는 정류장이 노선 지도에서 펼쳐진 채로 열린다.
+      const baseRoute = getPreferredBusUiRoute(type, stopName, bus.id);
       navigate(baseRoute);
     }
   };
@@ -375,7 +382,7 @@ export default function SwipeBusWidget({ initialStopName, initialType, onNavigat
               <BusStopCard
                 stopName={stop.stopName}
                 sectionLabel={stop.sectionLabel}
-                bstopId={stop.bstopId}
+                stops={stop.stops}
                 busList={stop.busList}
                 isMorning={isMorning}
                 enabled={Math.abs(index - activeIndex) <= 1}

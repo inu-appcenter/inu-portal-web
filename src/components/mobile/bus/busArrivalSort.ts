@@ -52,3 +52,17 @@ export function sortBusesByArrival(buses: BusData[], originalOrder: BusData[]) {
     );
   });
 }
+
+/**
+ * 같은 노선이 탭 안 여러 정류장에 서면(순환46: 롯데몰·1번출구) 요약 위젯에는 한 줄만 보인다.
+ * 정렬된 목록에서 노선마다 처음(가장 빨리 오는) 것만 남긴다.
+ */
+export function uniqueBusesByRoute(sortedBuses: BusData[]) {
+  const seen = new Set<string>();
+  return sortedBuses.filter((bus) => {
+    const key = bus.routeId ?? bus.number;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

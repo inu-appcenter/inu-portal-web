@@ -3,8 +3,11 @@ import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { useBusStopGroups } from "@/hooks/useBusStopGroups";
-import { sortBusesByArrival } from "@/components/mobile/bus/busArrivalSort";
-import useBusArrival from "@/hooks/useBusArrival";
+import {
+  sortBusesByArrival,
+  uniqueBusesByRoute,
+} from "@/components/mobile/bus/busArrivalSort";
+import { useStopsArrival } from "@/hooks/useBusArrival";
 import { useBusDirection } from "@/hooks/useBusDirection";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
 import type { BusData } from "@/types/bus";
@@ -47,16 +50,17 @@ export default function DailyBriefBusCard() {
     return {
       stopName: group.tabLabel,
       sectionLabel: group.sectionLabel,
-      bstopId: group.bstopId,
+      stops: group.stops,
       busList: group.busList,
     };
   }, [groups]);
 
   // 실시간 버스 도착 정보 조회
-  const { busArrivalList, isLoading: isArrivalLoading } = useBusArrival(
-    primaryStop?.bstopId || "",
-    primaryStop?.busList || [],
-    Boolean(primaryStop?.bstopId),
+  // 탭 안 정류장마다 따로 가져온다(첫 정류장만 보면 다른 정류장 노선은 늘 정보 없음).
+  const arrivalStops = useMemo(() => primaryStop?.stops ?? [], [primaryStop]);
+  const { busArrivalList, isLoading: isArrivalLoading } = useStopsArrival(
+    arrivalStops,
+    arrivalStops.length > 0,
   );
 
   const updateTimeString = useMemo(() => {
@@ -77,9 +81,11 @@ export default function DailyBriefBusCard() {
     }
 
     // 셔틀 제외 및 빠른 도착순 정렬
-    const sorted = sortBusesByArrival(
-      busArrivalList.filter((b) => b.number !== "셔틀"),
-      primaryStop?.busList || [],
+    const sorted = uniqueBusesByRoute(
+      sortBusesByArrival(
+        busArrivalList.filter((b) => b.number !== "셔틀"),
+        primaryStop?.busList || [],
+      ),
     );
 
     return sorted.slice(0, 4).map((bus: BusData) => {

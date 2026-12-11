@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ArrivalInfo, BusData } from "@/types/bus";
-import { sortBusesByArrival } from "../busArrivalSort";
+import { sortBusesByArrival, uniqueBusesByRoute } from "../busArrivalSort";
 
 const bus = (id: number, arrivalInfo?: ArrivalInfo): BusData => ({
   id,
@@ -23,5 +23,16 @@ describe("sortBusesByArrival", () => {
     expect(sortBusesByArrival(buses, buses).map(({ id }) => id)).toEqual([
       4, 5, 2, 1, 3,
     ]);
+  });
+});
+
+describe("uniqueBusesByRoute", () => {
+  it("같은 노선이 두 정류장에 서면 먼저 오는 쪽 한 줄만 남긴다", () => {
+    const lotte = { ...bus(10, { time: "4분 0초", seconds: 240 }), routeId: "R46" };
+    const exit1 = { ...bus(11, { time: "3분 0초", seconds: 180 }), routeId: "R46" };
+    const other = bus(12, { time: "9분 0초", seconds: 540 });
+    const sorted = sortBusesByArrival([lotte, other, exit1], [lotte, other, exit1]);
+
+    expect(uniqueBusesByRoute(sorted).map(({ id }) => id)).toEqual([11, 12]);
   });
 });
