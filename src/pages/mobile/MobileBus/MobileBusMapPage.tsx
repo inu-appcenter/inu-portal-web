@@ -507,11 +507,13 @@ const TopScrim = styled.div`
   left: 0;
   right: 0;
   z-index: 2;
-  height: ${MOBILE_HEADER_SAFE_TOP + 118}px;
+  /* 제목 줄 글자만 받쳐 주고 탭 줄(흰 알약이라 스스로 읽힘) 위에서 끝낸다. 지도를 덜 가리게. */
+  height: ${MOBILE_HEADER_SAFE_TOP + 60}px;
   background: linear-gradient(
-    var(--bg-base) ${MOBILE_HEADER_SAFE_TOP + 34}px,
-    rgba(255, 255, 255, 0.82) ${MOBILE_HEADER_SAFE_TOP + 62}px,
-    rgba(255, 255, 255, 0)
+    var(--bg-base) ${MOBILE_HEADER_SAFE_TOP + 8}px,
+    color-mix(in srgb, var(--bg-base) 55%, transparent)
+      ${MOBILE_HEADER_SAFE_TOP + 36}px,
+    transparent
   );
   pointer-events: none;
 `;
