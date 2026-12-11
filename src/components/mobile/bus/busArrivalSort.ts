@@ -13,15 +13,16 @@ function getBusArrivalPriority(bus: BusData) {
 
   const arrivalInfo = bus.arrivalInfo;
 
-  if (arrivalInfo && typeof arrivalInfo.seconds === "number" && arrivalInfo.seconds >= 0) {
+  // "도착정보 없음"도 seconds 0으로 내려오므로 먼저 걸러야 맨 앞에 서지 않는다.
+  if (!arrivalInfo || isMissingArrivalTime(arrivalInfo.time)) {
+    return { bucket: 2, seconds: Number.MAX_SAFE_INTEGER };
+  }
+
+  if (typeof arrivalInfo.seconds === "number" && arrivalInfo.seconds >= 0) {
     return { bucket: 0, seconds: arrivalInfo.seconds };
   }
 
-  if (arrivalInfo && !isMissingArrivalTime(arrivalInfo.time)) {
-    return { bucket: 1, seconds: Number.MAX_SAFE_INTEGER };
-  }
-
-  return { bucket: 2, seconds: Number.MAX_SAFE_INTEGER };
+  return { bucket: 1, seconds: Number.MAX_SAFE_INTEGER };
 }
 
 /**
