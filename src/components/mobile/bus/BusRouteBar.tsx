@@ -47,7 +47,7 @@ export default function BusRouteBar({
     busArrivalList: passArrivals,
     refetch: refetchPass,
     isFetching: isFetchingPass,
-  } = useBusArrival(bus.lastStopId ?? "", singleBusList);
+  } = useBusArrival(bare ? "" : (bus.lastStopId ?? ""), singleBusList);
   const [isLocalCooldown, setIsLocalCooldown] = useState(false);
 
   const arrivalInfo =
@@ -142,15 +142,20 @@ function shortenStopName(name: string): string {
           : restCount > 0
             ? index === 4 - restCount
             : false;
+    // 이미 이 정류장을 지나 종점으로 가는 앞차. 목록 안(bare)에서는 기다리는 사람에게 필요 없고
+    // 다음 버스로 읽혀서 그리지 않는다.
     const showPassBus =
+      !bare &&
       passRestCount >= 0 &&
       passIndex >= 1 &&
       passIndex < route.length &&
       index === passIndex + 4;
 
     // 1번 방식: 정류소가 많을 때는 [현재 정류소], [종점], [버스 위치] 등 핵심 정류소만 선별 표시
-    const shouldShowLabel =
-      route.length <= 4 || isCurrent || isLastStop || showBus || showPassBus;
+    // 목록 안(bare)은 폭이 좁아 이름이 겹치므로 지금 정류장과 종점만 쓴다.
+    const shouldShowLabel = bare
+      ? isCurrent || isLastStop
+      : route.length <= 4 || isCurrent || isLastStop || showBus || showPassBus;
 
     return {
       label: shouldShowLabel ? shortLabel : "",
