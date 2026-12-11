@@ -5,7 +5,10 @@ import { toMinutes, getSeoulClock } from "@/utils/seoulTime";
 import styled from "styled-components";
 import { typography } from "@/styles/typography";
 import ShuttleOriginalImage from "./ShuttleOriginalImage";
-import { formatMinutesLeft, getCommuteShuttleStatus } from "./shuttleSchedule";
+import {
+  getCommuteShuttleStatus,
+  getCommuteShuttleStatusText,
+} from "./shuttleSchedule";
 import {
   NextBanner,
   NoteList,
@@ -26,7 +29,7 @@ const SubwayShuttle = () => {
   return (
     <ShuttleWrapper>
       <NextBanner $tone={status.kind === "to-school-running" || status.kind === "to-home-next" ? "brand" : "muted"} role="status">
-        {getStatusText(status)}
+        {getCommuteShuttleStatusText(status)}
       </NextBanner>
 
       <ShuttleCard aria-labelledby="commute-to-school-title">
@@ -87,21 +90,6 @@ const SubwayShuttle = () => {
 };
 
 export default SubwayShuttle;
-
-function getStatusText(status: ReturnType<typeof getCommuteShuttleStatus>) {
-  switch (status.kind) {
-    case "weekend":
-      return "주말에는 셔틀을 운행하지 않아요.";
-    case "to-school-running":
-      return `지금 등교 셔틀이 수시 운행 중이에요 (${status.end}까지).`;
-    case "to-school-later":
-      return `등교 셔틀은 ${status.start}부터 수시 운행해요.`;
-    case "to-home-next":
-      return `다음 하교 셔틀: ${status.departure} 출발 (${formatMinutesLeft(status.minutesLeft)})`;
-    case "done":
-      return "오늘 셔틀 운행이 끝났어요.";
-  }
-}
 
 const DepartureList = styled.ul`
   display: flex;

@@ -70,3 +70,19 @@ export function formatMinutesLeft(minutesLeft: number) {
   const minutes = minutesLeft % 60;
   return minutes ? `${hours}시간 ${minutes}분 뒤` : `${hours}시간 뒤`;
 }
+
+/** 인천대입구 셔틀 상태 안내 문장. 셔틀 화면과 인입런 허브가 같이 쓴다. */
+export function getCommuteShuttleStatusText(status: CommuteShuttleStatus) {
+  switch (status.kind) {
+    case "weekend":
+      return "주말에는 셔틀을 운행하지 않아요.";
+    case "to-school-running":
+      return `지금 등교 셔틀이 수시 운행 중이에요 (${status.end}까지).`;
+    case "to-school-later":
+      return `등교 셔틀은 ${status.start}부터 수시 운행해요.`;
+    case "to-home-next":
+      return `다음 하교 셔틀: ${status.departure} 출발 (${formatMinutesLeft(status.minutesLeft)})`;
+    case "done":
+      return "오늘 셔틀 운행이 끝났어요.";
+  }
+}

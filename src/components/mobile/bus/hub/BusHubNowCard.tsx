@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import styled, { css } from "styled-components";
 import { FiChevronRight } from "react-icons/fi";
 import { RotateCw } from "lucide-react";
-import SegmentedTabs from "@/components/common/SegmentedTabs";
 import Skeleton from "@/components/common/Skeleton";
 import ArrivalBadge from "@/components/mobile/bus/ArrivalBadge";
 import {
@@ -17,9 +16,10 @@ import {
 import { sortBusesByArrival } from "@/components/mobile/bus/busArrivalSort";
 import { getBusToneColor } from "@/components/mobile/bus/busCircleTone";
 import useBusArrival from "@/hooks/useBusArrival";
-import { type BusDirection, useBusDirection } from "@/hooks/useBusDirection";
+import type { BusDirection } from "@/hooks/useBusDirection";
 import { type BusStopGroup, useBusStopGroups } from "@/hooks/useBusStopGroups";
 import { typography } from "@/styles/typography";
+import HubMascotCard from "./HubMascotCard";
 import { getPreferredBusUiRoute } from "@/utils/busUiPreference";
 import {
   getRecentBusStop,
@@ -28,14 +28,13 @@ import {
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { useNow } from "@/hooks/useNow";
 import {
+  busMascotGoHome,
+  busMascotGoSchool,
+} from "@/resources/assets/illustrations/bus";
+import {
   formatMinutesLeft,
   getCommuteShuttleStatus,
 } from "@/components/mobile/bus/shuttle/shuttleSchedule";
-
-const DIRECTION_OPTIONS = [
-  { key: "go-school", label: "학교 갈래요" },
-  { key: "go-home", label: "집 갈래요" },
-] as const;
 
 const VISIBLE_BUS_COUNT = 3;
 
@@ -43,9 +42,12 @@ const VISIBLE_BUS_COUNT = 3;
  * 인입런 허브 맨 위 카드. 지금 갈 방향(시간표·시각으로 추천)과 최근 본 정류장의
  * 도착 정보를 바로 보여 줘서, 대부분은 허브에서 끝나고 필요할 때만 지도로 들어간다.
  */
-export default function BusHubNowCard() {
+export default function BusHubNowCard({
+  direction,
+}: {
+  direction: BusDirection;
+}) {
   const navigate = useNavigate();
-  const { direction, setDirection, recommended } = useBusDirection();
   const { groups, isLoading: isRoutesLoading } = useBusStopGroups(direction);
   const [recentStop, setRecentStopState] = useState(() =>
     getRecentBusStop(direction),
@@ -68,60 +70,49 @@ export default function BusHubNowCard() {
     navigate(getPreferredBusUiRoute(direction, group.tabLabel));
   };
 
+  const chipHeader = isRoutesLoading ? (
+    <ChipRow aria-hidden="true">
+      <Skeleton width={96} height={36} />
+      <Skeleton width={110} height={36} />
+    </ChipRow>
+  ) : groups.length > 0 && selectedGroup ? (
+    <ChipRow role="radiogroup" aria-label="정류장">
+      {groups.map((group) => {
+        const isSelected = group.key === selectedGroup.key;
+        return (
+          <StopChip
+            key={group.key}
+            type="button"
+            role="radio"
+            aria-checked={isSelected}
+            $selected={isSelected}
+            onClick={() => handleSelectStop(group)}
+          >
+            {group.displayLabel}
+          </StopChip>
+        );
+      })}
+    </ChipRow>
+  ) : null;
+
   return (
-    <Card aria-labelledby="bus-hub-now-title">
-      <CardHeader>
-        <CardTitle id="bus-hub-now-title">지금 타기 좋은 버스</CardTitle>
-        {direction === recommended ? (
-          <RecommendNote>지금 시간 기준 추천</RecommendNote>
-        ) : null}
-      </CardHeader>
-
-      <SegmentedTabs<BusDirection>
-        ariaLabel="갈 방향"
-        options={DIRECTION_OPTIONS}
-        value={direction}
-        onChange={setDirection}
-      />
-
+    <HubMascotCard
+      label="지금 오는 버스"
+      mascot={direction === "go-home" ? busMascotGoHome : busMascotGoSchool}
+      header={chipHeader}
+    >
       {isRoutesLoading ? (
-        <>
-          <ChipRow aria-hidden="true">
-            <Skeleton width={96} height={36} />
-            <Skeleton width={110} height={36} />
-          </ChipRow>
-          <ArrivalSkeleton />
-        </>
+        <ArrivalSkeleton />
       ) : !selectedGroup ? (
         <StateBox>
           <StateTitle>이 방향에 등록된 정류장이 없어요</StateTitle>
-          <StateHint>다른 방향을 골라 보세요.</StateHint>
+          <StateHint>다른 탭을 골라 보세요.</StateHint>
         </StateBox>
       ) : (
         <>
-          <ChipRow role="radiogroup" aria-label="정류장">
-            {groups.map((group) => {
-              const isSelected = group.key === selectedGroup.key;
-              return (
-                <StopChip
-                  key={group.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  $selected={isSelected}
-                  onClick={() => handleSelectStop(group)}
-                >
-                  {group.displayLabel}
-                </StopChip>
-              );
-            })}
-          </ChipRow>
           {recentStop === null && groups.length > 1 ? (
-            <FirstVisitHint>
-              정류장을 고르면 다음에도 그 정류장부터 보여 드려요.
-            </FirstVisitHint>
+            <FirstVisitHint>고른 정류장은 다음에도 먼저 보여 드려요.</FirstVisitHint>
           ) : null}
-
           <StopArrivals
             key={selectedGroup.key}
             group={selectedGroup}
@@ -131,7 +122,7 @@ export default function BusHubNowCard() {
       )}
 
       <ShuttleLine direction={direction} />
-    </Card>
+    </HubMascotCard>
   );
 }
 
@@ -218,8 +209,8 @@ function StopArrivals({
         </StaleNotice>
       ) : null}
 
-      <ArrivalList $stale={isStale} aria-label={`${group.displayLabel} 도착 정보`}>
-        {visibleBuses.map((bus) => {
+      <ArrivalList aria-label={`${group.displayLabel} 도착 정보`}>
+        {visibleBuses.map((bus, index) => {
           const arrivalInfo = bus.arrivalInfo;
           const badgeKind = getArrivalBadgeKind(arrivalInfo);
           const stationText =
@@ -229,14 +220,20 @@ function StopArrivals({
 
           return (
             <li key={`${bus.routeId ?? bus.id}-${bus.number}`}>
-              <ArrivalRow type="button" onClick={onOpen}>
+              <ArrivalRow
+                type="button"
+                onClick={onOpen}
+                aria-label={`${bus.number}번 ${formatArrivalTime(arrivalInfo)}${stationText ? `, ${stationText}` : ""}. 노선 지도 열기`}
+              >
                 <RouteNumber style={{ color: getBusToneColor(bus.number) }}>
                   {bus.number}
                 </RouteNumber>
                 <ArrivalText>
                   <ArrivalTime
+                    $lead={index === 0}
                     $imminent={isImminentArrival(arrivalInfo)}
                     $muted={
+                      isStale ||
                       isMissingArrivalTime(arrivalInfo?.time) ||
                       isEstimatedArrival(arrivalInfo)
                     }
@@ -246,6 +243,7 @@ function StopArrivals({
                   {stationText ? <StationText>{stationText}</StationText> : null}
                 </ArrivalText>
                 {badgeKind ? <ArrivalBadge kind={badgeKind} /> : null}
+                <RowChevron size={16} aria-hidden="true" />
               </ArrivalRow>
             </li>
           );
@@ -254,10 +252,14 @@ function StopArrivals({
 
       <CardFooter>
         <UpdatedText>
-          {updatedText} 업데이트 · 30초마다 자동 갱신
+          {updatedText} 업데이트 · 30초마다 갱신
         </UpdatedText>
-        <TextLinkButton type="button" onClick={onOpen}>
-          {group.displayLabel} 전체 노선
+        <TextLinkButton
+          type="button"
+          onClick={onOpen}
+          aria-label={`${group.displayLabel} 전체 노선 보기`}
+        >
+          전체 노선
           <FiChevronRight size={16} aria-hidden="true" />
         </TextLinkButton>
       </CardFooter>
@@ -272,14 +274,18 @@ function ShuttleLine({ direction }: { direction: BusDirection }) {
   const status = getCommuteShuttleStatus(now);
 
   let text: string | null = null;
+  let meta = "";
   if (direction === "go-school") {
     if (status.kind === "to-school-running") {
-      text = `인천대입구역 셔틀 수시 운행 중 (${status.end}까지)`;
+      text = "인천대입구역 셔틀 수시 운행 중";
+      meta = `~${status.end}`;
     } else if (status.kind === "to-school-later") {
-      text = `인천대입구역 셔틀 ${status.start}부터 수시 운행`;
+      text = "인천대입구역 셔틀 수시 운행";
+      meta = `${status.start}부터`;
     }
   } else if (status.kind === "to-home-next") {
-    text = `하교 셔틀 ${status.departure} 생활원 출발 (${formatMinutesLeft(status.minutesLeft)})`;
+    text = `하교 셔틀 ${status.departure} 생활원 출발`;
+    meta = formatMinutesLeft(status.minutesLeft);
   }
 
   if (!text) {
@@ -293,8 +299,8 @@ function ShuttleLine({ direction }: { direction: BusDirection }) {
         navigate(getPreferredBusUiRoute("shuttle", "인천대입구 셔틀"))
       }
     >
-      <ShuttleTag>셔틀</ShuttleTag>
-      <span>{text}</span>
+      <ShuttleText>{text}</ShuttleText>
+      <ShuttleMeta>{meta}</ShuttleMeta>
       <FiChevronRight size={16} aria-hidden="true" />
     </ShuttleLineButton>
   );
@@ -324,47 +330,10 @@ const focusRing = css`
   }
 `;
 
-const Card = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 100%;
-  padding: 20px;
-  border: 1px solid var(--border-default);
-  border-radius: 16px;
-  background: var(--bg-base);
-  box-sizing: border-box;
-`;
-
-const CardHeader = styled.div`
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-`;
-
-const CardTitle = styled.h2`
-  ${typography.title3}
-  margin: 0;
-  color: var(--text-primary);
-`;
-
-const RecommendNote = styled.span`
-  ${typography.caption1}
-  color: var(--gray-700);
-`;
-
 const ChipRow = styled.div`
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
-  margin: 0 -20px;
-  padding: 4px 20px;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
 `;
 
 const StopChip = styled.button<{ $selected: boolean }>`
@@ -372,7 +341,8 @@ const StopChip = styled.button<{ $selected: boolean }>`
   position: relative;
   flex-shrink: 0;
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 11px;
+  white-space: nowrap;
   border-radius: 999px;
   border: 1px solid
     ${({ $selected }) =>
@@ -396,17 +366,16 @@ const StopChip = styled.button<{ $selected: boolean }>`
 
 const FirstVisitHint = styled.p`
   ${typography.caption1}
-  margin: -6px 0 0;
+  margin: 0;
   color: var(--gray-700);
 `;
 
-const ArrivalList = styled.ul<{ $stale: boolean }>`
+const ArrivalList = styled.ul`
   display: flex;
   flex-direction: column;
   margin: 0;
   padding: 0;
   list-style: none;
-  opacity: ${({ $stale }) => ($stale ? 0.55 : 1)};
 
   li + li {
     border-top: 1px solid var(--border-default);
@@ -415,18 +384,29 @@ const ArrivalList = styled.ul<{ $stale: boolean }>`
 
 const ArrivalRow = styled.button`
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
+  grid-template-columns: 60px minmax(0, 1fr) auto 16px;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 52px;
-  padding: 6px 0;
+  gap: 10px;
+  width: calc(100% + 16px);
+  min-height: 56px;
+  margin: 0 -8px;
+  padding: 8px;
   border: 0;
+  border-radius: 10px;
   background: transparent;
   text-align: left;
   cursor: pointer;
+  transition: background-color 120ms ease-out;
+
+  &:active {
+    background: var(--bg-subtle);
+  }
 
   ${focusRing}
+`;
+
+const RowChevron = styled(FiChevronRight)`
+  color: var(--gray-500);
 `;
 
 const RouteNumber = styled.span`
@@ -445,15 +425,20 @@ const ArrivalText = styled.span`
   min-width: 0;
 `;
 
-const ArrivalTime = styled.span<{ $imminent: boolean; $muted: boolean }>`
-  ${typography.label1}
+/* 화면의 답은 남은 시간이다. 가장 빨리 오는 버스를 가장 크게 둔다. */
+const ArrivalTime = styled.span<{
+  $lead: boolean;
+  $imminent: boolean;
+  $muted: boolean;
+}>`
+  ${({ $lead }) => ($lead ? typography.title2 : typography.title3)}
   font-variant-numeric: tabular-nums;
-  font-weight: ${({ $imminent }) => ($imminent ? 700 : 500)};
+  font-weight: 700;
   color: ${({ $imminent, $muted }) =>
     $imminent
       ? "var(--interactive-primary)"
       : $muted
-        ? "var(--gray-700)"
+        ? "var(--gray-600)"
         : "var(--text-primary)"};
 `;
 
@@ -467,8 +452,7 @@ const CardFooter = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
-  padding-top: 4px;
+  margin-bottom: -8px;
 `;
 
 const UpdatedText = styled.span`
@@ -493,13 +477,12 @@ const TextLinkButton = styled.button`
   ${focusRing}
 `;
 
+/* 빈 상태·오류는 따로 상자를 두지 않고 카드 안 목록 자리에 그대로 들어간다. */
 const StateBox = styled.div`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 16px;
-  border-radius: 12px;
-  background: var(--bg-subtle);
+  padding: 8px 0 0;
   word-break: keep-all;
 `;
 
@@ -576,31 +559,36 @@ const ShuttleLineButton = styled.button`
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid var(--border-default);
-  border-radius: 12px;
+  min-height: 52px;
+  margin: 0 -20px -20px;
+  padding: 0 20px;
+  border: 0;
+  border-top: 1px solid var(--border-default);
+  border-radius: 0 0 16px 16px;
   background: var(--bg-subtle);
   color: var(--text-secondary);
   text-align: left;
   cursor: pointer;
 
-  span:nth-child(2) {
-    flex: 1;
-    min-width: 0;
+  svg {
+    flex-shrink: 0;
+    color: var(--gray-500);
   }
 
   ${focusRing}
 `;
 
-const ShuttleTag = styled.span`
-  ${typography.label3}
+const ShuttleText = styled.span`
+  flex: 1;
+  min-width: 0;
+  word-break: keep-all;
+`;
+
+const ShuttleMeta = styled.span`
+  ${typography.caption1}
   flex-shrink: 0;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--bg-muted);
   color: var(--gray-700);
-  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 `;
 
 const SkeletonList = styled.div`

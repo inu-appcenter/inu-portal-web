@@ -1,30 +1,61 @@
+import { useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import styled from "styled-components";
-import BusCardSection from "@/components/mobile/bus/goHomeSchool/BusCardSection.tsx";
+import CategorySelectorNew from "@/components/mobile/common/CategorySelectorNew";
 import BusHubNowCard from "@/components/mobile/bus/hub/BusHubNowCard";
+import BusHubShuttlePanel from "@/components/mobile/bus/hub/BusHubShuttlePanel";
 import { useHeader } from "@/context/HeaderContext";
+import { useRecommendedBusDirection } from "@/hooks/useBusDirection";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
-import { typography } from "@/styles/typography";
 
 const BUS_PAGE_TABLET_MEDIA = "(min-width: 760px)";
-const BUS_PAGE_DESKTOP_MAX_WIDTH = "1180px";
+
+type HubTab = "go-school" | "go-home" | "shuttle";
+
+const HUB_TABS: Array<{ label: string; value: HubTab }> = [
+  { label: "학교 갈래요", value: "go-school" },
+  { label: "집 갈래요", value: "go-home" },
+  { label: "셔틀버스", value: "shuttle" },
+];
+
+function isHubTab(value: string | null): value is HubTab {
+  return HUB_TABS.some((tab) => tab.value === value);
+}
 
 export default function MobileBusPage() {
+  const [searchParams] = useSearchParams();
+  const recommended = useRecommendedBusDirection();
+  // 사용자가 고른 탭은 URL에 남기고(뒤로 가기·새로고침 유지), 없으면 시간표·시각 기준 추천 방향을 연다.
+  const tabParam = searchParams.get("tab");
+  const tab = isHubTab(tabParam) ? tabParam : recommended;
+
+  // 헤더 설정은 참조가 바뀔 때마다 다시 그려지므로 요소를 메모해 둔다.
+  const subHeader = useMemo(
+    () => (
+      <CategorySelectorNew
+        categories={HUB_TABS}
+        selectedCategory={tab}
+        queryParam="tab"
+        paramsToReset={[]}
+      />
+    ),
+    [tab],
+  );
+
   useHeader({
     title: "인입런",
-    subHeader: null,
+    subHeader,
+    floatingSubHeader: true,
     hasback: false,
   });
 
   return (
     <MobileBusPageWrapper>
-      <NowArea>
-        <BusHubNowCard />
-      </NowArea>
-
-      <BusCardArea aria-labelledby="bus-hub-browse-title">
-        <SectionTitle id="bus-hub-browse-title">노선 전체 보기</SectionTitle>
-        <BusCardSection />
-      </BusCardArea>
+      {tab === "shuttle" ? (
+        <BusHubShuttlePanel />
+      ) : (
+        <BusHubNowCard direction={tab} />
+      )}
     </MobileBusPageWrapper>
   );
 }
@@ -45,30 +76,7 @@ const MobileBusPageWrapper = styled.div`
   }
 
   @media ${DESKTOP_MEDIA} {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(320px, 0.9fr);
-    gap: 24px;
-    align-items: start;
-    width: min(100%, ${BUS_PAGE_DESKTOP_MAX_WIDTH});
+    width: min(100%, 720px);
     padding: calc(var(--header-height, 56px) + 12px) 0 40px;
   }
-`;
-
-const NowArea = styled.div`
-  width: 100%;
-  min-width: 0;
-`;
-
-const BusCardArea = styled.section`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: 100%;
-  min-width: 0;
-`;
-
-const SectionTitle = styled.h2`
-  ${typography.title4}
-  margin: 0;
-  color: var(--text-secondary);
 `;
