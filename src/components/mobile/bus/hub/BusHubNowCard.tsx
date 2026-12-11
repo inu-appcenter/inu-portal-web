@@ -48,8 +48,11 @@ const FILL_ROUTE_COUNT = 3;
  */
 export default function BusHubNowCard({
   direction,
+  isActive = true,
 }: {
   direction: BusDirection;
+  /** 지금 보이는 탭인지. 옆으로 숨은 탭은 한 번만 불러오고 자동 갱신은 쉰다. */
+  isActive?: boolean;
 }) {
   const navigate = useNavigate();
   const { groups, isLoading: isRoutesLoading } = useBusStopGroups(direction);
@@ -124,6 +127,7 @@ export default function BusHubNowCard({
           <StopArrivals
             key={selectedGroup.key}
             group={selectedGroup}
+            isActive={isActive}
             onOpen={() => openStop(selectedGroup)}
           />
         </>
@@ -136,13 +140,25 @@ export default function BusHubNowCard({
 
 function StopArrivals({
   group,
+  isActive,
   onOpen,
 }: {
   group: BusStopGroup;
+  isActive: boolean;
   onOpen: () => void;
 }) {
+  // 넘기는 순간 빈 카드가 보이지 않게 숨은 탭도 첫 조회는 한다.
+  const [hasSettled, setHasSettled] = useState(false);
   const { busArrivalList, isLoading, isError, isFetching, refetch, lastUpdated } =
-    useBusArrival(group.bstopId, group.busList, Boolean(group.bstopId));
+    useBusArrival(
+      group.bstopId,
+      group.busList,
+      Boolean(group.bstopId) && (isActive || !hasSettled),
+    );
+
+  if (!hasSettled && (busArrivalList.length > 0 || isError)) {
+    setHasSettled(true);
+  }
 
   const sortedBuses = useMemo(
     () =>

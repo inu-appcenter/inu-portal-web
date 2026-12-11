@@ -7,6 +7,7 @@ import SwipeChevronGuides from "@/components/mobile/common/SwipeChevronGuides";
 import { Swiper as SwiperClass } from "swiper";
 import "swiper/css";
 import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
+import { useSwiperAutoHeight } from "@/hooks/useSwiperAutoHeight";
 import MichuholShuttle from "@/components/mobile/bus/shuttle/MichuholShuttle";
 import SubwayShuttle from "@/components/mobile/bus/shuttle/SubwayShuttle";
 import SchoolShuttle from "@/components/mobile/bus/shuttle/SchoolShuttle";
@@ -137,23 +138,7 @@ export default function BusInfoPage() {
     }
   }, [selectedTab, swiperRef]);
 
-  // 슬라이드 내용 높이가 바뀌면(원본 이미지 펼치기, 이미지 로드) 스와이퍼 높이도 따라가게 한다.
-  useEffect(() => {
-    if (!swiperRef || typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(() => {
-      if (!swiperRef.destroyed) {
-        swiperRef.updateAutoHeight(0);
-      }
-    });
-    swiperRef.slides.forEach((slide) => {
-      if (slide.firstElementChild) {
-        observer.observe(slide.firstElementChild);
-      }
-    });
-    return () => observer.disconnect();
-  }, [swiperRef, tabList.length]);
+  useSwiperAutoHeight(swiperRef, tabList.length);
 
   const subHeader = useMemo(() => {
     if (tabList.length === 0) return null;
