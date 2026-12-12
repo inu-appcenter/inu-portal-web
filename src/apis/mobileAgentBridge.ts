@@ -165,6 +165,14 @@ async function sendBridgeAction<T = any>(type: string, payload?: any, timeoutMs 
 }
 
 /**
+ * 에이전트 작업 화면(앱의 숨은 웹뷰) 보기 명령: 보여 주기·숨기기·넘겨받기/돌려주기·요소 강조.
+ * 화면은 앱 안에서만 보여 주고 서버로 보내지 않는다. 응답 data.state는 현재 작업 화면 상태.
+ */
+export async function sendAgentBrowserViewerCommand(command: Record<string, unknown>): Promise<AgentActionResult<{ state?: unknown }>> {
+  return portalWebBridge.sendAction("agentBrowserViewer", command, 5000);
+}
+
+/**
  * 동의 시트 후 재시도용 실행 헬퍼
  */
 export async function withPortalConsent<T extends { errorCode?: string }>(run: () => Promise<T>): Promise<T> {

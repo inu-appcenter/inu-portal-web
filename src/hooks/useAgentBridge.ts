@@ -7,6 +7,7 @@ import {
   withPortalConsent,
   registerLocalWatchJobInApp,
   cancelLocalWatchJobInApp,
+  sendAgentBrowserViewerCommand,
 } from "@/apis/mobileAgentBridge";
 import {
   hasPortalSyncConsent,
@@ -286,6 +287,12 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
               errorMessage: relayErr?.message || "기기 브릿지 중계 중 오류가 발생했습니다.",
             });
           }
+        } else if (data.type === "AGENT_BROWSER_VIEWER" && data.command) {
+          // 에이전트 작업 화면(앱 숨은 웹뷰) 보기·넘겨받기 명령을 앱으로 중계
+          const res = await sendAgentBrowserViewerCommand(data.command);
+          if (res?.data?.state) {
+            postToIframe({ type: "AGENT_BROWSER_STATE", state: res.data.state });
+          }
         } else if (data.type === "REGISTER_LOCAL_WATCH_JOB" && data.payload) {
           console.log("[useAgentBridge] Registering local watch job:", data.payload);
           await registerLocalWatchJobInApp(data.payload);
@@ -297,8 +304,17 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
     };
 
     window.addEventListener("message", handleMessage);
+    // 앱이 알려 주는 작업 화면 상태(누가 조작 중인지, 어느 페이지인지)를 에이전트 iframe에 그대로 전달
+    const handleViewerState = (event: Event) => {
+      const detail = (event as CustomEvent).detail;
+      if (detail?.type === "agentBrowserState" && detail.data) {
+        postToIframe({ type: "AGENT_BROWSER_STATE", state: detail.data });
+      }
+    };
+    window.addEventListener("intipAgentResult", handleViewerState);
     return () => {
       window.removeEventListener("message", handleMessage);
+      window.removeEventListener("intipAgentResult", handleViewerState);
     };
   }, [navigate, postActionResultToIframe, postToIframe, sendClientContextToIframe]);
 
