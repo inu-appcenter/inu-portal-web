@@ -42,6 +42,9 @@ interface UseAgentBridgeOptions {
   onExpandToFullscreen?: (payload: AgentExpandPayload) => void;
 }
 
+/** 에이전트 화면에 로그인 안내를 보여 준 뒤 포털 연동 창을 띄우기까지 기다리는 시간 */
+const PORTAL_AUTH_NOTICE_MS = 1200;
+
 export function useAgentBridge(options?: UseAgentBridgeOptions) {
   const navigate = useNavigate();
   const iframeRef = useRef<HTMLIFrameElement>(null);
@@ -272,11 +275,13 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
                 requestId: data.requestId,
                 instruction: data.instruction,
               };
+              // 에이전트 화면이 "포털 로그인이 필요해요" 카드를 먼저 보여 준 뒤 연동 창을 연다
               postToIframe({
                 type: "AGENT_ACTION_WAITING_USER",
                 requestId: data.requestId,
+                reason: "PORTAL_AUTH",
               });
-              setIsPortalModalOpen(true);
+              setTimeout(() => setIsPortalModalOpen(true), PORTAL_AUTH_NOTICE_MS);
               return;
             }
             postActionResultToIframe(data.requestId, result);
