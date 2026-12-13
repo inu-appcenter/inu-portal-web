@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
 import { ChevronRight } from "lucide-react";
 
@@ -8,13 +9,28 @@ interface PlaceListProps {
   entries: CampusPlaceEntry[];
   selectedEntryId: string | null;
   onSelectEntry: (entry: CampusPlaceEntry, source: "List") => void;
+  getInitialScrollTop?: () => number;
+  onScrollPositionChange?: (scrollTop: number) => void;
 }
 
 const PlaceList = ({
   entries,
   selectedEntryId,
   onSelectEntry,
+  getInitialScrollTop,
+  onScrollPositionChange,
 }: PlaceListProps) => {
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  useLayoutEffect(() => {
+    const savedScrollTop = getInitialScrollTop?.() ?? 0;
+    if (listRef.current && savedScrollTop > 0) {
+      listRef.current.scrollTop = savedScrollTop;
+    }
+    // 마운트 시(상세에서 목록 복귀 시) 직전 스크롤 위치 복원
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (entries.length === 0) {
     return (
       <EmptyContainer>
@@ -25,7 +41,12 @@ const PlaceList = ({
   }
 
   return (
-    <ListWrapper>
+    <ListWrapper
+      ref={listRef}
+      onScroll={(e) => {
+        onScrollPositionChange?.(e.currentTarget.scrollTop);
+      }}
+    >
       {entries.map((entry) => {
         const isSelected = entry.id === selectedEntryId;
         const iconSrc = MAP_TAB_CONFIG[entry.tab].getIcon(entry.place);

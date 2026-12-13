@@ -32,6 +32,7 @@ interface MapSearchHeaderProps {
   searchQuery: string;
   onChangeSearchQuery: (query: string) => void;
   onSelectSearchResult: (entry: CampusPlaceEntry) => void;
+  onSearchFocus?: () => void;
 }
 
 const MapSearchHeader = ({
@@ -43,6 +44,7 @@ const MapSearchHeader = ({
   searchQuery,
   onChangeSearchQuery,
   onSelectSearchResult,
+  onSearchFocus,
 }: MapSearchHeaderProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -85,7 +87,15 @@ const MapSearchHeader = ({
 
   return (
     <Wrapper ref={containerRef} $isDesktop={isDesktop}>
-      <SearchFieldBox $isDesktop={isDesktop}>
+      <SearchFieldBox
+        $isDesktop={isDesktop}
+        onClick={(e) => {
+          if ((e.target as HTMLElement).closest("button")) {
+            return;
+          }
+          inputRef.current?.focus();
+        }}
+      >
         <SearchIconWrapper aria-hidden="true">
           <Search size={18} />
         </SearchIconWrapper>
@@ -98,6 +108,7 @@ const MapSearchHeader = ({
             setIsDropdownOpen(true);
           }}
           onFocus={() => {
+            onSearchFocus?.();
             if (hasQuery) {
               setIsDropdownOpen(true);
             }
@@ -213,7 +224,7 @@ const Wrapper = styled.div<{ $isDesktop: boolean }>`
         top: calc(var(--header-height, 76px) + 4px);
         left: 16px;
         right: 16px;
-        z-index: 25;
+        z-index: 45;
         display: flex;
         flex-direction: column;
         gap: 8px;
