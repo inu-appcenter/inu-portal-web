@@ -1,11 +1,12 @@
-import { useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 
 import type {
   ServerCampusPlaceCategory,
   ServerCampusType,
 } from "@/apis/campusMap";
-import type { PlaceFormValues } from "../utils/placeForm";
+import { useSchoolDepartmentsQuery } from "@/hooks/useCampusPlaces";
+import type { PlaceFormValues, SelectedDepartmentItem } from "../utils/placeForm";
 import {
   FieldGroup,
   FieldLabel,
@@ -53,12 +54,53 @@ const PlaceFormFields = ({
   summaryPlaceholder,
 }: PlaceFormFieldsProps) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [deptSearch, setDeptSearch] = useState("");
+  const schoolDepartmentsQuery = useSchoolDepartmentsQuery();
+
+  const filteredOfficialDepartments = useMemo(() => {
+    const list = schoolDepartmentsQuery.data ?? [];
+    const q = deptSearch.trim().toLowerCase();
+    const selectedCodes = new Set(
+      values.selectedDepartments.map((d) => d.code).filter(Boolean),
+    );
+    const selectedNames = new Set(values.selectedDepartments.map((d) => d.name));
+
+    const available = list.filter(
+      (item) => !selectedCodes.has(item.code) && !selectedNames.has(item.name),
+    );
+    if (!q) {
+      return available.slice(0, 8);
+    }
+    return available
+      .filter(
+        (item) =>
+          item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q),
+      )
+      .slice(0, 12);
+  }, [schoolDepartmentsQuery.data, deptSearch, values.selectedDepartments]);
 
   const updateField = <K extends keyof PlaceFormValues>(
     key: K,
     val: PlaceFormValues[K],
   ) => {
     onChange({ ...values, [key]: val });
+  };
+
+  const handleAddDepartment = (dept: SelectedDepartmentItem) => {
+    const exists = values.selectedDepartments.some(
+      (item) =>
+        (dept.code && item.code === dept.code) || item.name === dept.name,
+    );
+    if (exists) return;
+    updateField("selectedDepartments", [...values.selectedDepartments, dept]);
+    setDeptSearch("");
+  };
+
+  const handleRemoveDepartment = (index: number) => {
+    updateField(
+      "selectedDepartments",
+      values.selectedDepartments.filter((_, i) => i !== index),
+    );
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -146,13 +188,58 @@ const PlaceFormFields = ({
 
       {values.category === "BUILDING" && (
         <FieldGroup>
-          <FieldLabel htmlFor="place-departments">입주 학과 (쉼표 구분)</FieldLabel>
+          <FieldLabel htmlFor="place-dept-search">입주 학과 (학교 동기화 목록)</FieldLabel>
+          {values.selectedDepartments.length > 0 && (
+            <SelectedDeptWrap>
+              {values.selectedDepartments.map((dept, index) => (
+                <SelectedDeptChip
+                  key={`${dept.code ?? dept.name}-${index}`}
+                  type="button"
+                  onClick={() => handleRemoveDepartment(index)}
+                  aria-label={`${dept.name} 제거`}
+                >
+                  <span>{dept.name}</span>
+                  <RemoveMark aria-hidden="true">✕</RemoveMark>
+                </SelectedDeptChip>
+              ))}
+            </SelectedDeptWrap>
+          )}
+
           <TextInput
-            id="place-departments"
-            value={values.departmentsText}
-            onChange={(e) => updateField("departmentsText", e.target.value)}
-            placeholder="예: 컴퓨터공학부, 정보통신공학과"
+            id="place-dept-search"
+            value={deptSearch}
+            onChange={(e) => setDeptSearch(e.target.value)}
+            placeholder="학과명 검색 후 선택 (예: 컴퓨터공학부)"
           />
+
+          {filteredOfficialDepartments.length > 0 && (
+            <DeptSuggestList>
+              {filteredOfficialDepartments.map((dept) => (
+                <DeptSuggestButton
+                  key={dept.code}
+                  type="button"
+                  onClick={() =>
+                    handleAddDepartment({ code: dept.code, name: dept.name })
+                  }
+                >
+                  <span>{dept.name}</span>
+                  <DeptCodeHint>{dept.code}</DeptCodeHint>
+                </DeptSuggestButton>
+              ))}
+            </DeptSuggestList>
+          )}
+
+          {deptSearch.trim().length > 0 &&
+            !filteredOfficialDepartments.some(
+              (d) => d.name === deptSearch.trim(),
+            ) && (
+              <CustomDeptButton
+                type="button"
+                onClick={() => handleAddDepartment({ name: deptSearch.trim() })}
+              >
+                &ldquo;{deptSearch.trim()}&rdquo; 직접 추가
+              </CustomDeptButton>
+            )}
         </FieldGroup>
       )}
 
@@ -332,4 +419,85 @@ const UploadButton = styled.button`
 
 const HiddenFileInput = styled.input`
   display: none;
+`;
+
+const SelectedDeptWrap = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+`;
+
+const SelectedDeptChip = styled.button`
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-brand-subtle);
+  border-radius: 8px;
+  background: var(--blue-50);
+  color: var(--interactive-primary);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+
+  &:active {
+    opacity: 0.85;
+  }
+`;
+
+const RemoveMark = styled.span`
+  font-size: 11px;
+  opacity: 0.75;
+`;
+
+const DeptSuggestList = styled.div`
+  display: flex;
+  flex-direction: column;
+  max-height: 168px;
+  overflow-y: auto;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: var(--bg-base);
+`;
+
+const DeptSuggestButton = styled.button`
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  cursor: pointer;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:active {
+    background: var(--bg-subtle);
+  }
+`;
+
+const DeptCodeHint = styled.span`
+  font-size: 11px;
+  color: var(--text-tertiary);
+`;
+
+const CustomDeptButton = styled.button`
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--border-strong);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
 `;

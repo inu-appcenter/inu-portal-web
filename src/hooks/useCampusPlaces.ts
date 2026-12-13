@@ -10,6 +10,7 @@ import {
   createCampusPlace,
   fetchCampusPlaceRevisions,
   fetchCampusPlaces,
+  fetchPublicSchoolDepartments,
   reportCampusPlace,
   rollbackCampusPlace,
   updateCampusPlace,
@@ -20,7 +21,17 @@ import { CampusPlaceEntry, getAllCampusEntries } from "@/components/map/utils/ca
 export const CAMPUS_MAP_QUERY_KEYS = {
   places: ["campus-map", "places"] as const,
   revisions: (placeId: number) => ["campus-map", "revisions", placeId] as const,
+  departments: ["campus-map", "school-departments"] as const,
 };
+
+export function useSchoolDepartmentsQuery() {
+  return useQuery({
+    queryKey: CAMPUS_MAP_QUERY_KEYS.departments,
+    queryFn: fetchPublicSchoolDepartments,
+    staleTime: 10 * 60_000,
+    retry: 1,
+  });
+}
 
 export function useCampusPlacesQuery() {
   const query = useQuery({

@@ -144,4 +144,57 @@ describe("campusSearch", () => {
     expect(findSchoolEntryByRoom("99-101", dynamicEntries)?.placeId).toBe(301);
     expect(searchCampusPlaces("인공지능", dynamicEntries)).toHaveLength(1);
   });
+
+  it("adaptCampusPlaceDto는 공식 departments를 우선 사용하고 example.com 링크를 제거한다", () => {
+    const resolvedEntry = adaptCampusPlaceDto({
+      id: 401,
+      category: "BUILDING",
+      campus: "SONGDO",
+      name: "정보기술대학",
+      locationLabel: "7호관",
+      latitude: 37.374,
+      longitude: 126.634,
+      attributes: {
+        departments: [{ name: "컴퓨터공학부", link: "https://www.example.com/컴퓨터공학부" }],
+      },
+      departments: [
+        {
+          code: "0000077",
+          name: "컴퓨터공학부",
+          homepageUrl: "https://cse.inu.ac.kr",
+          noticeUrl: "https://cse.inu.ac.kr/isis/3519/subview.do",
+          noticeAvailable: true,
+        },
+      ],
+    });
+
+    expect(resolvedEntry.place.schoolPlaceInfo).toEqual([
+      {
+        code: "0000077",
+        name: "컴퓨터공학부",
+        link: "https://cse.inu.ac.kr",
+      },
+    ]);
+
+    const legacyExampleEntry = adaptCampusPlaceDto({
+      id: 402,
+      category: "BUILDING",
+      campus: "SONGDO",
+      name: "자연과학대학",
+      locationLabel: "5호관",
+      latitude: 37.374,
+      longitude: 126.634,
+      attributes: {
+        departments: [{ name: "수학과", link: "https://www.example.com/수학과" }],
+      },
+    });
+
+    expect(legacyExampleEntry.place.schoolPlaceInfo).toEqual([
+      {
+        code: undefined,
+        name: "수학과",
+        link: "",
+      },
+    ]);
+  });
 });

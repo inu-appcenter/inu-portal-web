@@ -138,11 +138,32 @@ const PlaceDetailView = ({
           <Section>
             <SectionTitle>학과</SectionTitle>
             <DepartmentGrid>
-              {departments.map((dept, index) => (
-                <DepartmentChip key={`${dept.name}-${index}`}>
-                  {dept.name}
-                </DepartmentChip>
-              ))}
+              {departments.map((dept, index) => {
+                const hasOfficialLink =
+                  Boolean(dept.link) &&
+                  /^https?:\/\//i.test(dept.link) &&
+                  !dept.link.toLowerCase().includes("example.com");
+
+                if (hasOfficialLink) {
+                  return (
+                    <DepartmentLinkChip
+                      key={`${dept.code ?? dept.name}-${index}`}
+                      href={dept.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>{dept.name}</span>
+                      <ExternalLink size={12} />
+                    </DepartmentLinkChip>
+                  );
+                }
+
+                return (
+                  <DepartmentChip key={`${dept.code ?? dept.name}-${index}`}>
+                    {dept.name}
+                  </DepartmentChip>
+                );
+              })}
             </DepartmentGrid>
           </Section>
         )}
@@ -419,6 +440,29 @@ const DepartmentChip = styled.span`
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
+`;
+
+const DepartmentLinkChip = styled.a`
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.12s ease;
+
+  &:active {
+    background: var(--bg-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const SpecGrid = styled.div`

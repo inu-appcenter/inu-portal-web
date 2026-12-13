@@ -21,6 +21,20 @@ export type ServerCampusType = "SONGDO" | "MICHUHOL" | null;
 
 export type RevisionActionType = "CREATE" | "UPDATE" | "ROLLBACK" | "ARCHIVE";
 
+export interface CampusPlaceDepartmentDto {
+  code?: string | null;
+  name?: string;
+  homepageUrl?: string | null;
+  noticeUrl?: string | null;
+  noticeAvailable?: boolean;
+}
+
+export interface PublicSchoolDepartmentDto {
+  code: string;
+  name: string;
+  noticeAvailable: boolean;
+}
+
 export interface CampusPlaceDto {
   id?: number;
   legacyKey?: string | null;
@@ -33,6 +47,7 @@ export interface CampusPlaceDto {
   latitude?: number | string;
   longitude?: number | string;
   attributes?: Record<string, unknown> | null;
+  departments?: CampusPlaceDepartmentDto[] | null;
   note?: string | null;
   imageUrls?: string[] | null;
   currentVersion?: number;
@@ -162,25 +177,56 @@ function mapServerCategoryToPlaceCategory(
   }
 }
 
-function parseDepartmentsAttr(raw: unknown): Place["schoolPlaceInfo"] {
-  if (!Array.isArray(raw)) return null;
-  const list = raw
+function sanitizeDepartmentLink(raw: unknown): string {
+  if (typeof raw !== "string") return "";
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.toLowerCase().includes("example.com")) {
+    return "";
+  }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return trimmed;
+  }
+  return "";
+}
+
+function parseDepartmentsFromDto(
+  dtoDepartments: CampusPlaceDepartmentDto[] | null | undefined,
+  rawAttrDepartments: unknown,
+): Place["schoolPlaceInfo"] {
+  if (Array.isArray(dtoDepartments) && dtoDepartments.length > 0) {
+    const resolved = dtoDepartments
+      .map((item) => {
+        const name = typeof item?.name === "string" ? item.name.trim() : "";
+        if (!name) return null;
+        return {
+          code: typeof item.code === "string" && item.code.trim() ? item.code.trim() : undefined,
+          name,
+          link: sanitizeDepartmentLink(item.homepageUrl),
+        };
+      })
+      .filter((v): v is NonNullable<typeof v> => v !== null);
+    if (resolved.length > 0) return resolved;
+  }
+
+  if (!Array.isArray(rawAttrDepartments)) return null;
+  const list = rawAttrDepartments
     .map((item) => {
       if (typeof item === "string" && item.trim()) {
         return { name: item.trim(), link: "" };
       }
       if (item && typeof item === "object") {
-        const obj = item as { name?: unknown; link?: unknown };
+        const obj = item as { code?: unknown; name?: unknown; link?: unknown };
         if (typeof obj.name === "string" && obj.name.trim()) {
           return {
+            code: typeof obj.code === "string" && obj.code.trim() ? obj.code.trim() : undefined,
             name: obj.name.trim(),
-            link: typeof obj.link === "string" ? obj.link : "",
+            link: sanitizeDepartmentLink(obj.link),
           };
         }
       }
       return null;
     })
-    .filter((v): v is { name: string; link: string } => v !== null);
+    .filter((v): v is NonNullable<typeof v> => v !== null);
 
   return list.length > 0 ? list : null;
 }
@@ -230,7 +276,10 @@ export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
     place_name: name,
     category: placeCategory,
     restareaInfo: parseRestAreaInfo(tab, dto?.roomNumber, attributes),
-    schoolPlaceInfo: tab === "학교" ? parseDepartmentsAttr(attributes.departments) : null,
+    schoolPlaceInfo:
+      tab === "학교"
+        ? parseDepartmentsFromDto(dto?.departments, attributes.departments)
+        : null,
     cafePlaceInfo: tab === "카페" ? { name } : null,
     restaurantInfo: tab === "식당" ? { name } : null,
     note: dto?.note ?? "",
@@ -269,6 +318,13 @@ export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
     subCategory: dto?.subCategory ?? null,
     roomNumber: dto?.roomNumber ?? null,
   };
+}
+
+export async function fetchPublicSchoolDepartments(): Promise<PublicSchoolDepartmentDto[]> {
+  const { data } = await axiosInstance.get<ApiEnvelope<PublicSchoolDepartmentDto[]>>(
+    "/api/departments",
+  );
+  return Array.isArray(data?.data) ? data.data : [];
 }
 
 export async function fetchCampusPlaces(): Promise<CampusPlaceDto[]> {

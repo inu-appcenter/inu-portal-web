@@ -4,6 +4,11 @@ import type {
 } from "@/apis/campusMap";
 import type { CampusPlaceEntry } from "./campusSearch";
 
+export interface SelectedDepartmentItem {
+  code?: string;
+  name: string;
+}
+
 export interface PlaceFormValues {
   category: ServerCampusPlaceCategory;
   campus: ServerCampusType;
@@ -13,7 +18,7 @@ export interface PlaceFormValues {
   roomNumber: string;
   latitude: number;
   longitude: number;
-  departmentsText: string;
+  selectedDepartments: SelectedDepartmentItem[];
   hasFemaleProducts: string;
   bedCount: string;
   hasChangingRoom: string;
@@ -45,10 +50,14 @@ export function createFormValuesFromEntry(entry: CampusPlaceEntry): PlaceFormVal
         ? "SONGDO"
         : null;
 
-  const departmentsText = (place.schoolPlaceInfo ?? [])
-    .map((d) => d.name)
-    .filter(Boolean)
-    .join(", ");
+  const selectedDepartments: SelectedDepartmentItem[] = (
+    place.schoolPlaceInfo ?? []
+  )
+    .filter((d) => Boolean(d.name?.trim()))
+    .map((d) => ({
+      ...(d.code ? { code: d.code } : {}),
+      name: d.name.trim(),
+    }));
 
   const rest = place.restareaInfo;
 
@@ -61,7 +70,7 @@ export function createFormValuesFromEntry(entry: CampusPlaceEntry): PlaceFormVal
     roomNumber: entry.roomNumber ?? rest?.roomNumber ?? "",
     latitude: Number(place.latitude),
     longitude: Number(place.longitude),
-    departmentsText,
+    selectedDepartments,
     hasFemaleProducts: parseTriStateFromPlace(rest?.hasFemaleProducts),
     bedCount: rest?.bedCount != null ? String(rest.bedCount) : "미확인",
     hasChangingRoom: parseTriStateFromPlace(rest?.hasChangingRoom),
@@ -82,7 +91,7 @@ export function createEmptyFormValues(lat: number, lng: number): PlaceFormValues
     roomNumber: "",
     latitude: lat,
     longitude: lng,
-    departmentsText: "",
+    selectedDepartments: [],
     hasFemaleProducts: "미확인",
     bedCount: "미확인",
     hasChangingRoom: "미확인",
@@ -95,12 +104,22 @@ export function createEmptyFormValues(lat: number, lng: number): PlaceFormValues
 
 export function buildAttributesFromForm(values: PlaceFormValues): Record<string, unknown> {
   if (values.category === "BUILDING") {
-    const departments = values.departmentsText
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .map((name) => ({ name, link: "" }));
-    return departments.length > 0 ? { departments } : {};
+    const departmentCodes = values.selectedDepartments
+      .map((d) => d.code)
+      .filter((code): code is string => Boolean(code && code.trim()));
+    const departments = values.selectedDepartments.map((d) => ({
+      ...(d.code ? { code: d.code } : {}),
+      name: d.name,
+      link: "",
+    }));
+    const result: Record<string, unknown> = {};
+    if (departmentCodes.length > 0) {
+      result.departmentCodes = departmentCodes;
+    }
+    if (departments.length > 0) {
+      result.departments = departments;
+    }
+    return result;
   }
 
   if (values.category === "RESTROOM") {
