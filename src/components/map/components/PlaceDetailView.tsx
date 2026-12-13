@@ -90,7 +90,7 @@ const PlaceDetailView = ({ entry, onBackToList, onClose }: PlaceDetailViewProps)
 
         {tab === "학교" && departments.length > 0 && (
           <Section>
-            <SectionTitle>입주 학과</SectionTitle>
+            <SectionTitle>학과</SectionTitle>
             <DepartmentGrid>
               {departments.map((dept, index) => (
                 <DepartmentChip key={`${dept.name}-${index}`}>
