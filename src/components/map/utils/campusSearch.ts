@@ -24,6 +24,16 @@ export interface CampusPlaceEntry {
   subtitle: string;
   campus: "송도캠퍼스" | "미추홀캠퍼스" | null;
   searchText: string;
+  placeId?: number;
+  currentVersion?: number;
+  lastEditorNickname?: string;
+  updatedAt?: string;
+  imageUrls?: string[];
+  source?: "server" | "local";
+  rawAttributes?: Record<string, unknown>;
+  serverCategory?: string;
+  subCategory?: string | null;
+  roomNumber?: string | null;
 }
 
 export const SONGDO_COORD: CampusCoord = {
@@ -58,7 +68,10 @@ function resolveCampus(place: Place): "송도캠퍼스" | "미추홀캠퍼스" |
   return null;
 }
 
-function buildTitleAndSubtitle(tab: TabType, place: Place): { title: string; subtitle: string } {
+export function buildTitleAndSubtitle(
+  tab: TabType,
+  place: Place,
+): { title: string; subtitle: string } {
   switch (tab) {
     case "학교":
       return {
@@ -90,7 +103,7 @@ function buildTitleAndSubtitle(tab: TabType, place: Place): { title: string; sub
   }
 }
 
-function buildSearchText(place: Place, title: string, subtitle: string): string {
+export function buildSearchText(place: Place, title: string, subtitle: string): string {
   const parts: string[] = [
     title,
     subtitle,
@@ -143,8 +156,11 @@ const ALL_CAMPUS_ENTRIES: CampusPlaceEntry[] = [
 export function getEntriesByTab(
   tab: TabType,
   campusFilter: CampusFilterType = "전체",
+  sourceEntries?: CampusPlaceEntry[],
 ): CampusPlaceEntry[] {
-  const entries = ENTRIES_BY_TAB[tab];
+  const entries = sourceEntries
+    ? sourceEntries.filter((entry) => entry.tab === tab)
+    : ENTRIES_BY_TAB[tab];
   if (tab !== "학교" || campusFilter === "전체") {
     return entries;
   }
@@ -155,15 +171,24 @@ export function getAllCampusEntries(): CampusPlaceEntry[] {
   return ALL_CAMPUS_ENTRIES;
 }
 
-export function findSchoolEntryByRoom(raw: string): CampusPlaceEntry | null {
+export function findSchoolEntryByRoom(
+  raw: string,
+  sourceEntries?: CampusPlaceEntry[],
+): CampusPlaceEntry | null {
   const key = extractBuildingKey(raw);
   if (!key) {
     return null;
   }
-  return ENTRIES_BY_TAB.학교.find((entry) => entry.place.location === `${key}호관`) ?? null;
+  const schoolEntries = sourceEntries
+    ? sourceEntries.filter((entry) => entry.tab === "학교")
+    : ENTRIES_BY_TAB.학교;
+  return schoolEntries.find((entry) => entry.place.location === `${key}호관`) ?? null;
 }
 
-export function searchCampusPlaces(query: string): CampusPlaceEntry[] {
+export function searchCampusPlaces(
+  query: string,
+  sourceEntries: CampusPlaceEntry[] = ALL_CAMPUS_ENTRIES,
+): CampusPlaceEntry[] {
   const normalized = query.trim().toLowerCase().replace(/\s+/g, " ");
   if (!normalized) {
     return [];
@@ -172,7 +197,7 @@ export function searchCampusPlaces(query: string): CampusPlaceEntry[] {
   const results: CampusPlaceEntry[] = [];
   const seenIds = new Set<string>();
 
-  const buildingMatch = findSchoolEntryByRoom(query);
+  const buildingMatch = findSchoolEntryByRoom(query, sourceEntries);
   if (buildingMatch) {
     results.push(buildingMatch);
     seenIds.add(buildingMatch.id);
@@ -180,7 +205,7 @@ export function searchCampusPlaces(query: string): CampusPlaceEntry[] {
 
   const tokens = normalized.split(" ").filter(Boolean);
 
-  for (const entry of ALL_CAMPUS_ENTRIES) {
+  for (const entry of sourceEntries) {
     if (seenIds.has(entry.id)) {
       continue;
     }

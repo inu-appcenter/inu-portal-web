@@ -33,6 +33,7 @@ interface MapSearchHeaderProps {
   onChangeSearchQuery: (query: string) => void;
   onSelectSearchResult: (entry: CampusPlaceEntry) => void;
   onSearchFocus?: () => void;
+  allEntries?: CampusPlaceEntry[];
 }
 
 const MapSearchHeader = ({
@@ -45,14 +46,15 @@ const MapSearchHeader = ({
   onChangeSearchQuery,
   onSelectSearchResult,
   onSearchFocus,
+  allEntries,
 }: MapSearchHeaderProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   const searchResults = useMemo(
-    () => searchCampusPlaces(searchQuery),
-    [searchQuery],
+    () => searchCampusPlaces(searchQuery, allEntries),
+    [searchQuery, allEntries],
   );
 
   const hasQuery = searchQuery.trim().length > 0;

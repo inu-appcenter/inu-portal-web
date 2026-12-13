@@ -11,6 +11,9 @@ interface PlaceDetailViewProps {
   onBackToList: () => void;
   onClose: () => void;
   onPreviewImage: (imageUrl: string, title: string) => void;
+  onEditPlace?: (entry: CampusPlaceEntry) => void;
+  onOpenRevisions?: (entry: CampusPlaceEntry) => void;
+  onReportPlace?: (entry: CampusPlaceEntry) => void;
 }
 
 type SpecTone = "positive" | "muted" | "neutral";
@@ -46,9 +49,13 @@ const PlaceDetailView = ({
   onBackToList,
   onClose,
   onPreviewImage,
+  onEditPlace,
+  onOpenRevisions,
+  onReportPlace,
 }: PlaceDetailViewProps) => {
   const { place, tab, title, subtitle } = entry;
-  const imageSrc = getPlaceImage(tab, place);
+  const serverImage = entry.imageUrls?.[0] ?? null;
+  const imageSrc = serverImage || getPlaceImage(tab, place);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
   const resolvedImageSrc = imageSrc
@@ -69,6 +76,17 @@ const PlaceDetailView = ({
         { name: "샤워실", ...formatBooleanSpec(restInfo.hasShowerRoom) },
       ]
     : [];
+
+  const hasDetailContent =
+    (tab === "학교" && departments.length > 0) ||
+    (tab === "휴게실" && restSpecs.length > 0) ||
+    place.note.trim().length > 0;
+
+  const showCategoryBadge = Boolean(place.category && place.category !== subtitle);
+  const showLocationBadge = Boolean(
+    tab !== "학교" && place.location && place.location !== subtitle,
+  );
+  const showBadges = showCategoryBadge || showLocationBadge;
 
   return (
     <DetailContainer>
@@ -107,10 +125,12 @@ const PlaceDetailView = ({
           <HeaderTextGroup>
             <Title>{title}</Title>
             <Subtitle>{subtitle}</Subtitle>
-            <BadgeRow>
-              <MetaBadge>{place.category}</MetaBadge>
-              {tab !== "학교" && <MetaBadge>{place.location}</MetaBadge>}
-            </BadgeRow>
+            {showBadges && (
+              <BadgeRow>
+                {showCategoryBadge && <MetaBadge>{place.category}</MetaBadge>}
+                {showLocationBadge && <MetaBadge>{place.location}</MetaBadge>}
+              </BadgeRow>
+            )}
           </HeaderTextGroup>
         </HeaderBlock>
 
@@ -118,11 +138,32 @@ const PlaceDetailView = ({
           <Section>
             <SectionTitle>학과</SectionTitle>
             <DepartmentGrid>
-              {departments.map((dept, index) => (
-                <DepartmentChip key={`${dept.name}-${index}`}>
-                  {dept.name}
-                </DepartmentChip>
-              ))}
+              {departments.map((dept, index) => {
+                const hasOfficialLink =
+                  Boolean(dept.link) &&
+                  /^https?:\/\//i.test(dept.link) &&
+                  !dept.link.toLowerCase().includes("example.com");
+
+                if (hasOfficialLink) {
+                  return (
+                    <DepartmentLinkChip
+                      key={`${dept.code ?? dept.name}-${index}`}
+                      href={dept.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span>{dept.name}</span>
+                      <ExternalLink size={12} />
+                    </DepartmentLinkChip>
+                  );
+                }
+
+                return (
+                  <DepartmentChip key={`${dept.code ?? dept.name}-${index}`}>
+                    {dept.name}
+                  </DepartmentChip>
+                );
+              })}
             </DepartmentGrid>
           </Section>
         )}
@@ -147,15 +188,59 @@ const PlaceDetailView = ({
             <NoteText>{place.note}</NoteText>
           </Section>
         )}
+
+        {!hasDetailContent && entry.placeId != null && onEditPlace && (
+          <EmptyGuideBox>
+            <EmptyGuideTitle>아직 등록된 안내가 없어요</EmptyGuideTitle>
+            <EmptyGuideDesc>
+              출입문 위치나 이용 팁 등 알고 있는 정보를 채워주세요.
+            </EmptyGuideDesc>
+            <EmptyGuideAction type="button" onClick={() => onEditPlace(entry)}>
+              안내 추가하기
+            </EmptyGuideAction>
+          </EmptyGuideBox>
+        )}
+
+        {entry.placeId != null && (
+          <WikiFooter>
+            <WikiFooterMeta>
+              최근 수정 {entry.lastEditorNickname || "학우"}
+            </WikiFooterMeta>
+            <WikiFooterLinks>
+              {onOpenRevisions && (
+                <WikiFooterLink type="button" onClick={() => onOpenRevisions(entry)}>
+                  수정 이력
+                </WikiFooterLink>
+              )}
+              {onOpenRevisions && onReportPlace && (
+                <FooterDot aria-hidden="true">·</FooterDot>
+              )}
+              {onReportPlace && (
+                <WikiFooterLink type="button" onClick={() => onReportPlace(entry)}>
+                  잘못된 정보 신고
+                </WikiFooterLink>
+              )}
+            </WikiFooterLinks>
+          </WikiFooter>
+        )}
       </ScrollBody>
 
       <CtaBar>
+        {entry.placeId != null && onEditPlace && (
+          <EditCtaButton type="button" onClick={() => onEditPlace(entry)}>
+            정보 수정
+          </EditCtaButton>
+        )}
         <DirectionsLink
           href={directionsUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
-          <span>카카오맵으로 길찾기</span>
+          <span>
+            {entry.placeId != null && onEditPlace
+              ? "카카오맵 길찾기"
+              : "카카오맵으로 길찾기"}
+          </span>
           <ExternalLink size={16} />
         </DirectionsLink>
       </CtaBar>
@@ -357,6 +442,29 @@ const DepartmentChip = styled.span`
   font-weight: 500;
 `;
 
+const DepartmentLinkChip = styled.a`
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.12s ease;
+
+  &:active {
+    background: var(--bg-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+`;
+
 const SpecGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -398,10 +506,38 @@ const NoteText = styled.p`
 const CtaBar = styled.div`
   flex-shrink: 0;
   padding-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const EditCtaButton = styled.button`
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+
+  &:active {
+    transform: scale(0.98);
+    background: var(--bg-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const DirectionsLink = styled.a`
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 48px;
   border-radius: 14px;
   background: var(--interactive-primary);
@@ -424,4 +560,85 @@ const DirectionsLink = styled.a`
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
   }
+`;
+
+const EmptyGuideBox = styled.div`
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+`;
+
+const EmptyGuideTitle = styled.strong`
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+`;
+
+const EmptyGuideDesc = styled.p`
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+`;
+
+const EmptyGuideAction = styled.button`
+  margin-top: 4px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    background: var(--bg-muted);
+  }
+`;
+
+const WikiFooter = styled.div`
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+`;
+
+const WikiFooterMeta = styled.span`
+  font-size: 12px;
+  color: var(--text-tertiary);
+`;
+
+const WikiFooterLinks = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+`;
+
+const WikiFooterLink = styled.button`
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    color: var(--text-primary);
+  }
+`;
+
+const FooterDot = styled.span`
+  font-size: 12px;
+  color: var(--text-disabled);
 `;
