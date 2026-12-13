@@ -24,8 +24,8 @@ const spin = keyframes`
 `;
 
 const Spinner = styled.div<{ $color: string }>`
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border: 2px solid rgba(0, 0, 0, 0.05);
   border-radius: 50%;
   border-top-color: ${({ $color }) => $color};
@@ -113,7 +113,7 @@ const StyledButton = styled.button<{
   $loading: boolean;
 }>`
   display: flex;
-  padding: 12px 24px;
+  padding: 12px 20px;
   justify-content: center;
   align-items: center;
   border-radius: var(--radius-full);
@@ -128,10 +128,12 @@ const StyledButton = styled.button<{
 
   font-family: inherit;
   text-align: center;
-  font-size: var(--heading-1-font-size);
+  /* 버튼은 제목(heading-1, 20px)이 아니라 레이블 크기로: 16px, 줄높이 1.4 → 높이 약 48px.
+     min-height는 두지 않는다(height를 낮게 덮어쓰는 화면이 있음: TodayTimetableWidget 36px) */
+  font-size: var(--heading-2-font-size);
   font-style: normal;
-  font-weight: var(--heading-1-font-weight);
-  line-height: var(--heading-1-line-height);
+  font-weight: var(--heading-2-font-weight);
+  line-height: var(--label-1-line-height);
 
   ${({ $variant }) => getVariantStyles($variant)}
 

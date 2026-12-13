@@ -2170,11 +2170,10 @@ export default function MobileRoutineDetailPage() {
 
   if (reminder && isAgentRecipe(reminder)) {
     return (
-      <PageWrapper>
-        <ScrollContainer>
-          <AgentRecipeRoutineView reminder={reminder} onChange={setReminder} />
-        </ScrollContainer>
-      </PageWrapper>
+      // 편집 화면용 PageWrapper(100vh)·ScrollContainer(하단 저장 바 자리 120px)를 쓰지 않는다: 내용이 짧아도 스크롤이 생김
+      <AgentRecipePage>
+        <AgentRecipeRoutineView reminder={reminder} onChange={setReminder} />
+      </AgentRecipePage>
     );
   }
 
@@ -3399,6 +3398,12 @@ const PageWrapper = styled.div`
   display: flex;
   flex-direction: column;
   position: relative;
+`;
+
+const AgentRecipePage = styled.div`
+  min-height: 100%;
+  background-color: var(--bg-subtle);
+  box-sizing: border-box;
 `;
 
 const ScrollContainer = styled.div`
