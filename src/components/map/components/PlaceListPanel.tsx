@@ -45,9 +45,12 @@ const PlaceListPanel = ({
   snap,
   setSnap,
 }: PlaceListPanelProps) => {
+  const activeSnap =
+    typeof snap === "number" ? snap : BOTTOM_SHEET_HEIGHT.DEFAULT;
+
   const panelContent = (
     <PanelSurface $isDesktop={isDesktop}>
-      <PlaceListPanelWrapper $isDesktop={isDesktop}>
+      <PlaceListPanelWrapper $isDesktop={isDesktop} $activeSnap={activeSnap}>
         {!isDesktop && (
           <DragHeader>
             <HandleWrapper>
@@ -188,7 +191,10 @@ const HandleBar = styled.div`
   border-radius: 999px;
 `;
 
-const PlaceListPanelWrapper = styled.div<{ $isDesktop: boolean }>`
+const PlaceListPanelWrapper = styled.div<{
+  $isDesktop: boolean;
+  $activeSnap: number;
+}>`
   width: 100%;
   padding: ${({ $isDesktop }) =>
     $isDesktop
@@ -197,9 +203,24 @@ const PlaceListPanelWrapper = styled.div<{ $isDesktop: boolean }>`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-height: 0;
   overflow: hidden;
+
+  ${({ $isDesktop, $activeSnap }) =>
+    $isDesktop
+      ? `
+        flex: 1;
+        height: 100%;
+      `
+      : `
+        flex: 0 0 auto;
+        height: min(calc(${$activeSnap * 100}dvh), 92dvh);
+        transition: height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      `}
 `;
 
 const DesktopPanelHeader = styled.div`

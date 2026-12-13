@@ -13,7 +13,7 @@ import { RestaurantimageMap } from "@/resources/assets/photos/map/restaurants";
 // 바텀시트 높이 설정 상수
 export const BOTTOM_SHEET_HEIGHT = {
   MIN: 0.16,
-  DEFAULT: 0.42,
+  DEFAULT: 0.46,
   DETAIL: 0.48,
   MAX: 0.88,
 } as const;
