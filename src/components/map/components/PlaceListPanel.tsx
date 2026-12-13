@@ -1,151 +1,115 @@
-import React from "react";
+import { useEffect, useRef } from "react";
 import styled from "styled-components";
-import { SAFE_AREA } from "@/styles/safeArea";
 import { Drawer } from "vaul";
 
-import Tab from "@/components/mobile/map/Tab.tsx";
-import SchoolInfoBox from "@/components/mobile/map/SchoolInfoBox";
-import RestInfoBox from "@/components/mobile/map/RestInfoBox";
-import CafeInfoBox from "@/components/mobile/map/CafeInfoBox";
-import RestaurantInfoBox from "@/components/mobile/map/RestaurantInfoBox";
-
-import PlaceList from "./PlaceList";
-import { cafePlaces, places, restaurantPlaces, restPlaces, tumblerPlaces } from "../DB.tsx";
-import { setZoom } from "../utils/mapUtils.ts";
+import { SAFE_AREA } from "@/styles/safeArea";
 import { BOTTOM_SHEET_HEIGHT, TabType } from "../constants/mapConfig";
-
-import { mixpanelTrack } from "@/utils/mixpanel";
+import { CampusFilterType, CampusPlaceEntry } from "../utils/campusSearch";
+import MapSearchHeader from "./MapSearchHeader";
+import PlaceDetailView from "./PlaceDetailView";
+import PlaceList from "./PlaceList";
 
 interface PlaceListPanelProps {
   isOpen: boolean;
-  isDesktop?: boolean;
+  isDesktop: boolean;
+  entries: CampusPlaceEntry[];
   selectedTab: TabType;
-  setSelectedTab: React.Dispatch<React.SetStateAction<TabType>>;
-  map: any;
-  setSelectedCoord: (coord: { X: number; Y: number }) => void;
-  openedMarkerId: string | null;
-  setOpenedMarkerId: (id: string | null) => void;
+  onSelectTab: (tab: TabType) => void;
+  campusFilter: CampusFilterType;
+  onSelectCampusFilter: (filter: CampusFilterType) => void;
+  searchQuery: string;
+  onChangeSearchQuery: (query: string) => void;
+  onSelectSearchResult: (entry: CampusPlaceEntry) => void;
+  onSearchFocus?: () => void;
+  selectedEntry: CampusPlaceEntry | null;
+  onSelectEntry: (entry: CampusPlaceEntry, source: "List") => void;
+  onBackToList: () => void;
+  onCloseDetail: () => void;
+  onPreviewImage: (imageUrl: string, title: string) => void;
   snap: string | number | null;
   setSnap: (snap: string | number | null) => void;
-  setIsTracking?: (isTracking: boolean) => void;
 }
 
 const PlaceListPanel = ({
   isOpen,
-  isDesktop = false,
+  isDesktop,
+  entries,
   selectedTab,
-  setSelectedTab,
-  map,
-  setSelectedCoord,
-  openedMarkerId,
-  setOpenedMarkerId,
+  onSelectTab,
+  campusFilter,
+  onSelectCampusFilter,
+  searchQuery,
+  onChangeSearchQuery,
+  onSelectSearchResult,
+  onSearchFocus,
+  selectedEntry,
+  onSelectEntry,
+  onBackToList,
+  onCloseDetail,
+  onPreviewImage,
   snap,
   setSnap,
-  setIsTracking,
 }: PlaceListPanelProps) => {
-  const handleTabClick = (tab: TabType) => {
-    mixpanelTrack.campusMapTabSwitched(tab);
-    setSelectedTab(tab);
-    setOpenedMarkerId(null);
+  const activeSnap =
+    typeof snap === "number" ? snap : BOTTOM_SHEET_HEIGHT.DEFAULT;
+  const listScrollTopRef = useRef(0);
 
-    if (setIsTracking) {
-      setIsTracking(false);
-    }
-
-    setSnap(BOTTOM_SHEET_HEIGHT.DEFAULT);
-    setSelectedCoord({ X: 37.374474020920864, Y: 126.63361466845616 });
-
-    if (map) {
-      setZoom(map, 4);
-    }
-  };
-
-  const getPlacesData = () => {
-    switch (selectedTab) {
-      case "학교":
-        return places;
-      case "휴게실":
-        return restPlaces;
-      case "카페":
-        return cafePlaces;
-      case "식당":
-        return restaurantPlaces;
-      case "텀블러":
-        return tumblerPlaces;
-      default:
-        return [];
-    }
-  };
-
-  const renderDetail = (place: (typeof places)[number]) => {
-    switch (selectedTab) {
-      case "학교":
-        return <SchoolInfoBox place={place} />;
-      case "휴게실":
-        return (
-          <>
-            <RestInfoBox
-              title="여성용품 비치"
-              isExist={place.restareaInfo?.hasFemaleProducts}
-            />
-            <RestInfoBox
-              title="침대, 빈백(개)"
-              num={place.restareaInfo?.bedCount}
-            />
-            <RestInfoBox
-              title="샤워실"
-              isExist={place.restareaInfo?.hasShowerRoom}
-            />
-          </>
-        );
-      case "카페":
-        return <CafeInfoBox place={place} />;
-      case "식당":
-        return <RestaurantInfoBox place={place} />;
-      default:
-        return null;
-    }
-  };
+  useEffect(() => {
+    listScrollTopRef.current = 0;
+  }, [selectedTab, campusFilter]);
 
   const panelContent = (
     <PanelSurface $isDesktop={isDesktop}>
-      <PlaceListPanelWrapper $isDesktop={isDesktop}>
+      <PlaceListPanelWrapper $isDesktop={isDesktop} $activeSnap={activeSnap}>
         {!isDesktop && (
           <DragHeader>
             <HandleWrapper>
               <HandleBar />
             </HandleWrapper>
-            <Tab handleTabClick={handleTabClick} selectedTab={selectedTab} />
           </DragHeader>
         )}
 
         {isDesktop && (
           <>
             <DesktopPanelHeader>
-              <DesktopPanelEyebrow>Campus Map</DesktopPanelEyebrow>
-              <DesktopPanelTitle>장소 정보</DesktopPanelTitle>
+              <DesktopPanelTitle>캠퍼스맵</DesktopPanelTitle>
             </DesktopPanelHeader>
-            <Tab handleTabClick={handleTabClick} selectedTab={selectedTab} />
+            <MapSearchHeader
+              isDesktop
+              selectedTab={selectedTab}
+              onSelectTab={onSelectTab}
+              campusFilter={campusFilter}
+              onSelectCampusFilter={onSelectCampusFilter}
+              searchQuery={searchQuery}
+              onChangeSearchQuery={onChangeSearchQuery}
+              onSelectSearchResult={onSelectSearchResult}
+              onSearchFocus={onSearchFocus}
+            />
           </>
         )}
 
         <ListViewport
           $isDesktop={isDesktop}
-          $snap={snap}
           data-vaul-no-drag={isDesktop ? undefined : ""}
         >
-          <PlaceList
-            places={getPlacesData()}
-            map={map}
-            snap={snap}
-            selectedTab={selectedTab}
-            setSelectedCoord={setSelectedCoord}
-            openedMarkerId={openedMarkerId}
-            setOpenedMarkerId={setOpenedMarkerId}
-            setSnap={setSnap}
-            setIsTracking={setIsTracking}
-            renderDetail={renderDetail}
-          />
+          {selectedEntry ? (
+            <PlaceDetailView
+              entry={selectedEntry}
+              onBackToList={onBackToList}
+              onClose={onCloseDetail}
+              onPreviewImage={onPreviewImage}
+            />
+          ) : (
+            <PlaceList
+              entries={entries}
+              selectedEntryId={null}
+              onSelectEntry={onSelectEntry}
+              getInitialScrollTop={() => listScrollTopRef.current}
+              onScrollPositionChange={(scrollTop) => {
+                listScrollTopRef.current = scrollTop;
+              }}
+            />
+          )}
         </ListViewport>
       </PlaceListPanelWrapper>
     </PanelSurface>
@@ -160,6 +124,7 @@ const PlaceListPanel = ({
       open={isOpen}
       dismissible={false}
       modal={false}
+      repositionInputs={false}
       snapPoints={[
         BOTTOM_SHEET_HEIGHT.MIN,
         BOTTOM_SHEET_HEIGHT.DEFAULT,
@@ -169,8 +134,12 @@ const PlaceListPanel = ({
       setActiveSnapPoint={setSnap}
     >
       <Drawer.Portal>
-        <DrawerOverlay />
-        <DrawerContent>{panelContent}</DrawerContent>
+        <DrawerContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+        >
+          {panelContent}
+        </DrawerContent>
       </Drawer.Portal>
     </Drawer.Root>
   );
@@ -196,28 +165,23 @@ const PanelSurface = styled.div<{ $isDesktop: boolean }>`
     $isDesktop
       ? `
         border-radius: 28px;
-        border: 1px solid rgba(64, 113, 185, 0.1);
+        border: 1px solid var(--border-default);
       `
       : `
-        border-top-left-radius: 20px;
-        border-top-right-radius: 20px;
+        border-top-left-radius: 24px;
+        border-top-right-radius: 24px;
+        box-shadow: 0 -6px 24px rgba(25, 31, 40, 0.08);
       `}
 `;
 
-const DrawerOverlay = styled(Drawer.Overlay)`
-  position: fixed;
-  inset: 0;
-`;
-
 const DrawerContent = styled(Drawer.Content)`
-  height: 100%;
-  max-height: 96%;
+  height: 100dvh;
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
   outline: none;
-  z-index: 1000;
+  z-index: 40;
   margin-left: auto;
   margin-right: auto;
 `;
@@ -225,8 +189,7 @@ const DrawerContent = styled(Drawer.Content)`
 const DragHeader = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-bottom: 10px;
+  flex-shrink: 0;
 `;
 
 const HandleWrapper = styled.div`
@@ -244,57 +207,57 @@ const HandleBar = styled.div`
   border-radius: 999px;
 `;
 
-const PlaceListPanelWrapper = styled.div<{ $isDesktop: boolean }>`
+const PlaceListPanelWrapper = styled.div<{
+  $isDesktop: boolean;
+  $activeSnap: number;
+}>`
   width: 100%;
   padding: ${({ $isDesktop }) =>
     $isDesktop
-      ? "24px 24px 20px"
-      : `0 16px calc(16px + ${SAFE_AREA.BOTTOM})`};
+      ? "24px 20px 20px"
+      : `0 20px calc(16px + ${SAFE_AREA.BOTTOM})`};
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-height: 0;
   overflow: hidden;
+
+  ${({ $isDesktop, $activeSnap }) =>
+    $isDesktop
+      ? `
+        flex: 1;
+        height: 100%;
+      `
+      : `
+        flex: 0 0 auto;
+        height: calc(${$activeSnap * 100}dvh);
+        transition: height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+
+        @media (prefers-reduced-motion: reduce) {
+          transition: none;
+        }
+      `}
 `;
 
 const DesktopPanelHeader = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 20px;
-`;
-
-const DesktopPanelEyebrow = styled.span`
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-tertiary);
+  align-items: center;
+  margin-bottom: 14px;
+  flex-shrink: 0;
 `;
 
 const DesktopPanelTitle = styled.h2`
   margin: 0;
-  font-size: 28px;
-  line-height: 1.2;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
   color: var(--text-primary);
 `;
 
-const ListViewport = styled.div<{
-  $isDesktop: boolean;
-  $snap: string | number | null;
-}>`
+const ListViewport = styled.div<{ $isDesktop: boolean }>`
   flex: 1;
   min-height: 0;
   overflow: hidden;
   display: flex;
-  margin-top: ${({ $isDesktop }) => ($isDesktop ? "8px" : "0")};
-  max-height: ${({ $isDesktop, $snap }) =>
-    $isDesktop
-      ? "none"
-      : typeof $snap === "number"
-        ? `calc(${$snap * 100}dvh - 100px)`
-        : "none"};
-  transition: ${({ $isDesktop }) =>
-    $isDesktop ? "none" : "max-height 0.5s cubic-bezier(0.32, 0.72, 0, 1)"};
+  flex-direction: column;
 `;
