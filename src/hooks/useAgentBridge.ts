@@ -59,10 +59,21 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
   const aiStateRef = useRef(aiState);
   aiStateRef.current = aiState;
 
+  /**
+   * 에이전트 iframe에 보낸다. 받는 곳을 iframe이 띄운 에이전트 웹 origin으로 고정해,
+   * iframe이 다른 사이트로 넘어갔을 때 토큰·클라이언트 정보가 그쪽으로 새지 않게 한다.
+   */
   const postToIframe = useCallback((message: Record<string, any>) => {
-    if (iframeRef.current?.contentWindow) {
-      iframeRef.current.contentWindow.postMessage(message, "*");
+    const frame = iframeRef.current;
+    if (!frame?.contentWindow) return;
+    let targetOrigin: string;
+    try {
+      targetOrigin = new URL(frame.src, window.location.href).origin;
+    } catch {
+      return;
     }
+    if (!targetOrigin || targetOrigin === "null") return;
+    frame.contentWindow.postMessage(message, targetOrigin);
   }, []);
 
   const postActionResultToIframe = useCallback(
@@ -88,31 +99,25 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
         | 'RESUME',
       state?: AIState,
     ) => {
-      if (iframeRef.current?.contentWindow) {
-        iframeRef.current.contentWindow.postMessage(
-          {
-            type: "HOST_COMMAND",
-            action,
-            state,
-          },
-          "*"
-        );
-      }
+      postToIframe({ type: "HOST_COMMAND", action, state });
     },
-    [],
+    [postToIframe],
   );
 
   const sendClientContextToIframe = useCallback(async (forceRefresh = false) => {
     try {
       if (cachedClientContextRef.current && !forceRefresh) {
-        iframeRef.current?.contentWindow?.postMessage(
-          {
+        postToIframe({
             type: "INTIP_CLIENT_CONTEXT",
             clientContext: cachedClientContextRef.current,
-          },
-          "*"
-        );
+          });
         return cachedClientContextRef.current;
+      }
+
+      // 토큰은 iframe 주소에 싣지 않는다. 전체 컨텍스트 조회가 오래 걸려도 첫 질문에 토큰이 빠지지 않게 먼저 보낸다
+      const quickToken = useUserStore.getState().tokenInfo?.accessToken;
+      if (quickToken && !cachedClientContextRef.current) {
+        postToIframe({ type: "INTIP_TOKEN_UPDATED", token: quickToken, accessToken: quickToken });
       }
 
       // 이미 스크래핑/컨텍스트 조회가 진행 중이면 해당 프로미스를 공유 (스크래퍼 충돌 방지)
@@ -134,20 +139,17 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
       cachedClientContextRef.current = clientContext;
 
       if (iframeRef.current?.contentWindow) {
-        iframeRef.current.contentWindow.postMessage(
-          {
+        postToIframe({
             type: "INTIP_CLIENT_CONTEXT",
             clientContext,
-          },
-          "*"
-        );
+          });
       }
       return clientContext;
     } catch (err) {
       console.warn("[useAgentBridge] Failed to resolve client context:", err);
       return {};
     }
-  }, []);
+  }, [postToIframe]);
 
   // 토큰이 갱신(리프레시 또는 로그인 동기화)될 때 열려 있는 iframe으로 실시간 전파
   useEffect(() => {
@@ -155,14 +157,11 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
       const currentToken = state.tokenInfo?.accessToken;
       const prevToken = prevState.tokenInfo?.accessToken;
       if (currentToken && currentToken !== prevToken && iframeRef.current?.contentWindow) {
-        iframeRef.current.contentWindow.postMessage(
-          {
+        postToIframe({
             type: "INTIP_TOKEN_UPDATED",
             token: currentToken,
             accessToken: currentToken,
-          },
-          "*"
-        );
+          });
         if (cachedClientContextRef.current) {
           cachedClientContextRef.current.accessToken = currentToken;
           cachedClientContextRef.current.auth = currentToken;
@@ -170,7 +169,7 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
       }
     });
     return () => unsubscribe();
-  }, []);
+  }, [postToIframe]);
 
   useEffect(() => {
     const handleMessage = async (event: MessageEvent) => {
@@ -222,6 +221,16 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
           setIsPortalModalOpen(true);
         } else if (data.type === "GET_CLIENT_CONTEXT") {
           void sendClientContextToIframe(Boolean(data.forceRefresh));
+        } else if (data.type === "INTIP_TOKEN_REFRESH_REQUEST") {
+          // 에이전트 설정 > 연동의 '다시 로그인': 토큰을 새로 받아 넘긴다. 로그인이 아예 끊겼으면 아무것도 보내지 않는다
+          const freshToken = await getValidAccessToken();
+          if (freshToken) {
+            if (cachedClientContextRef.current) {
+              cachedClientContextRef.current.accessToken = freshToken;
+              cachedClientContextRef.current.auth = freshToken;
+            }
+            postToIframe({ type: "INTIP_TOKEN_UPDATED", token: freshToken, accessToken: freshToken });
+          }
         } else if (data.type === "UNLINK_PORTAL_ACCOUNT") {
           try {
             const res = await deletePortalAccount();
