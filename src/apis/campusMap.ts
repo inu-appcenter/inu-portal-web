@@ -19,7 +19,40 @@ export type ServerCampusPlaceCategory =
 
 export type ServerCampusType = "SONGDO" | "MICHUHOL" | null;
 
-export type RevisionActionType = "CREATE" | "UPDATE" | "ROLLBACK" | "ARCHIVE";
+export type RevisionActionType = "CREATE" | "UPDATE" | "ROLLBACK" | "ARCHIVE" | "RESTORE";
+
+export type CampusPlaceReportStatus = "PENDING" | "RESOLVED" | "DISMISSED";
+
+export interface CampusPlaceAdminReportDto {
+  id: number;
+  placeId: number;
+  placeName: string;
+  locationLabel: string;
+  placeStatus: "ACTIVE" | "ARCHIVED" | null;
+  currentPlaceVersion: number | null;
+  revisionVersion: number | null;
+  reason: string;
+  status: CampusPlaceReportStatus;
+  reporterNickname: string;
+  handledByNickname?: string | null;
+  handledAt?: string | null;
+  createdAt?: string | null;
+}
+
+export interface CampusPlaceAdminRevisionDto {
+  id: number;
+  placeId: number;
+  placeName: string;
+  locationLabel: string;
+  currentPlaceVersion: number | null;
+  version: number;
+  actionType: RevisionActionType;
+  rolledBackFromVersion?: number | null;
+  diff?: RevisionDiffItem[];
+  editSummary?: string;
+  authorNickname?: string;
+  createdAt?: string;
+}
 
 export interface CampusPlaceDepartmentDto {
   code?: string | null;
@@ -399,6 +432,68 @@ export async function reportCampusPlace(
   const { data } = await tokenInstance.post<ApiEnvelope<number>>(
     `/api/campus-map/places/${placeId}/reports`,
     payload,
+  );
+  return data.data;
+}
+
+export async function archiveCampusPlace(
+  placeId: number,
+  payload: { baseVersion: number; editSummary?: string },
+): Promise<CampusPlaceDto> {
+  const { data } = await tokenInstance.post<ApiEnvelope<CampusPlaceDto>>(
+    `/api/campus-map/places/${placeId}/archive`,
+    payload,
+  );
+  return data.data;
+}
+
+export async function fetchAdminCampusReports(
+  status: "ALL" | CampusPlaceReportStatus = "ALL",
+): Promise<CampusPlaceAdminReportDto[]> {
+  const { data } = await tokenInstance.get<ApiEnvelope<CampusPlaceAdminReportDto[]>>(
+    "/api/campus-map/admin/reports",
+    { params: { status } },
+  );
+  return Array.isArray(data?.data) ? data.data : [];
+}
+
+export async function handleAdminCampusReport(
+  reportId: number,
+  status: CampusPlaceReportStatus,
+): Promise<CampusPlaceAdminReportDto> {
+  const { data } = await tokenInstance.patch<ApiEnvelope<CampusPlaceAdminReportDto>>(
+    `/api/campus-map/admin/reports/${reportId}`,
+    { status },
+  );
+  return data.data;
+}
+
+export async function fetchAdminCampusRevisions(
+  page = 0,
+  size = 30,
+): Promise<CampusPlaceAdminRevisionDto[]> {
+  const { data } = await tokenInstance.get<ApiEnvelope<CampusPlaceAdminRevisionDto[]>>(
+    "/api/campus-map/admin/revisions",
+    { params: { page, size } },
+  );
+  return Array.isArray(data?.data) ? data.data : [];
+}
+
+export async function fetchAdminCampusPlaces(
+  status: "ALL" | "ACTIVE" | "ARCHIVED" = "ALL",
+): Promise<CampusPlaceDto[]> {
+  const { data } = await tokenInstance.get<ApiEnvelope<CampusPlaceDto[]>>(
+    "/api/campus-map/admin/places",
+    { params: { status } },
+  );
+  return Array.isArray(data?.data) ? data.data : [];
+}
+
+export async function restoreAdminCampusPlace(
+  placeId: number,
+): Promise<CampusPlaceDto> {
+  const { data } = await tokenInstance.post<ApiEnvelope<CampusPlaceDto>>(
+    `/api/campus-map/admin/places/${placeId}/restore`,
   );
   return data.data;
 }

@@ -32,6 +32,7 @@ const ACTION_LABELS: Record<RevisionActionType, string> = {
   UPDATE: "수정",
   ROLLBACK: "되돌리기",
   ARCHIVE: "숨김",
+  RESTORE: "복구",
 };
 
 function formatRevisionDate(iso?: string): string {

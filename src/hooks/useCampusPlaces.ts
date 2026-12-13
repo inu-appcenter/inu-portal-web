@@ -3,15 +3,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   adaptCampusPlaceDto,
+  archiveCampusPlace,
   CampusPlaceCreatePayload,
   CampusPlaceReportPayload,
+  CampusPlaceReportStatus,
   CampusPlaceRollbackPayload,
   CampusPlaceUpdatePayload,
   createCampusPlace,
+  fetchAdminCampusPlaces,
+  fetchAdminCampusReports,
+  fetchAdminCampusRevisions,
   fetchCampusPlaceRevisions,
   fetchCampusPlaces,
   fetchPublicSchoolDepartments,
+  handleAdminCampusReport,
   reportCampusPlace,
+  restoreAdminCampusPlace,
   rollbackCampusPlace,
   updateCampusPlace,
   uploadCampusPlaceImage,
@@ -22,6 +29,9 @@ export const CAMPUS_MAP_QUERY_KEYS = {
   places: ["campus-map", "places"] as const,
   revisions: (placeId: number) => ["campus-map", "revisions", placeId] as const,
   departments: ["campus-map", "school-departments"] as const,
+  adminReports: (status: string) => ["campus-map", "admin", "reports", status] as const,
+  adminRevisions: ["campus-map", "admin", "revisions"] as const,
+  adminPlaces: (status: string) => ["campus-map", "admin", "places", status] as const,
 };
 
 export function useSchoolDepartmentsQuery() {
@@ -125,5 +135,101 @@ export function useUploadCampusPlaceImageMutation() {
 export function useReportCampusPlaceMutation(placeId: number | undefined) {
   return useMutation({
     mutationFn: (payload: CampusPlaceReportPayload) => reportCampusPlace(placeId!, payload),
+  });
+}
+
+export function useAdminCampusReportsQuery(status: "ALL" | CampusPlaceReportStatus) {
+  return useQuery({
+    queryKey: CAMPUS_MAP_QUERY_KEYS.adminReports(status),
+    queryFn: () => fetchAdminCampusReports(status),
+    staleTime: 10_000,
+  });
+}
+
+export function useHandleAdminCampusReportMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      reportId,
+      status,
+    }: {
+      reportId: number;
+      status: CampusPlaceReportStatus;
+    }) => handleAdminCampusReport(reportId, status),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["campus-map", "admin", "reports"] });
+    },
+  });
+}
+
+export function useAdminCampusRevisionsQuery(enabled: boolean) {
+  return useQuery({
+    queryKey: CAMPUS_MAP_QUERY_KEYS.adminRevisions,
+    queryFn: () => fetchAdminCampusRevisions(0, 40),
+    enabled,
+    staleTime: 10_000,
+  });
+}
+
+export function useAdminCampusPlacesQuery(
+  status: "ALL" | "ACTIVE" | "ARCHIVED",
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: CAMPUS_MAP_QUERY_KEYS.adminPlaces(status),
+    queryFn: () => fetchAdminCampusPlaces(status),
+    enabled,
+    staleTime: 10_000,
+  });
+}
+
+export function useArchiveCampusPlaceMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      placeId,
+      baseVersion,
+      editSummary,
+    }: {
+      placeId: number;
+      baseVersion: number;
+      editSummary?: string;
+    }) => archiveCampusPlace(placeId, { baseVersion, editSummary }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["campus-map"] });
+    },
+  });
+}
+
+export function useRestoreAdminCampusPlaceMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (placeId: number) => restoreAdminCampusPlace(placeId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["campus-map"] });
+    },
+  });
+}
+
+export function useAdminRollbackCampusPlaceMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      placeId,
+      baseVersion,
+      targetVersion,
+    }: {
+      placeId: number;
+      baseVersion: number;
+      targetVersion: number;
+    }) =>
+      rollbackCampusPlace(placeId, {
+        baseVersion,
+        targetVersion,
+        editSummary: `관리자 v${targetVersion} 버전으로 되돌리기`,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["campus-map"] });
+    },
   });
 }
