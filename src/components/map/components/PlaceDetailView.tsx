@@ -77,6 +77,17 @@ const PlaceDetailView = ({
       ]
     : [];
 
+  const hasDetailContent =
+    (tab === "학교" && departments.length > 0) ||
+    (tab === "휴게실" && restSpecs.length > 0) ||
+    place.note.trim().length > 0;
+
+  const showCategoryBadge = Boolean(place.category && place.category !== subtitle);
+  const showLocationBadge = Boolean(
+    tab !== "학교" && place.location && place.location !== subtitle,
+  );
+  const showBadges = showCategoryBadge || showLocationBadge;
+
   return (
     <DetailContainer>
       <TopBar>
@@ -114,42 +125,14 @@ const PlaceDetailView = ({
           <HeaderTextGroup>
             <Title>{title}</Title>
             <Subtitle>{subtitle}</Subtitle>
-            <BadgeRow>
-              <MetaBadge>{place.category}</MetaBadge>
-              {tab !== "학교" && <MetaBadge>{place.location}</MetaBadge>}
-              {entry.placeId != null && (
-                <MetaBadge>v{entry.currentVersion ?? 1}</MetaBadge>
-              )}
-            </BadgeRow>
-            {entry.placeId != null && entry.lastEditorNickname && (
-              <WikiMetaText>최근 수정 · {entry.lastEditorNickname}</WikiMetaText>
+            {showBadges && (
+              <BadgeRow>
+                {showCategoryBadge && <MetaBadge>{place.category}</MetaBadge>}
+                {showLocationBadge && <MetaBadge>{place.location}</MetaBadge>}
+              </BadgeRow>
             )}
           </HeaderTextGroup>
         </HeaderBlock>
-
-        {entry.placeId != null && (onEditPlace || onOpenRevisions || onReportPlace) && (
-          <WikiActionRow>
-            {onEditPlace && (
-              <WikiActionButton type="button" onClick={() => onEditPlace(entry)}>
-                정보 수정
-              </WikiActionButton>
-            )}
-            {onOpenRevisions && (
-              <WikiActionButton type="button" onClick={() => onOpenRevisions(entry)}>
-                수정 이력
-              </WikiActionButton>
-            )}
-            {onReportPlace && (
-              <WikiActionButton
-                type="button"
-                $danger
-                onClick={() => onReportPlace(entry)}
-              >
-                신고
-              </WikiActionButton>
-            )}
-          </WikiActionRow>
-        )}
 
         {tab === "학교" && departments.length > 0 && (
           <Section>
@@ -184,15 +167,59 @@ const PlaceDetailView = ({
             <NoteText>{place.note}</NoteText>
           </Section>
         )}
+
+        {!hasDetailContent && entry.placeId != null && onEditPlace && (
+          <EmptyGuideBox>
+            <EmptyGuideTitle>아직 등록된 안내가 없어요</EmptyGuideTitle>
+            <EmptyGuideDesc>
+              출입문 위치나 이용 팁 등 알고 있는 정보를 채워주세요.
+            </EmptyGuideDesc>
+            <EmptyGuideAction type="button" onClick={() => onEditPlace(entry)}>
+              안내 추가하기
+            </EmptyGuideAction>
+          </EmptyGuideBox>
+        )}
+
+        {entry.placeId != null && (
+          <WikiFooter>
+            <WikiFooterMeta>
+              최근 수정 {entry.lastEditorNickname || "학우"}
+            </WikiFooterMeta>
+            <WikiFooterLinks>
+              {onOpenRevisions && (
+                <WikiFooterLink type="button" onClick={() => onOpenRevisions(entry)}>
+                  수정 이력
+                </WikiFooterLink>
+              )}
+              {onOpenRevisions && onReportPlace && (
+                <FooterDot aria-hidden="true">·</FooterDot>
+              )}
+              {onReportPlace && (
+                <WikiFooterLink type="button" onClick={() => onReportPlace(entry)}>
+                  잘못된 정보 신고
+                </WikiFooterLink>
+              )}
+            </WikiFooterLinks>
+          </WikiFooter>
+        )}
       </ScrollBody>
 
       <CtaBar>
+        {entry.placeId != null && onEditPlace && (
+          <EditCtaButton type="button" onClick={() => onEditPlace(entry)}>
+            정보 수정
+          </EditCtaButton>
+        )}
         <DirectionsLink
           href={directionsUrl}
           target="_blank"
           rel="noopener noreferrer"
         >
-          <span>카카오맵으로 길찾기</span>
+          <span>
+            {entry.placeId != null && onEditPlace
+              ? "카카오맵 길찾기"
+              : "카카오맵으로 길찾기"}
+          </span>
           <ExternalLink size={16} />
         </DirectionsLink>
       </CtaBar>
@@ -435,10 +462,38 @@ const NoteText = styled.p`
 const CtaBar = styled.div`
   flex-shrink: 0;
   padding-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const EditCtaButton = styled.button`
+  height: 48px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+
+  &:active {
+    transform: scale(0.98);
+    background: var(--bg-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const DirectionsLink = styled.a`
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   height: 48px;
   border-radius: 14px;
   background: var(--interactive-primary);
@@ -463,38 +518,83 @@ const DirectionsLink = styled.a`
   }
 `;
 
-const WikiMetaText = styled.span`
-  font-size: 12px;
-  color: var(--text-tertiary);
-  line-height: 1.4;
+const EmptyGuideBox = styled.div`
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
 `;
 
-const WikiActionRow = styled.div`
+const EmptyGuideTitle = styled.strong`
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+`;
+
+const EmptyGuideDesc = styled.p`
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-tertiary);
+`;
+
+const EmptyGuideAction = styled.button`
+  margin-top: 4px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    background: var(--bg-muted);
+  }
+`;
+
+const WikiFooter = styled.div`
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 `;
 
-const WikiActionButton = styled.button<{ $danger?: boolean }>`
-  min-height: 36px;
-  padding: 0 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-base);
-  color: ${({ $danger }) => ($danger ? "var(--text-error)" : "var(--text-secondary)")};
-  font-size: 13px;
+const WikiFooterMeta = styled.span`
+  font-size: 12px;
+  color: var(--text-tertiary);
+`;
+
+const WikiFooterLinks = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+`;
+
+const WikiFooterLink = styled.button`
+  padding: 4px 2px;
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.12s ease, background-color 0.12s ease;
 
   &:active {
-    transform: scale(0.97);
-    background: var(--bg-subtle);
+    color: var(--text-primary);
   }
+`;
 
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-  }
+const FooterDot = styled.span`
+  font-size: 12px;
+  color: var(--text-disabled);
 `;
