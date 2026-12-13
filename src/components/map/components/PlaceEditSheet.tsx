@@ -117,7 +117,7 @@ const PlaceEditSheet = ({
     <ModalBackdrop onClick={onClose} role="dialog" aria-modal="true" aria-label="장소 정보 수정">
       <SheetSurface onClick={(e) => e.stopPropagation()}>
         <SheetHeader>
-          <SheetTitle>정보 수정 (v{entry.currentVersion ?? 1})</SheetTitle>
+          <SheetTitle>정보 수정</SheetTitle>
           <IconCloseButton type="button" onClick={onClose} aria-label="닫기">
             <X size={18} />
           </IconCloseButton>

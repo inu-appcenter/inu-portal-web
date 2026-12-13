@@ -162,7 +162,7 @@ const PlaceFormFields = ({
         />
       </FieldGroup>
 
-      <TwoColumnRow>
+      {values.category === "BUILDING" ? (
         <FieldGroup>
           <FieldLabel htmlFor="place-location">위치 / 호관 *</FieldLabel>
           <TextInput
@@ -173,22 +173,35 @@ const PlaceFormFields = ({
             maxLength={100}
           />
         </FieldGroup>
+      ) : (
+        <TwoColumnRow>
+          <FieldGroup>
+            <FieldLabel htmlFor="place-location">위치 / 호관 *</FieldLabel>
+            <TextInput
+              id="place-location"
+              value={values.locationLabel}
+              onChange={(e) => updateField("locationLabel", e.target.value)}
+              placeholder="예: 7호관, 11호관 1층"
+              maxLength={100}
+            />
+          </FieldGroup>
 
-        <FieldGroup>
-          <FieldLabel htmlFor="place-room">호실 (선택)</FieldLabel>
-          <TextInput
-            id="place-room"
-            value={values.roomNumber}
-            onChange={(e) => updateField("roomNumber", e.target.value)}
-            placeholder="예: 7-201"
-            maxLength={40}
-          />
-        </FieldGroup>
-      </TwoColumnRow>
+          <FieldGroup>
+            <FieldLabel htmlFor="place-room">호실 (선택)</FieldLabel>
+            <TextInput
+              id="place-room"
+              value={values.roomNumber}
+              onChange={(e) => updateField("roomNumber", e.target.value)}
+              placeholder="예: 7-201"
+              maxLength={40}
+            />
+          </FieldGroup>
+        </TwoColumnRow>
+      )}
 
       {values.category === "BUILDING" && (
         <FieldGroup>
-          <FieldLabel htmlFor="place-dept-search">입주 학과 (학교 동기화 목록)</FieldLabel>
+          <FieldLabel htmlFor="place-dept-search">입주 학과</FieldLabel>
           {values.selectedDepartments.length > 0 && (
             <SelectedDeptWrap>
               {values.selectedDepartments.map((dept, index) => (
@@ -212,7 +225,7 @@ const PlaceFormFields = ({
             placeholder="학과명 검색 후 선택 (예: 컴퓨터공학부)"
           />
 
-          {filteredOfficialDepartments.length > 0 && (
+          {deptSearch.trim().length > 0 && filteredOfficialDepartments.length > 0 && (
             <DeptSuggestList>
               {filteredOfficialDepartments.map((dept) => (
                 <DeptSuggestButton
@@ -223,7 +236,6 @@ const PlaceFormFields = ({
                   }
                 >
                   <span>{dept.name}</span>
-                  <DeptCodeHint>{dept.code}</DeptCodeHint>
                 </DeptSuggestButton>
               ))}
             </DeptSuggestList>
@@ -482,11 +494,6 @@ const DeptSuggestButton = styled.button`
   &:active {
     background: var(--bg-subtle);
   }
-`;
-
-const DeptCodeHint = styled.span`
-  font-size: 11px;
-  color: var(--text-tertiary);
 `;
 
 const CustomDeptButton = styled.button`
