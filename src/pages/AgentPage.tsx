@@ -1,10 +1,8 @@
-import { useMemo, useState, useEffect, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import styled from "styled-components";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useAgentBridge } from "@/hooks/useAgentBridge";
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
-import useUserStore from "@/stores/useUserStore";
-import { getValidAccessToken } from "@/apis/tokenInstance";
 import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 import { supportsMultiWebView } from "@/utils/appBridgeAdapter";
 import { ROUTES } from "@/constants/routes";
@@ -37,32 +35,6 @@ export default function AgentPage() {
     sendClientContextToIframe,
   } = useAgentBridge({ onClose: handleClose, closeOnInternalNavigate: false });
 
-  const [authToken, setAuthToken] = useState<string>(() => {
-    try {
-      const fromStore = useUserStore.getState().tokenInfo?.accessToken;
-      if (fromStore) return fromStore;
-      const raw = localStorage.getItem("tokenInfo");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.accessToken) return parsed.accessToken;
-      }
-    } catch {}
-    return (
-      localStorage.getItem("accessToken") ||
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("accessToken") ||
-      ""
-    );
-  });
-
-  useEffect(() => {
-    getValidAccessToken().then((freshToken) => {
-      if (freshToken && freshToken !== authToken) {
-        setAuthToken(freshToken);
-      }
-    });
-  }, [authToken]);
-
   const resolvedAgentUrl = useMemo(() => {
     let url = import.meta.env.VITE_AGENT_WEB_URL || "https://inu-agent.inuappcenter.kr";
     if (url.includes("localhost") && window.location.hostname && window.location.hostname !== "localhost") {
@@ -73,7 +45,7 @@ export default function AgentPage() {
 
   const appParam = isMobileAppEnvironment() ? "&isApp=true" : "";
   const roomParam = roomId ? `&roomId=${encodeURIComponent(roomId)}` : "";
-  const iframeSrc = `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP&mode=fullscreen${roomParam}${appParam}`;
+  const iframeSrc = `${resolvedAgentUrl}?client=INTIP&mode=fullscreen${roomParam}${appParam}`;
 
   const handleIframeLoad = useCallback(() => {
     void sendClientContextToIframe();

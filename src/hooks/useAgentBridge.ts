@@ -114,6 +114,12 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
         return cachedClientContextRef.current;
       }
 
+      // 토큰은 iframe 주소에 싣지 않는다. 전체 컨텍스트 조회가 오래 걸려도 첫 질문에 토큰이 빠지지 않게 먼저 보낸다
+      const quickToken = useUserStore.getState().tokenInfo?.accessToken;
+      if (quickToken && !cachedClientContextRef.current) {
+        postToIframe({ type: "INTIP_TOKEN_UPDATED", token: quickToken, accessToken: quickToken });
+      }
+
       // 이미 스크래핑/컨텍스트 조회가 진행 중이면 해당 프로미스를 공유 (스크래퍼 충돌 방지)
       if (!pendingContextPromiseRef.current || forceRefresh) {
         pendingContextPromiseRef.current = resolveClientContext().finally(() => {
