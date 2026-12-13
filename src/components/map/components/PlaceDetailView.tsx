@@ -1,6 +1,8 @@
+import { useState } from "react";
 import styled from "styled-components";
-import { ChevronLeft, ExternalLink, X } from "lucide-react";
+import { ChevronLeft, ExternalLink, Maximize2, X } from "lucide-react";
 
+import ImageModal from "@/components/mobile/chat/ImageModal";
 import defaultImage from "@/resources/assets/photos/map/default-place.png";
 import { getPlaceImage } from "../constants/mapConfig";
 import { CampusPlaceEntry, getKakaoMapDirectionsUrl } from "../utils/campusSearch";
@@ -42,6 +44,16 @@ function formatBedCount(value: number | string | "미확인" | undefined): {
 const PlaceDetailView = ({ entry, onBackToList, onClose }: PlaceDetailViewProps) => {
   const { place, tab, title, subtitle } = entry;
   const imageSrc = getPlaceImage(tab, place);
+  const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
+  const [openForEntryId, setOpenForEntryId] = useState<string | null>(null);
+
+  const resolvedImageSrc = imageSrc
+    ? failedImageSrc === imageSrc
+      ? defaultImage
+      : imageSrc
+    : null;
+  const isImageOpen = openForEntryId === entry.id;
+
   const directionsUrl = getKakaoMapDirectionsUrl(place, title);
   const departments = place.schoolPlaceInfo ?? [];
   const restInfo = place.restareaInfo;
@@ -69,14 +81,25 @@ const PlaceDetailView = ({ entry, onBackToList, onClose }: PlaceDetailViewProps)
 
       <ScrollBody>
         <HeaderBlock>
-          {imageSrc && (
-            <Thumbnail
-              src={imageSrc}
-              alt={title}
-              onError={(e) => {
-                e.currentTarget.src = defaultImage;
-              }}
-            />
+          {resolvedImageSrc && (
+            <ThumbnailButton
+              type="button"
+              onClick={() => setOpenForEntryId(entry.id)}
+              aria-label={`${title} 이미지 크게 보기`}
+            >
+              <Thumbnail
+                src={resolvedImageSrc}
+                alt={title}
+                onError={() => {
+                  if (imageSrc) {
+                    setFailedImageSrc(imageSrc);
+                  }
+                }}
+              />
+              <ExpandBadge aria-hidden="true">
+                <Maximize2 size={12} />
+              </ExpandBadge>
+            </ThumbnailButton>
           )}
           <HeaderTextGroup>
             <Title>{title}</Title>
@@ -133,6 +156,15 @@ const PlaceDetailView = ({ entry, onBackToList, onClose }: PlaceDetailViewProps)
           <ExternalLink size={16} />
         </DirectionsLink>
       </CtaBar>
+
+      {resolvedImageSrc && (
+        <ImageModal
+          imageUrl={resolvedImageSrc}
+          isOpen={isImageOpen}
+          onOpenChange={(open) => setOpenForEntryId(open ? entry.id : null)}
+          senderName={title}
+        />
+      )}
     </DetailContainer>
   );
 };
@@ -218,13 +250,49 @@ const HeaderBlock = styled.div`
   gap: 16px;
 `;
 
-const Thumbnail = styled.img`
+const ThumbnailButton = styled.button`
+  position: relative;
   width: 72px;
   height: 72px;
+  padding: 0;
+  border: none;
   border-radius: 12px;
-  object-fit: cover;
+  overflow: hidden;
   flex-shrink: 0;
   background: var(--bg-subtle);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+`;
+
+const Thumbnail = styled.img`
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+`;
+
+const ExpandBadge = styled.span`
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(25, 31, 40, 0.68);
+  color: var(--text-inverse);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 `;
 
 const HeaderTextGroup = styled.div`
