@@ -113,6 +113,9 @@ export interface AgentReminder {
   route: string;
   enabled: boolean;
   createdAt: string;
+  /** AGENT_RECIPE 마지막 실행 결과: SENT | EMPTY | ERROR | STOPPED */
+  lastStatus?: string | null;
+  lastRunAt?: string | null;
 }
 
 export interface AgentReminderCreateRequest {
