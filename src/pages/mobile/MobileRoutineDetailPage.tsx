@@ -44,6 +44,8 @@ import {
   updateAgentReminder,
 } from "@/apis/agentReminder";
 import { notifyRoutineUpdated } from "@/utils/routineSync";
+import { isAgentRecipe } from "@/utils/agentRecipe";
+import AgentRecipeRoutineView from "@/components/mobile/dailyBrief/AgentRecipeRoutineView";
 import {
   getDailyBriefSettings,
   updateDailyBriefSettings,
@@ -969,7 +971,10 @@ export default function MobileRoutineDetailPage() {
           const found = res.data.find((r) => r.id === numId);
           if (found) {
             setReminder(found);
-            syncFormFromData(found, null);
+            // 에이전트 작업은 편집 폼을 채우지 않는다(모르는 도구가 날씨로 바뀌어 저장되는 것 방지)
+            if (!isAgentRecipe(found)) {
+              syncFormFromData(found, null);
+            }
           }
         }
       }
@@ -2159,6 +2164,16 @@ export default function MobileRoutineDetailPage() {
           <Skeleton variant="text" width="100%" height={120} />
           <Skeleton variant="text" width="100%" height={80} />
         </SkeletonWrapper>
+      </PageWrapper>
+    );
+  }
+
+  if (reminder && isAgentRecipe(reminder)) {
+    return (
+      <PageWrapper>
+        <ScrollContainer>
+          <AgentRecipeRoutineView reminder={reminder} onChange={setReminder} />
+        </ScrollContainer>
       </PageWrapper>
     );
   }

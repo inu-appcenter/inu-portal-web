@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { agentRecipeGoal, isAgentRecipe } from "@/utils/agentRecipe";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
@@ -848,7 +849,7 @@ export default function MobileAgentReminderSetting() {
 
                           <TextContentWrapper>
                             <RowMainTitle $disabled={!reminder.enabled}>
-                              {reminder.title}
+                              {isAgentRecipe(reminder) ? `에이전트 작업 · ${agentRecipeGoal(reminder)}` : reminder.title}
                             </RowMainTitle>
                           </TextContentWrapper>
 
