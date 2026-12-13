@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { adaptCampusPlaceDto } from "../../../../apis/campusMap";
 import {
   findSchoolEntryByRoom,
   getAllCampusEntries,
@@ -71,5 +72,76 @@ describe("campusSearch", () => {
     expect(url).toContain(encodeURIComponent(entry!.title));
     expect(url).toContain(entry!.place.latitude);
     expect(url).toContain(entry!.place.longitude);
+  });
+
+  it("adaptCampusPlaceDto는 서버 DTO를 CampusPlaceEntry로 변환한다", () => {
+    const entry = adaptCampusPlaceDto({
+      id: 101,
+      category: "RESTROOM",
+      campus: "SONGDO",
+      subCategory: "여자휴게실",
+      name: "공과대학 휴게실",
+      locationLabel: "8호관",
+      roomNumber: "8-204",
+      latitude: 37.375,
+      longitude: 126.633,
+      attributes: {
+        hasFemaleProducts: true,
+        bedCount: 3,
+        hasChangingRoom: false,
+        hasShowerRoom: "미확인",
+      },
+      note: "학생증 태그 필요",
+      imageUrls: ["/api/campus-map/places/101/images/999"],
+      currentVersion: 4,
+      lastEditorNickname: "횃불이",
+    });
+
+    expect(entry.id).toBe("server:101");
+    expect(entry.placeId).toBe(101);
+    expect(entry.tab).toBe("휴게실");
+    expect(entry.currentVersion).toBe(4);
+    expect(entry.lastEditorNickname).toBe("횃불이");
+    expect(entry.place.restareaInfo).toEqual({
+      roomNumber: "8-204",
+      hasFemaleProducts: true,
+      bedCount: 3,
+      hasChangingRoom: false,
+      hasShowerRoom: "미확인",
+    });
+    expect(entry.imageUrls?.[0]).toContain("/api/campus-map/places/101/images/999");
+  });
+
+  it("adaptCampusPlaceDto는 일부 필드가 비어 있어도 기본값으로 안전하게 폴백한다", () => {
+    const entry = adaptCampusPlaceDto({
+      id: 202,
+      name: "신규 공간",
+    });
+
+    expect(entry.id).toBe("server:202");
+    expect(entry.tab).toBe("학교");
+    expect(entry.place.place_name).toBe("신규 공간");
+    expect(entry.currentVersion).toBe(1);
+    expect(entry.place.note).toBe("");
+    expect(entry.imageUrls).toEqual([]);
+  });
+
+  it("동적 sourceEntries를 전달하면 해당 목록 기준으로 검색 및 필터링한다", () => {
+    const dynamicEntries = [
+      adaptCampusPlaceDto({
+        id: 301,
+        category: "BUILDING",
+        campus: "SONGDO",
+        name: "미래관",
+        locationLabel: "99호관",
+        latitude: 37.376,
+        longitude: 126.635,
+        attributes: { departments: ["인공지능학과"] },
+      }),
+    ];
+
+    expect(getEntriesByTab("학교", "송도캠퍼스", dynamicEntries)).toHaveLength(1);
+    expect(findSchoolEntryByRoom("99-101", dynamicEntries)?.placeId).toBe(301);
+    expect(searchCampusPlaces("인공지능", dynamicEntries)).toHaveLength(1);
   });
 });
