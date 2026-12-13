@@ -2,6 +2,7 @@ import type {
   ServerCampusPlaceCategory,
   ServerCampusType,
 } from "@/apis/campusMap";
+import type { TabType } from "../constants/mapConfig";
 import type { CampusPlaceEntry } from "./campusSearch";
 
 export interface SelectedDepartmentItem {
@@ -81,9 +82,28 @@ export function createFormValuesFromEntry(entry: CampusPlaceEntry): PlaceFormVal
   };
 }
 
-export function createEmptyFormValues(lat: number, lng: number): PlaceFormValues {
+export function mapTabToServerCategory(tab: TabType): ServerCampusPlaceCategory {
+  switch (tab) {
+    case "학교":
+      return "BUILDING";
+    case "휴게실":
+      return "RESTROOM";
+    case "카페":
+      return "CAFE";
+    case "식당":
+      return "RESTAURANT";
+    case "텀블러":
+      return "TUMBLER";
+  }
+}
+
+export function createEmptyFormValues(
+  lat: number,
+  lng: number,
+  initialCategory: ServerCampusPlaceCategory = "BUILDING",
+): PlaceFormValues {
   return {
-    category: "ETC",
+    category: initialCategory,
     campus: "SONGDO",
     subCategory: "",
     name: "",
@@ -100,6 +120,45 @@ export function createEmptyFormValues(lat: number, lng: number): PlaceFormValues
     imageUrls: [],
     editSummary: "",
   };
+}
+
+export function getMissingRequiredFieldHint(values: PlaceFormValues): string | null {
+  if (!values.name.trim()) {
+    return "장소 이름을 입력하면 저장할 수 있어요.";
+  }
+  if (!values.locationLabel.trim()) {
+    return "위치나 호관을 입력하면 저장할 수 있어요.";
+  }
+  if (!values.editSummary.trim()) {
+    return "아래 변경 사유를 입력하면 저장할 수 있어요.";
+  }
+  return null;
+}
+
+export function formatRevisionDiffValue(val: unknown): string {
+  if (val === null || val === undefined || val === "") return "없음";
+  if (typeof val === "boolean") return val ? "있음" : "없음";
+  if (Array.isArray(val)) {
+    if (val.length === 0) return "없음";
+    const names = val
+      .map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object" && "name" in item) {
+          const nameVal = (item as { name?: unknown }).name;
+          return typeof nameVal === "string" ? nameVal.trim() : "";
+        }
+        return "";
+      })
+      .filter(Boolean);
+    return names.length > 0 ? names.join(", ") : `${val.length}건`;
+  }
+  if (typeof val === "object") {
+    const entries = Object.entries(val as Record<string, unknown>)
+      .map(([k, v]) => `${k}: ${formatRevisionDiffValue(v)}`)
+      .slice(0, 4);
+    return entries.length > 0 ? entries.join(", ") : "없음";
+  }
+  return String(val);
 }
 
 export function buildAttributesFromForm(values: PlaceFormValues): Record<string, unknown> {

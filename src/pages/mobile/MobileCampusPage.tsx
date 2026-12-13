@@ -26,6 +26,7 @@ import {
   findSchoolEntryByRoom,
   getEntriesByTab,
 } from "@/components/map/utils/campusSearch";
+import { mapTabToServerCategory } from "@/components/map/utils/placeForm";
 import { useHeader } from "@/context/HeaderContext";
 import { useCampusPlacesQuery } from "@/hooks/useCampusPlaces";
 import useUserStore from "@/stores/useUserStore";
@@ -606,6 +607,14 @@ export default function MobileCampusPage() {
         <PlaceCreateSheet
           key={`create-${pickedCoord.latitude}-${pickedCoord.longitude}`}
           initialCoord={pickedCoord}
+          initialCategory={mapTabToServerCategory(selectedTab)}
+          onRepickLocation={() => {
+            setPickedCoord(null);
+            setIsPickingLocation(true);
+            if (!isDesktop) {
+              setSnap(BOTTOM_SHEET_HEIGHT.MIN);
+            }
+          }}
           onClose={() => setPickedCoord(null)}
           onSuccess={showToast}
         />

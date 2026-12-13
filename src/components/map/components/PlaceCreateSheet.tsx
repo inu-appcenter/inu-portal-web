@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
+import styled from "styled-components";
 import { X } from "lucide-react";
 
+import type { ServerCampusPlaceCategory } from "@/apis/campusMap";
 import {
   useCreateCampusPlaceMutation,
   useUploadCampusPlaceImageMutation,
@@ -9,6 +11,7 @@ import PlaceFormFields from "./PlaceFormFields";
 import {
   buildAttributesFromForm,
   createEmptyFormValues,
+  getMissingRequiredFieldHint,
   PlaceFormValues,
 } from "../utils/placeForm";
 import {
@@ -22,21 +25,30 @@ import {
   SheetHeader,
   SheetSurface,
   SheetTitle,
+  ValidationHint,
 } from "./wikiSheetStyles";
 
 interface PlaceCreateSheetProps {
   initialCoord: { latitude: number; longitude: number };
+  initialCategory?: ServerCampusPlaceCategory;
+  onRepickLocation: () => void;
   onClose: () => void;
   onSuccess: (message: string) => void;
 }
 
 const PlaceCreateSheet = ({
   initialCoord,
+  initialCategory = "BUILDING",
+  onRepickLocation,
   onClose,
   onSuccess,
 }: PlaceCreateSheetProps) => {
   const [values, setValues] = useState<PlaceFormValues>(() =>
-    createEmptyFormValues(initialCoord.latitude, initialCoord.longitude),
+    createEmptyFormValues(
+      initialCoord.latitude,
+      initialCoord.longitude,
+      initialCategory,
+    ),
   );
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -61,11 +73,8 @@ const PlaceCreateSheet = ({
     }
   };
 
-  const canSubmit =
-    values.name.trim().length > 0 &&
-    values.locationLabel.trim().length > 0 &&
-    values.editSummary.trim().length > 0 &&
-    !createMutation.isPending;
+  const missingHint = getMissingRequiredFieldHint(values);
+  const canSubmit = !missingHint && !createMutation.isPending;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -104,11 +113,12 @@ const PlaceCreateSheet = ({
         </SheetHeader>
 
         <SheetBody>
-          <InlineBanner $tone="info">
-            <span>
-              선택한 위치: {values.latitude.toFixed(5)}, {values.longitude.toFixed(5)}
-            </span>
-          </InlineBanner>
+          <LocationStatusBar>
+            <LocationStatusText>지도에서 선택한 위치에 등록돼요</LocationStatusText>
+            <RepickButton type="button" onClick={onRepickLocation}>
+              위치 다시 선택
+            </RepickButton>
+          </LocationStatusBar>
 
           {errorMessage && (
             <InlineBanner $tone="error">
@@ -124,6 +134,8 @@ const PlaceCreateSheet = ({
             summaryPlaceholder="예: 7호관 2층 신규 휴게공간 등록"
           />
         </SheetBody>
+
+        {missingHint && <ValidationHint>{missingHint}</ValidationHint>}
 
         <SheetFooter>
           <SecondaryButton type="button" onClick={onClose}>
@@ -143,3 +155,35 @@ const PlaceCreateSheet = ({
 };
 
 export default PlaceCreateSheet;
+
+const LocationStatusBar = styled.div`
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`;
+
+const LocationStatusText = styled.span`
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+`;
+
+const RepickButton = styled.button`
+  padding: 6px 10px;
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  flex-shrink: 0;
+  cursor: pointer;
+
+  &:active {
+    background: var(--bg-muted);
+  }
+`;

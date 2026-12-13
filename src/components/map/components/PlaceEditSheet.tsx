@@ -10,6 +10,7 @@ import PlaceFormFields from "./PlaceFormFields";
 import {
   buildAttributesFromForm,
   createFormValuesFromEntry,
+  getMissingRequiredFieldHint,
   PlaceFormValues,
 } from "../utils/placeForm";
 import {
@@ -23,6 +24,7 @@ import {
   SheetHeader,
   SheetSurface,
   SheetTitle,
+  ValidationHint,
 } from "./wikiSheetStyles";
 
 interface PlaceEditSheetProps {
@@ -66,11 +68,8 @@ const PlaceEditSheet = ({
     }
   };
 
-  const canSubmit =
-    values.name.trim().length > 0 &&
-    values.locationLabel.trim().length > 0 &&
-    values.editSummary.trim().length > 0 &&
-    !updateMutation.isPending;
+  const missingHint = getMissingRequiredFieldHint(values);
+  const canSubmit = !missingHint && !updateMutation.isPending;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -143,6 +142,8 @@ const PlaceEditSheet = ({
             summaryPlaceholder="예: 운영 시간 변경 반영, 휴게실 침대 수 수정"
           />
         </SheetBody>
+
+        {missingHint && <ValidationHint>{missingHint}</ValidationHint>}
 
         <SheetFooter>
           <SecondaryButton type="button" onClick={onClose}>

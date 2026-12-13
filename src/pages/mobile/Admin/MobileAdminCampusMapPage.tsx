@@ -7,6 +7,11 @@ import type {
   RevisionActionType,
 } from "@/apis/campusMap";
 import AdminLayout from "@/components/admin/AdminLayout";
+import {
+  SkeletonCard,
+  SkeletonStack,
+} from "@/components/map/components/wikiSheetStyles";
+import { formatRevisionDiffValue } from "@/components/map/utils/placeForm";
 import { ROUTES } from "@/constants/routes";
 import { useHeader } from "@/context/HeaderContext";
 import {
@@ -69,6 +74,10 @@ export default function MobileAdminCampusMapPage() {
   const [placeFilter, setPlaceFilter] = useState<"ALL" | "ACTIVE" | "ARCHIVED">("ALL");
   const [placeSearch, setPlaceSearch] = useState("");
   const [noticeMessage, setNoticeMessage] = useState<string | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{
+    type: "archive" | "rollback";
+    key: string;
+  } | null>(null);
 
   useHeader({ title: "캠퍼스맵 관리" });
 
@@ -130,8 +139,10 @@ export default function MobileAdminCampusMapPage() {
         baseVersion,
         editSummary: "관리자 숨김 처리",
       });
+      setConfirmAction(null);
       setNoticeMessage("장소를 숨김 처리했어요.");
     } catch {
+      setConfirmAction(null);
       setNoticeMessage("숨김 처리에 실패했어요. 최신 상태를 확인해주세요.");
     }
   };
@@ -156,8 +167,10 @@ export default function MobileAdminCampusMapPage() {
         baseVersion: currentPlaceVersion,
         targetVersion,
       });
+      setConfirmAction(null);
       setNoticeMessage(`v${targetVersion} 버전으로 되돌렸어요.`);
     } catch {
+      setConfirmAction(null);
       setNoticeMessage("되돌리기에 실패했어요.");
     }
   };
@@ -213,7 +226,11 @@ export default function MobileAdminCampusMapPage() {
             </FilterRow>
 
             {reportsQuery.isLoading ? (
-              <StateBox>신고 내역을 불러오는 중이에요...</StateBox>
+              <SkeletonStack>
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+              </SkeletonStack>
             ) : reportsQuery.isError ? (
               <ErrorBox>
                 <span>신고 내역을 불러오지 못했어요.</span>
@@ -272,18 +289,43 @@ export default function MobileAdminCampusMapPage() {
                       )}
                       {report.placeStatus === "ACTIVE" &&
                         report.currentPlaceVersion != null && (
-                          <DangerSmallButton
-                            type="button"
-                            disabled={archiveMutation.isPending}
-                            onClick={() =>
-                              void handleArchivePlace(
-                                report.placeId,
-                                report.currentPlaceVersion!,
-                              )
-                            }
-                          >
-                            장소 숨김
-                          </DangerSmallButton>
+                          confirmAction?.type === "archive" &&
+                          confirmAction.key === `report-${report.id}` ? (
+                            <ConfirmInline>
+                              <ConfirmLabel>장소를 숨길까요?</ConfirmLabel>
+                              <DangerSmallButton
+                                type="button"
+                                disabled={archiveMutation.isPending}
+                                onClick={() =>
+                                  void handleArchivePlace(
+                                    report.placeId,
+                                    report.currentPlaceVersion!,
+                                  )
+                                }
+                              >
+                                확인
+                              </DangerSmallButton>
+                              <SecondarySmallButton
+                                type="button"
+                                onClick={() => setConfirmAction(null)}
+                              >
+                                취소
+                              </SecondarySmallButton>
+                            </ConfirmInline>
+                          ) : (
+                            <DangerSmallButton
+                              type="button"
+                              disabled={archiveMutation.isPending}
+                              onClick={() =>
+                                setConfirmAction({
+                                  type: "archive",
+                                  key: `report-${report.id}`,
+                                })
+                              }
+                            >
+                              장소 숨김
+                            </DangerSmallButton>
+                          )
                         )}
                     </ActionRow>
                   </AdminCard>
@@ -296,7 +338,11 @@ export default function MobileAdminCampusMapPage() {
         {activeTab === "revisions" && (
           <SectionContainer>
             {revisionsQuery.isLoading ? (
-              <StateBox>최근 수정 이력을 불러오는 중이에요...</StateBox>
+              <SkeletonStack>
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+              </SkeletonStack>
             ) : revisionsQuery.isError ? (
               <ErrorBox>
                 <span>수정 이력을 불러오지 못했어요.</span>
@@ -330,22 +376,61 @@ export default function MobileAdminCampusMapPage() {
 
                     {rev.editSummary && <ReasonText>{rev.editSummary}</ReasonText>}
 
+                    {Array.isArray(rev.diff) && rev.diff.length > 0 && (
+                      <DiffBox>
+                        {rev.diff.map((d, idx) => (
+                          <DiffRow key={`${d.field ?? idx}`}>
+                            <DiffFieldLabel>{d.label || d.field}</DiffFieldLabel>
+                            <DiffFieldValue>
+                              {formatRevisionDiffValue(d.before)} →{" "}
+                              {formatRevisionDiffValue(d.after)}
+                            </DiffFieldValue>
+                          </DiffRow>
+                        ))}
+                      </DiffBox>
+                    )}
+
                     {rev.currentPlaceVersion != null &&
                       rev.version < rev.currentPlaceVersion && (
                         <ActionRow>
-                          <SecondarySmallButton
-                            type="button"
-                            disabled={rollbackMutation.isPending}
-                            onClick={() =>
-                              void handleRollbackRevision(
-                                rev.placeId,
-                                rev.currentPlaceVersion!,
-                                rev.version,
-                              )
-                            }
-                          >
-                            v{rev.version} 버전으로 되돌리기
-                          </SecondarySmallButton>
+                          {confirmAction?.type === "rollback" &&
+                          confirmAction.key === `rev-${rev.id}` ? (
+                            <ConfirmInline>
+                              <ConfirmLabel>v{rev.version} 버전으로 되돌릴까요?</ConfirmLabel>
+                              <PrimarySmallButton
+                                type="button"
+                                disabled={rollbackMutation.isPending}
+                                onClick={() =>
+                                  void handleRollbackRevision(
+                                    rev.placeId,
+                                    rev.currentPlaceVersion!,
+                                    rev.version,
+                                  )
+                                }
+                              >
+                                확인
+                              </PrimarySmallButton>
+                              <SecondarySmallButton
+                                type="button"
+                                onClick={() => setConfirmAction(null)}
+                              >
+                                취소
+                              </SecondarySmallButton>
+                            </ConfirmInline>
+                          ) : (
+                            <SecondarySmallButton
+                              type="button"
+                              disabled={rollbackMutation.isPending}
+                              onClick={() =>
+                                setConfirmAction({
+                                  type: "rollback",
+                                  key: `rev-${rev.id}`,
+                                })
+                              }
+                            >
+                              v{rev.version} 버전으로 되돌리기
+                            </SecondarySmallButton>
+                          )}
                         </ActionRow>
                       )}
                   </AdminCard>
@@ -377,7 +462,11 @@ export default function MobileAdminCampusMapPage() {
             />
 
             {placesQuery.isLoading ? (
-              <StateBox>장소 목록을 불러오는 중이에요...</StateBox>
+              <SkeletonStack>
+                <SkeletonCard />
+                <SkeletonCard />
+                <SkeletonCard />
+              </SkeletonStack>
             ) : placesQuery.isError ? (
               <ErrorBox>
                 <span>장소 목록을 불러오지 못했어요.</span>
@@ -419,15 +508,38 @@ export default function MobileAdminCampusMapPage() {
                           >
                             다시 활성화
                           </PrimarySmallButton>
+                        ) : confirmAction?.type === "archive" &&
+                          confirmAction.key === `place-${place.id}` ? (
+                          <ConfirmInline>
+                            <ConfirmLabel>장소를 숨길까요?</ConfirmLabel>
+                            <DangerSmallButton
+                              type="button"
+                              disabled={archiveMutation.isPending || place.id == null}
+                              onClick={() =>
+                                void handleArchivePlace(
+                                  place.id!,
+                                  place.currentVersion ?? 1,
+                                )
+                              }
+                            >
+                              확인
+                            </DangerSmallButton>
+                            <SecondarySmallButton
+                              type="button"
+                              onClick={() => setConfirmAction(null)}
+                            >
+                              취소
+                            </SecondarySmallButton>
+                          </ConfirmInline>
                         ) : (
                           <DangerSmallButton
                             type="button"
                             disabled={archiveMutation.isPending || place.id == null}
                             onClick={() =>
-                              void handleArchivePlace(
-                                place.id!,
-                                place.currentVersion ?? 1,
-                              )
+                              setConfirmAction({
+                                type: "archive",
+                                key: `place-${place.id}`,
+                              })
                             }
                           >
                             숨김 처리
@@ -670,6 +782,47 @@ const DangerSmallButton = styled.button`
     opacity: 0.45;
     cursor: not-allowed;
   }
+`;
+
+const ConfirmInline = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+`;
+
+const ConfirmLabel = styled.span`
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+`;
+
+const DiffBox = styled.div`
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const DiffRow = styled.div`
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.4;
+`;
+
+const DiffFieldLabel = styled.span`
+  font-weight: 600;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+`;
+
+const DiffFieldValue = styled.span`
+  color: var(--text-tertiary);
+  word-break: break-word;
 `;
 
 const StateBox = styled.div`

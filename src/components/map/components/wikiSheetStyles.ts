@@ -1,7 +1,28 @@
-import styled from "styled-components";
+import styled, { keyframes } from "styled-components";
 
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
+
+const fadeIn = keyframes`
+  from { opacity: 0; }
+  to { opacity: 1; }
+`;
+
+const slideUp = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`;
+
+const skeletonPulse = keyframes`
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+`;
 
 export const ModalBackdrop = styled.div`
   position: fixed;
@@ -11,6 +32,11 @@ export const ModalBackdrop = styled.div`
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  animation: ${fadeIn} 200ms ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 
   @media ${DESKTOP_MEDIA} {
     align-items: center;
@@ -28,6 +54,11 @@ export const SheetSurface = styled.div`
   overflow: hidden;
   padding-bottom: ${SAFE_AREA.BOTTOM};
   box-shadow: 0 -8px 28px rgba(25, 31, 40, 0.14);
+  animation: ${slideUp} 260ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 
   @media ${DESKTOP_MEDIA} {
     max-width: 520px;
@@ -258,4 +289,30 @@ export const InlineBanner = styled.div<{ $tone?: "error" | "warn" | "info" }>`
         : $tone === "warn"
           ? "var(--border-warn-subtle)"
           : "var(--border-default)"};
+`;
+
+export const ValidationHint = styled.p`
+  margin: 0;
+  padding: 0 20px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  flex-shrink: 0;
+`;
+
+export const SkeletonStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`;
+
+export const SkeletonCard = styled.div`
+  height: 84px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  animation: ${skeletonPulse} 1.4s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
 `;

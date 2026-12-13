@@ -8,6 +8,7 @@ import {
   useRollbackCampusPlaceMutation,
 } from "@/hooks/useCampusPlaces";
 import type { CampusPlaceEntry } from "../utils/campusSearch";
+import { formatRevisionDiffValue } from "../utils/placeForm";
 import {
   IconCloseButton,
   InlineBanner,
@@ -17,6 +18,8 @@ import {
   SheetHeader,
   SheetSurface,
   SheetTitle,
+  SkeletonCard,
+  SkeletonStack,
 } from "./wikiSheetStyles";
 
 interface PlaceRevisionSheetProps {
@@ -45,14 +48,6 @@ function formatRevisionDate(iso?: string): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function formatDiffValue(val: unknown): string {
-  if (val === null || val === undefined || val === "") return "없음";
-  if (typeof val === "boolean") return val ? "있음" : "없음";
-  if (Array.isArray(val)) return val.length > 0 ? `${val.length}건` : "없음";
-  if (typeof val === "object") return JSON.stringify(val);
-  return String(val);
 }
 
 const PlaceRevisionSheet = ({
@@ -122,7 +117,11 @@ const PlaceRevisionSheet = ({
           )}
 
           {revisionsQuery.isLoading ? (
-            <StateText>수정 이력을 불러오는 중이에요...</StateText>
+            <SkeletonStack>
+              <SkeletonCard />
+              <SkeletonCard />
+              <SkeletonCard />
+            </SkeletonStack>
           ) : revisionsQuery.isError ? (
             <InlineBanner $tone="error">
               <span>수정 이력을 불러오지 못했어요.</span>
@@ -162,7 +161,7 @@ const PlaceRevisionSheet = ({
                           <DiffLine key={`${d.field ?? idx}`}>
                             <DiffLabel>{d.label || d.field}</DiffLabel>
                             <DiffValues>
-                              {formatDiffValue(d.before)} → {formatDiffValue(d.after)}
+                              {formatRevisionDiffValue(d.before)} → {formatRevisionDiffValue(d.after)}
                             </DiffValues>
                           </DiffLine>
                         ))}

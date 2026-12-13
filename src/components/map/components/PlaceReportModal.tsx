@@ -80,9 +80,7 @@ const PlaceReportModal = ({ entry, onClose, onSuccess }: PlaceReportModalProps) 
             </InlineBanner>
           )}
 
-          <TargetSummary>
-            {entry.title} (v{entry.currentVersion ?? 1})
-          </TargetSummary>
+          <TargetSummary>{entry.title}</TargetSummary>
 
           <PresetList>
             {PRESET_REASONS.map((preset) => (
