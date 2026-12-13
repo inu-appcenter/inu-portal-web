@@ -158,8 +158,7 @@ const PanelSurface = styled.div<{ $isDesktop: boolean }>`
 `;
 
 const DrawerContent = styled(Drawer.Content)`
-  height: 100%;
-  max-height: 92dvh;
+  height: 100dvh;
   position: fixed;
   bottom: 0;
   left: 0;
@@ -214,7 +213,7 @@ const PlaceListPanelWrapper = styled.div<{
       `
       : `
         flex: 0 0 auto;
-        height: min(calc(${$activeSnap * 100}dvh), 92dvh);
+        height: calc(${$activeSnap * 100}dvh);
         transition: height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
 
         @media (prefers-reduced-motion: reduce) {
