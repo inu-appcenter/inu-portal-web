@@ -2,10 +2,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "reac
 import { useLocation, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 
+import { Plus } from "lucide-react";
+
 import { postApiLogs } from "@/apis/members";
 import Map from "@/components/map/components/KakaoMap";
 import MapSearchHeader from "@/components/map/components/MapSearchHeader";
+import PlaceCreateSheet from "@/components/map/components/PlaceCreateSheet";
+import PlaceEditSheet from "@/components/map/components/PlaceEditSheet";
 import PlaceListPanel from "@/components/map/components/PlaceListPanel";
+import PlaceReportModal from "@/components/map/components/PlaceReportModal";
+import PlaceRevisionSheet from "@/components/map/components/PlaceRevisionSheet";
 import ImageModal from "@/components/mobile/chat/ImageModal";
 import {
   BOTTOM_SHEET_HEIGHT,
@@ -21,6 +27,8 @@ import {
   getEntriesByTab,
 } from "@/components/map/utils/campusSearch";
 import { useHeader } from "@/context/HeaderContext";
+import { useCampusPlacesQuery } from "@/hooks/useCampusPlaces";
+import useUserStore from "@/stores/useUserStore";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
@@ -47,10 +55,22 @@ export default function MobileCampusPage() {
     url: string;
     title: string;
   } | null>(null);
+  const [editingEntry, setEditingEntry] = useState<CampusPlaceEntry | null>(null);
+  const [revisionEntry, setRevisionEntry] = useState<CampusPlaceEntry | null>(null);
+  const [reportingEntry, setReportingEntry] = useState<CampusPlaceEntry | null>(null);
+  const [isPickingLocation, setIsPickingLocation] = useState(false);
+  const [pickedCoord, setPickedCoord] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
 
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const roomSearchQuery = searchParams.get("search");
+  const isAuthenticated = useUserStore((state) =>
+    Boolean(state.tokenInfo.accessToken),
+  );
+  const { entries: allEntries, refetch: refetchPlaces } = useCampusPlacesQuery();
 
   const isCampus = useMemo(
     () => location.pathname.includes("/campus"),
@@ -58,9 +78,14 @@ export default function MobileCampusPage() {
   );
 
   const entries = useMemo(
-    () => getEntriesByTab(selectedTab, campusFilter),
-    [selectedTab, campusFilter],
+    () => getEntriesByTab(selectedTab, campusFilter, allEntries),
+    [selectedTab, campusFilter, allEntries],
   );
+
+  const activeSelectedEntry = useMemo(() => {
+    if (!selectedEntry) return null;
+    return allEntries.find((entry) => entry.id === selectedEntry.id) ?? selectedEntry;
+  }, [selectedEntry, allEntries]);
 
   const showToast = useCallback((message: string) => {
     setToastMessage(message);
@@ -254,7 +279,7 @@ export default function MobileCampusPage() {
       return;
     }
 
-    const entry = findSchoolEntryByRoom(roomSearchQuery);
+    const entry = findSchoolEntryByRoom(roomSearchQuery, allEntries);
     if (!entry) {
       showToast("해당 강의실의 건물 정보를 찾지 못했어요");
       return;
@@ -370,6 +395,48 @@ export default function MobileCampusPage() {
     return `calc(${clampedSnap * 100}dvh + 16px)`;
   }, [snap]);
 
+  const handleStartAddPlace = useCallback(() => {
+    if (!isAuthenticated) {
+      showToast("로그인 후 새 장소를 등록할 수 있어요.");
+      return;
+    }
+    setSelectedEntry(null);
+    setIsPickingLocation(true);
+    if (!isDesktop) {
+      setSnap(BOTTOM_SHEET_HEIGHT.MIN);
+    }
+  }, [isAuthenticated, isDesktop, showToast]);
+
+  const handleConfirmPickedLocation = useCallback(() => {
+    const center = map?.getCenter();
+    const latitude = center ? center.getLat() : selectedCoord.X;
+    const longitude = center ? center.getLng() : selectedCoord.Y;
+    setPickedCoord({ latitude, longitude });
+    setIsPickingLocation(false);
+  }, [map, selectedCoord]);
+
+  const handleEditPlace = useCallback(
+    (entry: CampusPlaceEntry) => {
+      if (!isAuthenticated) {
+        showToast("로그인 후 장소 정보를 수정할 수 있어요.");
+        return;
+      }
+      setEditingEntry(entry);
+    },
+    [isAuthenticated, showToast],
+  );
+
+  const handleReportPlace = useCallback(
+    (entry: CampusPlaceEntry) => {
+      if (!isAuthenticated) {
+        showToast("로그인 후 신고할 수 있어요.");
+        return;
+      }
+      setReportingEntry(entry);
+    },
+    [isAuthenticated, showToast],
+  );
+
   return (
     <MobileCampusPageWrapper>
       {isDesktop && (
@@ -377,6 +444,7 @@ export default function MobileCampusPage() {
           isOpen={isCampus}
           isDesktop
           entries={entries}
+          allEntries={allEntries}
           selectedTab={selectedTab}
           onSelectTab={handleSelectTab}
           campusFilter={campusFilter}
@@ -385,11 +453,14 @@ export default function MobileCampusPage() {
           onChangeSearchQuery={setSearchQuery}
           onSelectSearchResult={(entry) => focusEntry(entry, "Search")}
           onSearchFocus={handleSearchFocus}
-          selectedEntry={selectedEntry}
+          selectedEntry={activeSelectedEntry}
           onSelectEntry={(entry) => focusEntry(entry, "List")}
           onBackToList={handleBackToList}
           onCloseDetail={handleCloseDetail}
           onPreviewImage={(url, title) => setPreviewImage({ url, title })}
+          onEditPlace={handleEditPlace}
+          onOpenRevisions={(entry) => setRevisionEntry(entry)}
+          onReportPlace={handleReportPlace}
           snap={snap}
           setSnap={setSnap}
         />
@@ -407,12 +478,13 @@ export default function MobileCampusPage() {
             onChangeSearchQuery={setSearchQuery}
             onSelectSearchResult={(entry) => focusEntry(entry, "Search")}
             onSearchFocus={handleSearchFocus}
+            allEntries={allEntries}
           />
         )}
 
         <Map
           entries={entries}
-          selectedEntryId={selectedEntry?.id ?? null}
+          selectedEntryId={activeSelectedEntry?.id ?? null}
           onSelectEntry={(entry) => focusEntry(entry, "Marker")}
           viewXY={viewXY}
           mapMoveTrigger={mapMoveTrigger}
@@ -423,6 +495,42 @@ export default function MobileCampusPage() {
           onLocationNotice={showToast}
           bottomControlOffset={bottomControlOffset}
         />
+
+        {!isPickingLocation && (
+          <AddPlaceFab
+            type="button"
+            $bottomOffset={bottomControlOffset}
+            onClick={handleStartAddPlace}
+          >
+            <Plus size={16} />
+            <span>장소 등록</span>
+          </AddPlaceFab>
+        )}
+
+        {isPickingLocation && (
+          <>
+            <PinCrosshair aria-hidden="true">
+              <PinCrosshairInner />
+            </PinCrosshair>
+            <PinPickBar $bottomOffset={bottomControlOffset}>
+              <PinPickHint>지도를 움직여 등록할 위치를 맞춰주세요</PinPickHint>
+              <PinPickActions>
+                <PinPickCancelButton
+                  type="button"
+                  onClick={() => setIsPickingLocation(false)}
+                >
+                  취소
+                </PinPickCancelButton>
+                <PinPickConfirmButton
+                  type="button"
+                  onClick={handleConfirmPickedLocation}
+                >
+                  이 위치에 등록하기
+                </PinPickConfirmButton>
+              </PinPickActions>
+            </PinPickBar>
+          </>
+        )}
 
         {toastMessage && (
           <ToastBanner role="status" aria-live="polite">
@@ -436,6 +544,7 @@ export default function MobileCampusPage() {
           isOpen={isCampus}
           isDesktop={false}
           entries={entries}
+          allEntries={allEntries}
           selectedTab={selectedTab}
           onSelectTab={handleSelectTab}
           campusFilter={campusFilter}
@@ -444,11 +553,14 @@ export default function MobileCampusPage() {
           onChangeSearchQuery={setSearchQuery}
           onSelectSearchResult={(entry) => focusEntry(entry, "Search")}
           onSearchFocus={handleSearchFocus}
-          selectedEntry={selectedEntry}
+          selectedEntry={activeSelectedEntry}
           onSelectEntry={(entry) => focusEntry(entry, "List")}
           onBackToList={handleBackToList}
           onCloseDetail={handleCloseDetail}
           onPreviewImage={(url, title) => setPreviewImage({ url, title })}
+          onEditPlace={handleEditPlace}
+          onOpenRevisions={(entry) => setRevisionEntry(entry)}
+          onReportPlace={handleReportPlace}
           snap={snap}
           setSnap={setSnap}
         />
@@ -464,6 +576,49 @@ export default function MobileCampusPage() {
         }}
         senderName={previewImage?.title}
       />
+
+      {editingEntry && editingEntry.placeId != null && (
+        <PlaceEditSheet
+          key={`${editingEntry.id}-${editingEntry.currentVersion ?? 1}`}
+          entry={editingEntry}
+          onClose={() => setEditingEntry(null)}
+          onSuccess={showToast}
+          onReloadLatest={async () => {
+            await refetchPlaces();
+          }}
+        />
+      )}
+
+      {revisionEntry && revisionEntry.placeId != null && (
+        <PlaceRevisionSheet
+          key={`rev-${revisionEntry.id}`}
+          entry={
+            allEntries.find((entry) => entry.id === revisionEntry.id) ?? revisionEntry
+          }
+          isAuthenticated={isAuthenticated}
+          onRequireAuth={() => showToast("로그인 후 되돌리기를 이용할 수 있어요.")}
+          onClose={() => setRevisionEntry(null)}
+          onSuccess={showToast}
+        />
+      )}
+
+      {pickedCoord && (
+        <PlaceCreateSheet
+          key={`create-${pickedCoord.latitude}-${pickedCoord.longitude}`}
+          initialCoord={pickedCoord}
+          onClose={() => setPickedCoord(null)}
+          onSuccess={showToast}
+        />
+      )}
+
+      {reportingEntry && reportingEntry.placeId != null && (
+        <PlaceReportModal
+          key={`report-${reportingEntry.id}`}
+          entry={reportingEntry}
+          onClose={() => setReportingEntry(null)}
+          onSuccess={showToast}
+        />
+      )}
     </MobileCampusPageWrapper>
   );
 }
@@ -524,4 +679,119 @@ const ToastBanner = styled.div`
     position: absolute;
     top: 20px;
   }
+`;
+
+const AddPlaceFab = styled.button<{ $bottomOffset: string }>`
+  position: absolute;
+  left: 16px;
+  bottom: ${({ $bottomOffset }) => $bottomOffset};
+  z-index: 15;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(25, 31, 40, 0.12);
+  transition: transform 0.15s ease, bottom 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  @media ${DESKTOP_MEDIA} {
+    left: 20px;
+    bottom: 20px;
+  }
+`;
+
+const PinCrosshair = styled.div`
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 18;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid var(--interactive-primary);
+  background: rgba(0, 97, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+`;
+
+const PinCrosshairInner = styled.div`
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--interactive-primary);
+`;
+
+const PinPickBar = styled.div<{ $bottomOffset: string }>`
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: ${({ $bottomOffset }) => $bottomOffset};
+  z-index: 25;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 8px 24px rgba(25, 31, 40, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  @media ${DESKTOP_MEDIA} {
+    left: 50%;
+    right: auto;
+    bottom: 24px;
+    transform: translateX(-50%);
+    width: 360px;
+  }
+`;
+
+const PinPickHint = styled.p`
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: center;
+`;
+
+const PinPickActions = styled.div`
+  display: flex;
+  gap: 8px;
+`;
+
+const PinPickCancelButton = styled.button`
+  height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+`;
+
+const PinPickConfirmButton = styled.button`
+  flex: 1;
+  height: 42px;
+  border-radius: 12px;
+  border: none;
+  background: var(--interactive-primary);
+  color: var(--text-on-brand);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
 `;

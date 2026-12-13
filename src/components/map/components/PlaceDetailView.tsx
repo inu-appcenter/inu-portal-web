@@ -11,6 +11,9 @@ interface PlaceDetailViewProps {
   onBackToList: () => void;
   onClose: () => void;
   onPreviewImage: (imageUrl: string, title: string) => void;
+  onEditPlace?: (entry: CampusPlaceEntry) => void;
+  onOpenRevisions?: (entry: CampusPlaceEntry) => void;
+  onReportPlace?: (entry: CampusPlaceEntry) => void;
 }
 
 type SpecTone = "positive" | "muted" | "neutral";
@@ -46,9 +49,13 @@ const PlaceDetailView = ({
   onBackToList,
   onClose,
   onPreviewImage,
+  onEditPlace,
+  onOpenRevisions,
+  onReportPlace,
 }: PlaceDetailViewProps) => {
   const { place, tab, title, subtitle } = entry;
-  const imageSrc = getPlaceImage(tab, place);
+  const serverImage = entry.imageUrls?.[0] ?? null;
+  const imageSrc = serverImage || getPlaceImage(tab, place);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
 
   const resolvedImageSrc = imageSrc
@@ -110,9 +117,39 @@ const PlaceDetailView = ({
             <BadgeRow>
               <MetaBadge>{place.category}</MetaBadge>
               {tab !== "학교" && <MetaBadge>{place.location}</MetaBadge>}
+              {entry.placeId != null && (
+                <MetaBadge>v{entry.currentVersion ?? 1}</MetaBadge>
+              )}
             </BadgeRow>
+            {entry.placeId != null && entry.lastEditorNickname && (
+              <WikiMetaText>최근 수정 · {entry.lastEditorNickname}</WikiMetaText>
+            )}
           </HeaderTextGroup>
         </HeaderBlock>
+
+        {entry.placeId != null && (onEditPlace || onOpenRevisions || onReportPlace) && (
+          <WikiActionRow>
+            {onEditPlace && (
+              <WikiActionButton type="button" onClick={() => onEditPlace(entry)}>
+                정보 수정
+              </WikiActionButton>
+            )}
+            {onOpenRevisions && (
+              <WikiActionButton type="button" onClick={() => onOpenRevisions(entry)}>
+                수정 이력
+              </WikiActionButton>
+            )}
+            {onReportPlace && (
+              <WikiActionButton
+                type="button"
+                $danger
+                onClick={() => onReportPlace(entry)}
+              >
+                신고
+              </WikiActionButton>
+            )}
+          </WikiActionRow>
+        )}
 
         {tab === "학교" && departments.length > 0 && (
           <Section>
@@ -418,6 +455,42 @@ const DirectionsLink = styled.a`
   &:active {
     transform: scale(0.98);
     background: var(--interactive-primary-pressed);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+`;
+
+const WikiMetaText = styled.span`
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.4;
+`;
+
+const WikiActionRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+`;
+
+const WikiActionButton = styled.button<{ $danger?: boolean }>`
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: ${({ $danger }) => ($danger ? "var(--text-error)" : "var(--text-secondary)")};
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+
+  &:active {
+    transform: scale(0.97);
+    background: var(--bg-subtle);
   }
 
   &:focus-visible {

@@ -13,6 +13,7 @@ interface PlaceListPanelProps {
   isOpen: boolean;
   isDesktop: boolean;
   entries: CampusPlaceEntry[];
+  allEntries?: CampusPlaceEntry[];
   selectedTab: TabType;
   onSelectTab: (tab: TabType) => void;
   campusFilter: CampusFilterType;
@@ -26,6 +27,9 @@ interface PlaceListPanelProps {
   onBackToList: () => void;
   onCloseDetail: () => void;
   onPreviewImage: (imageUrl: string, title: string) => void;
+  onEditPlace?: (entry: CampusPlaceEntry) => void;
+  onOpenRevisions?: (entry: CampusPlaceEntry) => void;
+  onReportPlace?: (entry: CampusPlaceEntry) => void;
   snap: string | number | null;
   setSnap: (snap: string | number | null) => void;
 }
@@ -34,6 +38,7 @@ const PlaceListPanel = ({
   isOpen,
   isDesktop,
   entries,
+  allEntries,
   selectedTab,
   onSelectTab,
   campusFilter,
@@ -47,6 +52,9 @@ const PlaceListPanel = ({
   onBackToList,
   onCloseDetail,
   onPreviewImage,
+  onEditPlace,
+  onOpenRevisions,
+  onReportPlace,
   snap,
   setSnap,
 }: PlaceListPanelProps) => {
@@ -84,6 +92,7 @@ const PlaceListPanel = ({
               onChangeSearchQuery={onChangeSearchQuery}
               onSelectSearchResult={onSelectSearchResult}
               onSearchFocus={onSearchFocus}
+              allEntries={allEntries}
             />
           </>
         )}
@@ -98,6 +107,9 @@ const PlaceListPanel = ({
               onBackToList={onBackToList}
               onClose={onCloseDetail}
               onPreviewImage={onPreviewImage}
+              onEditPlace={onEditPlace}
+              onOpenRevisions={onOpenRevisions}
+              onReportPlace={onReportPlace}
             />
           ) : (
             <PlaceList
