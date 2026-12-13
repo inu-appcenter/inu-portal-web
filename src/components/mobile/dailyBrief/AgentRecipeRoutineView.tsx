@@ -116,7 +116,7 @@ const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 24px 20px 40px;
+  padding: 20px 20px 24px;
 `;
 
 const Hero = styled.div`
