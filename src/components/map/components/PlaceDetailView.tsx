@@ -2,7 +2,6 @@ import { useState } from "react";
 import styled from "styled-components";
 import { ChevronLeft, ExternalLink, Maximize2, X } from "lucide-react";
 
-import ImageModal from "@/components/mobile/chat/ImageModal";
 import defaultImage from "@/resources/assets/photos/map/default-place.png";
 import { getPlaceImage } from "../constants/mapConfig";
 import { CampusPlaceEntry, getKakaoMapDirectionsUrl } from "../utils/campusSearch";
@@ -11,6 +10,7 @@ interface PlaceDetailViewProps {
   entry: CampusPlaceEntry;
   onBackToList: () => void;
   onClose: () => void;
+  onPreviewImage: (imageUrl: string, title: string) => void;
 }
 
 type SpecTone = "positive" | "muted" | "neutral";
@@ -41,18 +41,21 @@ function formatBedCount(value: number | string | "미확인" | undefined): {
   return { valueLabel: "미확인", tone: "neutral" };
 }
 
-const PlaceDetailView = ({ entry, onBackToList, onClose }: PlaceDetailViewProps) => {
+const PlaceDetailView = ({
+  entry,
+  onBackToList,
+  onClose,
+  onPreviewImage,
+}: PlaceDetailViewProps) => {
   const { place, tab, title, subtitle } = entry;
   const imageSrc = getPlaceImage(tab, place);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
-  const [openForEntryId, setOpenForEntryId] = useState<string | null>(null);
 
   const resolvedImageSrc = imageSrc
     ? failedImageSrc === imageSrc
       ? defaultImage
       : imageSrc
     : null;
-  const isImageOpen = openForEntryId === entry.id;
 
   const directionsUrl = getKakaoMapDirectionsUrl(place, title);
   const departments = place.schoolPlaceInfo ?? [];
@@ -84,7 +87,7 @@ const PlaceDetailView = ({ entry, onBackToList, onClose }: PlaceDetailViewProps)
           {resolvedImageSrc && (
             <ThumbnailButton
               type="button"
-              onClick={() => setOpenForEntryId(entry.id)}
+              onClick={() => onPreviewImage(resolvedImageSrc, title)}
               aria-label={`${title} 이미지 크게 보기`}
             >
               <Thumbnail
@@ -156,15 +159,6 @@ const PlaceDetailView = ({ entry, onBackToList, onClose }: PlaceDetailViewProps)
           <ExternalLink size={16} />
         </DirectionsLink>
       </CtaBar>
-
-      {resolvedImageSrc && (
-        <ImageModal
-          imageUrl={resolvedImageSrc}
-          isOpen={isImageOpen}
-          onOpenChange={(open) => setOpenForEntryId(open ? entry.id : null)}
-          senderName={title}
-        />
-      )}
     </DetailContainer>
   );
 };

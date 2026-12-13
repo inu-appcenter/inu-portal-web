@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import styled from "styled-components";
 import { Drawer } from "vaul";
 
@@ -19,10 +20,12 @@ interface PlaceListPanelProps {
   searchQuery: string;
   onChangeSearchQuery: (query: string) => void;
   onSelectSearchResult: (entry: CampusPlaceEntry) => void;
+  onSearchFocus?: () => void;
   selectedEntry: CampusPlaceEntry | null;
   onSelectEntry: (entry: CampusPlaceEntry, source: "List") => void;
   onBackToList: () => void;
   onCloseDetail: () => void;
+  onPreviewImage: (imageUrl: string, title: string) => void;
   snap: string | number | null;
   setSnap: (snap: string | number | null) => void;
 }
@@ -38,15 +41,22 @@ const PlaceListPanel = ({
   searchQuery,
   onChangeSearchQuery,
   onSelectSearchResult,
+  onSearchFocus,
   selectedEntry,
   onSelectEntry,
   onBackToList,
   onCloseDetail,
+  onPreviewImage,
   snap,
   setSnap,
 }: PlaceListPanelProps) => {
   const activeSnap =
     typeof snap === "number" ? snap : BOTTOM_SHEET_HEIGHT.DEFAULT;
+  const listScrollTopRef = useRef(0);
+
+  useEffect(() => {
+    listScrollTopRef.current = 0;
+  }, [selectedTab, campusFilter]);
 
   const panelContent = (
     <PanelSurface $isDesktop={isDesktop}>
@@ -73,6 +83,7 @@ const PlaceListPanel = ({
               searchQuery={searchQuery}
               onChangeSearchQuery={onChangeSearchQuery}
               onSelectSearchResult={onSelectSearchResult}
+              onSearchFocus={onSearchFocus}
             />
           </>
         )}
@@ -86,18 +97,18 @@ const PlaceListPanel = ({
               entry={selectedEntry}
               onBackToList={onBackToList}
               onClose={onCloseDetail}
+              onPreviewImage={onPreviewImage}
             />
           ) : (
-            <ListSection>
-              <ListCountHeader>
-                <ListCountText>장소 {entries.length}곳</ListCountText>
-              </ListCountHeader>
-              <PlaceList
-                entries={entries}
-                selectedEntryId={null}
-                onSelectEntry={onSelectEntry}
-              />
-            </ListSection>
+            <PlaceList
+              entries={entries}
+              selectedEntryId={null}
+              onSelectEntry={onSelectEntry}
+              getInitialScrollTop={() => listScrollTopRef.current}
+              onScrollPositionChange={(scrollTop) => {
+                listScrollTopRef.current = scrollTop;
+              }}
+            />
           )}
         </ListViewport>
       </PlaceListPanelWrapper>
@@ -113,6 +124,7 @@ const PlaceListPanel = ({
       open={isOpen}
       dismissible={false}
       modal={false}
+      repositionInputs={false}
       snapPoints={[
         BOTTOM_SHEET_HEIGHT.MIN,
         BOTTOM_SHEET_HEIGHT.DEFAULT,
@@ -122,7 +134,12 @@ const PlaceListPanel = ({
       setActiveSnapPoint={setSnap}
     >
       <Drawer.Portal>
-        <DrawerContent>{panelContent}</DrawerContent>
+        <DrawerContent
+          onOpenAutoFocus={(e) => e.preventDefault()}
+          onCloseAutoFocus={(e) => e.preventDefault()}
+        >
+          {panelContent}
+        </DrawerContent>
       </Drawer.Portal>
     </Drawer.Root>
   );
@@ -243,22 +260,4 @@ const ListViewport = styled.div<{ $isDesktop: boolean }>`
   overflow: hidden;
   display: flex;
   flex-direction: column;
-`;
-
-const ListSection = styled.div`
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-`;
-
-const ListCountHeader = styled.div`
-  padding: 4px 0 8px;
-  flex-shrink: 0;
-`;
-
-const ListCountText = styled.span`
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-tertiary);
 `;

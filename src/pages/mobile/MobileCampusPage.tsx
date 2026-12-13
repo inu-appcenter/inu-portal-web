@@ -6,6 +6,7 @@ import { postApiLogs } from "@/apis/members";
 import Map from "@/components/map/components/KakaoMap";
 import MapSearchHeader from "@/components/map/components/MapSearchHeader";
 import PlaceListPanel from "@/components/map/components/PlaceListPanel";
+import ImageModal from "@/components/mobile/chat/ImageModal";
 import {
   BOTTOM_SHEET_HEIGHT,
   TabType,
@@ -42,6 +43,10 @@ export default function MobileCampusPage() {
   const [isOffsetEnabled, setIsOffsetEnabled] = useState(true);
   const [mapMoveTrigger, setMapMoveTrigger] = useState(0);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<{
+    url: string;
+    title: string;
+  } | null>(null);
 
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -68,6 +73,18 @@ export default function MobileCampusPage() {
     }, 3500);
     return () => window.clearTimeout(timerId);
   }, [toastMessage]);
+
+  useEffect(() => {
+    if (!previewImage && document.body.style.pointerEvents === "none") {
+      document.body.style.pointerEvents = "";
+    }
+  }, [previewImage]);
+
+  const handleSearchFocus = useCallback(() => {
+    if (!isDesktop && snap === BOTTOM_SHEET_HEIGHT.MAX) {
+      setSnap(BOTTOM_SHEET_HEIGHT.DEFAULT);
+    }
+  }, [isDesktop, snap]);
 
   const moveToCoord = useCallback(
     (coord: CampusCoord, enableOffset = true) => {
@@ -367,10 +384,12 @@ export default function MobileCampusPage() {
           searchQuery={searchQuery}
           onChangeSearchQuery={setSearchQuery}
           onSelectSearchResult={(entry) => focusEntry(entry, "Search")}
+          onSearchFocus={handleSearchFocus}
           selectedEntry={selectedEntry}
           onSelectEntry={(entry) => focusEntry(entry, "List")}
           onBackToList={handleBackToList}
           onCloseDetail={handleCloseDetail}
+          onPreviewImage={(url, title) => setPreviewImage({ url, title })}
           snap={snap}
           setSnap={setSnap}
         />
@@ -387,6 +406,7 @@ export default function MobileCampusPage() {
             searchQuery={searchQuery}
             onChangeSearchQuery={setSearchQuery}
             onSelectSearchResult={(entry) => focusEntry(entry, "Search")}
+            onSearchFocus={handleSearchFocus}
           />
         )}
 
@@ -423,14 +443,27 @@ export default function MobileCampusPage() {
           searchQuery={searchQuery}
           onChangeSearchQuery={setSearchQuery}
           onSelectSearchResult={(entry) => focusEntry(entry, "Search")}
+          onSearchFocus={handleSearchFocus}
           selectedEntry={selectedEntry}
           onSelectEntry={(entry) => focusEntry(entry, "List")}
           onBackToList={handleBackToList}
           onCloseDetail={handleCloseDetail}
+          onPreviewImage={(url, title) => setPreviewImage({ url, title })}
           snap={snap}
           setSnap={setSnap}
         />
       )}
+
+      <ImageModal
+        imageUrl={previewImage?.url ?? null}
+        isOpen={Boolean(previewImage)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPreviewImage(null);
+          }
+        }}
+        senderName={previewImage?.title}
+      />
     </MobileCampusPageWrapper>
   );
 }
