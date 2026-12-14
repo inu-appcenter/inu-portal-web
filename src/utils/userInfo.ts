@@ -41,6 +41,15 @@ export const normalizeUserInfo = (userInfo?: UserInfoInput | null): UserInfo => 
     onboardingCompleted: userInfo?.onboardingCompleted ?? true,
     needsOnboarding: userInfo?.needsOnboarding ?? false,
     isAcademicVerified: !!userInfo?.isAcademicVerified,
+    realNameEditCount:
+      typeof userInfo?.realNameEditCount === "number" &&
+      Number.isFinite(userInfo.realNameEditCount)
+        ? userInfo.realNameEditCount
+        : 0,
+    canEditRealName:
+      typeof userInfo?.canEditRealName === "boolean"
+        ? userInfo.canEditRealName
+        : true,
     examNo: normalizeOptionalText(userInfo?.examNo),
   };
 };

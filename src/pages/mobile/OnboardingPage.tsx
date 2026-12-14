@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled, { keyframes } from "styled-components";
 import { useNavigate } from "react-router-dom";
 import {
@@ -42,6 +42,7 @@ import OnboardingIntroIllustration from "@/components/mobile/onboarding/Onboardi
 import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 import { Subtitle, Title, TitleBlock } from "@/components/mobile/onboarding/onboardingText";
 import { isCredentialError } from "@/utils/portalCredential";
+import { backHandler } from "@/utils/backHandler";
 
 /**
  * 온보딩 퍼널 (Figma 08 온보딩 퍼널 6269:18497).
@@ -96,9 +97,12 @@ export default function OnboardingPage() {
 
   const isAppEnv = isMobileAppEnvironment();
   const isStudent = /^\d{9}$/.test(userInfo.studentId ?? "");
-  /** 이미 학적이 확인된 회원: 포털·이름·학과를 건너뛴다 */
-  const academicLocked =
+  /** 이미 학적이 확인됐고 실제 이름·학과 값까지 채워진 경우에만 각 단계를 건너뛴다 */
+  const hasVerifiedIdentity =
     Boolean(userInfo.isAcademicVerified) || userInfo.memberType === "FRESHMAN";
+  const nameLocked = hasVerifiedIdentity && Boolean(userInfo.realName?.trim());
+  const departmentLocked = hasVerifiedIdentity && Boolean(userInfo.department?.trim());
+  const academicLocked = nameLocked && departmentLocked;
 
   const [step, setStep] = useState<Step>("intro");
   const [introIndex, setIntroIndex] = useState(0);
@@ -122,6 +126,7 @@ export default function OnboardingPage() {
   // 포털 계정
   const [portalSheetOpen, setPortalSheetOpen] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
+  const [manualConfirmOpen, setManualConfirmOpen] = useState(false);
   const [portalStatus, setPortalStatus] = useState<PortalStatus>("idle");
   const [portalError, setPortalError] = useState("");
   const [portalStudentId, setPortalStudentId] = useState("");
@@ -206,15 +211,30 @@ export default function OnboardingPage() {
 
   /** 이 사용자가 거치는 단계. 진행 바 칸 수도 여기서 나온다 */
   const funnelSteps = useMemo<FunnelStep[]>(() => {
-    if (academicLocked || (isAcademicVerified && !manualChosen)) {
-      // 포털에서 불러왔으면 포털 단계는 남겨 둔다(뒤로 가서 다시 불러올 수 있게)
-      return isAcademicVerified && !academicLocked
-        ? ["portal", "nickname", "profile", "confirm"]
-        : ["nickname", "profile", "confirm"];
+    if (academicLocked) {
+      return ["nickname", "profile", "confirm"];
     }
-    if (isStudent && !manualChosen) return ["portal", "nickname", "profile", "confirm"];
-    return ["name", "nickname", "department", "profile", "confirm"];
-  }, [academicLocked, isAcademicVerified, isStudent, manualChosen]);
+    if (isStudent && !manualChosen && !nameLocked) {
+      if (isAcademicVerified && !departmentName.trim()) {
+        return ["portal", "nickname", "department", "profile", "confirm"];
+      }
+      return ["portal", "nickname", "profile", "confirm"];
+    }
+    const steps: FunnelStep[] = [];
+    if (!nameLocked) steps.push("name");
+    steps.push("nickname");
+    if (!departmentLocked) steps.push("department");
+    steps.push("profile", "confirm");
+    return steps;
+  }, [
+    academicLocked,
+    nameLocked,
+    departmentLocked,
+    isStudent,
+    manualChosen,
+    isAcademicVerified,
+    departmentName,
+  ]);
 
   const goToFunnelStep = (next: FunnelStep) => {
     setStep(next);
@@ -458,14 +478,18 @@ export default function OnboardingPage() {
   const handleSave = async () => {
     const startedAt = Date.now();
     setSaving(true);
+    const isPortalScraped = nameLocked || (isAcademicVerified && !manualChosen);
+    const resolvedAcademicVerified =
+      academicLocked || (isAcademicVerified && !manualChosen);
+    const resolvedRealNameSource = isPortalScraped ? "PORTAL_SCRAPE" : "MANUAL";
     try {
       const saveRes = await postOnboarding({
         nickname: nickname.trim(),
         fireId,
         realName: realName.trim() || undefined,
-        realNameSource: isAcademicVerified ? "PORTAL_SCRAPE" : "MANUAL",
+        realNameSource: resolvedRealNameSource,
         departmentCode: departmentCode || departmentName.trim() || undefined,
-        isAcademicVerified,
+        isAcademicVerified: resolvedAcademicVerified,
       });
       recordTermsAgreement();
       if (saveRes?.data) {
@@ -479,8 +503,8 @@ export default function OnboardingPage() {
       }
       mixpanelTrack.onboardingCompleted({
         memberType: userInfo.memberType || "UNKNOWN",
-        isAcademicVerified,
-        realNameSource: isAcademicVerified ? "PORTAL_SCRAPE" : "MANUAL",
+        isAcademicVerified: resolvedAcademicVerified,
+        realNameSource: resolvedRealNameSource,
         hasDepartment: Boolean(departmentCode || departmentName.trim()),
         durationMs: Date.now() - startedAt,
       });
@@ -549,6 +573,61 @@ export default function OnboardingPage() {
   const nameError = validateRealName(realName);
   const nicknameError = validateNickname(nickname, userInfo.studentId);
   const nicknameLength = nickname.trim().length;
+
+  const isNameReadOnly = nameLocked || (isAcademicVerified && !manualChosen);
+  const isDeptReadOnly =
+    departmentLocked ||
+    (isAcademicVerified && !manualChosen && Boolean(departmentName.trim()));
+
+  const backActionRef = useRef<() => boolean>(() => false);
+  backActionRef.current = () => {
+    if (portalStatus === "loading") return true;
+    if (manualConfirmOpen) {
+      setManualConfirmOpen(false);
+      return true;
+    }
+    if (termsOpen) {
+      if (!saving) setTermsOpen(false);
+      return true;
+    }
+    if (deptSheetOpen) {
+      setDeptSheetOpen(false);
+      return true;
+    }
+    if (consentOpen) {
+      setConsentOpen(false);
+      setPortalSheetOpen(true);
+      return true;
+    }
+    if (portalSheetOpen) {
+      setPortalSheetOpen(false);
+      return true;
+    }
+    if (step === "intro" && introIndex > 0) {
+      handleIntroBack();
+      return true;
+    }
+    if (step !== "intro" && step !== "done") {
+      handleBack();
+      return true;
+    }
+    return false;
+  };
+
+  useEffect(() => {
+    const handler = () => backActionRef.current();
+    backHandler.pushHandler(handler);
+    return () => backHandler.popHandler(handler);
+  }, []);
+
+  useEffect(() => {
+    if (!manualConfirmOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setManualConfirmOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [manualConfirmOpen]);
 
   /* ───────────── 렌더 ───────────── */
 
@@ -663,17 +742,18 @@ export default function OnboardingPage() {
                 error={portalStatus === "error"}
               />
               {portalStatus === "error" && portalError && <Helper $error>{portalError}</Helper>}
+              <Helper>계정 정보는 기기에만 저장되며, 포털에 직접 요청합니다.</Helper>
             </Fields>
           </Body>
           <OnboardingBottomCTA
             caption={
               portalStatus === "loading"
                 ? "포털에서 이름과 학과를 불러오고 있어요"
-                : portalStatus === "error"
-                  ? "이름, 학과 직접 입력하기"
-                  : "계정 정보는 기기에만 저장되며, 포털에 직접 요청합니다."
+                : "포털 로그인이 어려우신가요?"
             }
-            onCaptionClick={portalStatus === "error" ? chooseManual : undefined}
+            onCaptionClick={
+              portalStatus === "loading" ? undefined : () => setManualConfirmOpen(true)
+            }
             primary={{
               label: portalStatus === "loading" ? "불러오는 중…" : "다음",
               onClick: handlePortalSubmit,
@@ -702,8 +782,6 @@ export default function OnboardingPage() {
               {isAppEnv ? (
                 <OnboardingBottomCTA
                   placement="inline"
-                  caption="이름, 학과 직접 입력하기"
-                  onCaptionClick={chooseManual}
                   primary={{ label: "포털 계정 등록하기", onClick: choosePortal }}
                 />
               ) : (
@@ -715,6 +793,38 @@ export default function OnboardingPage() {
               )}
             </SheetContent>
           </BottomSheet>
+
+          {manualConfirmOpen && (
+            <ModalBackdrop onClick={() => setManualConfirmOpen(false)}>
+              <ModalCard
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="manual-confirm-title"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <ModalTitle id="manual-confirm-title">직접 입력하시겠어요?</ModalTitle>
+                <ModalBody>
+                  {
+                    "포털 연동 없이 이름과 학과를 직접 입력할 수 있어요.\n직접 입력한 이름은 이후 1회만 수정할 수 있으니 신중하게 입력해주세요."
+                  }
+                </ModalBody>
+                <ModalActions>
+                  <ModalCancelButton type="button" onClick={() => setManualConfirmOpen(false)}>
+                    취소
+                  </ModalCancelButton>
+                  <ModalConfirmButton
+                    type="button"
+                    onClick={() => {
+                      setManualConfirmOpen(false);
+                      chooseManual();
+                    }}
+                  >
+                    직접 입력하기
+                  </ModalConfirmButton>
+                </ModalActions>
+              </ModalCard>
+            </ModalBackdrop>
+          )}
 
           <PortalSyncConsentSheet
             open={consentOpen}
@@ -872,7 +982,7 @@ export default function OnboardingPage() {
             <TitleBlock>
               <Title>이대로 시작할까요?</Title>
               <Subtitle>
-                {isAcademicVerified
+                {isNameReadOnly && isDeptReadOnly
                   ? "이름·학번·학과는 포털에서 불러와서 고칠 수 없어요."
                   : "항목을 누르면 다시 고칠 수 있어요."}
               </Subtitle>
@@ -881,9 +991,9 @@ export default function OnboardingPage() {
               <SummaryRow
                 label="이름"
                 value={realName}
-                onClick={isAcademicVerified ? undefined : () => editFromConfirm("name")}
+                onClick={isNameReadOnly ? undefined : () => editFromConfirm("name")}
               />
-              {isAcademicVerified && userInfo.studentId && (
+              {isNameReadOnly && userInfo.studentId && (
                 <SummaryRow label="학번" value={userInfo.studentId} />
               )}
               <SummaryRow
@@ -894,7 +1004,7 @@ export default function OnboardingPage() {
               <SummaryRow
                 label="학과"
                 value={departmentName}
-                onClick={isAcademicVerified ? undefined : () => editFromConfirm("department")}
+                onClick={isDeptReadOnly ? undefined : () => editFromConfirm("department")}
               />
               <SummaryRow
                 label="프로필 이미지"
@@ -1240,4 +1350,88 @@ const NoticeText = styled.p`
   color: var(--text-tertiary);
   white-space: pre-line;
   word-break: keep-all;
+`;
+
+const ModalBackdrop = styled.div`
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--bg-dim);
+`;
+
+const ModalCard = styled.div`
+  width: 100%;
+  max-width: 340px;
+  padding: 24px 20px 20px;
+  box-sizing: border-box;
+  border-radius: 20px;
+  background: var(--bg-base);
+  box-shadow: var(--bottom-sheet-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+`;
+
+const ModalTitle = styled.h2`
+  margin: 0;
+  ${typography.title2}
+  color: var(--text-primary);
+`;
+
+const ModalBody = styled.p`
+  margin: 0;
+  ${typography.body2}
+  color: var(--text-secondary);
+  white-space: pre-line;
+  word-break: keep-all;
+`;
+
+const ModalActions = styled.div`
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+`;
+
+const modalButtonBase = `
+  flex: 1 0 0;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+
+  &:active {
+    transform: scale(0.98);
+  }
+`;
+
+const ModalCancelButton = styled.button`
+  ${modalButtonBase}
+  ${typography.label1}
+  background: var(--bg-muted);
+  color: var(--gray-700);
+
+  &:hover,
+  &:active {
+    background: var(--gray-200);
+  }
+`;
+
+const ModalConfirmButton = styled.button`
+  ${modalButtonBase}
+  ${typography.title3}
+  background: var(--interactive-primary);
+  color: var(--text-on-brand);
+
+  &:hover {
+    background: var(--interactive-primary-hover);
+  }
+  &:active {
+    background: var(--interactive-primary-pressed);
+  }
 `;
