@@ -8,10 +8,15 @@ interface CTAButton {
   disabled?: boolean;
 }
 
+interface SecondaryCTAButton extends CTAButton {
+  compact?: boolean;
+  tone?: "outline" | "subtle";
+}
+
 interface OnboardingBottomCTAProps {
   primary: CTAButton;
   /** 왼쪽 보조 버튼 (Figma Bottom_CTA State=Double) */
-  secondary?: CTAButton;
+  secondary?: SecondaryCTAButton;
   /** 버튼 위 한 줄. onCaptionClick이 있으면 링크처럼 누를 수 있다 */
   caption?: string;
   onCaptionClick?: () => void;
@@ -41,7 +46,9 @@ export default function OnboardingBottomCTA({
         {secondary && (
           <Button
             type="button"
-            $variant="outline"
+            $variant="secondary"
+            $tone={secondary.tone ?? "outline"}
+            $compact={secondary.compact ?? false}
             onClick={secondary.onClick}
             disabled={secondary.disabled}
           >
@@ -124,24 +131,28 @@ const Buttons = styled.div`
   width: 100%;
 `;
 
-const Button = styled.button<{ $variant: "primary" | "outline" }>`
-  flex: 1 0 0;
-  min-width: 0;
+const Button = styled.button<{
+  $variant: "primary" | "secondary";
+  $tone?: "outline" | "subtle";
+  $compact?: boolean;
+}>`
+  flex: ${({ $compact }) => ($compact ? "0 0 auto" : "1 0 0")};
+  min-width: ${({ $compact }) => ($compact ? "76px" : "0")};
   height: 48px;
-  padding: 12px 24px;
+  padding: ${({ $compact }) => ($compact ? "12px 20px" : "12px 24px")};
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: 999px;
   white-space: nowrap;
   cursor: pointer;
-  ${typography.title3}
+  ${({ $compact }) => ($compact ? typography.label1 : typography.title3)}
   transition:
     background-color 0.15s ease,
     transform 0.1s ease;
   -webkit-tap-highlight-color: transparent;
 
-  ${({ $variant }) =>
+  ${({ $variant, $tone }) =>
     $variant === "primary"
       ? css`
           border: 1px solid transparent;
@@ -161,19 +172,34 @@ const Button = styled.button<{ $variant: "primary" | "outline" }>`
             cursor: not-allowed;
           }
         `
-      : css`
-          border: 1px solid var(--border-default);
-          background: var(--bg-base);
-          color: var(--text-primary);
+      : $tone === "subtle"
+        ? css`
+            border: 1px solid transparent;
+            background: var(--bg-muted);
+            color: var(--gray-700);
 
-          &:active:not(:disabled) {
-            background: var(--bg-subtle);
-          }
-          &:disabled {
-            color: var(--text-disabled);
-            cursor: not-allowed;
-          }
-        `}
+            &:hover:not(:disabled),
+            &:active:not(:disabled) {
+              background: var(--gray-200);
+            }
+            &:disabled {
+              color: var(--text-disabled);
+              cursor: not-allowed;
+            }
+          `
+        : css`
+            border: 1px solid var(--border-default);
+            background: var(--bg-base);
+            color: var(--text-primary);
+
+            &:active:not(:disabled) {
+              background: var(--bg-subtle);
+            }
+            &:disabled {
+              color: var(--text-disabled);
+              cursor: not-allowed;
+            }
+          `}
 
   &:active:not(:disabled) {
     transform: scale(0.98);

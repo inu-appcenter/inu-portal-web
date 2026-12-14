@@ -76,14 +76,18 @@ export default function FreshmanAuthModal({
         scraperRes.data.appCheckToken,
       );
 
-      // 3. 토큰 보관 및 온보딩 페이지 이동
+      // 3. 토큰 보관 후 홈으로 이동 (온보딩이 필요한 신입생은 RootLayout이 /onboarding으로 보낸다)
       setTokenInfo(loginRes.data);
       onClose();
-      navigate(ROUTES.ONBOARDING, { replace: true });
-    } catch (err: any) {
-      const status = err?.response?.status;
+      navigate(ROUTES.HOME, { replace: true });
+    } catch (err: unknown) {
+      const errObj =
+        typeof err === "object" && err !== null
+          ? (err as { response?: { status?: number; data?: { msg?: string; message?: string } } })
+          : {};
+      const status = errObj.response?.status;
       const serverMsg =
-        err?.response?.data?.msg || err?.response?.data?.message || "";
+        errObj.response?.data?.msg || errObj.response?.data?.message || "";
 
       if (status === 429) {
         setErrorMessage(

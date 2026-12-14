@@ -23,12 +23,14 @@ describe("validateNickname", () => {
     expect(validateNickname("야르렁")).toBe("");
   });
 
-  it("학번과 같은 닉네임을 막는다", () => {
+  it("학번과 같은 닉네임 및 9자리 숫자 닉네임을 막는다", () => {
     expect(validateNickname("202501234", "202501234")).toBe("학번은 닉네임으로 쓸 수 없어요.");
+    expect(validateNickname("202501234", "202400001")).toBe("학번 형식의 숫자는 닉네임으로 쓸 수 없어요.");
   });
 
   it("금지어를 띄어쓰기·대소문자와 상관없이 막는다", () => {
     expect(validateNickname("인팁 운영자")).toBe("'운영자', '인팁' 같은 단어는 쓸 수 없어요.");
     expect(validateNickname("Ad min")).toBe("'admin' 같은 단어는 쓸 수 없어요.");
+    expect(validateNickname("탈퇴한 사용자")).toBe("'탈퇴한사용자' 같은 단어는 쓸 수 없어요.");
   });
 });
