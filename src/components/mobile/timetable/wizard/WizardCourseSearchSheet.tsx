@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { buildSyllabusPath } from "@/utils/syllabus";
-import useUserStore from "@/stores/useUserStore";
 import { showToast } from "@/stores/useToastStore";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
