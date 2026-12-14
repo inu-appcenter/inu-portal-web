@@ -23,7 +23,7 @@ export default function CourseReviewCard({
     <CardContainer>
       <CardHeader>
         <HeaderLeft>
-          <RatingBadge>★ {review.rating}</RatingBadge>
+          <RatingBadge>★ {review.rating.toFixed(1)}</RatingBadge>
           {showProfessor && <ProfessorBadge>{review.professor} 교수</ProfessorBadge>}
           <SemesterText>{review.semesterLabel}</SemesterText>
           {review.isVerified && <Badge text="수강생 인증" />}
@@ -95,7 +95,7 @@ export default function CourseReviewCard({
 const CardContainer = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 18px 16px;
+  padding: 16px;
   background: var(--bg-surface, #ffffff);
   border-radius: 16px;
   border: 1px solid var(--border-default, #e5e8eb);
@@ -121,6 +121,7 @@ const RatingBadge = styled.span`
   font-size: 14px;
   font-weight: 700;
   color: var(--interactive-primary, #3182f6);
+  font-variant-numeric: tabular-nums;
 `;
 
 const ProfessorBadge = styled.span`
@@ -167,7 +168,7 @@ const TagRow = styled.div`
 const TagItem = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 4px 8px;
   background: var(--bg-subtle, #f2f4f6);
   color: var(--text-secondary);
   border-radius: 6px;
@@ -221,7 +222,7 @@ const CardFooter = styled.div`
   align-items: center;
   justify-content: space-between;
   margin-top: 4px;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-divider, #f2f4f6);
 `;
 
@@ -259,7 +260,7 @@ const LikeButton = styled.button<{ $isLiked: boolean }>`
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 
   &:active {
     transform: scale(0.96);

@@ -486,7 +486,7 @@ const CourseInfoCard = styled.div`
   margin-bottom: 12px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 `;
 
 const CourseInfoHeader = styled.div`
@@ -545,7 +545,7 @@ const MetaChipRow = styled.div`
 const MetaChip = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 4px 8px;
   background: var(--bg-subtle, #f2f4f6);
   color: var(--text-secondary);
   border-radius: 6px;
@@ -554,7 +554,7 @@ const MetaChip = styled.span`
 `;
 
 const TabArea = styled.div`
-  margin-bottom: 14px;
+  margin-bottom: 16px;
 `;
 
 const SummaryCard = styled.div`
@@ -581,10 +581,11 @@ const ScoreArea = styled.div`
 
 const ScoreNumber = styled.span`
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: var(--text-primary);
   letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
 `;
 
 const ScoreMeta = styled.div`
@@ -610,6 +611,7 @@ const StarRow = styled.div`
 const CountText = styled.span`
   font-size: 12px;
   color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
 `;
 
 const DetailStatsButton = styled.button`

@@ -429,7 +429,7 @@ export default function MobileCourseReviewWritePage() {
         </FieldBlock>
 
         <FieldBlock>
-          <FieldLabel>조모임 (팀플)</FieldLabel>
+          <FieldLabel>팀플</FieldLabel>
           <ChipRadioRow>
             <ChipRadio
               type="button"
@@ -523,7 +523,7 @@ export default function MobileCourseReviewWritePage() {
           rows={5}
         />
         <CountRow>
-          <NoticeText>욕설, 인격 비방 등 부적절한 글은 블라인드 처리될 수 있어요.</NoticeText>
+          <NoticeText>욕설, 인격 비방 등 부적절한 글은 블라인드 처리될 수 있어요</NoticeText>
         </CountRow>
       </FormSection>
 
@@ -531,7 +531,7 @@ export default function MobileCourseReviewWritePage() {
       <BottomActionWrapper>
         <FloatingButtonContainer>
           <NoticeBanner>
-            강의평은 등록 후 수정이나 삭제를 할 수 없어요.
+            강의평은 등록 후 수정이나 삭제를 할 수 없어요
           </NoticeBanner>
           {alreadyReviewedInSelectedTerm ? (
             <FloatingTipMessage $warning>
@@ -724,8 +724,8 @@ const FormSection = styled.div`
   background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border-default, #e5e8eb);
   border-radius: 16px;
-  padding: 18px 16px;
-  gap: 14px;
+  padding: 16px;
+  gap: 16px;
   box-sizing: border-box;
 `;
 
@@ -770,7 +770,7 @@ const ReadOnlyInfoItem = styled.div`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--bg-base, #f9fafb);
   border-radius: 10px;
   border: 1px solid var(--border-default, #e5e8eb);
@@ -822,7 +822,7 @@ const ChipRadioRow = styled.div`
 `;
 
 const ChipRadio = styled.button<{ $selected: boolean }>`
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid
     ${({ $selected }) =>
@@ -834,7 +834,7 @@ const ChipRadio = styled.button<{ $selected: boolean }>`
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 
   &:active {
     transform: scale(0.97);
@@ -925,12 +925,18 @@ const FloatingTipMessage = styled.div<{ $warning?: boolean }>`
   font-weight: 600;
   color: ${({ $warning }) => ($warning ? "var(--status-error, #f04452)" : "var(--text-secondary, #4e5968)")};
   margin-bottom: 8px;
-  background: ${({ $warning }) => ($warning ? "#fff1f2" : "rgba(255, 255, 255, 0.95)")};
-  border: ${({ $warning }) => ($warning ? "1px solid #fecdd3" : "none")};
-  padding: 6px 12px;
+  background: ${({ $warning }) =>
+    $warning
+      ? "color-mix(in srgb, var(--status-error, #f04452) 10%, var(--bg-surface, #ffffff))"
+      : "var(--bg-surface, #ffffff)"};
+  border: 1px solid
+    ${({ $warning }) =>
+      $warning
+        ? "color-mix(in srgb, var(--status-error, #f04452) 30%, transparent)"
+        : "var(--border-default, #e5e8eb)"};
+  padding: 8px 12px;
   border-radius: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(4px);
+  box-shadow: var(--elevation-1-shadow);
 `;
 
 const FloatingButtonContainer = styled.div`
@@ -951,13 +957,13 @@ const SelectableInfoItem = styled.button`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--bg-base, #f9fafb);
   border-radius: 10px;
   border: 1px solid var(--border-default, #e5e8eb);
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease;
 
   &:active {
     background: var(--bg-subtle, #f2f4f6);
@@ -1006,7 +1012,7 @@ const SemesterOption = styled.button<{ $selected: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: 12px;
   border: 1px solid
     ${({ $selected }) =>
@@ -1014,7 +1020,7 @@ const SemesterOption = styled.button<{ $selected: boolean }>`
   background: ${({ $selected }) =>
     $selected ? "var(--bg-brand, #e8f3ff)" : "var(--bg-surface, #ffffff)"};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 
   &:active {
     transform: scale(0.99);

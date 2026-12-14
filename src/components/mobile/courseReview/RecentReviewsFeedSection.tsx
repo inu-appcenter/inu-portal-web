@@ -40,7 +40,7 @@ export default function RecentReviewsFeedSection() {
         ) : !recentReviews || recentReviews.length === 0 ? (
           <EmptyFeedBox>
             <EmptyFeedTitle>아직 등록된 강의평이 없어요</EmptyFeedTitle>
-            <EmptyFeedDesc>가장 먼저 후기를 남겨보세요.</EmptyFeedDesc>
+            <EmptyFeedDesc>가장 먼저 후기를 남겨보세요</EmptyFeedDesc>
           </EmptyFeedBox>
         ) : (
           recentReviews.map((review) => (
@@ -63,7 +63,7 @@ export default function RecentReviewsFeedSection() {
               {/* 5대 세부 지표 칩 */}
               <MetricsChipRow>
                 {review.gradeSatisfactionText && (
-                  <MetricChip>성적 {review.gradeSatisfactionText}</MetricChip>
+                  <MetricChip>학점 {review.gradeSatisfactionText}</MetricChip>
                 )}
                 {review.assignmentAmountText && (
                   <MetricChip>과제 {review.assignmentAmountText}</MetricChip>
@@ -149,7 +149,7 @@ const ReviewFeedCard = styled.div`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease;
 
@@ -199,8 +199,9 @@ const StarScoreBadge = styled.span`
   font-weight: 700;
   color: var(--interactive-primary, #3182f6);
   background: var(--bg-brand, #e8f3ff);
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 8px;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 `;
 
@@ -215,7 +216,7 @@ const MetricChip = styled.span`
   font-weight: 600;
   color: var(--text-secondary);
   background: var(--bg-base, #f2f4f6);
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: 6px;
 `;
 
@@ -228,14 +229,15 @@ const ReviewContentText = styled.p`
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  word-break: break-all;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
 const CardFooterRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-divider, #f2f4f6);
 `;
 

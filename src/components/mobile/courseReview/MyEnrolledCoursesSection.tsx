@@ -173,7 +173,7 @@ export default function MyEnrolledCoursesSection({
         </SectionHeader>
         <GuideCard onClick={() => navigate(ROUTES.LOGIN)}>
           <GuideTitle>로그인하고 수강 강의 확인하기</GuideTitle>
-          <GuideDesc>시간표에 등록된 수업들의 강의평을 모아볼 수 있어요.</GuideDesc>
+          <GuideDesc>시간표에 등록된 수업들의 강의평을 모아볼 수 있어요</GuideDesc>
         </GuideCard>
       </SectionWrapper>
     );
@@ -187,7 +187,7 @@ export default function MyEnrolledCoursesSection({
         </SectionHeader>
         <GuideCard onClick={() => navigate(ROUTES.TIMETABLE.ROOT)}>
           <GuideTitle>시간표에 강의를 담아보세요</GuideTitle>
-          <GuideDesc>수업을 등록하면 내 강의평을 모아볼 수 있어요.</GuideDesc>
+          <GuideDesc>수업을 등록하면 내 강의평을 모아볼 수 있어요</GuideDesc>
         </GuideCard>
       </SectionWrapper>
     );
@@ -279,8 +279,9 @@ const CountBadge = styled.span`
   font-weight: 700;
   color: var(--interactive-primary, #3182f6);
   background: var(--bg-brand, #e8f3ff);
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
+  font-variant-numeric: tabular-nums;
 `;
 
 const HeaderActionText = styled.button`
@@ -312,7 +313,7 @@ const RightFadeOverlay = styled.div`
   width: 32px;
   background: linear-gradient(
     to right,
-    rgba(249, 250, 251, 0) 0%,
+    transparent 0%,
     var(--bg-base, #f9fafb) 100%
   );
   pointer-events: none;
@@ -343,12 +344,12 @@ const CourseCard = styled.div`
   background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border-default, #e5e8eb);
   border-radius: 16px;
-  padding: 14px 14px 12px;
+  padding: 16px 12px 12px;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease;
 
@@ -373,8 +374,9 @@ const CardCourseName = styled.span`
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  word-break: break-all;
-  height: 38px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  height: 40px;
 `;
 
 const CreditBadge = styled.span`
@@ -405,7 +407,7 @@ const CardBottomRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  padding-top: 4px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-divider, #f2f4f6);
 `;
 
@@ -417,14 +419,14 @@ const WriteActionButton = styled.button`
   color: var(--interactive-primary, #3182f6);
   border: none;
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: opacity 0.15s ease;
 
   &:active {
-    background: #d8eaff;
+    opacity: 0.85;
   }
 `;
 
@@ -436,11 +438,11 @@ const CompletedActionButton = styled.button`
   color: var(--text-caption, #8b95a1);
   border: none;
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease;
 
   &:active {
     background: var(--border-default, #e5e8eb);

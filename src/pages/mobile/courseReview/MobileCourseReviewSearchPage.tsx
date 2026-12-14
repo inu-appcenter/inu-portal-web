@@ -488,22 +488,24 @@ const FilterButton = styled.button<{
       : "1px solid var(--border-brand)"};
   background: ${({ $isZeroCount }) =>
     $isZeroCount
-      ? "rgba(255, 255, 255, 0.85)"
+      ? "var(--bg-surface, #ffffff)"
       : "var(--interactive-primary)"};
-  box-shadow: ${({ $isZeroCount }) =>
-    $isZeroCount
-      ? "var(--elevation-1-shadow)"
-      : "0 4px 12px rgba(59, 130, 246, 0.3)"};
+  box-shadow: var(--elevation-1-shadow);
   backdrop-filter: blur(8px);
 
   color: ${({ $isZeroCount }) =>
     $isZeroCount
       ? "var(--text-secondary)"
-      : "var(--text-inverse)"};
+      : "var(--text-on-brand)"};
   font-size: 14px;
   font-weight: 600;
 
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    width 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    padding 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    margin-right 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
   ${({ $isHidden }) =>
     $isHidden
