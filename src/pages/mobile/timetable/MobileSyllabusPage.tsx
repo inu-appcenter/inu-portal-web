@@ -10,7 +10,10 @@ import EmptyState from "@/components/common/EmptyState";
 import { motion, AnimatePresence } from "framer-motion";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import CapsuleButton from "@/components/common/CapsuleButton";
+import { useCourseOfferings } from "@/hooks/useCourseOfferings";
+import { useCourses } from "@/hooks/useCourses";
 import { useSyllabus } from "@/hooks/useSyllabus";
+import useUserStore from "@/stores/useUserStore";
 import type { SyllabusContent } from "@/types/syllabus";
 import { parseSyllabusOfferingId } from "@/utils/syllabus";
 
@@ -77,6 +80,7 @@ interface SyllabusLocationState {
   courseOfferingId?: number;
   courseName?: string;
   professor?: string;
+  courseId?: number;
 }
 
 // --- 메인 페이지 컴포넌트 ---
@@ -84,6 +88,8 @@ const MobileSyllabusPage = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { tokenInfo } = useUserStore();
+  const isLoggedIn = Boolean(tokenInfo.accessToken);
   const state = (location.state ?? {}) as SyllabusLocationState;
   const paramId = searchParams.get("id") || searchParams.get("courseOfferingId");
   const courseOfferingId = parseSyllabusOfferingId(
@@ -152,6 +158,47 @@ const MobileSyllabusPage = () => {
     [content],
   );
   const objectiveLines = useMemo(() => splitLines(content?.수업목표), [content]);
+
+  const { courseOfferings } = useCourseOfferings();
+  const currentOffering = useMemo(
+    () => courseOfferings.find((o) => o.id === courseOfferingId),
+    [courseOfferings, courseOfferingId],
+  );
+
+  const { courses } = useCourses();
+  const stateCourseId = state.courseId ? Number(state.courseId) : undefined;
+  const paramCourseId = searchParams.get("courseId") ? Number(searchParams.get("courseId")) : undefined;
+
+  const matchedCourse = useMemo(() => {
+    if (!courseName || courseName === "-") return null;
+    const clean = courseName.trim();
+    return courses.find((c) => c.title?.trim() === clean);
+  }, [courses, courseName]);
+
+  const targetCourseId = stateCourseId || paramCourseId || currentOffering?.courseId || matchedCourse?.id;
+
+  const handleReviewClick = () => {
+    if (!isLoggedIn) {
+      alert("로그인 후 이용할 수 있어요.");
+      navigate(ROUTES.LOGIN);
+      return;
+    }
+    if (targetCourseId) {
+      navigate(ROUTES.COURSE.REVIEW(targetCourseId), {
+        state: {
+          courseName,
+          professorName: professor !== "-" ? professor : undefined,
+        },
+      });
+      return;
+    }
+    if (professor && professor !== "-") {
+      const url = `https://everytime.kr/lecture/search?keyword=${encodeURIComponent(professor)}&condition=professor`;
+      window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    alert("해당 강의의 강의평 정보를 찾을 수 없어요.");
+  };
 
   const handleAddToTimetable = () => {
     alert(`"${courseName}" 과목이 시간표에 추가되었습니다.`);
@@ -605,7 +652,7 @@ const MobileSyllabusPage = () => {
       <BottomCTAContainer>
         <CapsuleButton
           variant="secondary"
-          onClick={() => alert("강의평 페이지 준비 중입니다.")}
+          onClick={handleReviewClick}
           style={{ width: "116px", flexShrink: 0 }}
         >
           강의평
