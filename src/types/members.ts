@@ -28,6 +28,8 @@ export interface UserInfoInput {
   onboardingCompleted?: boolean | null;
   needsOnboarding?: boolean | null;
   isAcademicVerified?: boolean | null;
+  realNameEditCount?: number | null;
+  canEditRealName?: boolean | null;
   examNo?: string | null;
 }
 
@@ -50,6 +52,8 @@ export interface UserInfo {
   onboardingCompleted?: boolean;
   needsOnboarding?: boolean;
   isAcademicVerified?: boolean;
+  realNameEditCount: number;
+  canEditRealName: boolean;
   examNo?: string;
 }
 
