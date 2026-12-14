@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
 import TabUpper from "@/components/common/TabUpper";
 import CapsuleButton from "@/components/common/CapsuleButton";
+import BottomSheet from "@/components/common/BottomSheet";
 import Skeleton from "@/components/common/Skeleton";
 import { ROUTES } from "@/constants/routes";
 import { buildSyllabusPath } from "@/utils/syllabus";
@@ -21,6 +22,14 @@ import CourseReviewStatsBottomSheet from "@/components/mobile/courseReview/Cours
 import CourseReviewEmptyState from "@/components/mobile/courseReview/CourseReviewEmptyState";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import useUserStore from "@/stores/useUserStore";
+import { showToast } from "@/stores/useToastStore";
+
+const REPORT_REASONS = [
+  "욕설·비방",
+  "허위·사실과 다름",
+  "광고·홍보",
+  "기타 부적절한 내용",
+] as const;
 
 export default function MobileCourseReviewListPage() {
   const { courseId: courseIdParam } = useParams<{ courseId: string }>();
@@ -32,7 +41,7 @@ export default function MobileCourseReviewListPage() {
 
   useEffect(() => {
     if (!isLoggedIn) {
-      alert("로그인 후 이용할 수 있어요.");
+      showToast("로그인 후 이용할 수 있어요");
       navigate(ROUTES.LOGIN, { replace: true });
     }
   }, [isLoggedIn, navigate]);
@@ -41,6 +50,7 @@ export default function MobileCourseReviewListPage() {
   const [selectedProfessorTab, setSelectedProfessorTab] = useState<string>(initialProfessor);
   const [isStatsSheetOpen, setIsStatsSheetOpen] = useState(false);
   const [reportReviewId, setReportReviewId] = useState<number | null>(null);
+  const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0]);
 
   // 과목 및 개설강좌 정보 조회
   const { courses } = useCourses(undefined, { enabled: isLoggedIn });
@@ -97,7 +107,7 @@ export default function MobileCourseReviewListPage() {
 
   const handleSyllabusClick = () => {
     if (!targetOfferingId) {
-      alert("개설강의 정보가 없어 강의계획서를 열 수 없어요.");
+      showToast("개설강의 정보가 없어 강의계획서를 열 수 없어요");
       return;
     }
     const targetProfessor =
@@ -170,28 +180,28 @@ export default function MobileCourseReviewListPage() {
 
   const handleLikeToggle = (reviewId: number) => {
     if (!isLoggedIn) {
-      alert("로그인 후 이용할 수 있어요.");
+      showToast("로그인 후 이용할 수 있어요");
       navigate(ROUTES.LOGIN);
       return;
     }
     toggleLikeMutation.mutate(reviewId, {
       onError: (err: any) => {
-        alert(err.response?.data?.msg || "추천 처리에 실패했습니다.");
+        showToast(err.response?.data?.msg || "추천 처리에 실패했어요");
       },
     });
   };
 
   const handleReportSubmit = (reason: string, detail?: string) => {
-    if (!reportReviewId) return;
+    if (!reportReviewId || reportMutation.isPending) return;
     reportMutation.mutate(
       { reviewId: reportReviewId, reason, detail },
       {
         onSuccess: () => {
-          alert("신고가 접수되었습니다.");
+          showToast("신고가 접수되었어요");
           setReportReviewId(null);
         },
         onError: (err: any) => {
-          alert(err.response?.data?.msg || "신고 처리에 실패했습니다.");
+          showToast(err.response?.data?.msg || "신고 처리에 실패했어요");
           setReportReviewId(null);
         },
       },
@@ -200,7 +210,7 @@ export default function MobileCourseReviewListPage() {
 
   const handleWriteClick = () => {
     if (!isLoggedIn) {
-      alert("로그인 후 작성할 수 있어요.");
+      showToast("로그인 후 작성할 수 있어요");
       navigate(ROUTES.LOGIN);
       return;
     }
@@ -363,7 +373,10 @@ export default function MobileCourseReviewListPage() {
                 review={enrichedReview}
                 showProfessor={selectedProfessorTab === "all"}
                 onLikeToggle={handleLikeToggle}
-                onReportClick={(id) => setReportReviewId(id)}
+                onReportClick={(id) => {
+                  setReportReason(REPORT_REASONS[0]);
+                  setReportReviewId(id);
+                }}
               />
             );
           })
@@ -390,31 +403,51 @@ export default function MobileCourseReviewListPage() {
         summary={summary}
       />
 
-      {/* 6. 신고 모달 (공용 ReportModal 연동 또는 인라인 다이얼로그) */}
-      {reportReviewId && (
-        <ReportDialogOverlay onClick={() => setReportReviewId(null)}>
-          <ReportDialogContent onClick={(e) => e.stopPropagation()}>
-            <ReportDialogTitle>강의평 신고</ReportDialogTitle>
-            <ReportDialogDesc>
-              부적절하거나 사실과 다른 비방성 후기인가요?
-            </ReportDialogDesc>
-            <ReportActionRow>
-              <CapsuleButton
-                variant="secondary"
-                onClick={() => setReportReviewId(null)}
+      {/* 6. 신고 바텀시트 (사유 선택 및 뒤로가기 닫기 연동) */}
+      <BottomSheet
+        open={Boolean(reportReviewId)}
+        onOpenChange={(open) => {
+          if (!open) setReportReviewId(null);
+        }}
+        handle="compact"
+      >
+        <ReportSheetContent>
+          <ReportDialogTitle>강의평 신고</ReportDialogTitle>
+          <ReportDialogDesc>
+            신고 사유를 선택해주세요
+          </ReportDialogDesc>
+          <ReportReasonList>
+            {REPORT_REASONS.map((reason) => (
+              <ReportReasonChip
+                key={reason}
+                type="button"
+                $selected={reportReason === reason}
+                onClick={() => setReportReason(reason)}
               >
-                취소
-              </CapsuleButton>
-              <CapsuleButton
-                variant="danger"
-                onClick={() => handleReportSubmit("부적절한 내용")}
-              >
-                신고 접수
-              </CapsuleButton>
-            </ReportActionRow>
-          </ReportDialogContent>
-        </ReportDialogOverlay>
-      )}
+                {reason}
+              </ReportReasonChip>
+            ))}
+          </ReportReasonList>
+          <ReportActionRow>
+            <CapsuleButton
+              variant="secondary"
+              fullWidth
+              onClick={() => setReportReviewId(null)}
+            >
+              취소
+            </CapsuleButton>
+            <CapsuleButton
+              variant="danger"
+              fullWidth
+              loading={reportMutation.isPending}
+              disabled={reportMutation.isPending}
+              onClick={() => handleReportSubmit(reportReason)}
+            >
+              신고 접수
+            </CapsuleButton>
+          </ReportActionRow>
+        </ReportSheetContent>
+      </BottomSheet>
     </PageWrapper>
   );
 }
@@ -486,10 +519,11 @@ const SyllabusLinkButton = styled.button`
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  min-height: 36px;
   background: var(--bg-subtle, #f2f4f6);
   border: none;
   border-radius: 8px;
-  padding: 6px 10px;
+  padding: 8px 12px;
   font-size: 12px;
   font-weight: 600;
   color: var(--interactive-primary, #3182f6);
@@ -582,6 +616,8 @@ const DetailStatsButton = styled.button`
   display: flex;
   flex-direction: column;
   align-items: flex-end;
+  justify-content: center;
+  min-height: 36px;
   gap: 4px;
   background: none;
   border: none;
@@ -679,33 +715,17 @@ const FloatingButtonContainer = styled.div`
   }
 `;
 
-const ReportDialogOverlay = styled.div`
-  position: fixed;
-  inset: 0;
-  background: var(--bg-dim, rgba(0, 0, 0, 0.4));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-  padding: 20px;
-  box-sizing: border-box;
-`;
-
-const ReportDialogContent = styled.div`
-  width: 100%;
-  max-width: 320px;
-  background: var(--bg-surface, #ffffff);
-  border-radius: 16px;
-  padding: 20px;
+const ReportSheetContent = styled.div`
   display: flex;
   flex-direction: column;
+  padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
   gap: 12px;
   box-sizing: border-box;
 `;
 
 const ReportDialogTitle = styled.h4`
   margin: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   color: var(--text-primary);
 `;
@@ -717,9 +737,33 @@ const ReportDialogDesc = styled.p`
   line-height: 1.4;
 `;
 
-const ReportActionRow = styled.div`
+const ReportReasonList = styled.div`
   display: flex;
-  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+`;
+
+const ReportReasonChip = styled.button<{ $selected: boolean }>`
+  min-height: 36px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid
+    ${({ $selected }) =>
+      $selected ? "var(--interactive-primary, #3182f6)" : "var(--border-default, #e5e8eb)"};
+  background: ${({ $selected }) =>
+    $selected ? "var(--bg-brand, #e8f3ff)" : "var(--bg-base, #f9fafb)"};
+  color: ${({ $selected }) =>
+    $selected ? "var(--interactive-primary, #3182f6)" : "var(--text-secondary)"};
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+`;
+
+const ReportActionRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 8px;
 `;

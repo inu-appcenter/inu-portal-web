@@ -13,6 +13,8 @@ import { useSemesters } from "@/hooks/useSemesters";
 import { useCreateCourseReview, useMyCourseReviews } from "@/hooks/useCourseReviews";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import useUserStore from "@/stores/useUserStore";
+import { showToast } from "@/stores/useToastStore";
+import { useLeaveConfirm } from "@/hooks/useLeaveConfirm";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { pickCurrentSemester } from "@/utils/semester";
 import type {
@@ -34,7 +36,7 @@ export default function MobileCourseReviewWritePage() {
 
   useEffect(() => {
     if (!isLoggedIn) {
-      alert("로그인 후 이용할 수 있어요.");
+      showToast("로그인 후 이용할 수 있어요");
       navigate(ROUTES.LOGIN, { replace: true });
     }
   }, [isLoggedIn, navigate]);
@@ -151,6 +153,7 @@ export default function MobileCourseReviewWritePage() {
   }, [term]);
   const [isSemesterSheetOpen, setIsSemesterSheetOpen] = useState<boolean>(false);
   const [isProfessorSheetOpen, setIsProfessorSheetOpen] = useState<boolean>(false);
+  const [isSubmitConfirmOpen, setIsSubmitConfirmOpen] = useState<boolean>(false);
   const [rating, setRating] = useState<number>(5);
 
   // 교과목 개설강좌가 비동기로 로드된 뒤 교수명이 비어 있으면 첫 번째 교수로 동기화
@@ -219,18 +222,33 @@ export default function MobileCourseReviewWritePage() {
       !alreadyReviewedInSelectedTerm,
   );
 
+  const hasUnsavedChanges = Boolean(
+    !createMutation.isPending &&
+      (gradeSatisfaction ||
+        assignmentAmount ||
+        teamProject ||
+        examCount ||
+        attendanceType ||
+        content.trim().length > 0),
+  );
+  const leaveConfirm = useLeaveConfirm(hasUnsavedChanges);
+
   const handleSubmit = () => {
     if (!isFormValid || createMutation.isPending) return;
 
     if (!gradeSatisfaction || !assignmentAmount || !teamProject || !examCount || !attendanceType) {
-      alert("세부 평가 항목을 모두 선택해주세요.");
+      showToast("세부 평가 항목을 모두 선택해주세요");
       return;
     }
 
-    const isConfirmed = window.confirm(
-      "강의평은 등록 후 수정이나 삭제를 할 수 없어요.\n이대로 등록할까요?"
-    );
-    if (!isConfirmed) return;
+    setIsSubmitConfirmOpen(true);
+  };
+
+  const handleConfirmSubmit = () => {
+    if (!isFormValid || createMutation.isPending) return;
+    if (!gradeSatisfaction || !assignmentAmount || !teamProject || !examCount || !attendanceType) {
+      return;
+    }
 
     createMutation.mutate(
       {
@@ -248,16 +266,18 @@ export default function MobileCourseReviewWritePage() {
       },
       {
         onSuccess: () => {
-          alert("강의평이 등록되었습니다.");
+          setIsSubmitConfirmOpen(false);
+          leaveConfirm.allowLeave();
+          showToast("강의평이 등록되었어요");
           navigate(ROUTES.COURSE.REVIEW(courseId), { replace: true });
         },
         onError: (err: any) => {
-          console.error("강의평 등록 실패:", err.response?.data || err);
+          setIsSubmitConfirmOpen(false);
           const serverMsg =
             err.response?.data?.msg ||
             err.response?.data?.message ||
-            (err.response?.status === 400 ? "입력값을 다시 확인해주세요." : "강의평 등록에 실패했습니다.");
-          alert(serverMsg);
+            (err.response?.status === 400 ? "입력값을 다시 확인해주세요" : "강의평 등록에 실패했어요");
+          showToast(serverMsg);
         },
       },
     );
@@ -604,6 +624,68 @@ export default function MobileCourseReviewWritePage() {
             })}
           </SemesterList>
         </SemesterSheetContent>
+      </BottomSheet>
+
+      <BottomSheet
+        open={isSubmitConfirmOpen}
+        onOpenChange={setIsSubmitConfirmOpen}
+        handle="compact"
+      >
+        <ConfirmSheetContent>
+          <SheetHeaderTitle>이대로 강의평을 등록할까요?</SheetHeaderTitle>
+          <ConfirmSheetDesc>
+            등록한 강의평은 수정하거나 삭제할 수 없어요
+          </ConfirmSheetDesc>
+          <ConfirmActionRow>
+            <CapsuleButton
+              variant="secondary"
+              fullWidth
+              onClick={() => setIsSubmitConfirmOpen(false)}
+            >
+              돌아가기
+            </CapsuleButton>
+            <CapsuleButton
+              variant="primary"
+              fullWidth
+              loading={createMutation.isPending}
+              disabled={createMutation.isPending}
+              onClick={handleConfirmSubmit}
+            >
+              등록하기
+            </CapsuleButton>
+          </ConfirmActionRow>
+        </ConfirmSheetContent>
+      </BottomSheet>
+
+      <BottomSheet
+        open={leaveConfirm.isOpen}
+        onOpenChange={(open) => {
+          if (!open) leaveConfirm.stay();
+        }}
+        handle="compact"
+      >
+        <ConfirmSheetContent>
+          <SheetHeaderTitle>작성을 그만두고 나갈까요?</SheetHeaderTitle>
+          <ConfirmSheetDesc>
+            지금까지 입력한 내용은 저장되지 않아요
+          </ConfirmSheetDesc>
+          <ConfirmActionRow>
+            <CapsuleButton
+              variant="secondary"
+              fullWidth
+              onClick={leaveConfirm.stay}
+            >
+              계속 작성
+            </CapsuleButton>
+            <CapsuleButton
+              variant="danger"
+              fullWidth
+              onClick={leaveConfirm.leave}
+            >
+              나가기
+            </CapsuleButton>
+          </ConfirmActionRow>
+        </ConfirmSheetContent>
       </BottomSheet>
     </PageWrapper>
   );
@@ -965,4 +1047,26 @@ const AlreadyWrittenBadge = styled.span`
   background: var(--bg-subtle, #f2f4f6);
   padding: 2px 6px;
   border-radius: 4px;
+`;
+
+const ConfirmSheetContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  gap: 12px;
+`;
+
+const ConfirmSheetDesc = styled.p`
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.4;
+`;
+
+const ConfirmActionRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
 `;

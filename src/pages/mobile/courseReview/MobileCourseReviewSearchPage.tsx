@@ -24,6 +24,7 @@ import FloatingSearchBar, { FloatingSearchBarRef } from "@/components/mobile/com
 import MyEnrolledCoursesSection from "@/components/mobile/courseReview/MyEnrolledCoursesSection";
 import RecentReviewsFeedSection from "@/components/mobile/courseReview/RecentReviewsFeedSection";
 import useUserStore from "@/stores/useUserStore";
+import { showToast } from "@/stores/useToastStore";
 import type { Term } from "@/types/timetables";
 
 const EXPANDED_STORAGE_KEY = "COURSE_REVIEWS_EXPANDED_ID";
@@ -51,7 +52,7 @@ export default function MobileCourseReviewSearchPage() {
 
   useEffect(() => {
     if (!isLoggedIn) {
-      alert("로그인 후 이용할 수 있어요.");
+      showToast("로그인 후 이용할 수 있어요");
       navigate(ROUTES.LOGIN, { replace: true });
     }
   }, [isLoggedIn, navigate]);

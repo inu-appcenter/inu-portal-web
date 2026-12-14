@@ -290,7 +290,9 @@ const HeaderActionText = styled.button`
   font-weight: 600;
   color: var(--text-tertiary);
   cursor: pointer;
-  padding: 4px;
+  min-height: 36px;
+  padding: 8px 6px;
+  margin: -8px -6px;
 
   &:active {
     color: var(--text-secondary);

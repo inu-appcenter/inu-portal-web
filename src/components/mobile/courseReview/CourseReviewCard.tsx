@@ -148,7 +148,9 @@ const ReportTextButton = styled.button`
   color: var(--text-caption, #8b95a1);
   font-size: 12px;
   cursor: pointer;
-  padding: 2px 4px;
+  min-height: 36px;
+  padding: 6px 8px;
+  margin: -6px -8px;
 
   &:hover {
     color: var(--text-secondary);
@@ -204,7 +206,9 @@ const MoreButton = styled.button`
   color: var(--text-tertiary);
   font-size: 12px;
   font-weight: 500;
-  padding: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  margin: -6px -8px;
   cursor: pointer;
 
   &:hover {
@@ -242,7 +246,8 @@ const LikeButton = styled.button<{ $isLiked: boolean }>`
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 6px 12px;
   background: ${({ $isLiked }) =>
     $isLiked ? "var(--bg-brand, #e8f3ff)" : "var(--bg-subtle, #f2f4f6)"};
   color: ${({ $isLiked }) =>
