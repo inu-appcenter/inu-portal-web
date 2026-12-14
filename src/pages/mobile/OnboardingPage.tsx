@@ -2,11 +2,6 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import styled, { keyframes } from "styled-components";
 import { useNavigate } from "react-router-dom";
 import {
-  onboardingAi,
-  onboardingNotice,
-  onboardingTimetable,
-} from "@/resources/assets/illustrations/onboarding";
-import {
   deletePortalAccount,
   fetchAcademicInfoFromApp,
   isMobileAppEnvironment,
@@ -43,6 +38,7 @@ import DepartmentSelectSheet, {
   DepartmentOption,
 } from "@/components/mobile/onboarding/DepartmentSelectSheet";
 import ServiceTermsSheet from "@/components/mobile/onboarding/ServiceTermsSheet";
+import OnboardingIntroIllustration from "@/components/mobile/onboarding/OnboardingIntroIllustration";
 import PortalLookupIllustration from "@/components/mobile/onboarding/PortalLookupIllustration";
 import { Subtitle, Title, TitleBlock } from "@/components/mobile/onboarding/onboardingText";
 import { isCredentialError } from "@/utils/portalCredential";
@@ -64,19 +60,19 @@ type PortalStatus = "idle" | "loading" | "error";
 const PROFILE_IMAGE_IDS = Array.from({ length: 12 }, (_, index) => index + 1);
 const INTRO_SLIDES = [
   {
-    image: onboardingTimetable,
+    variant: "timetable" as const,
     alt: "시간표와 공강 비교",
     title: "시간표 짜기부터\n친구와 공강 비교까지",
     body: "수강 편람이 열리면 바로 시간표를 만들고\n친구와 겹치는 공강을 한눈에 봐요.",
   },
   {
-    image: onboardingNotice,
+    variant: "notice" as const,
     alt: "공지사항 키워드 알림",
     title: "놓치기 쉬운 학과 공지\n키워드로 바로 알림",
     body: "장학금·수강신청 같은 키워드를 등록하면\n새 공지가 올라올 때 알려드려요.",
   },
   {
-    image: onboardingAi,
+    variant: "ai" as const,
     alt: "횃불이 AI",
     title: "학교생활이 궁금할 땐\n언제나 횃불이 AI",
     body: "학식, 도서관 빈자리, 졸업 요건까지\n인천대 생활 궁금증을 물어보세요.",
@@ -90,7 +86,7 @@ const normalizeDeptName = (name: string) => name.replace(/[\s·\-()]/g, "").toLo
 
 export default function OnboardingPage() {
   const navigate = useNavigate();
-  const { userInfo, setUserInfo, setTokenInfo } = useUserStore();
+  const { tokenInfo, userInfo, setUserInfo, setTokenInfo } = useUserStore();
 
   useHeader({
     visible: false,
@@ -106,6 +102,18 @@ export default function OnboardingPage() {
 
   const [step, setStep] = useState<Step>("intro");
   const [introIndex, setIntroIndex] = useState(0);
+
+  const shouldRedirectCompleted =
+    Boolean(tokenInfo.accessToken) &&
+    userInfo.id !== 0 &&
+    !userInfo.needsOnboarding &&
+    step !== "done";
+
+  useEffect(() => {
+    if (shouldRedirectCompleted) {
+      navigate(ROUTES.HOME, { replace: true });
+    }
+  }, [shouldRedirectCompleted, navigate]);
   /** 확인 단계에서 항목을 눌러 들어온 경우, 다음을 누르면 확인 단계로 돌아간다 */
   const [returnToConfirm, setReturnToConfirm] = useState(false);
   /** 학생이 포털 대신 직접 입력을 고른 경우 */
@@ -221,6 +229,10 @@ export default function OnboardingPage() {
       return;
     }
     goToFunnelStep(funnelSteps[0]);
+  };
+
+  const handleIntroBack = () => {
+    setIntroIndex((i) => Math.max(0, i - 1));
   };
 
   const handleNext = () => {
@@ -447,22 +459,29 @@ export default function OnboardingPage() {
     const startedAt = Date.now();
     setSaving(true);
     try {
-      await postOnboarding({
+      const saveRes = await postOnboarding({
         nickname: nickname.trim(),
         fireId,
         realName: realName.trim() || undefined,
         realNameSource: isAcademicVerified ? "PORTAL_SCRAPE" : "MANUAL",
-        departmentCode: departmentCode || undefined,
+        departmentCode: departmentCode || departmentName.trim() || undefined,
         isAcademicVerified,
       });
       recordTermsAgreement();
-      const memberRes = await getMembers();
-      setUserInfo(memberRes.data);
+      if (saveRes?.data) {
+        setUserInfo(saveRes.data);
+      }
+      try {
+        const memberRes = await getMembers();
+        setUserInfo(memberRes.data);
+      } catch (syncErr) {
+        console.debug("[Onboarding] post-save member sync error:", syncErr);
+      }
       mixpanelTrack.onboardingCompleted({
         memberType: userInfo.memberType || "UNKNOWN",
         isAcademicVerified,
         realNameSource: isAcademicVerified ? "PORTAL_SCRAPE" : "MANUAL",
-        hasDepartment: Boolean(departmentCode),
+        hasDepartment: Boolean(departmentCode || departmentName.trim()),
         durationMs: Date.now() - startedAt,
       });
       setTermsOpen(false);
@@ -533,12 +552,16 @@ export default function OnboardingPage() {
 
   /* ───────────── 렌더 ───────────── */
 
+  if (shouldRedirectCompleted) {
+    return null;
+  }
+
   if (step === "intro") {
     const slide = INTRO_SLIDES[introIndex];
     return (
       <Page>
         <IntroBody key={introIndex}>
-          <IntroImage src={slide.image} alt={slide.alt} />
+          <OnboardingIntroIllustration variant={slide.variant} label={slide.alt} />
           <TitleBlock $center>
             <Title>{slide.title}</Title>
             <Subtitle>{slide.body}</Subtitle>
@@ -549,7 +572,19 @@ export default function OnboardingPage() {
             ))}
           </Dots>
         </IntroBody>
-        <OnboardingBottomCTA primary={{ label: "다음", onClick: handleIntroNext }} />
+        <OnboardingBottomCTA
+          secondary={
+            introIndex > 0
+              ? {
+                  label: "뒤로",
+                  onClick: handleIntroBack,
+                  compact: true,
+                  tone: "subtle",
+                }
+              : undefined
+          }
+          primary={{ label: "다음", onClick: handleIntroNext }}
+        />
       </Page>
     );
   }
@@ -952,13 +987,6 @@ const IntroBody = styled.main`
   gap: 32px;
   padding: 0 24px;
   animation: ${fadeIn} 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-`;
-
-const IntroImage = styled.img`
-  width: 280px;
-  height: 280px;
-  border-radius: 24px;
-  object-fit: cover;
 `;
 
 const Dots = styled.div`
