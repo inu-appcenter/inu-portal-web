@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useEffect, useState } from "react";
 import {
+  getMembers,
   putMemberRealName,
   patchSchoolDepartment,
   putMembers,
@@ -130,8 +131,11 @@ export default function UserModify() {
   const hasImageChanged =
     selectedFireId !==
     normalizeProfileImageId(userInfo.fireId, DEFAULT_PROFILE_IMAGE_ID);
+  const isRealNameLocked =
+    Boolean(userInfo.realName) && userInfo.canEditRealName === false;
   const trimmedRealName = realName.trim();
-  const hasRealNameChanged = trimmedRealName !== userInfo.realName;
+  const hasRealNameChanged =
+    !isRealNameLocked && trimmedRealName !== userInfo.realName;
   const hasChanges =
     hasNicknameChanged ||
     hasValidDepartmentChange ||
@@ -223,6 +227,12 @@ export default function UserModify() {
           needsRealName: false,
         };
         if (trimmedRealName) mixpanelTrack.realNameSaved("MANUAL");
+        try {
+          const memberRes = await getMembers();
+          updatedUserInfo = memberRes.data;
+        } catch (syncError) {
+          console.debug("[UserModify] post-realName member sync error:", syncError);
+        }
       }
 
       // 믹스패널 트래킹: 어떤 필드가 수정되었는지 기록
@@ -255,12 +265,13 @@ export default function UserModify() {
 
       // 이름 설정으로 강제 이동되어 온 경우에는 원래 보던 화면으로 돌려보낸다.
       navigate(consumePendingReturnPath() ?? "/mypage");
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("회원정보 수정 실패", error);
-      const errorResponse = error.response?.data;
-      const isForbiddenCode =
-        errorResponse?.code === "INVALID_NICKNAME_KEYWORD" ||
-        errorResponse?.status === "BAD_REQUEST";
+      const errorResponse =
+        typeof error === "object" && error !== null
+          ? (error as { response?: { data?: { code?: string; message?: string; msg?: string } } }).response?.data
+          : undefined;
+      const isForbiddenCode = errorResponse?.code === "INVALID_NICKNAME_KEYWORD";
 
       if (isForbiddenCode) {
         alert("사칭 방지를 위해 '알림', '운영진', '시스템' 등의 단어는 닉네임으로 설정할 수 없습니다.");
@@ -284,8 +295,13 @@ export default function UserModify() {
           <div>
             <h3>이름</h3>
             <p>
-              친구·채팅·시간 맞추기에서 닉네임 대신 보여요. 게시판에는 쓰이지
-              않아요.
+              {isRealNameLocked && userInfo.isAcademicVerified
+                ? "포털 학적 정보로 인증된 이름은 변경할 수 없어요."
+                : isRealNameLocked
+                  ? "이름 수정 횟수(1회)를 모두 사용했어요. 변경이 필요하면 포털 연동을 이용해주세요."
+                  : userInfo.realName
+                    ? "친구·채팅·시간 맞추기에서 닉네임 대신 보여요. 직접 입력한 이름은 1회만 수정할 수 있어요."
+                    : "친구·채팅·시간 맞추기에서 닉네임 대신 보여요. 게시판에는 쓰이지 않아요."}
             </p>
           </div>
           <Counter>
@@ -299,6 +315,7 @@ export default function UserModify() {
           placeholder="실명을 입력해주세요 (비워 두면 닉네임으로 표시)"
           maxLength={MAX_REAL_NAME_LENGTH}
           autoComplete="name"
+          disabled={isRealNameLocked}
         />
       </SectionCard>
 
@@ -517,6 +534,13 @@ const StyledInput = styled.input`
 
   &::placeholder {
     color: var(--text-disabled);
+  }
+
+  &:disabled {
+    background: var(--bg-muted);
+    color: var(--text-tertiary);
+    border-color: var(--border-default);
+    cursor: not-allowed;
   }
 
   &[readonly] {
