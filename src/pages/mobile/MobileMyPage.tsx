@@ -141,6 +141,14 @@ export default function MobileMyPage() {
     FEATURE_FLAG_KEYS.FESTIVAL,
   );
   const { enabled: isLabsEnabled } = useFeatureFlag(FEATURE_FLAG_KEYS.LABS);
+  const { enabled: isLibraryEnabled } = useFeatureFlag(
+    FEATURE_FLAG_KEYS.LIBRARY,
+  );
+  const { enabled: isLmsEnabled } = useFeatureFlag(FEATURE_FLAG_KEYS.LMS);
+  const { enabled: isCouncilEnabled } = useFeatureFlag(
+    FEATURE_FLAG_KEYS.COUNCIL,
+  );
+  const { enabled: isUtilEnabled } = useFeatureFlag(FEATURE_FLAG_KEYS.UTIL);
   const isSchedulePollEnabled = usePollEntryEnabled();
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -160,8 +168,20 @@ export default function MobileMyPage() {
         festival: isFestivalEnabled,
         labs: isLabsEnabled,
         schedulePoll: isSchedulePollEnabled,
+        library: isLibraryEnabled,
+        lms: isLmsEnabled,
+        council: isCouncilEnabled,
+        util: isUtilEnabled,
       }),
-    [isFestivalEnabled, isLabsEnabled, isSchedulePollEnabled],
+    [
+      isFestivalEnabled,
+      isLabsEnabled,
+      isSchedulePollEnabled,
+      isLibraryEnabled,
+      isLmsEnabled,
+      isCouncilEnabled,
+      isUtilEnabled,
+    ],
   );
 
   const serviceById = useMemo(

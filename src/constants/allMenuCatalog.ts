@@ -16,7 +16,14 @@ export type AllMenuCustomIconName =
   | "festival"
   | "labs";
 
-export type AllMenuFeatureFlag = "festival" | "labs" | "schedulePoll";
+export type AllMenuFeatureFlag =
+  | "festival"
+  | "labs"
+  | "schedulePoll"
+  | "library"
+  | "lms"
+  | "council"
+  | "util";
 
 export interface AllMenuServiceItem {
   id: string;
@@ -44,6 +51,10 @@ export interface AllMenuFeatureFlags {
   festival: boolean;
   labs: boolean;
   schedulePoll: boolean;
+  library: boolean;
+  lms: boolean;
+  council: boolean;
+  util: boolean;
 }
 
 export const ALL_MENU_CATEGORIES: readonly AllMenuCategory[] = [
@@ -92,6 +103,7 @@ export const ALL_MENU_SERVICES: readonly AllMenuServiceItem[] = [
     keywords: ["lms", "사이버", "과제", "출석", "동영상", "이러닝"],
     route: ROUTES.SERVICES.LMS,
     iconName: "lms",
+    featureFlag: "lms",
     isQuickShortcut: true,
   },
   {
@@ -103,6 +115,7 @@ export const ALL_MENU_SERVICES: readonly AllMenuServiceItem[] = [
     keywords: ["도서관", "열람실", "좌석", "스터디룸", "빈자리"],
     route: ROUTES.SERVICES.LIBRARY,
     icon: "book",
+    featureFlag: "library",
     isQuickShortcut: true,
   },
   {
@@ -192,6 +205,7 @@ export const ALL_MENU_SERVICES: readonly AllMenuServiceItem[] = [
     keywords: ["대여", "우산", "충전기", "물품", "편의", "복지"],
     route: ROUTES.BOARD.UTIL,
     iconName: "util",
+    featureFlag: "util",
   },
 
   // 소통 · 학교 소식
@@ -252,6 +266,7 @@ export const ALL_MENU_SERVICES: readonly AllMenuServiceItem[] = [
     keywords: ["총학", "학생회", "청원", "공약"],
     route: ROUTES.BOARD.COUNCIL,
     icon: "info",
+    featureFlag: "council",
   },
 
   // AI · 더보기
