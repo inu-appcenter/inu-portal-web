@@ -487,6 +487,210 @@ export const mixpanelTrack = {
     trackEvent("onboarding_first_home_viewed");
   },
 
+  /** 학적 인증 시작 */
+  academicSyncStarted: (properties: {
+    entryPoint: "home_banner" | "onboarding";
+    isAppEnv: boolean;
+  }) => {
+    trackEvent("academic_sync_started", {
+      entry_point: properties.entryPoint,
+      is_app_env: properties.isAppEnv,
+    });
+  },
+
+  /** 학적 인증 성공 */
+  academicSyncSucceeded: (properties: {
+    entryPoint: "home_banner" | "onboarding";
+    hasDepartmentCode: boolean;
+    durationMs: number;
+    freshmanMerged?: boolean;
+  }) => {
+    trackEvent("academic_sync_succeeded", {
+      entry_point: properties.entryPoint,
+      has_department_code: properties.hasDepartmentCode,
+      duration_ms: properties.durationMs,
+      freshman_merged: properties.freshmanMerged,
+    });
+  },
+
+  /** 학적 인증 실패 (단계/에러코드/HTTP 상태 포함) */
+  academicSyncFailed: (properties: {
+    entryPoint: "home_banner" | "onboarding";
+    stage:
+      | "env_check"
+      | "save_account"
+      | "app_bridge"
+      | "parse"
+      | "server_api"
+      | "unknown";
+    errorCode?: string;
+    httpStatus?: number;
+    errorMessage?: string;
+    durationMs: number;
+  }) => {
+    trackEvent("academic_sync_failed", {
+      entry_point: properties.entryPoint,
+      stage: properties.stage,
+      error_code: properties.errorCode,
+      http_status: properties.httpStatus,
+      error_message: properties.errorMessage
+        ? properties.errorMessage.trim().slice(0, 200)
+        : undefined,
+      duration_ms: properties.durationMs,
+    });
+  },
+
+  /** 홈 학적 미인증/신입생 전환 배너 닫기 */
+  academicSyncBannerDismissed: (properties: { memberType: string }) => {
+    trackEvent("academic_sync_banner_dismissed", {
+      member_type: properties.memberType,
+    });
+  },
+
+  /** 온보딩 단계 진입 */
+  onboardingStepViewed: (properties: {
+    step: string;
+    memberType: string;
+    isAppEnv: boolean;
+    academicLocked: boolean;
+  }) => {
+    trackEvent("onboarding_step_viewed", {
+      step: properties.step,
+      member_type: properties.memberType,
+      is_app_env: properties.isAppEnv,
+      academic_locked: properties.academicLocked,
+    });
+  },
+
+  /** 온보딩 포털 연동 건너뛰기(직접 입력 전환) */
+  onboardingPortalSkipped: (properties: {
+    reason: "manual_chosen" | "after_error" | "web_env";
+  }) => {
+    trackEvent("onboarding_portal_skipped", {
+      reason: properties.reason,
+    });
+  },
+
+  /** 신규 온보딩 완료 */
+  onboardingCompleted: (properties: {
+    memberType: string;
+    isAcademicVerified: boolean;
+    realNameSource: "PORTAL_SCRAPE" | "MANUAL";
+    hasDepartment: boolean;
+    durationMs: number;
+  }) => {
+    trackEvent("onboarding_completed", {
+      member_type: properties.memberType,
+      is_academic_verified: properties.isAcademicVerified,
+      real_name_source: properties.realNameSource,
+      has_department: properties.hasDepartment,
+      duration_ms: properties.durationMs,
+    });
+  },
+
+  /** 신규 온보딩 저장 실패 */
+  onboardingFailed: (properties: {
+    step: string;
+    httpStatus?: number;
+    errorCode?: string;
+    errorMessage?: string;
+    durationMs: number;
+  }) => {
+    trackEvent("onboarding_failed", {
+      step: properties.step,
+      http_status: properties.httpStatus,
+      error_code: properties.errorCode,
+      error_message: properties.errorMessage
+        ? properties.errorMessage.trim().slice(0, 200)
+        : undefined,
+      duration_ms: properties.durationMs,
+    });
+  },
+
+  /** 포털 계정 연동 시작 */
+  portalAccountLinkStarted: (properties: {
+    mode: "page" | "modal";
+    isRelink: boolean;
+    isAppEnv: boolean;
+  }) => {
+    trackEvent("portal_account_link_started", {
+      mode: properties.mode,
+      is_relink: properties.isRelink,
+      is_app_env: properties.isAppEnv,
+    });
+  },
+
+  /** 포털 계정 연동 성공 */
+  portalAccountLinkSucceeded: (properties: {
+    mode: "page" | "modal";
+    isRelink: boolean;
+    verifiedAcademic: boolean;
+    academicErrorCode?: string;
+    durationMs: number;
+  }) => {
+    trackEvent("portal_account_link_succeeded", {
+      mode: properties.mode,
+      is_relink: properties.isRelink,
+      verified_academic: properties.verifiedAcademic,
+      academic_error_code: properties.academicErrorCode,
+      duration_ms: properties.durationMs,
+    });
+  },
+
+  /** 포털 계정 연동 실패 */
+  portalAccountLinkFailed: (properties: {
+    mode: "page" | "modal";
+    isRelink: boolean;
+    stage: "env_check" | "save_account" | "verify_academic" | "unknown";
+    errorCode?: string;
+    errorMessage?: string;
+    durationMs: number;
+  }) => {
+    trackEvent("portal_account_link_failed", {
+      mode: properties.mode,
+      is_relink: properties.isRelink,
+      stage: properties.stage,
+      error_code: properties.errorCode,
+      error_message: properties.errorMessage
+        ? properties.errorMessage.trim().slice(0, 200)
+        : undefined,
+      duration_ms: properties.durationMs,
+    });
+  },
+
+  /** 신입생 정식 학번 전환 시작 */
+  freshmanConvertStarted: () => {
+    trackEvent("freshman_convert_started");
+  },
+
+  /** 신입생 정식 학번 전환 성공 */
+  freshmanConvertSucceeded: (properties: {
+    portalSaved: boolean;
+    durationMs: number;
+  }) => {
+    trackEvent("freshman_convert_succeeded", {
+      portal_saved: properties.portalSaved,
+      duration_ms: properties.durationMs,
+    });
+  },
+
+  /** 신입생 정식 학번 전환 실패 */
+  freshmanConvertFailed: (properties: {
+    httpStatus?: number;
+    errorCode?: string;
+    errorMessage?: string;
+    durationMs: number;
+  }) => {
+    trackEvent("freshman_convert_failed", {
+      http_status: properties.httpStatus,
+      error_code: properties.errorCode,
+      error_message: properties.errorMessage
+        ? properties.errorMessage.trim().slice(0, 200)
+        : undefined,
+      duration_ms: properties.durationMs,
+    });
+  },
+
   /**
    * 서비스 전반 공통 "생성" 이벤트. 서비스별 기존 이벤트는 그대로 두고 이 이벤트를 함께 보낸다.
    * 본문·제목 같은 사용자 입력은 넣지 않는다(개수·공개 여부 등 메타데이터만).

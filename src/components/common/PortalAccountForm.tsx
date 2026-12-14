@@ -11,6 +11,7 @@ import {
 import { secureStorage } from "@/utils/secureStorage";
 import { secureStorageLabel } from "@/utils/secureStorageLabel";
 import { adaptAcademicInfoToStudentInfo } from "@/apis/portal";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import { typography } from "@/styles/typography";
 import type { StudentInfo } from "@/types/portal";
 
@@ -52,7 +53,22 @@ export default function PortalAccountForm({
       return;
     }
 
-    if (!isMobileAppEnvironment()) {
+    const startedAt = Date.now();
+    const isAppEnv = isMobileAppEnvironment();
+    mixpanelTrack.portalAccountLinkStarted({
+      mode,
+      isRelink,
+      isAppEnv,
+    });
+
+    if (!isAppEnv) {
+      mixpanelTrack.portalAccountLinkFailed({
+        mode,
+        isRelink,
+        stage: "env_check",
+        errorCode: "WEB_NOT_SUPPORTED",
+        durationMs: Date.now() - startedAt,
+      });
       setErrorMessage("포털 계정 연결은 INTIP 모바일 앱에서만 이용할 수 있어요.");
       return;
     }
@@ -63,6 +79,14 @@ export default function PortalAccountForm({
     try {
       const saveRes = await savePortalAccount(studentId.trim(), password.trim());
       if (!saveRes.success) {
+        mixpanelTrack.portalAccountLinkFailed({
+          mode,
+          isRelink,
+          stage: "save_account",
+          errorCode: saveRes.errorCode || "SAVE_FAILED",
+          errorMessage: saveRes.errorMessage,
+          durationMs: Date.now() - startedAt,
+        });
         if (saveRes.errorCode === "CONSENT_REQUIRED") {
           setErrorMessage("");
         } else {
@@ -90,15 +114,42 @@ export default function PortalAccountForm({
           errText.includes("휴면");
         if (isCredError) {
           await deletePortalAccount().catch(() => {});
+          mixpanelTrack.portalAccountLinkFailed({
+            mode,
+            isRelink,
+            stage: "verify_academic",
+            errorCode: "INVALID_CREDENTIALS",
+            errorMessage: errText,
+            durationMs: Date.now() - startedAt,
+          });
           setErrorMessage("학번 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.");
           return;
         }
       }
 
+      mixpanelTrack.portalAccountLinkSucceeded({
+        mode,
+        isRelink,
+        verifiedAcademic: Boolean(parsedStudent),
+        academicErrorCode:
+          academicRes && !academicRes.success
+            ? academicRes.errorCode || "BRIDGE_FAILED"
+            : undefined,
+        durationMs: Date.now() - startedAt,
+      });
+
       onSuccess?.(parsedStudent);
     } catch (err: unknown) {
       const message =
         err instanceof Error ? err.message : "연결 중 오류가 발생했어요.";
+      mixpanelTrack.portalAccountLinkFailed({
+        mode,
+        isRelink,
+        stage: "unknown",
+        errorCode: "UNEXPECTED_ERROR",
+        errorMessage: message,
+        durationMs: Date.now() - startedAt,
+      });
       setErrorMessage(message);
     } finally {
       setSubmittingStep("idle");

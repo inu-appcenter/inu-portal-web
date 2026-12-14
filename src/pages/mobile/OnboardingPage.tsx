@@ -21,6 +21,7 @@ import { getAcademicYear } from "@/utils/academicYear";
 import { secureStorage } from "@/utils/secureStorage";
 import { showToast } from "@/utils/toast";
 import { hasPortalSyncConsent, recordPortalSyncConsent } from "@/utils/portalSyncConsent";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import {
   NICKNAME_MAX_LENGTH,
   validateNickname,
@@ -252,6 +253,14 @@ export default function OnboardingPage() {
   };
 
   const chooseManual = () => {
+    mixpanelTrack.onboardingPortalSkipped({
+      reason:
+        portalStatus === "error"
+          ? "after_error"
+          : !isAppEnv
+            ? "web_env"
+            : "manual_chosen",
+    });
     setPortalSheetOpen(false);
     setManualChosen(true);
     if (!academicLocked) setIsAcademicVerified(false);
@@ -259,6 +268,15 @@ export default function OnboardingPage() {
     setPortalError("");
     setStep("name");
   };
+
+  useEffect(() => {
+    mixpanelTrack.onboardingStepViewed({
+      step,
+      memberType: userInfo.memberType || "UNKNOWN",
+      isAppEnv,
+      academicLocked,
+    });
+  }, [step, userInfo.memberType, isAppEnv, academicLocked]);
 
   const choosePortal = () => {
     setPortalSheetOpen(false);
@@ -271,6 +289,12 @@ export default function OnboardingPage() {
     const password = portalPassword;
     if (!studentId || !password) return;
     if (!isAppEnv) {
+      mixpanelTrack.academicSyncFailed({
+        entryPoint: "onboarding",
+        stage: "env_check",
+        errorCode: "WEB_NOT_SUPPORTED",
+        durationMs: 0,
+      });
       setPortalSheetOpen(true);
       return;
     }
@@ -280,16 +304,44 @@ export default function OnboardingPage() {
       return;
     }
 
+    const startedAt = Date.now();
+    let trackedFailure = false;
+    mixpanelTrack.academicSyncStarted({
+      entryPoint: "onboarding",
+      isAppEnv,
+    });
+
     setPortalStatus("loading");
     setPortalError("");
     try {
       const saveRes = await savePortalAccount(studentId, password);
-      if (!saveRes.success) throw new Error(saveRes.errorMessage || "계정을 등록하지 못했어요.");
+      if (!saveRes.success) {
+        trackedFailure = true;
+        mixpanelTrack.academicSyncFailed({
+          entryPoint: "onboarding",
+          stage: "save_account",
+          errorCode: saveRes.errorCode || "SAVE_FAILED",
+          errorMessage: saveRes.errorMessage,
+          durationMs: Date.now() - startedAt,
+        });
+        throw new Error(saveRes.errorMessage || "계정을 등록하지 못했어요.");
+      }
 
       const res = await fetchAcademicInfoFromApp(true);
       if (!res.success || !res.data) {
         const message = res.errorMessage || "";
-        if (isCredentialError(message)) {
+        const credErr = isCredentialError(message);
+        trackedFailure = true;
+        mixpanelTrack.academicSyncFailed({
+          entryPoint: "onboarding",
+          stage: "app_bridge",
+          errorCode: credErr
+            ? "INVALID_CREDENTIALS"
+            : res.errorCode || "BRIDGE_FAILED",
+          errorMessage: message,
+          durationMs: Date.now() - startedAt,
+        });
+        if (credErr) {
           await deletePortalAccount().catch(() => {});
           throw new Error("학번 또는 비밀번호가 맞지 않아요. 다시 확인해주세요.");
         }
@@ -306,10 +358,11 @@ export default function OnboardingPage() {
 
       const scrapedName = info.koreanName || "";
       const scrapedDept = info.departmentName || "";
+      const resolvedDeptCode = scrapedDept ? resolveDepartmentCode(scrapedDept) : "";
       if (scrapedName) setRealName(scrapedName);
       if (scrapedDept) {
         setDepartmentName(scrapedDept);
-        setDepartmentCode(resolveDepartmentCode(scrapedDept));
+        setDepartmentCode(resolvedDeptCode);
       }
       setIsAcademicVerified(true);
       setManualChosen(false);
@@ -317,6 +370,7 @@ export default function OnboardingPage() {
       setPortalPassword("");
 
       // 3월 정규 학번 발급 시 신입생 계정 통합 확인
+      let freshmanMerged = false;
       const birth =
         info.rawFields?.birthDt || info.rawFields?.birthDate || info.rawFields?.birth || "";
       if (scrapedName && birth) {
@@ -327,6 +381,7 @@ export default function OnboardingPage() {
             departmentName: scrapedDept,
           });
           if (mergeRes.data.merged) {
+            freshmanMerged = true;
             if (mergeRes.data.token) setTokenInfo(mergeRes.data.token);
             try {
               const memberRes = await getMembers();
@@ -343,6 +398,13 @@ export default function OnboardingPage() {
         }
       }
 
+      mixpanelTrack.academicSyncSucceeded({
+        entryPoint: "onboarding",
+        hasDepartmentCode: Boolean(resolvedDeptCode),
+        durationMs: Date.now() - startedAt,
+        freshmanMerged,
+      });
+
       if (returnToConfirm) {
         setReturnToConfirm(false);
         setStep("confirm");
@@ -350,12 +412,21 @@ export default function OnboardingPage() {
         setStep("nickname");
       }
     } catch (e) {
-      setPortalStatus("error");
-      setPortalError(
+      const errorMsg =
         e instanceof Error && e.message
           ? e.message
-          : "포털 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.",
-      );
+          : "포털 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.";
+      if (!trackedFailure) {
+        mixpanelTrack.academicSyncFailed({
+          entryPoint: "onboarding",
+          stage: "unknown",
+          errorCode: "UNEXPECTED_ERROR",
+          errorMessage: errorMsg,
+          durationMs: Date.now() - startedAt,
+        });
+      }
+      setPortalStatus("error");
+      setPortalError(errorMsg);
     }
   };
 
@@ -373,6 +444,7 @@ export default function OnboardingPage() {
   }, [step, inviteCode]);
 
   const handleSave = async () => {
+    const startedAt = Date.now();
     setSaving(true);
     try {
       await postOnboarding({
@@ -386,13 +458,35 @@ export default function OnboardingPage() {
       recordTermsAgreement();
       const memberRes = await getMembers();
       setUserInfo(memberRes.data);
+      mixpanelTrack.onboardingCompleted({
+        memberType: userInfo.memberType || "UNKNOWN",
+        isAcademicVerified,
+        realNameSource: isAcademicVerified ? "PORTAL_SCRAPE" : "MANUAL",
+        hasDepartment: Boolean(departmentCode),
+        durationMs: Date.now() - startedAt,
+      });
       setTermsOpen(false);
       setStep("done");
     } catch (err: unknown) {
+      const errObj =
+        typeof err === "object" && err !== null
+          ? (err as {
+              response?: { status?: number; data?: { code?: string; message?: string; msg?: string } };
+              message?: string;
+            })
+          : {};
+      const httpStatus = errObj.response?.status;
       const serverMessage =
-        typeof err === "object" && err !== null && "response" in err
-          ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
-          : undefined;
+        errObj.response?.data?.message || errObj.response?.data?.msg || errObj.message;
+      mixpanelTrack.onboardingFailed({
+        step: "confirm",
+        httpStatus,
+        errorCode:
+          errObj.response?.data?.code ||
+          (httpStatus ? `HTTP_${httpStatus}` : "SAVE_FAILED"),
+        errorMessage: serverMessage,
+        durationMs: Date.now() - startedAt,
+      });
       setTermsOpen(false);
       showToast(serverMessage || "저장하지 못했어요. 잠시 후 다시 시도해주세요.", {
         bottomOffset: 80,
