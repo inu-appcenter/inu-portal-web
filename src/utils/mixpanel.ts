@@ -432,9 +432,12 @@ export const mixpanelTrack = {
   /**
    * 신규 가입. 서버 로그인 응답의 isNewMember가 true일 때만 1회 호출한다.
    */
-  signUp: (properties?: { studentYear?: number }) => {
+  signUp: (properties?: {
+    studentYear?: number;
+    method?: "school_portal" | "freshman";
+  }) => {
     trackEvent("sign_up", {
-      method: "school_portal",
+      method: properties?.method ?? "school_portal",
       student_year: properties?.studentYear,
     });
   },
@@ -688,6 +691,112 @@ export const mixpanelTrack = {
         ? properties.errorMessage.trim().slice(0, 200)
         : undefined,
       duration_ms: properties.durationMs,
+    });
+  },
+
+  /** 신입생 외부 로그인 모달 오픈 */
+  freshmanLoginOpened: (properties: { isAppEnv: boolean }) => {
+    trackEvent("freshman_login_opened", {
+      is_app_env: properties.isAppEnv,
+    });
+  },
+
+  /** 신입생 외부 로그인 모달 닫기(이탈) */
+  freshmanLoginClosed: (properties: {
+    hadError: boolean;
+    attemptCount: number;
+    isLoading: boolean;
+    timeOnModalMs: number;
+  }) => {
+    trackEvent("freshman_login_closed", {
+      had_error: properties.hadError,
+      attempt_count: properties.attemptCount,
+      is_loading: properties.isLoading,
+      time_on_modal_ms: properties.timeOnModalMs,
+    });
+  },
+
+  /** 신입생 외부 로그인 시도 */
+  freshmanLoginStarted: (properties: {
+    isAppEnv: boolean;
+    attemptCount: number;
+    examNoLength: number;
+    nameLength: number;
+  }) => {
+    trackEvent("freshman_login_started", {
+      is_app_env: properties.isAppEnv,
+      attempt_count: properties.attemptCount,
+      exam_no_length: properties.examNoLength,
+      name_length: properties.nameLength,
+    });
+  },
+
+  /** 신입생 외부 로그인 네이티브 전산망 인증 성공 */
+  freshmanLoginBridgeSucceeded: (properties: {
+    attemptCount: number;
+    bridgeDurationMs: number;
+    hasDept: boolean;
+    hasAppCheckToken: boolean;
+    userGbn?: string;
+  }) => {
+    trackEvent("freshman_login_bridge_succeeded", {
+      attempt_count: properties.attemptCount,
+      bridge_duration_ms: properties.bridgeDurationMs,
+      has_dept: properties.hasDept,
+      has_app_check_token: properties.hasAppCheckToken,
+      user_gbn: properties.userGbn,
+    });
+  },
+
+  /** 신입생 외부 로그인 최종 성공 */
+  freshmanLoginSucceeded: (properties: {
+    attemptCount: number;
+    bridgeDurationMs: number;
+    serverDurationMs: number;
+    totalDurationMs: number;
+    hasDept: boolean;
+    hasAppCheckToken: boolean;
+    isNewMember: boolean | null;
+  }) => {
+    trackEvent("freshman_login_succeeded", {
+      attempt_count: properties.attemptCount,
+      bridge_duration_ms: properties.bridgeDurationMs,
+      server_duration_ms: properties.serverDurationMs,
+      total_duration_ms: properties.totalDurationMs,
+      has_dept: properties.hasDept,
+      has_app_check_token: properties.hasAppCheckToken,
+      is_new_member: properties.isNewMember,
+    });
+  },
+
+  /** 신입생 외부 로그인 실패 (단계/코드/소요시간 상세 기록) */
+  freshmanLoginFailed: (properties: {
+    stage: "env_check" | "app_bridge" | "server_api" | "unknown";
+    attemptCount: number;
+    errorCode?: string;
+    httpStatus?: number;
+    axiosCode?: string;
+    errorMessage?: string;
+    hasAppCheckToken?: boolean;
+    hasDept?: boolean;
+    bridgeDurationMs?: number;
+    serverDurationMs?: number;
+    totalDurationMs: number;
+  }) => {
+    trackEvent("freshman_login_failed", {
+      stage: properties.stage,
+      attempt_count: properties.attemptCount,
+      error_code: properties.errorCode,
+      http_status: properties.httpStatus,
+      axios_code: properties.axiosCode,
+      error_message: properties.errorMessage
+        ? properties.errorMessage.trim().slice(0, 200)
+        : undefined,
+      has_app_check_token: properties.hasAppCheckToken,
+      has_dept: properties.hasDept,
+      bridge_duration_ms: properties.bridgeDurationMs,
+      server_duration_ms: properties.serverDurationMs,
+      total_duration_ms: properties.totalDurationMs,
     });
   },
 

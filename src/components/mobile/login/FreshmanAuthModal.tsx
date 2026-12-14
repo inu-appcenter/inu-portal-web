@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { isMobileAppEnvironment, requestFreshmanAuth } from "@/apis/mobileAgentBridge";
@@ -7,6 +7,7 @@ import useUserStore from "@/stores/useUserStore";
 import { ROUTES } from "@/constants/routes";
 import InputField from "@/components/common/InputField";
 import { getAcademicYear } from "@/utils/academicYear";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface FreshmanAuthModalProps {
   isOpen: boolean;
@@ -25,8 +26,29 @@ export default function FreshmanAuthModal({
   const [birthDate, setBirthDate] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const openedAtRef = useRef<number>(Date.now());
+  const attemptCountRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    openedAtRef.current = Date.now();
+    attemptCountRef.current = 0;
+    mixpanelTrack.freshmanLoginOpened({
+      isAppEnv: isMobileAppEnvironment(),
+    });
+  }, [isOpen]);
 
   if (!isOpen) return null;
+
+  const handleClose = () => {
+    mixpanelTrack.freshmanLoginClosed({
+      hadError: Boolean(errorMessage),
+      attemptCount: attemptCountRef.current,
+      isLoading: loading,
+      timeOnModalMs: Date.now() - openedAtRef.current,
+    });
+    onClose();
+  };
 
   const isFormValid =
     examNo.trim().length >= 4 &&
@@ -37,14 +59,37 @@ export default function FreshmanAuthModal({
     if (!isFormValid || loading) return;
 
     setErrorMessage("");
+    const totalStartedAt = Date.now();
+    attemptCountRef.current += 1;
+    const attemptCount = attemptCountRef.current;
+    const isAppEnv = isMobileAppEnvironment();
+
+    mixpanelTrack.freshmanLoginStarted({
+      isAppEnv,
+      attemptCount,
+      examNoLength: examNo.trim().length,
+      nameLength: name.trim().length,
+    });
 
     // PC 웹 / 모바일 브라우저 환경 차단
-    if (!isMobileAppEnvironment()) {
+    if (!isAppEnv) {
+      mixpanelTrack.freshmanLoginFailed({
+        stage: "env_check",
+        attemptCount,
+        errorCode: "WEB_NOT_SUPPORTED",
+        totalDurationMs: Date.now() - totalStartedAt,
+      });
       setErrorMessage(
         "신입생 로그인은 인팁 모바일 앱에서만 지원해요. 인팁 앱을 설치한 뒤 다시 시도해주세요.",
       );
       return;
     }
+
+    let currentStage: "app_bridge" | "server_api" = "app_bridge";
+    let bridgeDurationMs: number | undefined;
+    let serverStartedAt: number | undefined;
+    let hasAppCheckToken: boolean | undefined;
+    let hasDept: boolean | undefined;
 
     try {
       setLoading(true);
@@ -55,8 +100,17 @@ export default function FreshmanAuthModal({
         name.trim(),
         birthDate.trim(),
       );
+      bridgeDurationMs = Date.now() - totalStartedAt;
 
       if (!scraperRes.success || !scraperRes.data) {
+        mixpanelTrack.freshmanLoginFailed({
+          stage: "app_bridge",
+          attemptCount,
+          errorCode: scraperRes.errorCode || "BRIDGE_FAILED",
+          errorMessage: scraperRes.errorMessage,
+          bridgeDurationMs,
+          totalDurationMs: bridgeDurationMs,
+        });
         setErrorMessage(
           scraperRes.errorMessage ||
             "신입생 전산망 확인에 실패했어요. 입력 정보를 다시 확인해주세요.",
@@ -65,7 +119,19 @@ export default function FreshmanAuthModal({
         return;
       }
 
+      hasDept = Boolean(scraperRes.data.deptNm);
+      hasAppCheckToken = Boolean(scraperRes.data.appCheckToken);
+      mixpanelTrack.freshmanLoginBridgeSucceeded({
+        attemptCount,
+        bridgeDurationMs,
+        hasDept,
+        hasAppCheckToken,
+        userGbn: scraperRes.data.userGbn || undefined,
+      });
+
       // 2. 백엔드 신입생 로그인 및 JWT 발급 (App Check 토큰 포함)
+      currentStage = "server_api";
+      serverStartedAt = Date.now();
       const loginRes = await freshmanLogin(
         {
           examNo: examNo.trim(),
@@ -75,6 +141,22 @@ export default function FreshmanAuthModal({
         },
         scraperRes.data.appCheckToken,
       );
+      const serverDurationMs = Date.now() - serverStartedAt;
+      const totalDurationMs = Date.now() - totalStartedAt;
+      const isNewMember = loginRes.data.isNewMember ?? null;
+
+      mixpanelTrack.freshmanLoginSucceeded({
+        attemptCount,
+        bridgeDurationMs,
+        serverDurationMs,
+        totalDurationMs,
+        hasDept,
+        hasAppCheckToken,
+        isNewMember,
+      });
+      if (isNewMember === true) {
+        mixpanelTrack.signUp({ method: "freshman" });
+      }
 
       // 3. 토큰 보관 후 홈으로 이동 (온보딩이 필요한 신입생은 RootLayout이 /onboarding으로 보낸다)
       setTokenInfo(loginRes.data);
@@ -83,11 +165,47 @@ export default function FreshmanAuthModal({
     } catch (err: unknown) {
       const errObj =
         typeof err === "object" && err !== null
-          ? (err as { response?: { status?: number; data?: { msg?: string; message?: string } } })
+          ? (err as {
+              response?: {
+                status?: number;
+                data?: { code?: string; msg?: string; message?: string };
+              };
+              code?: string;
+              message?: string;
+            })
           : {};
       const status = errObj.response?.status;
+      const axiosCode = errObj.code;
+      const serverCode = errObj.response?.data?.code;
       const serverMsg =
         errObj.response?.data?.msg || errObj.response?.data?.message || "";
+      const errorCode =
+        serverCode ||
+        (status === 429
+          ? "RATE_LIMITED"
+          : status === 403
+            ? "ACCOUNT_EXPIRED"
+            : status === 401
+              ? "APP_CHECK_OR_AUTH_FAILED"
+              : status
+                ? `HTTP_${status}`
+                : axiosCode || "NETWORK_OR_UNKNOWN");
+
+      mixpanelTrack.freshmanLoginFailed({
+        stage: currentStage,
+        attemptCount,
+        errorCode,
+        httpStatus: status,
+        axiosCode,
+        errorMessage: serverMsg || errObj.message,
+        hasAppCheckToken,
+        hasDept,
+        bridgeDurationMs,
+        serverDurationMs: serverStartedAt
+          ? Date.now() - serverStartedAt
+          : undefined,
+        totalDurationMs: Date.now() - totalStartedAt,
+      });
 
       if (status === 429) {
         setErrorMessage(
@@ -115,11 +233,11 @@ export default function FreshmanAuthModal({
   };
 
   return (
-    <Overlay onClick={onClose}>
+    <Overlay onClick={handleClose}>
       <ModalContainer onClick={(e) => e.stopPropagation()}>
         <Header>
           <Title>신입생 외부 로그인</Title>
-          <CloseButton onClick={onClose} aria-label="닫기">
+          <CloseButton onClick={handleClose} aria-label="닫기">
             ✕
           </CloseButton>
         </Header>
