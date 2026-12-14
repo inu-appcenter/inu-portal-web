@@ -23,7 +23,7 @@ export default function CourseReviewCard({
     <CardContainer>
       <CardHeader>
         <HeaderLeft>
-          <RatingBadge>★ {review.rating}</RatingBadge>
+          <RatingBadge>★ {review.rating.toFixed(1)}</RatingBadge>
           {showProfessor && <ProfessorBadge>{review.professor} 교수</ProfessorBadge>}
           <SemesterText>{review.semesterLabel}</SemesterText>
           {review.isVerified && <Badge text="수강생 인증" />}
@@ -52,19 +52,21 @@ export default function CourseReviewCard({
       </TagRow>
 
       {/* 후기 내용 */}
-      <ContentWrapper>
-        <ContentText $isExpanded={isExpanded}>
-          {review.content}
-        </ContentText>
-        {isLongContent && (
-          <MoreButton
-            type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            {isExpanded ? "접기" : "더보기"}
-          </MoreButton>
-        )}
-      </ContentWrapper>
+      {Boolean(review.content?.trim()) && (
+        <ContentWrapper>
+          <ContentText $isExpanded={isExpanded}>
+            {review.content}
+          </ContentText>
+          {isLongContent && (
+            <MoreButton
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+            >
+              {isExpanded ? "접기" : "더보기"}
+            </MoreButton>
+          )}
+        </ContentWrapper>
+      )}
 
       {/* 하단 푸터: 작성자 & 도움돼요 */}
       <CardFooter>
@@ -93,7 +95,7 @@ export default function CourseReviewCard({
 const CardContainer = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 18px 16px;
+  padding: 16px;
   background: var(--bg-surface, #ffffff);
   border-radius: 16px;
   border: 1px solid var(--border-default, #e5e8eb);
@@ -119,6 +121,7 @@ const RatingBadge = styled.span`
   font-size: 14px;
   font-weight: 700;
   color: var(--interactive-primary, #3182f6);
+  font-variant-numeric: tabular-nums;
 `;
 
 const ProfessorBadge = styled.span`
@@ -146,7 +149,9 @@ const ReportTextButton = styled.button`
   color: var(--text-caption, #8b95a1);
   font-size: 12px;
   cursor: pointer;
-  padding: 2px 4px;
+  min-height: 36px;
+  padding: 6px 8px;
+  margin: -6px -8px;
 
   &:hover {
     color: var(--text-secondary);
@@ -163,7 +168,7 @@ const TagRow = styled.div`
 const TagItem = styled.span`
   display: inline-flex;
   align-items: center;
-  padding: 3px 8px;
+  padding: 4px 8px;
   background: var(--bg-subtle, #f2f4f6);
   color: var(--text-secondary);
   border-radius: 6px;
@@ -202,7 +207,9 @@ const MoreButton = styled.button`
   color: var(--text-tertiary);
   font-size: 12px;
   font-weight: 500;
-  padding: 0;
+  min-height: 36px;
+  padding: 6px 8px;
+  margin: -6px -8px;
   cursor: pointer;
 
   &:hover {
@@ -215,7 +222,7 @@ const CardFooter = styled.div`
   align-items: center;
   justify-content: space-between;
   margin-top: 4px;
-  padding-top: 10px;
+  padding-top: 12px;
   border-top: 1px solid var(--border-divider, #f2f4f6);
 `;
 
@@ -240,7 +247,8 @@ const LikeButton = styled.button<{ $isLiked: boolean }>`
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
+  min-height: 36px;
+  padding: 6px 12px;
   background: ${({ $isLiked }) =>
     $isLiked ? "var(--bg-brand, #e8f3ff)" : "var(--bg-subtle, #f2f4f6)"};
   color: ${({ $isLiked }) =>
@@ -252,7 +260,7 @@ const LikeButton = styled.button<{ $isLiked: boolean }>`
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 
   &:active {
     transform: scale(0.96);

@@ -13,6 +13,8 @@ import { useSemesters } from "@/hooks/useSemesters";
 import { useCreateCourseReview, useMyCourseReviews } from "@/hooks/useCourseReviews";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import useUserStore from "@/stores/useUserStore";
+import { showToast } from "@/stores/useToastStore";
+import { useLeaveConfirm } from "@/hooks/useLeaveConfirm";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { pickCurrentSemester } from "@/utils/semester";
 import type {
@@ -34,7 +36,7 @@ export default function MobileCourseReviewWritePage() {
 
   useEffect(() => {
     if (!isLoggedIn) {
-      alert("로그인 후 이용할 수 있어요.");
+      showToast("로그인 후 이용할 수 있어요");
       navigate(ROUTES.LOGIN, { replace: true });
     }
   }, [isLoggedIn, navigate]);
@@ -150,7 +152,16 @@ export default function MobileCourseReviewWritePage() {
     return `${term}학기`;
   }, [term]);
   const [isSemesterSheetOpen, setIsSemesterSheetOpen] = useState<boolean>(false);
+  const [isProfessorSheetOpen, setIsProfessorSheetOpen] = useState<boolean>(false);
+  const [isSubmitConfirmOpen, setIsSubmitConfirmOpen] = useState<boolean>(false);
   const [rating, setRating] = useState<number>(5);
+
+  // 교과목 개설강좌가 비동기로 로드된 뒤 교수명이 비어 있으면 첫 번째 교수로 동기화
+  useEffect(() => {
+    if (!professor && professors.length > 0) {
+      setProfessor(professors[0]);
+    }
+  }, [professor, professors]);
 
   // 5대 세부 지표 초기값 해제 (null 시작)
   const [gradeSatisfaction, setGradeSatisfaction] = useState<GradeSatisfaction | null>(null);
@@ -211,18 +222,33 @@ export default function MobileCourseReviewWritePage() {
       !alreadyReviewedInSelectedTerm,
   );
 
+  const hasUnsavedChanges = Boolean(
+    !createMutation.isPending &&
+      (gradeSatisfaction ||
+        assignmentAmount ||
+        teamProject ||
+        examCount ||
+        attendanceType ||
+        content.trim().length > 0),
+  );
+  const leaveConfirm = useLeaveConfirm(hasUnsavedChanges);
+
   const handleSubmit = () => {
     if (!isFormValid || createMutation.isPending) return;
 
     if (!gradeSatisfaction || !assignmentAmount || !teamProject || !examCount || !attendanceType) {
-      alert("세부 평가 항목을 모두 선택해주세요.");
+      showToast("세부 평가 항목을 모두 선택해주세요");
       return;
     }
 
-    const isConfirmed = window.confirm(
-      "강의평은 등록 후 수정이나 삭제를 할 수 없어요.\n이대로 등록할까요?"
-    );
-    if (!isConfirmed) return;
+    setIsSubmitConfirmOpen(true);
+  };
+
+  const handleConfirmSubmit = () => {
+    if (!isFormValid || createMutation.isPending) return;
+    if (!gradeSatisfaction || !assignmentAmount || !teamProject || !examCount || !attendanceType) {
+      return;
+    }
 
     createMutation.mutate(
       {
@@ -240,16 +266,18 @@ export default function MobileCourseReviewWritePage() {
       },
       {
         onSuccess: () => {
-          alert("강의평이 등록되었습니다.");
+          setIsSubmitConfirmOpen(false);
+          leaveConfirm.allowLeave();
+          showToast("강의평이 등록되었어요");
           navigate(ROUTES.COURSE.REVIEW(courseId), { replace: true });
         },
         onError: (err: any) => {
-          console.error("강의평 등록 실패:", err.response?.data || err);
+          setIsSubmitConfirmOpen(false);
           const serverMsg =
             err.response?.data?.msg ||
             err.response?.data?.message ||
-            (err.response?.status === 400 ? "입력값을 다시 확인해주세요." : "강의평 등록에 실패했습니다.");
-          alert(serverMsg);
+            (err.response?.status === 400 ? "입력값을 다시 확인해주세요" : "강의평 등록에 실패했어요");
+          showToast(serverMsg);
         },
       },
     );
@@ -282,32 +310,34 @@ export default function MobileCourseReviewWritePage() {
               <ChevronDown size={18} color="var(--text-secondary)" />
             </SelectableValueRow>
           </SelectableInfoItem>
-          <ReadOnlyInfoItem>
-            <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
-            {professor ? (
-              <ReadOnlyValue>{professor} 교수</ReadOnlyValue>
-            ) : professors.length > 0 ? (
-              <ChipRadioRow>
-                {professors.map((p) => (
-                  <ChipRadio
-                    key={p}
-                    type="button"
-                    $selected={professor === p}
-                    onClick={() => setProfessor(p)}
-                  >
-                    {p} 교수
-                  </ChipRadio>
-                ))}
-              </ChipRadioRow>
-            ) : (
-              <StyledInput
-                type="text"
-                placeholder="교수명을 입력하세요"
-                value={professor}
-                onChange={(e) => setProfessor(e.target.value)}
-              />
-            )}
-          </ReadOnlyInfoItem>
+          {professors.length > 1 ? (
+            <SelectableInfoItem
+              type="button"
+              onClick={() => setIsProfessorSheetOpen(true)}
+            >
+              <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
+              <SelectableValueRow>
+                <ReadOnlyValue>
+                  {professor ? `${professor} 교수` : "교수 선택"}
+                </ReadOnlyValue>
+                <ChevronDown size={18} color="var(--text-secondary)" />
+              </SelectableValueRow>
+            </SelectableInfoItem>
+          ) : (
+            <ReadOnlyInfoItem>
+              <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
+              {professor ? (
+                <ReadOnlyValue>{professor} 교수</ReadOnlyValue>
+              ) : (
+                <StyledInput
+                  type="text"
+                  placeholder="교수명을 입력하세요"
+                  value={professor}
+                  onChange={(e) => setProfessor(e.target.value)}
+                />
+              )}
+            </ReadOnlyInfoItem>
+          )}
         </ReadOnlyInfoGrid>
       </FormSection>
 
@@ -399,7 +429,7 @@ export default function MobileCourseReviewWritePage() {
         </FieldBlock>
 
         <FieldBlock>
-          <FieldLabel>조모임 (팀플)</FieldLabel>
+          <FieldLabel>팀플</FieldLabel>
           <ChipRadioRow>
             <ChipRadio
               type="button"
@@ -493,7 +523,7 @@ export default function MobileCourseReviewWritePage() {
           rows={5}
         />
         <CountRow>
-          <NoticeText>욕설, 인격 비방 등 부적절한 글은 블라인드 처리될 수 있어요.</NoticeText>
+          <NoticeText>욕설, 인격 비방 등 부적절한 글은 블라인드 처리될 수 있어요</NoticeText>
         </CountRow>
       </FormSection>
 
@@ -501,7 +531,7 @@ export default function MobileCourseReviewWritePage() {
       <BottomActionWrapper>
         <FloatingButtonContainer>
           <NoticeBanner>
-            강의평은 등록 후 수정이나 삭제를 할 수 없어요.
+            강의평은 등록 후 수정이나 삭제를 할 수 없어요
           </NoticeBanner>
           {alreadyReviewedInSelectedTerm ? (
             <FloatingTipMessage $warning>
@@ -564,6 +594,99 @@ export default function MobileCourseReviewWritePage() {
           </SemesterList>
         </SemesterSheetContent>
       </BottomSheet>
+
+      <BottomSheet
+        open={isProfessorSheetOpen}
+        onOpenChange={setIsProfessorSheetOpen}
+        handle="compact"
+      >
+        <SemesterSheetContent>
+          <SheetHeaderTitle>담당 교수 선택</SheetHeaderTitle>
+          <SemesterList>
+            {professors.map((prof) => {
+              const isSelected = professor === prof;
+              return (
+                <SemesterOption
+                  key={prof}
+                  type="button"
+                  $selected={isSelected}
+                  onClick={() => {
+                    setProfessor(prof);
+                    setIsProfessorSheetOpen(false);
+                  }}
+                >
+                  <SemesterOptionText>{prof} 교수</SemesterOptionText>
+                  <OptionStatusRow>
+                    {isSelected && <SelectedCheck>선택됨</SelectedCheck>}
+                  </OptionStatusRow>
+                </SemesterOption>
+              );
+            })}
+          </SemesterList>
+        </SemesterSheetContent>
+      </BottomSheet>
+
+      <BottomSheet
+        open={isSubmitConfirmOpen}
+        onOpenChange={setIsSubmitConfirmOpen}
+        handle="compact"
+      >
+        <ConfirmSheetContent>
+          <SheetHeaderTitle>이대로 강의평을 등록할까요?</SheetHeaderTitle>
+          <ConfirmSheetDesc>
+            등록한 강의평은 수정하거나 삭제할 수 없어요
+          </ConfirmSheetDesc>
+          <ConfirmActionRow>
+            <CapsuleButton
+              variant="secondary"
+              fullWidth
+              onClick={() => setIsSubmitConfirmOpen(false)}
+            >
+              돌아가기
+            </CapsuleButton>
+            <CapsuleButton
+              variant="primary"
+              fullWidth
+              loading={createMutation.isPending}
+              disabled={createMutation.isPending}
+              onClick={handleConfirmSubmit}
+            >
+              등록하기
+            </CapsuleButton>
+          </ConfirmActionRow>
+        </ConfirmSheetContent>
+      </BottomSheet>
+
+      <BottomSheet
+        open={leaveConfirm.isOpen}
+        onOpenChange={(open) => {
+          if (!open) leaveConfirm.stay();
+        }}
+        handle="compact"
+      >
+        <ConfirmSheetContent>
+          <SheetHeaderTitle>작성을 그만두고 나갈까요?</SheetHeaderTitle>
+          <ConfirmSheetDesc>
+            지금까지 입력한 내용은 저장되지 않아요
+          </ConfirmSheetDesc>
+          <ConfirmActionRow>
+            <CapsuleButton
+              variant="secondary"
+              fullWidth
+              onClick={leaveConfirm.stay}
+            >
+              계속 작성
+            </CapsuleButton>
+            <CapsuleButton
+              variant="danger"
+              fullWidth
+              onClick={leaveConfirm.leave}
+            >
+              나가기
+            </CapsuleButton>
+          </ConfirmActionRow>
+        </ConfirmSheetContent>
+      </BottomSheet>
     </PageWrapper>
   );
 }
@@ -601,8 +724,8 @@ const FormSection = styled.div`
   background: var(--bg-surface, #ffffff);
   border: 1px solid var(--border-default, #e5e8eb);
   border-radius: 16px;
-  padding: 18px 16px;
-  gap: 14px;
+  padding: 16px;
+  gap: 16px;
   box-sizing: border-box;
 `;
 
@@ -647,7 +770,7 @@ const ReadOnlyInfoItem = styled.div`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--bg-base, #f9fafb);
   border-radius: 10px;
   border: 1px solid var(--border-default, #e5e8eb);
@@ -699,7 +822,7 @@ const ChipRadioRow = styled.div`
 `;
 
 const ChipRadio = styled.button<{ $selected: boolean }>`
-  padding: 8px 14px;
+  padding: 8px 12px;
   border-radius: 10px;
   border: 1px solid
     ${({ $selected }) =>
@@ -711,7 +834,7 @@ const ChipRadio = styled.button<{ $selected: boolean }>`
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 
   &:active {
     transform: scale(0.97);
@@ -802,12 +925,18 @@ const FloatingTipMessage = styled.div<{ $warning?: boolean }>`
   font-weight: 600;
   color: ${({ $warning }) => ($warning ? "var(--status-error, #f04452)" : "var(--text-secondary, #4e5968)")};
   margin-bottom: 8px;
-  background: ${({ $warning }) => ($warning ? "#fff1f2" : "rgba(255, 255, 255, 0.95)")};
-  border: ${({ $warning }) => ($warning ? "1px solid #fecdd3" : "none")};
-  padding: 6px 12px;
+  background: ${({ $warning }) =>
+    $warning
+      ? "color-mix(in srgb, var(--status-error, #f04452) 10%, var(--bg-surface, #ffffff))"
+      : "var(--bg-surface, #ffffff)"};
+  border: 1px solid
+    ${({ $warning }) =>
+      $warning
+        ? "color-mix(in srgb, var(--status-error, #f04452) 30%, transparent)"
+        : "var(--border-default, #e5e8eb)"};
+  padding: 8px 12px;
   border-radius: 20px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  backdrop-filter: blur(4px);
+  box-shadow: var(--elevation-1-shadow);
 `;
 
 const FloatingButtonContainer = styled.div`
@@ -828,13 +957,13 @@ const SelectableInfoItem = styled.button`
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 12px;
+  padding: 12px;
   background: var(--bg-base, #f9fafb);
   border-radius: 10px;
   border: 1px solid var(--border-default, #e5e8eb);
   text-align: left;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease;
 
   &:active {
     background: var(--bg-subtle, #f2f4f6);
@@ -883,7 +1012,7 @@ const SemesterOption = styled.button<{ $selected: boolean }>`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px;
+  padding: 12px 16px;
   border-radius: 12px;
   border: 1px solid
     ${({ $selected }) =>
@@ -891,7 +1020,7 @@ const SemesterOption = styled.button<{ $selected: boolean }>`
   background: ${({ $selected }) =>
     $selected ? "var(--bg-brand, #e8f3ff)" : "var(--bg-surface, #ffffff)"};
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 
   &:active {
     transform: scale(0.99);
@@ -924,4 +1053,26 @@ const AlreadyWrittenBadge = styled.span`
   background: var(--bg-subtle, #f2f4f6);
   padding: 2px 6px;
   border-radius: 4px;
+`;
+
+const ConfirmSheetContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  gap: 12px;
+`;
+
+const ConfirmSheetDesc = styled.p`
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+  text-align: center;
+  line-height: 1.4;
+`;
+
+const ConfirmActionRow = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
 `;

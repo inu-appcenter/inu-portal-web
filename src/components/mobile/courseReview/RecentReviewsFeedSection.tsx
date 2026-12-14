@@ -7,7 +7,7 @@ import type { CourseReview } from "@/types/courseReview";
 
 export default function RecentReviewsFeedSection() {
   const navigate = useNavigate();
-  const { data: recentReviews, isLoading } = useRecentCourseReviews(10);
+  const { data: recentReviews, isLoading, isError, refetch } = useRecentCourseReviews(10);
 
   const handleCardClick = (review: CourseReview) => {
     navigate(ROUTES.COURSE.REVIEW(review.courseId), {
@@ -30,10 +30,17 @@ export default function RecentReviewsFeedSection() {
             <Skeleton width="100%" height={120} style={{ borderRadius: "16px" }} />
             <Skeleton width="100%" height={120} style={{ borderRadius: "16px" }} />
           </>
+        ) : isError ? (
+          <EmptyFeedBox>
+            <EmptyFeedTitle>최근 강의평을 불러오지 못했어요</EmptyFeedTitle>
+            <RetryButton type="button" onClick={() => refetch()}>
+              다시 시도하기
+            </RetryButton>
+          </EmptyFeedBox>
         ) : !recentReviews || recentReviews.length === 0 ? (
           <EmptyFeedBox>
             <EmptyFeedTitle>아직 등록된 강의평이 없어요</EmptyFeedTitle>
-            <EmptyFeedDesc>가장 먼저 후기를 남겨보세요.</EmptyFeedDesc>
+            <EmptyFeedDesc>가장 먼저 후기를 남겨보세요</EmptyFeedDesc>
           </EmptyFeedBox>
         ) : (
           recentReviews.map((review) => (
@@ -56,7 +63,7 @@ export default function RecentReviewsFeedSection() {
               {/* 5대 세부 지표 칩 */}
               <MetricsChipRow>
                 {review.gradeSatisfactionText && (
-                  <MetricChip>성적 {review.gradeSatisfactionText}</MetricChip>
+                  <MetricChip>학점 {review.gradeSatisfactionText}</MetricChip>
                 )}
                 {review.assignmentAmountText && (
                   <MetricChip>과제 {review.assignmentAmountText}</MetricChip>
@@ -142,7 +149,7 @@ const ReviewFeedCard = styled.div`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   cursor: pointer;
   transition: transform 0.15s ease, border-color 0.15s ease;
 
@@ -192,8 +199,9 @@ const StarScoreBadge = styled.span`
   font-weight: 700;
   color: var(--interactive-primary, #3182f6);
   background: var(--bg-brand, #e8f3ff);
-  padding: 3px 8px;
+  padding: 4px 8px;
   border-radius: 8px;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 `;
 
@@ -208,7 +216,7 @@ const MetricChip = styled.span`
   font-weight: 600;
   color: var(--text-secondary);
   background: var(--bg-base, #f2f4f6);
-  padding: 3px 7px;
+  padding: 4px 8px;
   border-radius: 6px;
 `;
 
@@ -221,14 +229,15 @@ const ReviewContentText = styled.p`
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  word-break: break-all;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;
 
 const CardFooterRow = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-top: 6px;
+  padding-top: 8px;
   border-top: 1px solid var(--border-divider, #f2f4f6);
 `;
 
@@ -263,4 +272,22 @@ const EmptyFeedTitle = styled.span`
 const EmptyFeedDesc = styled.span`
   font-size: 12px;
   color: var(--text-caption, #8b95a1);
+`;
+
+const RetryButton = styled.button`
+  align-self: center;
+  margin-top: 8px;
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: var(--bg-subtle, #f2f4f6);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.98);
+  }
 `;

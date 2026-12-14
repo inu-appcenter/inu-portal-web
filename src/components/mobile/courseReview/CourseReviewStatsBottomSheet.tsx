@@ -24,7 +24,7 @@ export default function CourseReviewStatsBottomSheet({
           <SheetTitle>상세 평가 분석</SheetTitle>
           <SheetSubtitle>
             {summary.professor ? `${summary.professor} 교수님 강의에 대한 ` : ""}
-            수강생 {total}명의 평가를 분석했어요.
+            수강생 {total}명의 평가를 분석했어요
           </SheetSubtitle>
         </HeaderArea>
 
@@ -73,7 +73,7 @@ export default function CourseReviewStatsBottomSheet({
           </MetricBlock>
 
           <MetricBlock>
-            <MetricLabel>조모임(팀플)</MetricLabel>
+            <MetricLabel>팀플</MetricLabel>
             <RatioGroup>
               <RatioItem label="많음" percent={summary.teamProjectRatios["많음"] || 0} />
               <RatioItem label="보통" percent={summary.teamProjectRatios["보통"] || 0} />
@@ -147,7 +147,7 @@ const SheetSubtitle = styled.p`
 const SectionContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 `;
 
 const SectionTitle = styled.h4`
@@ -160,13 +160,13 @@ const SectionTitle = styled.h4`
 const DistributionList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 `;
 
 const DistributionRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 `;
 
 const RatingLabel = styled.span`
@@ -187,32 +187,39 @@ const BarTrack = styled.div`
 `;
 
 const BarFill = styled.div<{ $percent: number }>`
-  width: ${({ $percent }) => `${Math.min(100, Math.max(0, $percent))}%`};
+  width: 100%;
   height: 100%;
   background: var(--interactive-primary, #3182f6);
   border-radius: 4px;
-  transition: width 0.3s ease;
+  transform-origin: left;
+  transform: scaleX(${({ $percent }) => Math.min(1, Math.max(0, $percent / 100))});
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 const CountLabel = styled.span`
-  width: 32px;
+  width: 36px;
   font-size: 12px;
   color: var(--text-tertiary);
-  text-align: left;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 `;
 
 const Divider = styled.div`
   height: 1px;
   background: var(--border-divider, #e5e8eb);
-  margin: 14px 0;
+  margin: 16px 0;
 `;
 
 const MetricBlock = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  margin-bottom: 10px;
+  gap: 4px;
+  margin-bottom: 12px;
 
   &:last-child {
     margin-bottom: 0;
@@ -228,13 +235,13 @@ const MetricLabel = styled.span`
 const RatioGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 `;
 
 const RatioRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 `;
 
 const RatioItemLabel = styled.span`
@@ -250,5 +257,6 @@ const PercentLabel = styled.span`
   font-weight: 600;
   color: var(--text-secondary);
   text-align: right;
+  font-variant-numeric: tabular-nums;
   flex-shrink: 0;
 `;

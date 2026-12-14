@@ -24,6 +24,7 @@ import FloatingSearchBar, { FloatingSearchBarRef } from "@/components/mobile/com
 import MyEnrolledCoursesSection from "@/components/mobile/courseReview/MyEnrolledCoursesSection";
 import RecentReviewsFeedSection from "@/components/mobile/courseReview/RecentReviewsFeedSection";
 import useUserStore from "@/stores/useUserStore";
+import { showToast } from "@/stores/useToastStore";
 import type { Term } from "@/types/timetables";
 
 const EXPANDED_STORAGE_KEY = "COURSE_REVIEWS_EXPANDED_ID";
@@ -51,7 +52,7 @@ export default function MobileCourseReviewSearchPage() {
 
   useEffect(() => {
     if (!isLoggedIn) {
-      alert("로그인 후 이용할 수 있어요.");
+      showToast("로그인 후 이용할 수 있어요");
       navigate(ROUTES.LOGIN, { replace: true });
     }
   }, [isLoggedIn, navigate]);
@@ -120,13 +121,18 @@ export default function MobileCourseReviewSearchPage() {
     ? formatSemester(currentSelectedSemester.year, currentSelectedSemester.term)
     : "학기 선택";
 
-  // 헤더 설정: 상단 헤더에 학기 선택 드롭다운 배치
-  const headerTitle = useMemo(() => (
-    <HeaderSemesterButton type="button" onClick={() => setIsSemesterSheetOpen(true)}>
-      <span>{currentSemesterLabel}</span>
-      <ChevronDown size={18} color="var(--text-primary)" />
-    </HeaderSemesterButton>
-  ), [currentSemesterLabel]);
+  // 헤더 설정: 전체 강의 탭에서만 학기 선택 드롭다운 노출
+  const headerTitle = useMemo(() => {
+    if (activeTab !== "all") {
+      return "강의평";
+    }
+    return (
+      <HeaderSemesterButton type="button" onClick={() => setIsSemesterSheetOpen(true)}>
+        <span>{currentSemesterLabel}</span>
+        <ChevronDown size={18} color="var(--text-primary)" />
+      </HeaderSemesterButton>
+    );
+  }, [activeTab, currentSemesterLabel]);
 
   useHeader({
     title: headerTitle,
@@ -301,7 +307,7 @@ export default function MobileCourseReviewSearchPage() {
             <FloatingSearchBar
               ref={searchBarRef}
               placeholder="교과목명, 교수명 검색"
-              onSearch={(query) => console.log("강의평 검색 실행:", query)}
+              onSearch={() => {}}
               onActiveChange={setIsSearchActive}
               searchParamKey="courseQuery"
             />
@@ -482,22 +488,24 @@ const FilterButton = styled.button<{
       : "1px solid var(--border-brand)"};
   background: ${({ $isZeroCount }) =>
     $isZeroCount
-      ? "rgba(255, 255, 255, 0.85)"
+      ? "var(--bg-surface, #ffffff)"
       : "var(--interactive-primary)"};
-  box-shadow: ${({ $isZeroCount }) =>
-    $isZeroCount
-      ? "var(--elevation-1-shadow)"
-      : "0 4px 12px rgba(59, 130, 246, 0.3)"};
+  box-shadow: var(--elevation-1-shadow);
   backdrop-filter: blur(8px);
 
   color: ${({ $isZeroCount }) =>
     $isZeroCount
       ? "var(--text-secondary)"
-      : "var(--text-inverse)"};
+      : "var(--text-on-brand)"};
   font-size: 14px;
   font-weight: 600;
 
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    width 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    padding 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    margin-right 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 
   ${({ $isHidden }) =>
     $isHidden
