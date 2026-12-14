@@ -150,7 +150,15 @@ export default function MobileCourseReviewWritePage() {
     return `${term}학기`;
   }, [term]);
   const [isSemesterSheetOpen, setIsSemesterSheetOpen] = useState<boolean>(false);
+  const [isProfessorSheetOpen, setIsProfessorSheetOpen] = useState<boolean>(false);
   const [rating, setRating] = useState<number>(5);
+
+  // 교과목 개설강좌가 비동기로 로드된 뒤 교수명이 비어 있으면 첫 번째 교수로 동기화
+  useEffect(() => {
+    if (!professor && professors.length > 0) {
+      setProfessor(professors[0]);
+    }
+  }, [professor, professors]);
 
   // 5대 세부 지표 초기값 해제 (null 시작)
   const [gradeSatisfaction, setGradeSatisfaction] = useState<GradeSatisfaction | null>(null);
@@ -282,32 +290,34 @@ export default function MobileCourseReviewWritePage() {
               <ChevronDown size={18} color="var(--text-secondary)" />
             </SelectableValueRow>
           </SelectableInfoItem>
-          <ReadOnlyInfoItem>
-            <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
-            {professor ? (
-              <ReadOnlyValue>{professor} 교수</ReadOnlyValue>
-            ) : professors.length > 0 ? (
-              <ChipRadioRow>
-                {professors.map((p) => (
-                  <ChipRadio
-                    key={p}
-                    type="button"
-                    $selected={professor === p}
-                    onClick={() => setProfessor(p)}
-                  >
-                    {p} 교수
-                  </ChipRadio>
-                ))}
-              </ChipRadioRow>
-            ) : (
-              <StyledInput
-                type="text"
-                placeholder="교수명을 입력하세요"
-                value={professor}
-                onChange={(e) => setProfessor(e.target.value)}
-              />
-            )}
-          </ReadOnlyInfoItem>
+          {professors.length > 1 ? (
+            <SelectableInfoItem
+              type="button"
+              onClick={() => setIsProfessorSheetOpen(true)}
+            >
+              <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
+              <SelectableValueRow>
+                <ReadOnlyValue>
+                  {professor ? `${professor} 교수` : "교수 선택"}
+                </ReadOnlyValue>
+                <ChevronDown size={18} color="var(--text-secondary)" />
+              </SelectableValueRow>
+            </SelectableInfoItem>
+          ) : (
+            <ReadOnlyInfoItem>
+              <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
+              {professor ? (
+                <ReadOnlyValue>{professor} 교수</ReadOnlyValue>
+              ) : (
+                <StyledInput
+                  type="text"
+                  placeholder="교수명을 입력하세요"
+                  value={professor}
+                  onChange={(e) => setProfessor(e.target.value)}
+                />
+              )}
+            </ReadOnlyInfoItem>
+          )}
         </ReadOnlyInfoGrid>
       </FormSection>
 
@@ -556,6 +566,37 @@ export default function MobileCourseReviewWritePage() {
                   <SemesterOptionText>{item.label}</SemesterOptionText>
                   <OptionStatusRow>
                     {isWritten && <AlreadyWrittenBadge>작성 완료</AlreadyWrittenBadge>}
+                    {isSelected && <SelectedCheck>선택됨</SelectedCheck>}
+                  </OptionStatusRow>
+                </SemesterOption>
+              );
+            })}
+          </SemesterList>
+        </SemesterSheetContent>
+      </BottomSheet>
+
+      <BottomSheet
+        open={isProfessorSheetOpen}
+        onOpenChange={setIsProfessorSheetOpen}
+        handle="compact"
+      >
+        <SemesterSheetContent>
+          <SheetHeaderTitle>담당 교수 선택</SheetHeaderTitle>
+          <SemesterList>
+            {professors.map((prof) => {
+              const isSelected = professor === prof;
+              return (
+                <SemesterOption
+                  key={prof}
+                  type="button"
+                  $selected={isSelected}
+                  onClick={() => {
+                    setProfessor(prof);
+                    setIsProfessorSheetOpen(false);
+                  }}
+                >
+                  <SemesterOptionText>{prof} 교수</SemesterOptionText>
+                  <OptionStatusRow>
                     {isSelected && <SelectedCheck>선택됨</SelectedCheck>}
                   </OptionStatusRow>
                 </SemesterOption>

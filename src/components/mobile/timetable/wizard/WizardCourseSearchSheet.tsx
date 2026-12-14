@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { buildSyllabusPath } from "@/utils/syllabus";
+import useUserStore from "@/stores/useUserStore";
+import { showToast } from "@/stores/useToastStore";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { Sheet, SheetRef } from "react-modal-sheet";
@@ -79,6 +81,13 @@ const openLectureReview = (
   row: CourseRow,
   navigate: (path: string, options?: any) => void,
 ) => {
+  const token = useUserStore.getState().tokenInfo.accessToken;
+  if (!token) {
+    showToast("로그인 후 이용할 수 있어요");
+    navigate(ROUTES.LOGIN);
+    return;
+  }
+
   if (row.courseId) {
     navigate(ROUTES.COURSE.REVIEW(row.courseId), {
       state: {
@@ -96,7 +105,7 @@ const openLectureReview = (
     return;
   }
 
-  alert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
+  showToast("교수명 정보가 없어 강의평을 바로 찾을 수 없어요");
 };
 
 interface CourseRow {

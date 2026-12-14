@@ -120,13 +120,18 @@ export default function MobileCourseReviewSearchPage() {
     ? formatSemester(currentSelectedSemester.year, currentSelectedSemester.term)
     : "학기 선택";
 
-  // 헤더 설정: 상단 헤더에 학기 선택 드롭다운 배치
-  const headerTitle = useMemo(() => (
-    <HeaderSemesterButton type="button" onClick={() => setIsSemesterSheetOpen(true)}>
-      <span>{currentSemesterLabel}</span>
-      <ChevronDown size={18} color="var(--text-primary)" />
-    </HeaderSemesterButton>
-  ), [currentSemesterLabel]);
+  // 헤더 설정: 전체 강의 탭에서만 학기 선택 드롭다운 노출
+  const headerTitle = useMemo(() => {
+    if (activeTab !== "all") {
+      return "강의평";
+    }
+    return (
+      <HeaderSemesterButton type="button" onClick={() => setIsSemesterSheetOpen(true)}>
+        <span>{currentSemesterLabel}</span>
+        <ChevronDown size={18} color="var(--text-primary)" />
+      </HeaderSemesterButton>
+    );
+  }, [activeTab, currentSemesterLabel]);
 
   useHeader({
     title: headerTitle,
@@ -301,7 +306,7 @@ export default function MobileCourseReviewSearchPage() {
             <FloatingSearchBar
               ref={searchBarRef}
               placeholder="교과목명, 교수명 검색"
-              onSearch={(query) => console.log("강의평 검색 실행:", query)}
+              onSearch={() => {}}
               onActiveChange={setIsSearchActive}
               searchParamKey="courseQuery"
             />

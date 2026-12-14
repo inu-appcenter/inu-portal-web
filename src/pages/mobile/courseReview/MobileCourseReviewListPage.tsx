@@ -6,6 +6,7 @@ import TabUpper from "@/components/common/TabUpper";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import Skeleton from "@/components/common/Skeleton";
 import { ROUTES } from "@/constants/routes";
+import { buildSyllabusPath } from "@/utils/syllabus";
 import { useCourses } from "@/hooks/useCourses";
 import { useCourseOfferings } from "@/hooks/useCourseOfferings";
 import {
@@ -99,14 +100,24 @@ export default function MobileCourseReviewListPage() {
       alert("개설강의 정보가 없어 강의계획서를 열 수 없어요.");
       return;
     }
-    navigate(ROUTES.TIMETABLE.SYLLABUS, {
-      state: {
+    const targetProfessor =
+      selectedOffering?.professor ||
+      (selectedProfessorTab !== "all" ? selectedProfessorTab : undefined);
+    navigate(
+      buildSyllabusPath({
         courseOfferingId: targetOfferingId,
         courseName: courseTitle,
-        professor: selectedOffering?.professor || (selectedProfessorTab !== "all" ? selectedProfessorTab : undefined),
-        courseId,
+        professor: targetProfessor,
+      }),
+      {
+        state: {
+          courseOfferingId: targetOfferingId,
+          courseName: courseTitle,
+          professor: targetProfessor,
+          courseId,
+        },
       },
-    });
+    );
   };
 
   // TabUpper 용 탭 아이템
@@ -125,13 +136,23 @@ export default function MobileCourseReviewListPage() {
   const { data: myReviews = [] } = useMyCourseReviews({ enabled: isLoggedIn });
   const myReviewIds = useMemo(() => new Set(myReviews.map((r) => r.id)), [myReviews]);
 
-  const { data: reviewsPage, isLoading: isReviewsLoading } = useCourseReviews(
+  const {
+    data: reviewsPage,
+    isLoading: isReviewsLoading,
+    isError: isReviewsError,
+    refetch: refetchReviews,
+  } = useCourseReviews(
     courseId,
     { professor: queryProfessor },
     { enabled: isLoggedIn && !isNaN(courseId) && courseId > 0 },
   );
 
-  const { data: summary, isLoading: isSummaryLoading } = useCourseReviewSummary(
+  const {
+    data: summary,
+    isLoading: isSummaryLoading,
+    isError: isSummaryError,
+    refetch: refetchSummary,
+  } = useCourseReviewSummary(
     courseId,
     queryProfessor,
     { enabled: isLoggedIn && !isNaN(courseId) && courseId > 0 },
@@ -313,6 +334,19 @@ export default function MobileCourseReviewListPage() {
             <Skeleton width="100%" height={120} style={{ borderRadius: "16px" }} />
             <Skeleton width="100%" height={120} style={{ borderRadius: "16px" }} />
           </SkeletonWrapper>
+        ) : isReviewsError ? (
+          <ErrorStateCard>
+            <ErrorStateTitle>강의평을 불러오지 못했어요</ErrorStateTitle>
+            <ErrorRetryButton
+              type="button"
+              onClick={() => {
+                refetchReviews();
+                if (isSummaryError) refetchSummary();
+              }}
+            >
+              다시 시도하기
+            </ErrorRetryButton>
+          </ErrorStateCard>
         ) : reviews.length === 0 ? (
           <CourseReviewEmptyState
             courseName={courseTitle}
@@ -583,6 +617,42 @@ const SkeletonWrapper = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+`;
+
+const ErrorStateCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 40px 20px;
+  background: var(--bg-surface, #ffffff);
+  border: 1px solid var(--border-default, #e5e8eb);
+  border-radius: 16px;
+  text-align: center;
+`;
+
+const ErrorStateTitle = styled.p`
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+`;
+
+const ErrorRetryButton = styled.button`
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: var(--bg-subtle, #f2f4f6);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.98);
+  }
 `;
 
 const BottomActionWrapper = styled.div`

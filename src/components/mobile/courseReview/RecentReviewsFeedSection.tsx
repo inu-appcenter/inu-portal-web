@@ -7,7 +7,7 @@ import type { CourseReview } from "@/types/courseReview";
 
 export default function RecentReviewsFeedSection() {
   const navigate = useNavigate();
-  const { data: recentReviews, isLoading } = useRecentCourseReviews(10);
+  const { data: recentReviews, isLoading, isError, refetch } = useRecentCourseReviews(10);
 
   const handleCardClick = (review: CourseReview) => {
     navigate(ROUTES.COURSE.REVIEW(review.courseId), {
@@ -30,6 +30,13 @@ export default function RecentReviewsFeedSection() {
             <Skeleton width="100%" height={120} style={{ borderRadius: "16px" }} />
             <Skeleton width="100%" height={120} style={{ borderRadius: "16px" }} />
           </>
+        ) : isError ? (
+          <EmptyFeedBox>
+            <EmptyFeedTitle>최근 강의평을 불러오지 못했어요</EmptyFeedTitle>
+            <RetryButton type="button" onClick={() => refetch()}>
+              다시 시도하기
+            </RetryButton>
+          </EmptyFeedBox>
         ) : !recentReviews || recentReviews.length === 0 ? (
           <EmptyFeedBox>
             <EmptyFeedTitle>아직 등록된 강의평이 없어요</EmptyFeedTitle>
@@ -263,4 +270,22 @@ const EmptyFeedTitle = styled.span`
 const EmptyFeedDesc = styled.span`
   font-size: 12px;
   color: var(--text-caption, #8b95a1);
+`;
+
+const RetryButton = styled.button`
+  align-self: center;
+  margin-top: 8px;
+  min-height: 36px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: var(--bg-subtle, #f2f4f6);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.98);
+  }
 `;

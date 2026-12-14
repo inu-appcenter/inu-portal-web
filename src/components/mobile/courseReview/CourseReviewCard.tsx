@@ -52,19 +52,21 @@ export default function CourseReviewCard({
       </TagRow>
 
       {/* 후기 내용 */}
-      <ContentWrapper>
-        <ContentText $isExpanded={isExpanded}>
-          {review.content}
-        </ContentText>
-        {isLongContent && (
-          <MoreButton
-            type="button"
-            onClick={() => setIsExpanded(!isExpanded)}
-          >
-            {isExpanded ? "접기" : "더보기"}
-          </MoreButton>
-        )}
-      </ContentWrapper>
+      {Boolean(review.content?.trim()) && (
+        <ContentWrapper>
+          <ContentText $isExpanded={isExpanded}>
+            {review.content}
+          </ContentText>
+          {isLongContent && (
+            <MoreButton
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+            >
+              {isExpanded ? "접기" : "더보기"}
+            </MoreButton>
+          )}
+        </ContentWrapper>
+      )}
 
       {/* 하단 푸터: 작성자 & 도움돼요 */}
       <CardFooter>
