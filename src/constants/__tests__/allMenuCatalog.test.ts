@@ -11,6 +11,10 @@ describe("allMenuCatalog", () => {
       festival: true,
       labs: true,
       schedulePoll: true,
+      library: true,
+      lms: true,
+      council: true,
+      util: true,
     });
     expect(active).toHaveLength(ALL_MENU_SERVICES.length);
   });
@@ -20,13 +24,37 @@ describe("allMenuCatalog", () => {
       festival: false,
       labs: false,
       schedulePoll: false,
+      library: false,
+      lms: false,
+      council: false,
+      util: false,
     });
     const ids = active.map((item) => item.id);
     expect(ids).not.toContain("festival2026");
     expect(ids).not.toContain("labs");
     expect(ids).not.toContain("schedule-poll");
+    expect(ids).not.toContain("library");
+    expect(ids).not.toContain("lms");
+    expect(ids).not.toContain("council");
+    expect(ids).not.toContain("util");
     expect(ids).toContain("campus-map");
+  });
+
+  it("새로 추가된 피처 플래그 중 켜진 항목만 활성화한다", () => {
+    const active = getActiveMenuServices({
+      festival: false,
+      labs: false,
+      schedulePoll: false,
+      library: true,
+      lms: false,
+      council: true,
+      util: false,
+    });
+    const ids = active.map((item) => item.id);
     expect(ids).toContain("library");
+    expect(ids).toContain("council");
+    expect(ids).not.toContain("lms");
+    expect(ids).not.toContain("util");
   });
 
   it("검색어가 비어 있으면 입력 목록 그대로 반환한다", () => {

@@ -29,6 +29,9 @@ const HomeChipGroup = () => {
   const { enabled: isFestivalEnabled } = useFeatureFlag(
     FEATURE_FLAG_KEYS.FESTIVAL,
   );
+  const { enabled: isLibraryEnabled } = useFeatureFlag(
+    FEATURE_FLAG_KEYS.LIBRARY,
+  );
 
   const isSchedulePollEnabled = usePollEntryEnabled();
 
@@ -43,7 +46,7 @@ const HomeChipGroup = () => {
     dismiss: dismissLibraryTooltip,
     accept: acceptLibraryTooltip,
   } = usePromotion(PROMOTIONS.LIBRARY_SEAT_WATCH, {
-    enabled: isMobileAppEnvironment(),
+    enabled: isLibraryEnabled && isMobileAppEnvironment(),
   });
 
   const chips = [
@@ -68,6 +71,7 @@ const HomeChipGroup = () => {
         }
         navigate(ROUTES.SERVICES.LIBRARY);
       },
+      isActive: isLibraryEnabled,
     },
     {
       id: "festival2026",
