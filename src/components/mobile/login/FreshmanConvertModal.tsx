@@ -6,6 +6,7 @@ import {
   savePortalAccount,
 } from "@/apis/mobileAgentBridge";
 import { hasPortalSyncConsent } from "@/utils/portalSyncConsent";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import useUserStore from "@/stores/useUserStore";
 import InputField from "@/components/common/InputField";
 
@@ -35,6 +36,8 @@ export default function FreshmanConvertModal({
     setErrorMessage("");
     const trimmedId = studentId.trim();
     const trimmedPassword = password.trim();
+    const startedAt = Date.now();
+    mixpanelTrack.freshmanConvertStarted();
 
     try {
       setLoading(true);
@@ -44,20 +47,46 @@ export default function FreshmanConvertModal({
       const memberRes = await getMembers();
       setUserInfo(memberRes.data);
 
+      let portalSaved = false;
       if (isMobileAppEnvironment() && hasPortalSyncConsent()) {
         try {
-          await savePortalAccount(trimmedId, trimmedPassword);
+          const saveRes = await savePortalAccount(trimmedId, trimmedPassword);
+          portalSaved = saveRes.success;
         } catch (bridgeErr) {
           console.debug("[FreshmanConvertModal] savePortalAccount error:", bridgeErr);
         }
       }
 
+      mixpanelTrack.freshmanConvertSucceeded({
+        portalSaved,
+        durationMs: Date.now() - startedAt,
+      });
+
       onClose();
       alert("정식 학번 계정으로 전환되었어요. 기존 데이터는 그대로 이어집니다.");
-    } catch (err: any) {
-      const status = err?.response?.status;
+    } catch (err: unknown) {
+      const errObj =
+        typeof err === "object" && err !== null
+          ? (err as {
+              response?: { status?: number; data?: { code?: string; msg?: string; message?: string } };
+              message?: string;
+            })
+          : {};
+      const status = errObj.response?.status;
       const serverMsg =
-        err?.response?.data?.msg || err?.response?.data?.message || "";
+        errObj.response?.data?.msg || errObj.response?.data?.message || "";
+      mixpanelTrack.freshmanConvertFailed({
+        httpStatus: status,
+        errorCode:
+          errObj.response?.data?.code ||
+          (status === 401
+            ? "INVALID_CREDENTIALS"
+            : status
+              ? `HTTP_${status}`
+              : "NETWORK_OR_UNKNOWN"),
+        errorMessage: serverMsg || errObj.message,
+        durationMs: Date.now() - startedAt,
+      });
 
       if (status === 401) {
         setErrorMessage(

@@ -9,6 +9,7 @@ import {
 } from "@/apis/mobileAgentBridge";
 import { syncOfficialAcademic, getMembers } from "@/apis/members";
 import { findDepartmentCodeByName } from "@/utils/departmentOptions";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import FreshmanConvertModal from "@/components/mobile/login/FreshmanConvertModal";
 
 export default function AcademicSyncBanner() {
@@ -54,7 +55,12 @@ export default function AcademicSyncBanner() {
             </SyncButton>
             <DismissButton
               type="button"
-              onClick={() => setDismissed(true)}
+              onClick={() => {
+                mixpanelTrack.academicSyncBannerDismissed({
+                  memberType: userInfo.memberType || "FRESHMAN",
+                });
+                setDismissed(true);
+              }}
               aria-label="닫기"
             >
               ✕
@@ -72,7 +78,20 @@ export default function AcademicSyncBanner() {
   const handleSync = async () => {
     if (loading) return;
 
-    if (!isMobileAppEnvironment()) {
+    const startedAt = Date.now();
+    const isAppEnv = isMobileAppEnvironment();
+    mixpanelTrack.academicSyncStarted({
+      entryPoint: "home_banner",
+      isAppEnv,
+    });
+
+    if (!isAppEnv) {
+      mixpanelTrack.academicSyncFailed({
+        entryPoint: "home_banner",
+        stage: "env_check",
+        errorCode: "WEB_NOT_SUPPORTED",
+        durationMs: Date.now() - startedAt,
+      });
       alert(
         "공식 학적 인증은 인팁 모바일 앱 환경에서만 가능해요. 인팁 앱에서 접속해주세요.",
       );
@@ -83,6 +102,13 @@ export default function AcademicSyncBanner() {
       setLoading(true);
       const res = await fetchAcademicInfoFromApp();
       if (!res.success || !res.data) {
+        mixpanelTrack.academicSyncFailed({
+          entryPoint: "home_banner",
+          stage: "app_bridge",
+          errorCode: res.errorCode || "BRIDGE_FAILED",
+          errorMessage: res.errorMessage,
+          durationMs: Date.now() - startedAt,
+        });
         alert(
           res.errorMessage ||
             "학적 정보를 가져오지 못했어요. 포털 로그인 상태를 확인해주세요.",
@@ -95,6 +121,12 @@ export default function AcademicSyncBanner() {
       const deptCode = findDepartmentCodeByName(scrapedDept);
 
       if (!scrapedName) {
+        mixpanelTrack.academicSyncFailed({
+          entryPoint: "home_banner",
+          stage: "parse",
+          errorCode: "EMPTY_NAME",
+          durationMs: Date.now() - startedAt,
+        });
         alert("학적 정보에서 성명을 찾을 수 없어요.");
         return;
       }
@@ -106,11 +138,38 @@ export default function AcademicSyncBanner() {
 
       const memberRes = await getMembers();
       setUserInfo(memberRes.data);
+      mixpanelTrack.academicSyncSucceeded({
+        entryPoint: "home_banner",
+        hasDepartmentCode: Boolean(deptCode),
+        durationMs: Date.now() - startedAt,
+      });
       alert("공식 학적 인증이 완료되었어요!");
-    } catch (e: any) {
+    } catch (e: unknown) {
+      const errObj =
+        typeof e === "object" && e !== null
+          ? (e as {
+              response?: { status?: number; data?: { code?: string; message?: string; msg?: string } };
+              code?: string;
+              message?: string;
+            })
+          : {};
+      const httpStatus = errObj.response?.status;
       const msg =
-        e?.response?.data?.message ||
+        errObj.response?.data?.message ||
+        errObj.response?.data?.msg ||
+        errObj.message ||
         "학적 동기화 중 오류가 발생했어요. 잠시 후 다시 시도해주세요.";
+      mixpanelTrack.academicSyncFailed({
+        entryPoint: "home_banner",
+        stage: "server_api",
+        errorCode:
+          errObj.response?.data?.code ||
+          errObj.code ||
+          (httpStatus ? `HTTP_${httpStatus}` : "SERVER_API_ERROR"),
+        httpStatus,
+        errorMessage: msg,
+        durationMs: Date.now() - startedAt,
+      });
       alert(msg);
     } finally {
       setLoading(false);
@@ -131,7 +190,12 @@ export default function AcademicSyncBanner() {
         </SyncButton>
         <DismissButton
           type="button"
-          onClick={() => setDismissed(true)}
+          onClick={() => {
+            mixpanelTrack.academicSyncBannerDismissed({
+              memberType: userInfo.memberType || "STUDENT",
+            });
+            setDismissed(true);
+          }}
           aria-label="닫기"
         >
           ✕
