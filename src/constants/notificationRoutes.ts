@@ -182,6 +182,33 @@ export const NOTIFICATION_ROUTE_GROUPS: NotificationRouteGroup[] = [
       { path: "/timetable/calculator", label: "학점 계산기" },
       { path: "/timetable/syllabus", label: "강의계획서 검색" },
       { path: "/timetable/simulator", label: "수강신청 시뮬레이터" },
+      { path: "/course/reviews", label: "강의평 둘러보기" },
+      {
+        path: "/course/:courseId/reviews",
+        label: "강의평 상세",
+        params: [
+          {
+            name: "courseId",
+            in: "path",
+            required: true,
+            label: "강의 ID",
+            placeholder: "예: 123",
+          },
+        ],
+      },
+      {
+        path: "/course/:courseId/reviews/write",
+        label: "강의평 작성",
+        params: [
+          {
+            name: "courseId",
+            in: "path",
+            required: true,
+            label: "강의 ID",
+            placeholder: "예: 123",
+          },
+        ],
+      },
     ],
   },
   {
@@ -284,6 +311,7 @@ export const NOTIFICATION_ROUTE_GROUPS: NotificationRouteGroup[] = [
       { path: "/save", label: "저장함" },
       { path: "/mypage", label: "마이페이지" },
       { path: "/mypage/profile", label: "프로필" },
+      { path: "/mypage/settings", label: "설정" },
       { path: "/mypage/post", label: "내 글" },
       { path: "/mypage/like", label: "좋아요한 글" },
       { path: "/mypage/comment", label: "내 댓글" },
@@ -380,6 +408,7 @@ export const NOTIFICATION_ROUTE_EXCLUDED: Array<{
 }> = [
   { pattern: "/", reason: "루트 인덱스 — /home과 같은 홈 화면" },
   { pattern: "/login", reason: "로그인 — 알림 랜딩 대상 아님" },
+  { pattern: "/auth/agent-bridge", reason: "에이전트 인증 브릿지 — 알림 랜딩 대상 아님" },
   { pattern: "/agent", reason: "내부 에이전트 페이지" },
   { pattern: "/assistant", reason: "내부 에이전트 페이지" },
   { pattern: "/m/*", reason: "레거시 /m 미러 — 알림은 정규 경로만 사용" },
