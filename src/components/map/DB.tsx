@@ -31,6 +31,7 @@ export interface RestArea {
 }
 
 export interface Department {
+  code?: string; // 공식 학과 코드
   name: string; // 학과 이름
   link: string; // 홈페이지 주소
 }

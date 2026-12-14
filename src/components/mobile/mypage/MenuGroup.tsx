@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import styled from "styled-components";
 
 import Icon from "@/components/common/Icon";
@@ -16,6 +17,8 @@ export interface MenuItemProps {
   title: string;
   /** Fontello 글리프. 글리프가 없는 브랜드 로고는 `image`를 쓴다. */
   icon?: FontelloIconName;
+  /** Fontello에 없는 경우 사용하는 커스텀 아이콘 엘리먼트. */
+  iconElement?: ReactNode;
   /** 브랜드 로고 등 글리프로 대체할 수 없는 아이콘의 이미지 경로. */
   image?: string;
   /**
@@ -34,6 +37,7 @@ export interface MenuItemProps {
 export function MenuItem({
   title,
   icon,
+  iconElement,
   image,
   monochromeImage,
   description,
@@ -46,6 +50,8 @@ export function MenuItem({
       <IconSlot>
         {image ? (
           <ItemImage src={image} alt="" $monochrome={monochromeImage} />
+        ) : iconElement ? (
+          iconElement
         ) : icon ? (
           <Icon name={icon} size={24} color="var(--text-brand)" />
         ) : null}
@@ -78,6 +84,15 @@ export const MenuGroup = styled.div`
   border: 1px solid var(--border-default);
   border-radius: 20px;
   overflow: clip;
+`;
+
+export const MenuGroupTitle = styled.h2`
+  margin: 0;
+  padding: 16px 20px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--text-tertiary);
 `;
 
 const ItemBody = styled.div`

@@ -8,6 +8,7 @@ import TitleContentArea from "@/components/desktop/common/TitleContentArea";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import ImageWithSkeleton from "@/components/common/ImageWithSkeleton";
 import { ROUTES } from "@/constants/routes";
+import { buildSmartWatchUrl } from "@/utils/watchJobs";
 import { useNavigate } from "react-router-dom";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import useUserStore from "@/stores/useUserStore";
@@ -15,8 +16,9 @@ import { useEffect } from "react";
 import { postApiLogs } from "@/apis/members";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
 import { typography } from "@/styles/typography";
-import { BookOpen, GraduationCap, Radar, Sparkles } from "lucide-react";
+import { BookOpen, GraduationCap, Maximize2, Radar, Sparkles } from "lucide-react";
 import useAIChatStore from "@/stores/useAIChatStore";
+import { supportsMultiWebView } from "@/utils/appBridgeAdapter";
 import React from "react";
 
 interface AppItemProps {
@@ -66,6 +68,17 @@ const LabsPage = () => {
 
   const navigate = useNavigate();
   const { openAgent } = useAIChatStore();
+
+  const handleOpenFullscreenAgent = () => {
+    if (!supportsMultiWebView() && typeof window !== "undefined" && window.innerWidth >= 1024) {
+      const opened = window.open("/agent", "_blank", "noopener,noreferrer");
+      if (!opened) {
+        navigate("/agent");
+      }
+      return;
+    }
+    navigate("/agent");
+  };
 
   useEffect(() => {
     if (isLabsFlagFetched && !isLabsEnabled) {
@@ -127,9 +140,16 @@ const LabsPage = () => {
               <ItemListContainer>
                 <AppItem
                   iconElement={<Sparkles size={22} color="var(--interactive-primary)" />}
-                  title="챗불이 에이전트"
-                  description="학식 · 버스 · 시간표 · 공지 통합 캠퍼스 에이전트"
+                  title="챗불이 에이전트 (플로팅)"
+                  description="현재 화면 위에 띄워 빠르게 물어보는 플로팅 에이전트"
                   onClick={() => openAgent()}
+                />
+                <Divider margin="0" />
+                <AppItem
+                  iconElement={<Maximize2 size={22} color="var(--interactive-primary)" />}
+                  title="챗불이 에이전트 (전체화면)"
+                  description="학식 · 버스 · 시간표 · 공지 통합 캠퍼스 에이전트"
+                  onClick={handleOpenFullscreenAgent}
                 />
                 <Divider margin="0" />
                 <AppItem
@@ -148,9 +168,9 @@ const LabsPage = () => {
                 <Divider margin="0" />
                 <AppItem
                   iconElement={<Radar size={22} color="var(--interactive-primary)" />}
-                  title="빈자리 및 마감 알림 관리"
+                  title="빈자리·마감 알림"
                   description="신청한 열람실 빈자리 알림 및 과제 마감 리마인더 목록"
-                  onClick={() => navigate(ROUTES.MYPAGE.SMART_WATCH)}
+                  onClick={() => navigate(buildSmartWatchUrl())}
                 />
               </ItemListContainer>
             </Box>

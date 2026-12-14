@@ -1,6 +1,6 @@
 import type { Term } from "@/types/timetables";
 import type { CourseGradeItem } from "./ssvParser";
-import { formatCourseType } from "./ssvParser";
+import { formatCourseType, MAJOR_COURSE_TYPE_CODES } from "./ssvParser";
 
 export const LOCAL_STORAGE_GRADE_CALCULATOR_KEY = "intip_grade_calculator_data_v2";
 
@@ -59,10 +59,10 @@ export function convertPortalGradesToSemestersData(
       result[semKey] = [];
     }
 
-    // 이수구분 전공 여부 판별 (30: 전필, 31: 전필, 40: 전선, 41: 전선 등)
+    // 전공기초(25)·전공핵심(31)·전공심화(41)와 옛 전공필수(30)·전공선택(40)이 전공이다.
     const isMajor =
-      ["30", "31", "40", "41"].includes(item.courseType) ||
-      item.courseType.includes("전공");
+      MAJOR_COURSE_TYPE_CODES.has(item.courseType) ||
+      item.courseTypeName.includes("전공");
 
     const subject: CalculatorSubject = {
       id: `portal-${item.courseCode}-${item.year}-${item.semester}-${Math.random().toString(36).substring(2, 7)}`,
@@ -72,8 +72,11 @@ export function convertPortalGradesToSemestersData(
       isMajor,
       courseCode: item.courseCode,
       isuName: item.courseTypeName || formatCourseType(item.courseType),
-      note: item.isRetake ? "재수강" : null,
-      excluded: item.isRetake,
+      isuFldName: item.courseAreaName ?? null,
+      // 평점 제외는 학교 판정(mrksDipsYn)을 그대로 따른다. repeatYn은 "다시 들은 과목"이라
+      // 평점에 들어간다(예전엔 이걸 제외로 써서 재수강 방향이 거꾸로였다).
+      note: item.isExcluded ? "재수강 전 성적" : item.isRetake ? "재수강" : null,
+      excluded: item.isExcluded,
       sourceYear: year,
       sourceTerm: term,
     };

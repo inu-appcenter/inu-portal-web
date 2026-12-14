@@ -5,8 +5,7 @@ import { X, Maximize2, Loader2 } from "lucide-react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAgentBridge } from "@/hooks/useAgentBridge";
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
-import useUserStore from "@/stores/useUserStore";
-import { getValidAccessToken } from "@/apis/tokenInstance";
+import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 
 interface AgentChatModalProps {
   isOpen: boolean;
@@ -25,40 +24,17 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
   const {
     iframeRef,
     isPortalModalOpen,
-    setIsPortalModalOpen,
+    handlePortalModalSuccess,
+    handlePortalModalClose,
     sendClientContextToIframe,
   } = useAgentBridge({ onClose });
-
-  const [authToken, setAuthToken] = useState<string>(() => {
-    try {
-      const fromStore = useUserStore.getState().tokenInfo?.accessToken;
-      if (fromStore) return fromStore;
-      const raw = localStorage.getItem("tokenInfo");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.accessToken) return parsed.accessToken;
-      }
-    } catch {}
-    return (
-      localStorage.getItem("accessToken") ||
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("accessToken") ||
-      ""
-    );
-  });
 
   useEffect(() => {
     if (isOpen) {
       initialLocationRef.current = location.pathname + location.search;
       setIsIframeLoaded(false);
-      // 모달 오픈 시 토큰 유효성 검사 및 필요시 자동 갱신
-      getValidAccessToken().then((freshToken) => {
-        if (freshToken && freshToken !== authToken) {
-          setAuthToken(freshToken);
-        }
-      });
     }
-  }, [isOpen, authToken]);
+  }, [isOpen]);
 
   useEffect(() => {
     if (isOpen && initialLocationRef.current !== location.pathname + location.search) {
@@ -74,7 +50,8 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
     return url;
   }, []);
 
-  const iframeSrc = `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP`;
+  const appParam = isMobileAppEnvironment() ? "&isApp=true" : "";
+  const iframeSrc = `${resolvedAgentUrl}?client=INTIP${appParam}`;
 
   const handleFullscreen = () => {
     onClose();
@@ -134,11 +111,8 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
       )}
       <PortalAccountModal
         isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalModalOpen(false);
-          sendClientContextToIframe(true);
-        }}
+        onClose={handlePortalModalClose}
+        onSuccess={handlePortalModalSuccess}
       />
     </AnimatePresence>
   );

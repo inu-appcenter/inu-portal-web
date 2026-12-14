@@ -44,6 +44,8 @@ import {
   updateAgentReminder,
 } from "@/apis/agentReminder";
 import { notifyRoutineUpdated } from "@/utils/routineSync";
+import { isAgentRecipe } from "@/utils/agentRecipe";
+import AgentRecipeRoutineView from "@/components/mobile/dailyBrief/AgentRecipeRoutineView";
 import {
   getDailyBriefSettings,
   updateDailyBriefSettings,
@@ -969,7 +971,10 @@ export default function MobileRoutineDetailPage() {
           const found = res.data.find((r) => r.id === numId);
           if (found) {
             setReminder(found);
-            syncFormFromData(found, null);
+            // 에이전트 작업은 편집 폼을 채우지 않는다(모르는 도구가 날씨로 바뀌어 저장되는 것 방지)
+            if (!isAgentRecipe(found)) {
+              syncFormFromData(found, null);
+            }
           }
         }
       }
@@ -2160,6 +2165,15 @@ export default function MobileRoutineDetailPage() {
           <Skeleton variant="text" width="100%" height={80} />
         </SkeletonWrapper>
       </PageWrapper>
+    );
+  }
+
+  if (reminder && isAgentRecipe(reminder)) {
+    return (
+      // 편집 화면용 PageWrapper(100vh)·ScrollContainer(하단 저장 바 자리 120px)를 쓰지 않는다: 내용이 짧아도 스크롤이 생김
+      <AgentRecipePage>
+        <AgentRecipeRoutineView reminder={reminder} onChange={setReminder} />
+      </AgentRecipePage>
     );
   }
 
@@ -3384,6 +3398,12 @@ const PageWrapper = styled.div`
   display: flex;
   flex-direction: column;
   position: relative;
+`;
+
+const AgentRecipePage = styled.div`
+  min-height: 100%;
+  background-color: var(--bg-subtle);
+  box-sizing: border-box;
 `;
 
 const ScrollContainer = styled.div`

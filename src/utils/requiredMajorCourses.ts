@@ -74,11 +74,22 @@ export const matchRequiredMajorCourses = (
       .filter((subject) => subject.passed)
       .map((subject) => normalizeMajorCourseName(subject.name)),
   );
+  // 성적 미입력으로 듣고 있는 과목(시간표에서 불러온 이번 학기 과목 등)
+  const inProgressNames = new Set(
+    subjects
+      .filter((subject) => subject.inProgress && !subject.passed)
+      .map((subject) => normalizeMajorCourseName(subject.name)),
+  );
 
-  return courses.map(([courseName, credits, division]) => ({
-    courseName,
-    credits,
-    division,
-    done: passedNames.has(normalizeMajorCourseName(courseName)),
-  }));
+  return courses.map(([courseName, credits, division]) => {
+    const key = normalizeMajorCourseName(courseName);
+    const done = passedNames.has(key);
+    return {
+      courseName,
+      credits,
+      division,
+      done,
+      inProgress: !done && inProgressNames.has(key),
+    };
+  });
 };

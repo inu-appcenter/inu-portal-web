@@ -146,12 +146,12 @@ describe("Academic SSV Parser (Web Centralized)", () => {
     expect(items).toHaveLength(2);
     expect(items[0].courseName).toBe("디지털시대의모바일앱만들기");
     expect(items[0].professorName).toBe("박승진");
-    expect(items[0].courseType).toBe("교양선택");
+    expect(items[0].courseType).toBe("심화교양"); // cptnGbn 23
     expect(items[0].timeSlots[0].building).toBe("4호관");
 
     expect(items[1].courseName).toBe("자연어처리");
     expect(items[1].professorName).toBe("신유현");
-    expect(items[1].courseType).toBe("전공선택");
+    expect(items[1].courseType).toBe("전공심화"); // cptnGbn 41
   });
 
   it("종합 학업 리포트(학기별 성적, 과목별 성적, 취득학점, 장학금)를 정상 파싱해야 한다", () => {

@@ -3,6 +3,7 @@ export const ROUTES = {
   MOBILE_ROOT: "/m",
 
   LOGIN: "/login",
+  ONBOARDING: "/onboarding",
 
   HOME: "/home",
   MOBILE_HOME: "/m/home",
@@ -37,6 +38,15 @@ export const ROUTES = {
     IMPORT_HUB: "/timetable/import",
     PORTAL_IMPORT: "/timetable/portal-import",
     IMAGE_IMPORT: "/timetable/image-import",
+  },
+
+  // 교과목 및 강의평
+  COURSE: {
+    HOME: "/course/reviews",
+    REVIEW: (courseId: string | number) => `/course/${courseId}/reviews`,
+    REVIEW_PATTERN: "/course/:courseId/reviews",
+    REVIEW_WRITE: (courseId: string | number) => `/course/${courseId}/reviews/write`,
+    REVIEW_WRITE_PATTERN: "/course/:courseId/reviews/write",
   },
 
   // 친구
@@ -99,6 +109,7 @@ export const ROUTES = {
   // 마이페이지
   MYPAGE: {
     ROOT: "/mypage",
+    SETTINGS: "/mypage/settings",
     PROFILE: "/mypage/profile",
     POSTS: "/mypage/post",
     LIKES: "/mypage/like",
@@ -190,6 +201,7 @@ export const ROUTES = {
     SUGGESTIONS: "/admin/suggestions",
     SUGGESTION_DETAIL: (id: number | string) => `/admin/suggestions/${id}`,
     SUGGESTION_DETAIL_PATTERN: "/admin/suggestions/:id",
+    CAMPUS_MAP: "/admin/campus-map",
   },
 
 } as const;

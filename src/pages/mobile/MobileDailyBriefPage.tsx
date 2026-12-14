@@ -16,7 +16,7 @@ import DailyBriefWeatherCard from "@/components/mobile/dailyBrief/view/DailyBrie
 import DailyBriefNoticeCard from "@/components/mobile/dailyBrief/view/DailyBriefNoticeCard";
 import DailyBriefFortuneCard from "@/components/mobile/dailyBrief/view/DailyBriefFortuneCard";
 // import DailyBriefLibraryCard from "@/components/mobile/dailyBrief/view/DailyBriefLibraryCard";
-// import DailyBriefLmsCard from "@/components/mobile/dailyBrief/view/DailyBriefLmsCard";
+import DailyBriefLmsCard from "@/components/mobile/dailyBrief/view/DailyBriefLmsCard";
 import DailyBriefInfoModal from "@/components/mobile/dailyBrief/view/DailyBriefInfoModal";
 import TodayTimetableWidget from "@/components/mobile/home/TodayTimetableWidget";
 import SwipeBusWidget from "@/containers/mobile/home/SwipeBusWidget";
@@ -229,9 +229,9 @@ export default function MobileDailyBriefPage() {
     }, CARD_NAVIGATION_WINDOW_MS);
   };
 
-  // 도서관 및 이러닝 기능은 임시 비활성화하여 사용자에게 노출하지 않는다.
+  // 도서관 카드는 임시 비활성화하여 사용자에게 노출하지 않는다.
   const visibleCards = useMemo(
-    () => brief.cards.filter((card) => card !== "library" && card !== "lms"),
+    () => brief.cards.filter((card) => card !== "library"),
     [brief.cards],
   );
 
@@ -272,8 +272,8 @@ export default function MobileDailyBriefPage() {
         );
         break;
       case "lms":
-        // 임시 비활성화
-        return null;
+        cardComponent = <DailyBriefLmsCard />;
+        break;
       case "fortune":
         cardComponent = <DailyBriefFortuneCard />;
         break;

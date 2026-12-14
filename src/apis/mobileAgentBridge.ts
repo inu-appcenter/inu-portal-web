@@ -1,3 +1,9 @@
+import {
+  createWebBridgeClient,
+  isMobileAppEnvironment as isRnWebViewEnvironment,
+  isExtensionAgentEnvironment,
+  isLocalActionRunnerAvailable,
+} from "@inu-appcenter/inu-action-core/web";
 import useUserStore from "@/stores/useUserStore";
 import { secureStorage } from "@/utils/secureStorage";
 import {
@@ -99,8 +105,16 @@ declare global {
  * 모바일 앱(React Native) 웹뷰 환경인지 확인
  */
 export function isMobileAppEnvironment(): boolean {
-  return typeof window !== 'undefined' && Boolean(window.ReactNativeWebView);
+  return isRnWebViewEnvironment();
 }
+
+export { isExtensionAgentEnvironment, isLocalActionRunnerAvailable as isPortalAgentAvailable };
+
+const portalWebBridge = createWebBridgeClient({
+  unavailableMessage:
+    "모바일 앱(INTIP 앱) 또는 PC 크롬 확장(인천대 서비스 연동 도우미) 환경에서만 학교 시스템 직접 연동이 가능합니다.",
+  nativeEventNames: ["intipAgentResult"],
+});
 
 /**
  * 휴대폰에 학교 계정(포털·도서관·이러닝)을 처음 등록·연동할 때 사용하는 브릿지 액션.
@@ -129,7 +143,7 @@ const PORTAL_SCRAPE_ACTIONS = new Set([
  * 계정 등록 시에는 동의 시트를 띄우고, 조회/실행 시에는 동의가 없으면 차단한다.
  */
 async function sendBridgeAction<T = any>(type: string, payload?: any, timeoutMs = 15000): Promise<AgentActionResult<T>> {
-  if (isMobileAppEnvironment()) {
+  if (isLocalActionRunnerAvailable()) {
     if (PORTAL_REGISTER_ACTIONS.has(type)) {
       const agreed = await requestPortalSyncConsent();
       if (!agreed) {
@@ -147,73 +161,60 @@ async function sendBridgeAction<T = any>(type: string, payload?: any, timeoutMs 
       };
     }
   }
-  return dispatchBridgeAction<T>(type, payload, timeoutMs);
+  return portalWebBridge.sendAction<T>(type, payload, timeoutMs);
 }
 
-function dispatchBridgeAction<T>(type: string, payload: unknown, timeoutMs: number): Promise<AgentActionResult<T>> {
-  return new Promise((resolve) => {
-    if (!isMobileAppEnvironment()) {
-      resolve({
-        success: false,
-        errorCode: 'NOT_IN_MOBILE_APP',
-        errorMessage: '모바일 앱(INTIP 앱) 환경에서만 학교 시스템 직접 연동이 가능합니다.',
-      });
-      return;
-    }
+/**
+ * 에이전트 작업 화면(앱의 숨은 웹뷰) 보기 명령: 보여 주기·숨기기·넘겨받기/돌려주기·요소 강조.
+ * 화면은 앱 안에서만 보여 주고 서버로 보내지 않는다. 응답 data.state는 현재 작업 화면 상태.
+ */
+export async function sendAgentBrowserViewerCommand(command: Record<string, unknown>): Promise<AgentActionResult<{ state?: unknown }>> {
+  return portalWebBridge.sendAction("agentBrowserViewer", command, 5000);
+}
 
-    const expectedResultType = `${type}Result`;
-    const requestId = `req_${type}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
-    let timer: NodeJS.Timeout;
+/**
+ * 동의 시트 후 재시도용 실행 헬퍼
+ */
+export async function withPortalConsent<T extends { errorCode?: string }>(run: () => Promise<T>): Promise<T> {
+  const first = await run();
+  if (first.errorCode !== 'CONSENT_REQUIRED') return first;
+  const agreed = await requestPortalSyncConsent();
+  return agreed ? run() : first;
+}
 
-    const handler = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      const detail = customEvent.detail;
-      if (!detail) return;
+// dispatchBridgeAction는 @inu-appcenter/inu-action-core/web의 portalWebBridge.sendAction으로 통합됨
 
-      // detail에 requestId가 있으면 requestId로 매칭, 없으면(하위 호환) type으로 매칭
-      const isMatch = detail.requestId ? detail.requestId === requestId : detail.type === expectedResultType;
-      if (!isMatch) return;
-
-      clearTimeout(timer);
-      window.removeEventListener('intipAgentResult', handler);
-      const resolvedData = detail.data?.data !== undefined ? detail.data.data : detail.data;
-      const resolvedErrorCode = detail.errorCode || detail.data?.errorCode;
-      const resolvedErrorMessage = detail.errorMessage || detail.data?.errorMessage;
-      resolve({
-        success: detail.success,
-        data: resolvedData,
-        errorCode: resolvedErrorCode,
-        errorMessage: resolvedErrorMessage,
-      });
-    };
-
-    window.addEventListener('intipAgentResult', handler);
-
-    timer = setTimeout(() => {
-      window.removeEventListener('intipAgentResult', handler);
-      resolve({
-        success: false,
-        errorCode: 'TIMEOUT',
-        errorMessage: '요청 시간이 초과되었습니다.',
-      });
-    }, timeoutMs);
-
-    window.ReactNativeWebView?.postMessage(
-      JSON.stringify({
-        type,
-        requestId,
-        payload,
-      })
-    );
-  });
+/**
+ * 포털 계정(학번/비밀번호) 기기 내 등록 여부 및 단말기 지원 기능(capabilities) 확인
+ */
+export async function checkPortalAccountStatus(): Promise<{
+  linked: boolean;
+  studentId: string;
+  capabilities: string[];
+}> {
+  const res = await sendBridgeAction<{
+    linked: boolean;
+    studentId?: string;
+    capabilities?: unknown;
+  }>('checkPortalAccount');
+  const linked = Boolean(res.success && res.data?.linked);
+  const rawCaps = res.success ? res.data?.capabilities : undefined;
+  const capabilities = Array.isArray(rawCaps) ? rawCaps.map(String) : [];
+  const rawStudentId =
+    typeof res.data?.studentId === 'string' ? res.data.studentId.trim() : '';
+  return {
+    linked,
+    studentId: linked ? rawStudentId || resolveCurrentStudentId() : '',
+    capabilities,
+  };
 }
 
 /**
  * 포털 계정(학번/비밀번호) 기기 내 등록 여부 확인
  */
 export async function checkPortalAccountLinked(): Promise<boolean> {
-  const res = await sendBridgeAction<{ linked: boolean }>('checkPortalAccount');
-  return Boolean(res.success && res.data?.linked);
+  const { linked } = await checkPortalAccountStatus();
+  return linked;
 }
 
 /**
@@ -700,7 +701,7 @@ export async function saveLibraryAccount(loginId: string, password: string): Pro
  * AI 에이전트 범용 액션 실행 브릿지 호출 (모바일 기기에서 학교 시스템 직접 실행)
  */
 export async function executeAgentActionBridge(instruction: any): Promise<AgentActionResult<any>> {
-  return sendBridgeAction('executeAgentAction', { instruction }, 20000);
+  return sendBridgeAction('executeAgentAction', { instruction }, 45000);
 }
 
 /**
@@ -721,9 +722,16 @@ export async function saveLmsAccount(username: string, password: string): Promis
   return sendBridgeAction('saveLmsAccount', { username, password });
 }
 
+export type LocalWatchType =
+  | 'STUDY_ROOM_SNIPER'
+  | 'SPECIFIC_SEAT_SNIPER'
+  | 'ROOM_ANY_SEAT'
+  | 'SEAT_EXPIRATION'
+  | 'ASSIGNMENT_REMINDER';
+
 export interface LocalWatchJob {
   id: string;
-  type: 'STUDY_ROOM_SNIPER' | 'SPECIFIC_SEAT_SNIPER' | 'SEAT_EXPIRATION' | 'ASSIGNMENT_REMINDER';
+  type: LocalWatchType;
   title: string;
   targetName: string;
   targetId?: string | number;
@@ -739,6 +747,8 @@ export interface LocalWatchJob {
   createdAt: number;
   expiresAt: number;
   status: 'ACTIVE' | 'NOTIFIED' | 'EXPIRED' | 'CANCELLED';
+  /** iOS 백그라운드 유지 방식(위치 권한 결과). 구버전 앱은 보내지 않는다. */
+  keepAliveMode?: 'ALWAYS' | 'WHEN_IN_USE' | 'NONE' | 'NOT_NEEDED';
 }
 
 /**
@@ -752,7 +762,7 @@ export async function getLocalWatchJobsFromApp(): Promise<AgentActionResult<Loca
  * 모바일 기기 로컬 감시 등록
  */
 export async function registerLocalWatchJobInApp(payload: {
-  watchType: 'STUDY_ROOM_SNIPER' | 'SPECIFIC_SEAT_SNIPER' | 'SEAT_EXPIRATION' | 'ASSIGNMENT_REMINDER';
+  watchType: LocalWatchType;
   roomId?: number;
   roomName?: string;
   seatId?: number;
@@ -822,18 +832,50 @@ export async function cancelLmsDeadlineOngoingBridge(): Promise<AgentActionResul
  */
 export async function resolveClientContext(): Promise<Record<string, any>> {
   const isApp = isMobileAppEnvironment();
-  const context: Record<string, any> = { isApp };
+  const hasExtension = isExtensionAgentEnvironment();
+  const hasActionRunner = isLocalActionRunnerAvailable();
+  const context: Record<string, any> = {
+    isApp,
+    hasExtension,
+    hasActionRunner,
+  };
 
-  if (!isApp) {
+  if (!hasActionRunner) {
     return context;
   }
 
   try {
-    const portalLinked = await checkPortalAccountLinked();
-    context.portal = { linked: portalLinked };
+    const { linked, studentId, capabilities } = await checkPortalAccountStatus();
+    context.portal = {
+      linked,
+      studentId: linked ? studentId || resolveCurrentStudentId() : '',
+    };
+    context.capabilities = capabilities;
+    context.browserActions = capabilities.includes('browser_action');
   } catch (err) {
     console.debug('[resolveClientContext] non-blocking context gathering error:', err);
   }
 
   return context;
+}
+
+/**
+ * 신입생 전산망 외부 로그인을 통한 신입생 본인인증 실행
+ */
+export async function requestFreshmanAuth(
+  examNo: string,
+  name: string,
+  birthDate: string
+): Promise<AgentActionResult<{
+  userNm: string;
+  persNo: string;
+  deptNm: string;
+  deptTtNm: string;
+  userGbn: string;
+  encStr: string;
+  examNo: string;
+  birthDate?: string;
+  appCheckToken?: string;
+}>> {
+  return sendBridgeAction('requestFreshmanAuth', { examNo, name, birthDate }, 45000);
 }

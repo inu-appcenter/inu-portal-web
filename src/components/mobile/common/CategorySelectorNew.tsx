@@ -169,7 +169,7 @@ const FillItem = styled.div<{ $selected: boolean }>`
   font-size: 14px;
   font-weight: ${({ $selected }) => ($selected ? "600" : "500")};
   background: ${({ $selected }) => ($selected ? "var(--interactive-primary)" : "transparent")};
-  color: ${({ $selected }) => ($selected ? "var(--text-on-brand)" : "var(--gray-600)")};
+  color: ${({ $selected }) => ($selected ? "var(--text-on-brand)" : "var(--gray-700)")};
   cursor: pointer;
   white-space: nowrap;
   box-sizing: border-box;

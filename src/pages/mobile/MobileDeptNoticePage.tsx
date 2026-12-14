@@ -4,10 +4,13 @@ import { useEffect, useMemo, useState } from "react";
 import { useInView } from "react-intersection-observer";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
+import { getDepartmentNoticeSchedules } from "@/apis/notices";
 import {
-  getDepartmentNoticeSchedules,
-  getSchoolDepartmentNotices,
-} from "@/apis/notices";
+  fetchDepartmentNoticesByTarget,
+  getDeptNoticeTargetKey,
+  resolveDepartmentDisplayName,
+  resolveDeptNoticeTarget,
+} from "@/utils/deptNoticeQuery";
 import FloatingActionButton from "@/components/common/FloatingActionButton";
 import ScheduleModal from "@/components/mobile/calendar/ScheduleModal";
 import LoginRequiredModal from "@/components/mobile/common/LoginRequiredModal";
@@ -31,7 +34,16 @@ const MobileDeptNoticePage = () => {
   const { ref, inView } = useInView();
 
   const deptParam = new URLSearchParams(location.search).get("dept");
-  const currentDept = deptParam || userInfo.department;
+  const currentDept = resolveDepartmentDisplayName(deptParam) || userInfo.department;
+  const deptNoticeTarget = useMemo(
+    () =>
+      resolveDeptNoticeTarget({
+        deptParam,
+        userDepartment: userInfo.department,
+        userDepartmentCode: userInfo.departmentCode,
+      }),
+    [deptParam, userInfo.department, userInfo.departmentCode],
+  );
 
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(
     !tokenInfo.accessToken,
@@ -148,10 +160,10 @@ const MobileDeptNoticePage = () => {
     isLoading,
     isError,
   } = useInfiniteQuery({
-    queryKey: ["deptNotices", userInfo.departmentCode],
+    queryKey: ["deptNotices", getDeptNoticeTargetKey(deptNoticeTarget)],
     queryFn: ({ pageParam = 1 }) => {
-      if (!userInfo.departmentCode) return Promise.reject("학과 정보가 없습니다.");
-      return getSchoolDepartmentNotices(userInfo.departmentCode, "date", pageParam);
+      if (!deptNoticeTarget) return Promise.reject(new Error("학과 정보가 없습니다."));
+      return fetchDepartmentNoticesByTarget(deptNoticeTarget, "date", pageParam);
     },
     initialPageParam: 1,
     getNextPageParam: (lastPage, allPages) => {
@@ -159,7 +171,7 @@ const MobileDeptNoticePage = () => {
       const currentPage = allPages.length;
       return currentPage < totalPages ? currentPage + 1 : undefined;
     },
-    enabled: !!userInfo.departmentCode && !!tokenInfo.accessToken,
+    enabled: !!deptNoticeTarget && !!tokenInfo.accessToken,
     staleTime: 1000 * 60 * 5,
     gcTime: 1000 * 60 * 30,
   });

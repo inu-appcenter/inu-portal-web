@@ -23,6 +23,8 @@ const MobileMyPage = TAB_COMPONENTS.mypage;
 const MobileSavePage = TAB_COMPONENTS.save;
 
 // Lazy-loaded Sub Pages
+const OnboardingPage = lazyWithRetry(() => import("@/pages/mobile/OnboardingPage"));
+const AgentSsoBridgePage = lazyWithRetry(() => import("@/pages/auth/AgentSsoBridgePage"));
 const AiPage = lazyWithRetry(() => import("@/pages/desktop/AiPage"));
 const AiBrandPage = lazyWithRetry(() => import("@/pages/mobile/Ai/AiBrandPage"));
 const MobileWritePage = lazyWithRetry(() => import("@/pages/mobile/MobileWritePage"));
@@ -39,6 +41,7 @@ const MobileCouncilNoticeDetailPage = lazyWithRetry(() => import("@/pages/mobile
 const MobilePetitionDetailPage = lazyWithRetry(() => import("@/pages/mobile/MobilePetitionDetailPage"));
 const MobileProfilePage = lazyWithRetry(() => import("@/pages/mobile/MobileProfilePage"));
 const MobileMyPagePost = lazyWithRetry(() => import("@/pages/mobile/MobileMyPagePost"));
+const MobileSettingsPage = lazyWithRetry(() => import("@/pages/mobile/MyPage/MobileSettingsPage"));
 const MobileMyPageLike = lazyWithRetry(() => import("@/pages/mobile/MobileMyPageLike"));
 const MobileMyPageComment = lazyWithRetry(() => import("@/pages/mobile/MobileMyPageComment"));
 const MobileDeletePage = lazyWithRetry(() => import("@/pages/mobile/MobileDelete"));
@@ -83,6 +86,9 @@ const MobilePortalTimetableImportPage = lazyWithRetry(() => import("@/pages/mobi
 const MobileTimeTableListPage = lazyWithRetry(() => import("@/pages/mobile/timetable/MobileTimeTableListPage"));
 const MobileGradeCalculatorPage = lazyWithRetry(() => import("@/pages/mobile/timetable/MobileGradeCalculatorPage"));
 const MobileSyllabusPage = lazyWithRetry(() => import("@/pages/mobile/timetable/MobileSyllabusPage"));
+const MobileCourseReviewListPage = lazyWithRetry(() => import("@/pages/mobile/courseReview/MobileCourseReviewListPage"));
+const MobileCourseReviewWritePage = lazyWithRetry(() => import("@/pages/mobile/courseReview/MobileCourseReviewWritePage"));
+const MobileCourseReviewSearchPage = lazyWithRetry(() => import("@/pages/mobile/courseReview/MobileCourseReviewSearchPage"));
 const MobilePhoneBookPage = lazyWithRetry(() => import("@/pages/mobile/phonebook/MobilePhoneBookPage"));
 const MobilePhoneBookDetailPage = lazyWithRetry(() => import("@/pages/mobile/phonebook/MobilePhoneBookDetailPage"));
 const MobilePhoneBookSearchPage = lazyWithRetry(() => import("@/pages/mobile/phonebook/MobilePhoneBookSearchPage"));
@@ -120,6 +126,7 @@ const SchedulePollStatusPage = lazyWithRetry(() => import("@/pages/mobile/schedu
 const SchedulePollResultPage = lazyWithRetry(() => import("@/pages/mobile/schedulePoll/SchedulePollResultPage"));
 const SchedulePollJoinPage = lazyWithRetry(() => import("@/pages/mobile/schedulePoll/SchedulePollJoinPage"));
 const SchedulePollListPage = lazyWithRetry(() => import("@/pages/mobile/schedulePoll/SchedulePollListPage"));
+const MobileAdminCampusMapPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminCampusMapPage"));
 
 export const router = createBrowserRouter([
   {
@@ -176,8 +183,10 @@ export const router = createBrowserRouter([
       {
         element: <SubLayout showNav={false} backgroundColor="transparent" />,
         children: [
-          // 로그인
+          // 로그인 및 온보딩
           { path: ROUTES.LOGIN, element: <MobileLoginPage /> },
+          { path: ROUTES.ONBOARDING, element: <OnboardingPage /> },
+          { path: "/auth/agent-bridge", element: <AgentSsoBridgePage /> },
 
           //시간표
           { path: ROUTES.TIMETABLE.EDIT, element: <MobileTimeTableEditPage /> },
@@ -211,6 +220,10 @@ export const router = createBrowserRouter([
           { path: ROUTES.TIMETABLE.LIST, element: <MobileTimeTableListPage /> },
           { path: ROUTES.TIMETABLE.CALCULATOR, element: <MobileGradeCalculatorPage /> },
           { path: ROUTES.TIMETABLE.SYLLABUS, element: <MobileSyllabusPage /> },
+          // 강의평
+          { path: ROUTES.COURSE.HOME, element: <MobileCourseReviewSearchPage /> },
+          { path: ROUTES.COURSE.REVIEW_PATTERN, element: <MobileCourseReviewListPage /> },
+          { path: ROUTES.COURSE.REVIEW_WRITE_PATTERN, element: <MobileCourseReviewWritePage /> },
 
           // 시간 맞추기(일정 조율)
           { path: ROUTES.SCHEDULE_POLL.LIST, element: <SchedulePollListPage /> },
@@ -365,6 +378,7 @@ export const router = createBrowserRouter([
           },
 
           // 마이페이지 상세
+          { path: ROUTES.MYPAGE.SETTINGS, element: <MobileSettingsPage /> },
           { path: ROUTES.MYPAGE.PROFILE, element: <MobileProfilePage /> },
           { path: ROUTES.MYPAGE.POSTS, element: <MobileMyPagePost /> },
           { path: ROUTES.MYPAGE.LIKES, element: <MobileMyPageLike /> },
@@ -440,6 +454,10 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.ADMIN.SUGGESTION_DETAIL_PATTERN,
             element: <MobileSuggestionDetailPage admin />,
+          },
+          {
+            path: ROUTES.ADMIN.CAMPUS_MAP,
+            element: <MobileAdminCampusMapPage />,
           },
 
         ],

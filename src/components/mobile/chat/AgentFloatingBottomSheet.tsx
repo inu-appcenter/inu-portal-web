@@ -1,11 +1,13 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import styled, { keyframes } from "styled-components";
 import { motion, AnimatePresence } from "framer-motion";
-import { useLocation } from "react-router-dom";
-import { useAgentBridge, AIState } from "@/hooks/useAgentBridge";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useAgentBridge, AIState, type AgentExpandPayload } from "@/hooks/useAgentBridge";
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
-import useUserStore from "@/stores/useUserStore";
-import { getValidAccessToken } from "@/apis/tokenInstance";
+import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
+import { supportsMultiWebView } from "@/utils/appBridgeAdapter";
+
+const HANDOFF_STORAGE_KEY = "INTIP_AGENT_HANDOFF_V1";
 
 interface AgentFloatingBottomSheetProps {
   isOpen: boolean;
@@ -17,14 +19,83 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
   onClose,
 }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const initialLocationRef = useRef(location.pathname + location.search);
   const [isDragging, setIsDragging] = useState(false);
+  const handoffClosingRef = useRef(false);
+  const handoffInFlightRef = useRef(false);
+  const handoffCloseTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (handoffCloseTimerRef.current !== null) {
+        window.clearTimeout(handoffCloseTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleExpandToFullscreen = useCallback(
+    (payload: AgentExpandPayload) => {
+      if (handoffInFlightRef.current) return;
+      handoffInFlightRef.current = true;
+
+      try {
+        localStorage.setItem(
+          HANDOFF_STORAGE_KEY,
+          JSON.stringify({
+            roomId: payload.roomId || "",
+            room: payload.room,
+            draft: payload.draft ?? "",
+            ts: Date.now(),
+          }),
+        );
+      } catch {
+        // 스토리지 저장 실패 시에도 roomId 쿼리로 폴백
+      }
+
+      const targetPath = payload.roomId
+        ? `/agent?roomId=${encodeURIComponent(payload.roomId)}&from=floating`
+        : "/agent?from=floating";
+
+      if (supportsMultiWebView()) {
+        navigate(targetPath);
+        handoffCloseTimerRef.current = window.setTimeout(() => {
+          handoffClosingRef.current = true;
+          onClose();
+          handoffInFlightRef.current = false;
+        }, 300);
+        return;
+      }
+
+      if (typeof window !== "undefined" && window.innerWidth >= 1024) {
+        const opened = window.open(
+          `${window.location.origin}${targetPath}`,
+          "_blank",
+          "noopener,noreferrer",
+        );
+        handoffClosingRef.current = true;
+        onClose();
+        handoffInFlightRef.current = false;
+        if (!opened) {
+          navigate(targetPath);
+        }
+        return;
+      }
+
+      handoffClosingRef.current = true;
+      onClose();
+      handoffInFlightRef.current = false;
+      navigate(targetPath);
+    },
+    [navigate, onClose],
+  );
 
   // 내부 브릿지 훅
   const {
     iframeRef,
     isPortalModalOpen,
-    setIsPortalModalOpen,
+    handlePortalModalSuccess,
+    handlePortalModalClose,
     sendClientContextToIframe,
     aiState,
     setAiState,
@@ -33,6 +104,7 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
     onClose: () => {
       onClose();
     },
+    onExpandToFullscreen: handleExpandToFullscreen,
   });
 
   // 부모 isOpen 상태 변경 시 처리
@@ -51,7 +123,12 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
       }
     } else {
       setAiState("closed");
-      sendHostCommand("FORCE_CLOSE");
+      if (handoffClosingRef.current) {
+        handoffClosingRef.current = false;
+        sendHostCommand("HANDOFF_CLOSE");
+      } else {
+        sendHostCommand("FORCE_CLOSE");
+      }
       // 만약 게시물 이동(RESUME_ON_BACK) 중이 아니라 사용자가 직접 시트를 닫은 것이라면 복원 플래그 정리
       if (sessionStorage.getItem("INTIP_AGENT_RESUME_ON_BACK") !== "true") {
         sessionStorage.removeItem("INTIP_AGENT_SHOULD_RESTORE");
@@ -67,35 +144,6 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
     }
   }, [location.pathname, location.search, isOpen, onClose]);
 
-  const [authToken, setAuthToken] = useState<string>(() => {
-    try {
-      const fromStore = useUserStore.getState().tokenInfo?.accessToken;
-      if (fromStore) return fromStore;
-      const raw = localStorage.getItem("tokenInfo");
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (parsed.accessToken) return parsed.accessToken;
-      }
-    } catch {}
-    return (
-      localStorage.getItem("accessToken") ||
-      localStorage.getItem("token") ||
-      sessionStorage.getItem("accessToken") ||
-      ""
-    );
-  });
-
-  // 모달 오픈 시 토큰 유효성 검사 및 필요시 자동 갱신
-  useEffect(() => {
-    if (isOpen) {
-      getValidAccessToken().then((freshToken) => {
-        if (freshToken && freshToken !== authToken) {
-          setAuthToken(freshToken);
-        }
-      });
-    }
-  }, [isOpen, authToken]);
-
   const resolvedAgentUrl = useMemo(() => {
     let url = import.meta.env.VITE_AGENT_WEB_URL || "https://inu-agent.inuappcenter.kr";
     if (url.includes("localhost") && window.location.hostname && window.location.hostname !== "localhost") {
@@ -105,8 +153,14 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
   }, []);
 
   const iframeSrc = useMemo(() => {
-    return `${resolvedAgentUrl}?token=${encodeURIComponent(authToken)}&client=INTIP&mode=floating`;
-  }, [resolvedAgentUrl, authToken]);
+    const appParam = isMobileAppEnvironment() ? "&isApp=true" : "";
+    const handoffMode = supportsMultiWebView()
+      ? "webview"
+      : typeof window !== "undefined" && window.innerWidth >= 1024
+        ? "tab"
+        : "route";
+    return `${resolvedAgentUrl}?client=INTIP&mode=floating&handoff=${handoffMode}${appParam}`;
+  }, [resolvedAgentUrl]);
 
   // 바텀시트 상태별 높이 계산
   const getSheetHeight = useCallback((state: AIState): string => {
@@ -147,9 +201,8 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
     const deltaY = e.clientY - dragStartYRef.current;
 
     if (deltaY < -40) {
-      // 위로 드래그 -> 전체화면 확장
-      setAiState("expanded");
-      sendHostCommand("SET_EXPANDED");
+      // 위로 드래그 -> 전체화면 확장 (스트리밍 중 가드는 에이전트 웹앱에서 일관되게 처리)
+      sendHostCommand("REQUEST_EXPAND");
     } else if (deltaY > 50) {
       // 아래로 드래그 -> 전체화면이면 Half로 축소, Half면 닫기
       if (aiState === "expanded") {
@@ -253,11 +306,8 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
       {/* 학적/포털 연동 계정 모달 */}
       <PortalAccountModal
         isOpen={isPortalModalOpen}
-        onClose={() => setIsPortalModalOpen(false)}
-        onSuccess={() => {
-          setIsPortalModalOpen(false);
-          sendClientContextToIframe(true);
-        }}
+        onClose={handlePortalModalClose}
+        onSuccess={handlePortalModalSuccess}
       />
     </>
   );

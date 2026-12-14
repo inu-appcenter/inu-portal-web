@@ -1,4 +1,4 @@
-import React, { InputHTMLAttributes, forwardRef, useState } from "react";
+import React, { InputHTMLAttributes, forwardRef, useId, useState } from "react";
 import styled from "styled-components";
 
 export interface InputFieldProps extends Omit<
@@ -34,6 +34,8 @@ const InputField = forwardRef<
     ref,
   ) => {
     const [isFocused, setIsFocused] = useState(false);
+    const generatedId = useId();
+    const inputId = props.id ?? generatedId;
 
     const handleFocus = (e: React.FocusEvent<any>) => {
       setIsFocused(true);
@@ -78,7 +80,9 @@ const InputField = forwardRef<
         $isFocused={isFocused}
         className={props.className}
       >
-        <Label $hasError={!!error}>{renderLabelContent()}</Label>
+        <Label htmlFor={inputId} $hasError={!!error}>
+          {renderLabelContent()}
+        </Label>
         {isTextArea ? (
           <StyledTextArea
             ref={ref as React.Ref<HTMLTextAreaElement>}
@@ -88,6 +92,7 @@ const InputField = forwardRef<
             onBlur={handleBlur}
             rows={rows}
             {...(props as any)}
+            id={inputId}
           />
         ) : (
           <StyledInput
@@ -97,6 +102,7 @@ const InputField = forwardRef<
             onFocus={handleFocus}
             onBlur={handleBlur}
             {...(props as any)}
+            id={inputId}
           />
         )}
         {typeof error === "string" && error && (
@@ -127,7 +133,7 @@ const Container = styled.div<{ $hasError: boolean; $isFocused: boolean }>`
     $hasError ? "var(--bg-error)" : "var(--bg-subtle)"};
   padding: 8px 12px;
   min-height: 56px;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
   width: 100%;
   box-sizing: border-box;
 
@@ -139,11 +145,11 @@ const Container = styled.div<{ $hasError: boolean; $isFocused: boolean }>`
   }
 `;
 
-const Label = styled.span<{ $hasError: boolean }>`
+const Label = styled.label<{ $hasError: boolean }>`
   color: ${({ $hasError }) =>
     $hasError ? "var(--text-error)" : "var(--text-tertiary)"};
   margin-bottom: 4px;
-  pointer-events: none;
+  cursor: text;
   text-align: left;
 
   overflow: hidden;

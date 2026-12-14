@@ -37,6 +37,7 @@ describe("portalGradeSync", () => {
       score: "4.50",
       isPassed: true,
       isRetake: false,
+      isExcluded: false,
     },
     {
       year: "2025",
@@ -51,6 +52,7 @@ describe("portalGradeSync", () => {
       score: "4.00",
       isPassed: true,
       isRetake: false,
+      isExcluded: false,
     },
     {
       year: "2024",
@@ -64,7 +66,8 @@ describe("portalGradeSync", () => {
       courseTypeName: "전필",
       score: "4.50",
       isPassed: true,
-      isRetake: true,
+      isRetake: false,
+      isExcluded: true, // 학교가 성적 처리에서 뺀 재수강 전 성적
     },
   ];
 
@@ -79,7 +82,7 @@ describe("portalGradeSync", () => {
 
     expect(data["2024-FIRST"]).toBeDefined();
     expect(data["2024-FIRST"].length).toBe(1);
-    expect(data["2024-FIRST"][0].excluded).toBe(true); // 재수강
+    expect(data["2024-FIRST"][0].excluded).toBe(true); // 재수강 전 성적(mrksDipsYn=1)
     expect(data["2024-FIRST"][0].isMajor).toBe(true); // 31: 전필
   });
 

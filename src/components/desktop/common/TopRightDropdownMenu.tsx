@@ -66,7 +66,14 @@ const TopRightDropdownMenu: React.FC<TopRightDropdownMenuProps> = ({
 
   return (
     <Container>
-      <MenuButton ref={buttonRef} onClick={handleToggle}>
+      <MenuButton
+        ref={buttonRef}
+        type="button"
+        onClick={handleToggle}
+        aria-label="더보기 메뉴"
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+      >
         <Ripple />
         <MoreVertical size={24} color={color || "black"} />
       </MenuButton>

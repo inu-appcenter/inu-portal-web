@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
+import { ROUTES } from "@/constants/routes";
 import { buildSyllabusPath } from "@/utils/syllabus";
-import { SEEN_PROMOTIONS, promotionSeenStorage } from "@/utils/promotion/seenStorage";
+import { showToast } from "@/stores/useToastStore";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { Sheet, SheetRef } from "react-modal-sheet";
@@ -60,26 +61,41 @@ const DAY_LABELS = ["월", "화", "수", "목", "금", "토", "일"];
 
 const SYLLABUS_UNAVAILABLE_MESSAGE =
   "개설강의 정보가 없어 강의계획서를 열 수 없어요.";
-const LECTURE_REVIEW_NOTICE_MESSAGE =
-  "현 시점에는 에브리타임 강의평 페이지로 이동해요. 다음학기부터 강의평 서비스가 제공될 예정이에요.";
 
-const openLectureReview = (professor: string) => {
-  const professorName = professor?.trim() || "";
-  if (!professorName) {
-    alert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
+const openLectureReview = (
+  row: CourseRow,
+  navigate: (path: string, options?: any) => void,
+) => {
+  const token = useUserStore.getState().tokenInfo.accessToken;
+  if (!token) {
+    showToast("로그인 후 이용할 수 있어요");
+    navigate(ROUTES.LOGIN);
     return;
   }
 
-  if (promotionSeenStorage.markIfFirst(SEEN_PROMOTIONS.LECTURE_REVIEW_NOTICE)) {
-    alert(LECTURE_REVIEW_NOTICE_MESSAGE);
+  if (row.courseId) {
+    navigate(ROUTES.COURSE.REVIEW(row.courseId), {
+      state: {
+        courseName: row.title,
+        professorName: row.professor?.trim() !== "-" ? row.professor.trim() : undefined,
+      },
+    });
+    return;
   }
 
-  const url = `https://everytime.kr/lecture/search?keyword=${encodeURIComponent(professorName)}&condition=professor`;
-  window.open(url, "_blank", "noopener,noreferrer");
+  const professorName = row.professor?.trim() || "";
+  if (professorName && professorName !== "-") {
+    const url = `https://everytime.kr/lecture/search?keyword=${encodeURIComponent(professorName)}&condition=professor`;
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+
+  showToast("교수명 정보가 없어 강의평을 바로 찾을 수 없어요");
 };
 
 interface CourseRow {
   offeringId: number;
+  courseId: number;
   subjectNumber: string;
   title: string;
   professor: string;
@@ -108,6 +124,7 @@ const buildCourseRow = (
 
   return {
     offeringId: offering.id,
+    courseId: offering.courseId,
     subjectNumber: offering.subjectNumber,
     title: option.title,
     professor: offering.professor ?? "-",
@@ -451,7 +468,7 @@ const GroupWizardCourseSearchSheet = () => {
                               <SecondaryActionButton
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  openLectureReview(row.professor);
+                                  openLectureReview(row, navigate);
                                 }}
                               >
                                 <MessagesSquare size={20} />

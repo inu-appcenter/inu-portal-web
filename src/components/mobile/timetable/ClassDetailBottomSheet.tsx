@@ -5,20 +5,19 @@ import { ClassItem } from "./TimetableGrid";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { buildSyllabusPath } from "@/utils/syllabus";
-import { SEEN_PROMOTIONS, promotionSeenStorage } from "@/utils/promotion/seenStorage";
 import Icon from "@/components/common/Icon";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import { useCourses } from "@/hooks/useCourses";
 import { useCourseOfferings } from "@/hooks/useCourseOfferings";
 import { useUpdateTimeTableItemMemo } from "@/hooks/useTimeTables";
+import { useCourseReviewSummary } from "@/hooks/useCourseReviews";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import useUserStore from "@/stores/useUserStore";
 import { map as CampusMapIcon } from "@/resources/assets/illustrations/mobile-home/category-form";
 
 const SYLLABUS_UNAVAILABLE_MESSAGE =
   "개설강의 정보가 없어 강의계획서를 열 수 없어요.";
-const LECTURE_REVIEW_NOTICE_MESSAGE =
-  "현 시점에는 에브리타임 강의평 페이지로 이동해요. 다음학기부터 강의평 서비스가 제공될 예정이에요.";
 
 interface ClassDetailBottomSheetProps {
   open: boolean;
@@ -52,6 +51,8 @@ export default function ClassDetailBottomSheet({
 }: ClassDetailBottomSheetProps) {
   useSheetBackHandler(open, () => onOpenChange(false));
   const navigate = useNavigate();
+  const { tokenInfo } = useUserStore();
+  const isLoggedIn = Boolean(tokenInfo.accessToken);
   const { activeTimetableId, timetables } = useTimetableStore();
   const activeTimetable = timetables.find(
     (timetable) => timetable.id === activeTimetableId,
@@ -61,10 +62,10 @@ export default function ClassDetailBottomSheet({
     open && Boolean(selectedClass) && !selectedClass?.isCustom;
   const { courses } = useCourses(undefined, { enabled: isQueryEnabled });
   const { courseOfferings } = useCourseOfferings(
+    activeTimetable?.year,
+    activeTimetable?.term,
     undefined,
-    undefined,
-    undefined,
-    { enabled: isQueryEnabled },
+    { enabled: isQueryEnabled && Boolean(activeTimetable?.year && activeTimetable?.term) },
   );
 
   const courseById = useMemo(
@@ -134,7 +135,7 @@ export default function ClassDetailBottomSheet({
       setMemoInput(liveClass.memo || "");
       setIsEditingMemo(false);
     }
-  }, [selectedClass, allEvents]);
+  }, [selectedClass, allEvents, liveClass]);
 
   useEffect(() => {
     if (isEditingMemo && memoInputRef.current) {
@@ -145,30 +146,68 @@ export default function ClassDetailBottomSheet({
     }
   }, [isEditingMemo]);
 
-  if (!liveClass) return null;
-
   const professorName =
-    liveClass.professor?.trim() || offering?.professor?.trim() || "-";
+    liveClass?.professor?.trim() || offering?.professor?.trim() || "-";
 
   const creditsVal =
-    liveClass.credits ?? offering?.credit ?? course?.credit ?? 0;
+    liveClass?.credits ?? offering?.credit ?? course?.credit ?? 0;
 
   const evaluationVal =
-    offering?.gradeEvaluationName || liveClass.evaluation || "";
+    offering?.gradeEvaluationName || liveClass?.evaluation || "";
 
-  const lectureReviewUrl =
-    professorName && professorName !== "-"
-      ? `https://everytime.kr/lecture/search?keyword=${encodeURIComponent(professorName)}&condition=professor`
-      : "";
+  const matchedCourseByName = useMemo(() => {
+    if (!liveClass?.name) return null;
+    const cleanName = liveClass.name.trim();
+    return courses.find((c) => c.title?.trim() === cleanName);
+  }, [courses, liveClass?.name]);
+
+  const targetCourseId =
+    course?.id ||
+    liveClass?.numericCourseId ||
+    offering?.courseId ||
+    matchedCourseByName?.id;
+
+  const { data: reviewSummary } = useCourseReviewSummary(
+    targetCourseId,
+    professorName && professorName !== "-" ? professorName : undefined,
+    { enabled: isQueryEnabled && Boolean(targetCourseId) },
+  );
+
+  if (!liveClass) return null;
+
   const handleLectureReviewClick = () => {
-    if (!lectureReviewUrl) {
-      alert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
+    if (!isLoggedIn) {
+      alert("로그인 후 이용할 수 있어요.");
+      navigate(ROUTES.LOGIN);
       return;
     }
-    if (promotionSeenStorage.markIfFirst(SEEN_PROMOTIONS.LECTURE_REVIEW_NOTICE)) {
-      alert(LECTURE_REVIEW_NOTICE_MESSAGE);
+    if (targetCourseId) {
+      onOpenChange(false);
+      const termNum =
+        offering?.term === "SECOND"
+          ? 2
+          : offering?.term === "FIRST"
+            ? 1
+            : undefined;
+
+      navigate(ROUTES.COURSE.REVIEW(targetCourseId), {
+        state: {
+          courseName: liveClass.name,
+          professorName:
+            professorName && professorName !== "-" ? professorName : undefined,
+          year: offering?.year,
+          term: termNum,
+          courseOfferingId: offering?.id || liveClass.courseOfferingId,
+        },
+      });
+      return;
     }
-    window.open(lectureReviewUrl, "_blank", "noopener,noreferrer");
+    if (professorName && professorName !== "-") {
+      const url = `https://everytime.kr/lecture/search?keyword=${encodeURIComponent(professorName)}&condition=professor`;
+      window.open(url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    alert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
   };
 
   const matchingClasses = allEvents
@@ -465,7 +504,9 @@ export default function ClassDetailBottomSheet({
                     type="button"
                     onClick={handleLectureReviewClick}
                   >
-                    강의평
+                    {reviewSummary && reviewSummary.totalReviews > 0
+                      ? `강의평 ★${reviewSummary.averageRating.toFixed(1)}`
+                      : "강의평"}
                   </LectureReviewButton>
                   <SyllabusButton
                     type="button"
@@ -490,6 +531,7 @@ export default function ClassDetailBottomSheet({
                             courseOfferingId: syllabusOfferingId,
                             courseName: liveClass.name,
                             professor: professorName,
+                            courseId: targetCourseId,
                           },
                         },
                       );

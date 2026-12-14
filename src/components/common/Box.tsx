@@ -6,11 +6,17 @@ interface BoxProps {
   children: ReactNode;
   onClick?: () => void;
   style?: CSSProperties;
+  className?: string;
 }
 
-const Box = ({ children, onClick, style }: BoxProps) => {
+const Box = ({ children, onClick, style, className }: BoxProps) => {
   return (
-    <BoxWrapper onClick={onClick} style={style} $interactive={!!onClick}>
+    <BoxWrapper
+      onClick={onClick}
+      style={style}
+      className={className}
+      $interactive={!!onClick}
+    >
       {onClick && <Ripple />}
       {children}
     </BoxWrapper>

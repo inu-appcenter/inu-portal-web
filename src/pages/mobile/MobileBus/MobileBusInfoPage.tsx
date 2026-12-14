@@ -6,19 +6,17 @@ import CategorySelectorNew from "@/components/mobile/common/CategorySelectorNew"
 import SwipeChevronGuides from "@/components/mobile/common/SwipeChevronGuides";
 import { Swiper as SwiperClass } from "swiper";
 import "swiper/css";
-import DynamicLegacyBusTabContent from "@/components/mobile/bus/goHomeSchool/DynamicLegacyBusTabContent";
 import { useDynamicBusRoutes } from "@/hooks/useDynamicBusRoutes";
+import { useSwiperAutoHeight } from "@/hooks/useSwiperAutoHeight";
 import MichuholShuttle from "@/components/mobile/bus/shuttle/MichuholShuttle";
 import SubwayShuttle from "@/components/mobile/bus/shuttle/SubwayShuttle";
 import SchoolShuttle from "@/components/mobile/bus/shuttle/SchoolShuttle";
 import { postApiLogs } from "@/apis/members";
-import { MenuItemType, useHeader } from "@/context/HeaderContext";
+import { useHeader } from "@/context/HeaderContext";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import {
-  buildBusUiRoute,
-  getStoredBusUiVersion,
+  getPreferredBusUiRoute,
   isSwitchableBusInfoType,
-  setStoredBusUiVersion,
 } from "@/utils/busUiPreference";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { resetScrollToTop } from "@/utils/scroll";
@@ -55,14 +53,9 @@ export default function BusInfoPage() {
         : "사범대 셔틀"
   );
   const selectedTab = tab ?? defaultTab;
-  const shouldUseNewUi =
-    isSwitchableBusInfoType(type) && getStoredBusUiVersion() === "new";
-  const redirectTarget = shouldUseNewUi
-    ? buildBusUiRoute({
-        type,
-        category: selectedTab,
-        version: "new",
-      })
+  // 등교·하교 구버전 목록은 없앴다. 예전 주소로 들어오면 노선 지도 화면으로 보낸다.
+  const redirectTarget = isSwitchableBusInfoType(type)
+    ? getPreferredBusUiRoute(type, tab)
     : null;
 
   useEffect(() => {
@@ -145,6 +138,8 @@ export default function BusInfoPage() {
     }
   }, [selectedTab, swiperRef]);
 
+  useSwiperAutoHeight(swiperRef, tabList.length);
+
   const subHeader = useMemo(() => {
     if (tabList.length === 0) return null;
     return (
@@ -154,30 +149,6 @@ export default function BusInfoPage() {
       />
     );
   }, [selectedTab, tabList]);
-
-  const menuItems = useMemo<MenuItemType[] | undefined>(() => {
-    if (!isSwitchableBusInfoType(type)) {
-      return undefined;
-    }
-
-    return [
-      {
-        label: "신 버전으로 사용하기",
-        onClick: () => {
-          mixpanelTrack.busUiSwitched("new", "Legacy List UI");
-          setStoredBusUiVersion("new");
-          navigate(
-            buildBusUiRoute({
-              type,
-              category: selectedTab,
-              version: "new",
-            }),
-            { replace: true },
-          );
-        },
-      },
-    ];
-  }, [navigate, selectedTab, type]);
 
   useHeader({
     title:
@@ -189,7 +160,6 @@ export default function BusInfoPage() {
             ? "셔틀버스"
             : "인입런",
     subHeader,
-    menuItems,
     floatingSubHeader: true,
   });
 
@@ -198,9 +168,7 @@ export default function BusInfoPage() {
   }
 
   const renderBusComponent = (category: string) => {
-    if (type === "go-school" || type === "go-home") {
-      return <DynamicLegacyBusTabContent type={type} tabName={category} />;
-    } else if (type === "shuttle") {
+    if (type === "shuttle") {
       if (category === "사범대 셔틀") return <MichuholShuttle />;
       if (category === "인천대입구 셔틀") return <SubwayShuttle />;
       if (category === "통학 셔틀") return <SchoolShuttle />;
