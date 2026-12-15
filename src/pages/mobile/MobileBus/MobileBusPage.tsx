@@ -9,6 +9,7 @@ import BusHubNowCard from "@/components/mobile/bus/hub/BusHubNowCard";
 import BusHubShuttlePanel from "@/components/mobile/bus/hub/BusHubShuttlePanel";
 import { useHeader } from "@/context/HeaderContext";
 import { useRecommendedBusDirection } from "@/hooks/useBusDirection";
+import { useIsOnCampus } from "@/hooks/useIsOnCampus";
 import { useSwiperAutoHeight } from "@/hooks/useSwiperAutoHeight";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { resetScrollToTop } from "@/utils/scroll";
@@ -31,9 +32,15 @@ export default function MobileBusPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [swiper, setSwiper] = useState<SwiperClass | null>(null);
   const recommended = useRecommendedBusDirection();
-  // 사용자가 고른 탭은 URL에 남기고(뒤로 가기·새로고침 유지), 없으면 시간표·시각 기준 추천 방향을 연다.
+  const isOnCampus = useIsOnCampus();
+  // 사용자가 고른 탭은 URL에 남기고(뒤로 가기·새로고침 유지), 없으면 캠퍼스 안에서는 하교를,
+  // 밖에서는 시간표·시각 기준 추천 방향을 연다.
   const tabParam = searchParams.get("tab");
-  const tab = isHubTab(tabParam) ? tabParam : recommended;
+  const tab = isHubTab(tabParam)
+    ? tabParam
+    : isOnCampus
+      ? "go-home"
+      : recommended;
   const tabIndex = HUB_TABS.findIndex(({ value }) => value === tab);
 
   // 탭을 누르거나 추천 방향이 바뀌면 슬라이드가 따라간다.
