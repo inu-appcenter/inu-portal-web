@@ -49,11 +49,6 @@ describe("BottomScrollEdgeFade 로직 및 엣지 케이스 단위 검증", () =>
       expect(isBottomEdgeFadeExcluded("/assistant")).toBe(true);
     });
 
-    it("모바일 기숙사/학생증 카드는 풀스크린 뷰이므로 예외로 처리되어야 한다", () => {
-      expect(isBottomEdgeFadeExcluded("/dormitory/card")).toBe(true);
-      expect(isBottomEdgeFadeExcluded("/labs/portal/dormitory/card")).toBe(true);
-    });
-
     it("바텀바가 없는 일반 서브페이지들은 예외가 아니므로 false를 반환해야 한다", () => {
       expect(isBottomEdgeFadeExcluded("/timetable/compare")).toBe(false);
       expect(isBottomEdgeFadeExcluded("/friend/list")).toBe(false);

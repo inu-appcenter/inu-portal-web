@@ -103,8 +103,6 @@ const LabsPage = lazyWithRetry(() => import("@/pages/mobile/Labs/LabsPage"));
 const LabsRoutinePage = lazyWithRetry(() => import("@/pages/mobile/Labs/LabsRoutinePage"));
 const BasicInfoPage = lazyWithRetry(() => import("@/pages/mobile/Labs/BasicInfoPage"));
 const PortalTimetableLabPage = lazyWithRetry(() => import("@/pages/mobile/Labs/PortalTimetableLabPage"));
-const PortalDormitoryLabPage = lazyWithRetry(() => import("@/pages/mobile/Labs/PortalDormitoryLabPage"));
-const MobileDormitoryCardPage = lazyWithRetry(() => import("@/pages/mobile/dormitory/MobileDormitoryCardPage"));
 const Festival2026Page = lazyWithRetry(() => import("@/pages/mobile/Festival2026Page"));
 const Festival2026DetailPage = lazyWithRetry(() => import("@/pages/mobile/Festival2026DetailPage"));
 const ChattingPage = lazyWithRetry(() => import("@/pages/mobile/ChattingPage"));
@@ -284,11 +282,6 @@ export const router = createBrowserRouter([
                 /* 실제 경로: /labs/portal/timetable */
                 path: "portal/timetable",
                 element: <PortalTimetableLabPage />,
-              },
-              {
-                /* 실제 경로: /labs/portal/dormitory */
-                path: "portal/dormitory",
-                element: <PortalDormitoryLabPage />,
               },
             ],
           },
@@ -479,8 +472,6 @@ export const router = createBrowserRouter([
           { path: ROUTES.TIMETABLE.SIMULATOR, element: <MobileSugangSimulatorPage /> },
           { path: "/agent", element: <AgentPage /> },
           { path: "/assistant", element: <AgentPage /> },
-          { path: ROUTES.DORMITORY_CARD, element: <MobileDormitoryCardPage /> },
-          { path: ROUTES.LABS.PORTAL.DORMITORY_CARD, element: <MobileDormitoryCardPage /> },
         ],
       },
     ],
