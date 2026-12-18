@@ -7,6 +7,7 @@ import CapsuleButton from "@/components/common/CapsuleButton";
 import BottomSheet from "@/components/common/BottomSheet";
 import Skeleton from "@/components/common/Skeleton";
 import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewWriteUrl } from "@/utils/courseReviewRoute";
 import { buildSyllabusPath } from "@/utils/syllabus";
 import { useCourses } from "@/hooks/useCourses";
 import { useCourseOfferings } from "@/hooks/useCourseOfferings";
@@ -224,8 +225,8 @@ export default function MobileCourseReviewListPage() {
           ? 1
           : undefined;
 
-    navigate(ROUTES.COURSE.REVIEW_WRITE(courseId), {
-      state: {
+    navigate(
+      buildCourseReviewWriteUrl(courseId, {
         courseTitle,
         professor:
           (location.state as any)?.professorName ||
@@ -236,8 +237,8 @@ export default function MobileCourseReviewListPage() {
         term: stateTerm ?? offeringTermNum,
         courseOfferingId:
           (location.state as any)?.courseOfferingId ?? targetOfferingId,
-      },
-    });
+      }),
+    );
   };
 
   const reviews = reviewsPage?.content || [];
