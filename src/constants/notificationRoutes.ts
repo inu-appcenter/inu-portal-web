@@ -373,7 +373,6 @@ export const NOTIFICATION_ROUTE_GROUPS: NotificationRouteGroup[] = [
         ],
       },
       { path: "/unidorm", label: "기숙사 (유니돔)" },
-      { path: "/dormitory/card", label: "기숙사 식권 카드" },
       { path: "/more-apps", label: "앱센터 다른 앱" },
     ],
   },
@@ -385,7 +384,6 @@ export const NOTIFICATION_ROUTE_GROUPS: NotificationRouteGroup[] = [
       { path: "/labs/routine", label: "루틴" },
       { path: "/labs/portal/basic-info", label: "포털 기본정보" },
       { path: "/labs/portal/timetable", label: "포털 시간표" },
-      { path: "/labs/portal/dormitory", label: "포털 기숙사" },
     ],
   },
   {
@@ -416,10 +414,6 @@ export const NOTIFICATION_ROUTE_EXCLUDED: Array<{
   {
     pattern: "/labs/prototypes/*",
     reason: "기획 목업 갤러리 — 알림 랜딩 대상 아님",
-  },
-  {
-    pattern: "/labs/portal/dormitory/card",
-    reason: "/dormitory/card와 동일 페이지의 실험실 경로",
   },
 ];
 
