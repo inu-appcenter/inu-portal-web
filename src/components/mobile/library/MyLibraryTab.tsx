@@ -6,6 +6,7 @@ import type {
   StudyRoomReservation,
 } from "@/apis/library";
 import Box from "@/components/common/Box";
+import Icon from "@/components/common/Icon";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import Skeleton from "@/components/common/Skeleton";
 import { typography } from "@/styles/typography";
@@ -50,6 +51,8 @@ interface MyLibraryTabProps {
   onAssignFavoriteSeat: (seat: LibrarySeat) => void;
   onToggleFavoriteSniper: (seat: LibrarySeat) => void;
   onRemoveFavoriteSeat: (seatId: number) => void;
+  /** 배치도를 아는 열람실일 때만 넘긴다: 배치도에서 내 자리를 보여준다 */
+  onShowMySeatOnMap?: () => void;
 }
 
 export default function MyLibraryTab({
@@ -76,6 +79,7 @@ export default function MyLibraryTab({
   onAssignFavoriteSeat,
   onToggleFavoriteSniper,
   onRemoveFavoriteSeat,
+  onShowMySeatOnMap,
 }: MyLibraryTabProps) {
   const isBusy = pendingAction !== null;
 
@@ -208,6 +212,13 @@ export default function MyLibraryTab({
               : "-"}
           </SeatTimeInfo>
 
+          {onShowMySeatOnMap && (
+            <MapLinkButton type="button" onClick={onShowMySeatOnMap}>
+              <Icon name="location" size={16} />
+              배치도에서 내 자리 보기
+            </MapLinkButton>
+          )}
+
           <ActionRow>
             {mySeat.isTempCharge ? (
               <>
@@ -216,7 +227,9 @@ export default function MyLibraryTab({
                   disabled={isBusy}
                   onClick={onCheckinSeat}
                 >
-                  {pendingAction === "checkin-seat" ? "확정 중..." : "배정 확정"}
+                  {pendingAction === "checkin-seat"
+                    ? "확정 중..."
+                    : "배정 확정"}
                 </PrimaryActionBtn>
                 <SecondaryActionBtn
                   type="button"
@@ -324,7 +337,9 @@ export default function MyLibraryTab({
               <Box key={res.id} style={{ padding: "16px", width: "100%" }}>
                 <ReservationTop>
                   <strong>{res.roomName}</strong>
-                  <ReservationStatus>{res.status || "예약됨"}</ReservationStatus>
+                  <ReservationStatus>
+                    {res.status || "예약됨"}
+                  </ReservationStatus>
                 </ReservationTop>
                 <ReservationTime>
                   {res.beginTime} ~ {res.endTime}
@@ -519,6 +534,32 @@ const SeatTimeInfo = styled.div`
   color: var(--text-secondary);
   margin-bottom: 14px;
   font-variant-numeric: tabular-nums;
+`;
+
+const MapLinkButton = styled.button`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  margin-bottom: 10px;
+  border: 1px solid var(--border-brand-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-brand);
+  ${typography.label2}
+  font-weight: 600;
+  color: var(--text-brand);
+  cursor: pointer;
+
+  &:active {
+    background: var(--bg-subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const ActionRow = styled.div`
