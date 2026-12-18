@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import styled from "styled-components";
 import { Star } from "lucide-react";
 import type { LibrarySeat, LibrarySeatRoom } from "@/apis/library";
 import BottomSheet from "@/components/common/BottomSheet";
 import Skeleton from "@/components/common/Skeleton";
 import { typography } from "@/styles/typography";
-import {
-  findActiveSeatWatch,
-  type UnifiedWatchJob,
-} from "@/utils/watchJobs";
+import { findActiveSeatWatch, type UnifiedWatchJob } from "@/utils/watchJobs";
 import { formatRemainingMinutes } from "./libraryTime";
+import LibrarySeatMap from "./seatMap/LibrarySeatMap";
+import {
+  getLayoutCoverage,
+  getLibraryRoomLayout,
+} from "./seatMap/seatMapLayout";
+import { getFloorGuide, getMapLandmarks } from "./seatMap/floorGuides";
 import {
   EmptyBox,
   PrimaryActionBtn,
@@ -31,6 +34,10 @@ interface SeatPickerSheetProps {
   onAssignSeat: (seat: LibrarySeat) => void;
   onToggleSniper: (seat: LibrarySeat) => void;
   onToggleFavoriteSeat: (seat: LibrarySeat, isFavorite: boolean) => void;
+  /** 열자마자 확대·선택할 좌석(좌석 번호 검색 결과) */
+  focusSeatCode?: string | null;
+  /** 배치도에 "내 자리"로 표시할 좌석 */
+  mySeatCode?: string | null;
 }
 
 export default function SeatPickerSheet({
@@ -44,14 +51,28 @@ export default function SeatPickerSheet({
   onAssignSeat,
   onToggleSniper,
   onToggleFavoriteSeat,
+  focusSeatCode = null,
+  mySeatCode = null,
 }: SeatPickerSheetProps) {
   const [selectedSeat, setSelectedSeat] = useState<LibrarySeat | null>(null);
 
-  // 좌석 목록이 바뀌거나 닫힐 때 현재 목록에 존재하는 좌석만 선택 상태로 유지
-  const activeSeat =
-    room && selectedSeat
+  // 다른 열람실·다른 검색 좌석으로 다시 열면 이전 선택을 지운다
+  const selectionKey = `${room?.id ?? ""}:${focusSeatCode ?? ""}`;
+  const [prevSelectionKey, setPrevSelectionKey] = useState(selectionKey);
+  if (prevSelectionKey !== selectionKey) {
+    setPrevSelectionKey(selectionKey);
+    setSelectedSeat(null);
+  }
+
+  // 좌석 목록이 바뀌거나 닫힐 때 현재 목록에 존재하는 좌석만 선택 상태로 유지.
+  // 고른 좌석이 없으면 검색으로 들어온 좌석을 선택해 둔다.
+  const activeSeat = !room
+    ? null
+    : selectedSeat
       ? (seats.find((s) => s.id === selectedSeat.id) ?? null)
-      : null;
+      : focusSeatCode && focusSeatCode !== mySeatCode
+        ? (seats.find((s) => s.code === focusSeatCode) ?? null)
+        : null;
 
   const isSelectedAvailable = activeSeat
     ? !activeSeat.isOccupied && activeSeat.isActive !== false
@@ -66,6 +87,18 @@ export default function SeatPickerSheet({
     ? formatRemainingMinutes(activeSeat.remainingTime)
     : null;
   const isBusy = pendingAction !== null;
+
+  // 배치를 아는 열람실이면 실제 배치도로, 모르거나 좌석이 많이 바뀌었으면 목록으로 보여준다.
+  const layout = useMemo(() => {
+    if (!room) return null;
+    const found = getLibraryRoomLayout(room.id);
+    if (!found || seats.length === 0) return found;
+    const coverage = getLayoutCoverage(
+      found,
+      seats.map((s) => s.code),
+    );
+    return coverage >= MIN_LAYOUT_COVERAGE ? found : null;
+  }, [room, seats]);
 
   return (
     <BottomSheet
@@ -82,6 +115,7 @@ export default function SeatPickerSheet({
           <SheetTitle>{room?.name} 좌석 선택</SheetTitle>
           <SheetSubtitle>
             좌석을 선택하면 아래에서 배정하거나 빈자리 알림을 켤 수 있어요.
+            배치도는 두 손가락으로 확대할 수 있어요.
           </SheetSubtitle>
         </SheetHeader>
 
@@ -116,52 +150,69 @@ export default function SeatPickerSheet({
               </SeatLegendItem>
             </SeatLegendRow>
 
-            <SeatGridContainer>
-              {seats.map((seat) => {
-                const isAvailable =
-                  !seat.isOccupied && seat.isActive !== false;
-                const isSelected = activeSeat?.id === seat.id;
-                const isFav = favoriteSeatIds.has(seat.id);
+            {layout ? (
+              <LibrarySeatMap
+                layout={layout}
+                seats={seats}
+                selectedSeatId={activeSeat?.id ?? null}
+                favoriteSeatIds={favoriteSeatIds}
+                onSelectSeat={setSelectedSeat}
+                focusSeatCode={focusSeatCode}
+                mySeatCode={mySeatCode}
+                floorGuide={room ? getFloorGuide(room.id) : null}
+                landmarks={room ? getMapLandmarks(room.id) : []}
+              />
+            ) : (
+              <SeatGridContainer>
+                {seats.map((seat) => {
+                  const isAvailable =
+                    !seat.isOccupied && seat.isActive !== false;
+                  const isSelected = activeSeat?.id === seat.id;
+                  const isFav = favoriteSeatIds.has(seat.id);
 
-                return (
-                  <SeatButton
-                    key={seat.id}
-                    type="button"
-                    $isOccupied={seat.isOccupied}
-                    $isReservable={isAvailable}
-                    $isDisabled={seat.isActive === false}
-                    $isSelected={isSelected}
-                    disabled={seat.isActive === false}
-                    onClick={() => setSelectedSeat(seat)}
-                    aria-pressed={isSelected}
-                  >
-                    <span>{seat.code}</span>
-                    {isFav && (
-                      <FavCornerIcon aria-label="선호좌석">
-                        <Star
-                          size={10}
-                          fill="var(--orange-500)"
-                          color="var(--orange-500)"
-                        />
-                      </FavCornerIcon>
-                    )}
-                  </SeatButton>
-                );
-              })}
-            </SeatGridContainer>
+                  return (
+                    <SeatButton
+                      key={seat.id}
+                      type="button"
+                      $isOccupied={seat.isOccupied}
+                      $isReservable={isAvailable}
+                      $isDisabled={seat.isActive === false}
+                      $isSelected={isSelected}
+                      disabled={seat.isActive === false}
+                      onClick={() => setSelectedSeat(seat)}
+                      aria-pressed={isSelected}
+                    >
+                      <span>{seat.code}</span>
+                      {isFav && (
+                        <FavCornerIcon aria-label="선호좌석">
+                          <Star
+                            size={10}
+                            fill="var(--orange-500)"
+                            color="var(--orange-500)"
+                          />
+                        </FavCornerIcon>
+                      )}
+                    </SeatButton>
+                  );
+                })}
+              </SeatGridContainer>
+            )}
 
             {activeSeat ? (
               <SelectionActionBar>
                 <SelectionInfo>
-                  <SelectionTitle>
-                    {room?.name} {activeSeat.code}번
+                  <SelectionHeading>
+                    <SelectionRoom>{room?.name}</SelectionRoom>
+                    <SelectionTitle>{activeSeat.code}</SelectionTitle>
+                  </SelectionHeading>
+                  <SelectionSide>
                     <SelectionStatus $avail={isSelectedAvailable}>
                       {isSelectedAvailable ? "배정 가능" : "이용 중"}
                     </SelectionStatus>
-                  </SelectionTitle>
-                  {!isSelectedAvailable && remainingText && (
-                    <SelectionMeta>예상 잔여 {remainingText}</SelectionMeta>
-                  )}
+                    {!isSelectedAvailable && remainingText && (
+                      <SelectionMeta>예상 잔여 {remainingText}</SelectionMeta>
+                    )}
+                  </SelectionSide>
                 </SelectionInfo>
                 <SelectionBtnRow>
                   <FavToggleBtn
@@ -226,6 +277,9 @@ export default function SeatPickerSheet({
   );
 }
 
+/** 받아 온 좌석 중 이 비율 이상이 배치에 있어야 배치도로 보여준다 */
+const MIN_LAYOUT_COVERAGE = 0.8;
+
 const SeatLegendRow = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -243,34 +297,21 @@ const SeatLegendItem = styled.div`
 const SeatLegendBox = styled.div<{
   $state: "avail" | "occ" | "selected" | "disabled";
 }>`
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
   border-radius: 4px;
-  background: ${({ $state }) => {
+  ${({ $state }) => {
     switch ($state) {
       case "avail":
-        return "var(--bg-brand)";
+        return "background: var(--bg-brand); border: 1.5px solid var(--border-brand-subtle);";
       case "occ":
-        return "var(--bg-error)";
+        return "background: var(--bg-muted);";
       case "selected":
-        return "var(--interactive-primary)";
+        return "background: var(--interactive-primary);";
       default:
-        return "var(--bg-muted)";
+        return "border: 1.5px dashed var(--border-default);";
     }
-  }};
-  border: 1px solid
-    ${({ $state }) => {
-      switch ($state) {
-        case "avail":
-          return "var(--border-brand-subtle)";
-        case "occ":
-          return "var(--border-error-subtle)";
-        case "selected":
-          return "var(--interactive-primary)";
-        default:
-          return "var(--border-default)";
-      }
-    }};
+  }}
 `;
 
 const SeatGridContainer = styled.div`
@@ -305,7 +346,7 @@ const SeatButton = styled.button<{
         : $isReservable
           ? "var(--border-brand-subtle)"
           : $isOccupied
-            ? "var(--border-error-subtle)"
+            ? "transparent"
             : "var(--border-default)"};
   background: ${({ $isSelected, $isReservable, $isOccupied }) =>
     $isSelected
@@ -313,18 +354,20 @@ const SeatButton = styled.button<{
       : $isReservable
         ? "var(--bg-brand)"
         : $isOccupied
-          ? "var(--bg-error)"
-          : "var(--bg-muted)"};
+          ? "var(--bg-muted)"
+          : "transparent"};
   color: ${({ $isSelected, $isReservable, $isOccupied }) =>
     $isSelected
       ? "var(--text-on-brand)"
       : $isReservable
         ? "var(--text-brand)"
         : $isOccupied
-          ? "var(--text-error)"
-          : "var(--text-tertiary)"};
+          ? "var(--text-tertiary)"
+          : "var(--text-disabled)"};
   cursor: ${({ $isDisabled }) => ($isDisabled ? "not-allowed" : "pointer")};
-  transition: transform 0.1s ease, background-color 0.12s ease;
+  transition:
+    transform 0.1s ease,
+    background-color 0.12s ease;
 
   &:active:not(:disabled) {
     transform: scale(0.95);
@@ -351,38 +394,59 @@ const FavCornerIcon = styled.span`
 const SelectionActionBar = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px 16px;
-  background: var(--bg-subtle);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
+  gap: 14px;
+  padding: 16px;
+  background: var(--bg-base);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--elevation-1-shadow);
 `;
 
 const SelectionInfo = styled.div`
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
 `;
 
-const SelectionTitle = styled.div`
+const SelectionHeading = styled.div`
   display: flex;
-  align-items: center;
-  gap: 8px;
-  ${typography.title4}
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+`;
+
+const SelectionRoom = styled.span`
+  ${typography.caption1}
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+/** 고른 좌석 번호를 크게 보여준다 */
+const SelectionTitle = styled.div`
+  ${typography.title1}
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;
+`;
+
+const SelectionSide = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  flex-shrink: 0;
 `;
 
 const SelectionStatus = styled.span<{ $avail: boolean }>`
   ${typography.caption1}
   font-weight: 600;
-  padding: 2px 6px;
-  border-radius: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
   background: ${({ $avail }) =>
-    $avail ? "var(--bg-success)" : "var(--bg-error)"};
+    $avail ? "var(--bg-brand)" : "var(--bg-muted)"};
   color: ${({ $avail }) =>
-    $avail ? "var(--text-success)" : "var(--text-error)"};
+    $avail ? "var(--text-brand)" : "var(--text-secondary)"};
 `;
 
 const SelectionMeta = styled.span`
