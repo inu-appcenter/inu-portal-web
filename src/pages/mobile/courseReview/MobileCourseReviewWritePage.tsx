@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { useParams, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { ChevronDown } from "lucide-react";
 import { useHeader } from "@/context/HeaderContext";
@@ -17,6 +17,11 @@ import { showToast } from "@/stores/useToastStore";
 import { useLeaveConfirm } from "@/hooks/useLeaveConfirm";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { pickCurrentSemester } from "@/utils/semester";
+import {
+  normalizeCourseReviewTerm,
+  parseCourseReviewWriteParams,
+  termNumberToTerm,
+} from "@/utils/courseReviewRoute";
 import type {
   GradeSatisfaction,
   AssignmentAmount,
@@ -30,6 +35,7 @@ export default function MobileCourseReviewWritePage() {
   const courseId = Number(courseIdParam);
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
   const { tokenInfo } = useUserStore();
   const isLoggedIn = Boolean(tokenInfo.accessToken);
@@ -41,10 +47,12 @@ export default function MobileCourseReviewWritePage() {
     }
   }, [isLoggedIn, navigate]);
 
+  const routeParams = useMemo(
+    () => parseCourseReviewWriteParams(searchParams, location.state),
+    [searchParams, location.state],
+  );
+
   const { courses } = useCourses(undefined, { enabled: isLoggedIn });
-  const { courseOfferings } = useCourseOfferings(undefined, undefined, undefined, {
-    enabled: isLoggedIn,
-  });
   const { semesters } = useSemesters();
   const { timetables } = useTimetableStore();
 
@@ -54,47 +62,16 @@ export default function MobileCourseReviewWritePage() {
 
   const courseTitle =
     currentCourse?.title ||
-    (location.state as any)?.courseTitle ||
+    routeParams.courseTitle ||
     "강의평 작성";
 
-  // 해당 과목의 교수 목록
-  const professors = useMemo(() => {
-    const set = new Set<string>();
-    courseOfferings
-      .filter((o): o is typeof o & { professor: string } => o.courseId === courseId && Boolean(o.professor))
-      .forEach((o) => {
-        const prof = o.professor.trim();
-        if (prof && prof !== "-") {
-          set.add(prof);
-        }
-      });
-    return Array.from(set);
-  }, [courseOfferings, courseId]);
-
-  const initialProfessor =
-    (location.state as any)?.professor ||
-    (location.state as any)?.professorName ||
-    professors[0] ||
-    "";
-
-  // 기본 학기 계산 (전달받은 state 우선, 없으면 현재 학기)
+  // 기본 학기 계산 (전달받은 쿼리/state 우선, 없으면 현재 학기)
   const defaultSemester = useMemo(() => pickCurrentSemester(semesters), [semesters]);
-  const rawYear = (location.state as any)?.year;
-  const initialYear = Number(rawYear) || defaultSemester?.year || 2026;
-
-  const rawTerm = (location.state as any)?.term;
+  const initialYear = routeParams.year ?? defaultSemester?.year ?? 2026;
   const initialTerm =
-    typeof rawTerm === "number" && !isNaN(rawTerm)
-      ? rawTerm
-      : rawTerm === "SECOND" || rawTerm === "2" || rawTerm === 2
-        ? 2
-        : rawTerm === "FIRST" || rawTerm === "1" || rawTerm === 1
-          ? 1
-          : defaultSemester?.term === "SECOND"
-            ? 2
-            : 1;
+    routeParams.term ?? normalizeCourseReviewTerm(defaultSemester?.term) ?? 1;
 
-  const courseOfferingId = (location.state as any)?.courseOfferingId;
+  const courseOfferingId = routeParams.courseOfferingId;
 
   // 강의평 작성 가능한 학기 목록: 계절학기 포함 모든 정규/계절 학기를 올바른 라벨로 정렬하고 중복 방지
   const availableSemesters = useMemo(() => {
@@ -140,9 +117,50 @@ export default function MobileCourseReviewWritePage() {
   }, [semesters]);
 
   // 폼 상태
-  const [professor, setProfessor] = useState<string>(initialProfessor);
   const [year, setYear] = useState<number>(initialYear);
   const [term, setTerm] = useState<number>(initialTerm);
+
+  const { courseOfferings, isLoading: isOfferingsLoading } = useCourseOfferings(
+    year,
+    termNumberToTerm(term),
+    undefined,
+    { enabled: isLoggedIn && !routeParams.professor },
+  );
+
+  // 담당 교수는 데이터 정합성을 위해 읽기 전용으로만 결정
+  const professor = useMemo(() => {
+    if (routeParams.professor) return routeParams.professor;
+
+    const sanitize = (value?: string | null) => {
+      const trimmed = value?.trim() ?? "";
+      return trimmed && trimmed !== "-" ? trimmed : "";
+    };
+
+    const allEvents = timetables.flatMap((tt) => tt.events);
+    if (courseOfferingId !== undefined) {
+      const byOfferingEvent = allEvents.find(
+        (e) => e.courseOfferingId === courseOfferingId && sanitize(e.professor),
+      );
+      if (byOfferingEvent) return sanitize(byOfferingEvent.professor);
+    }
+    const byCourseEvent = allEvents.find(
+      (e) => e.numericCourseId === courseId && sanitize(e.professor),
+    );
+    if (byCourseEvent) return sanitize(byCourseEvent.professor);
+
+    if (courseOfferingId !== undefined) {
+      const byOffering = courseOfferings.find(
+        (o) => o.id === courseOfferingId && sanitize(o.professor),
+      );
+      if (byOffering) return sanitize(byOffering.professor);
+    }
+    const byCourseOffering = courseOfferings.find(
+      (o) => o.courseId === courseId && sanitize(o.professor),
+    );
+    if (byCourseOffering) return sanitize(byCourseOffering.professor);
+
+    return "";
+  }, [routeParams.professor, timetables, courseOfferingId, courseId, courseOfferings]);
 
   const currentTermLabel = useMemo(() => {
     if (term === 1) return "1학기";
@@ -152,16 +170,8 @@ export default function MobileCourseReviewWritePage() {
     return `${term}학기`;
   }, [term]);
   const [isSemesterSheetOpen, setIsSemesterSheetOpen] = useState<boolean>(false);
-  const [isProfessorSheetOpen, setIsProfessorSheetOpen] = useState<boolean>(false);
   const [isSubmitConfirmOpen, setIsSubmitConfirmOpen] = useState<boolean>(false);
   const [rating, setRating] = useState<number>(5);
-
-  // 교과목 개설강좌가 비동기로 로드된 뒤 교수명이 비어 있으면 첫 번째 교수로 동기화
-  useEffect(() => {
-    if (!professor && professors.length > 0) {
-      setProfessor(professors[0]);
-    }
-  }, [professor, professors]);
 
   // 5대 세부 지표 초기값 해제 (null 시작)
   const [gradeSatisfaction, setGradeSatisfaction] = useState<GradeSatisfaction | null>(null);
@@ -310,34 +320,16 @@ export default function MobileCourseReviewWritePage() {
               <ChevronDown size={18} color="var(--text-secondary)" />
             </SelectableValueRow>
           </SelectableInfoItem>
-          {professors.length > 1 ? (
-            <SelectableInfoItem
-              type="button"
-              onClick={() => setIsProfessorSheetOpen(true)}
-            >
-              <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
-              <SelectableValueRow>
-                <ReadOnlyValue>
-                  {professor ? `${professor} 교수` : "교수 선택"}
-                </ReadOnlyValue>
-                <ChevronDown size={18} color="var(--text-secondary)" />
-              </SelectableValueRow>
-            </SelectableInfoItem>
-          ) : (
-            <ReadOnlyInfoItem>
-              <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
-              {professor ? (
-                <ReadOnlyValue>{professor} 교수</ReadOnlyValue>
-              ) : (
-                <StyledInput
-                  type="text"
-                  placeholder="교수명을 입력하세요"
-                  value={professor}
-                  onChange={(e) => setProfessor(e.target.value)}
-                />
-              )}
-            </ReadOnlyInfoItem>
-          )}
+          <ReadOnlyInfoItem>
+            <ReadOnlyLabel>담당 교수</ReadOnlyLabel>
+            {professor ? (
+              <ReadOnlyValue>{professor} 교수</ReadOnlyValue>
+            ) : isOfferingsLoading ? (
+              <ReadOnlyMutedValue>불러오는 중...</ReadOnlyMutedValue>
+            ) : (
+              <ReadOnlyMutedValue>교수 정보 없음</ReadOnlyMutedValue>
+            )}
+          </ReadOnlyInfoItem>
         </ReadOnlyInfoGrid>
       </FormSection>
 
@@ -537,6 +529,10 @@ export default function MobileCourseReviewWritePage() {
             <FloatingTipMessage $warning>
               이미 해당 학기에 작성한 강의평이 있어요
             </FloatingTipMessage>
+          ) : !professor && !isOfferingsLoading ? (
+            <FloatingTipMessage $warning>
+              담당 교수 정보를 확인할 수 없어 등록할 수 없어요
+            </FloatingTipMessage>
           ) : !isEvaluationComplete ? (
             <FloatingTipMessage>
               세부 평가 5개 항목을 모두 선택해주세요
@@ -586,37 +582,6 @@ export default function MobileCourseReviewWritePage() {
                   <SemesterOptionText>{item.label}</SemesterOptionText>
                   <OptionStatusRow>
                     {isWritten && <AlreadyWrittenBadge>작성 완료</AlreadyWrittenBadge>}
-                    {isSelected && <SelectedCheck>선택됨</SelectedCheck>}
-                  </OptionStatusRow>
-                </SemesterOption>
-              );
-            })}
-          </SemesterList>
-        </SemesterSheetContent>
-      </BottomSheet>
-
-      <BottomSheet
-        open={isProfessorSheetOpen}
-        onOpenChange={setIsProfessorSheetOpen}
-        handle="compact"
-      >
-        <SemesterSheetContent>
-          <SheetHeaderTitle>담당 교수 선택</SheetHeaderTitle>
-          <SemesterList>
-            {professors.map((prof) => {
-              const isSelected = professor === prof;
-              return (
-                <SemesterOption
-                  key={prof}
-                  type="button"
-                  $selected={isSelected}
-                  onClick={() => {
-                    setProfessor(prof);
-                    setIsProfessorSheetOpen(false);
-                  }}
-                >
-                  <SemesterOptionText>{prof} 교수</SemesterOptionText>
-                  <OptionStatusRow>
                     {isSelected && <SelectedCheck>선택됨</SelectedCheck>}
                   </OptionStatusRow>
                 </SemesterOption>
@@ -791,6 +756,15 @@ const ReadOnlyValue = styled.span`
   text-overflow: ellipsis;
 `;
 
+const ReadOnlyMutedValue = styled.span`
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-caption, #8b95a1);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+`;
+
 const FieldBlock = styled.div`
   display: flex;
   flex-direction: column;
@@ -801,18 +775,6 @@ const FieldLabel = styled.span`
   font-size: 13px;
   font-weight: 600;
   color: var(--text-secondary);
-`;
-
-const StyledInput = styled.input`
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid var(--border-default, #e5e8eb);
-  background: var(--bg-base, #f9fafb);
-  font-size: 14px;
-  color: var(--text-primary);
-  box-sizing: border-box;
-  outline: none;
 `;
 
 const ChipRadioRow = styled.div`

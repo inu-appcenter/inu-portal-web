@@ -44,6 +44,7 @@ import {
 } from "@/utils/semester";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewWriteUrl } from "@/utils/courseReviewRoute";
 import { savePortalGradesToCalculatorStorage } from "@/utils/portalGradeSync";
 import { useHeader } from "@/context/HeaderContext";
 import TitleContentArea from "@/components/desktop/common/TitleContentArea";
@@ -969,16 +970,17 @@ export default function MobilePortalTimetableImportPage() {
                     (c) => c.offering?.courseId
                   );
                   if (targetCourse?.offering?.courseId) {
+                    const firstGroup = semesterGroups[0];
                     navigate(
-                      ROUTES.COURSE.REVIEW_WRITE(targetCourse.offering.courseId),
-                      {
-                        state: {
-                          courseId: targetCourse.offering.courseId,
-                          courseTitle: targetCourse.offering.courseTitle || targetCourse.rawItem?.courseName,
-                          professor: targetCourse.offering.professor || undefined,
-                          isVerified: true,
-                        },
-                      }
+                      buildCourseReviewWriteUrl(targetCourse.offering.courseId, {
+                        courseTitle:
+                          targetCourse.offering.courseTitle ||
+                          targetCourse.rawItem?.courseName,
+                        professor: targetCourse.offering.professor || undefined,
+                        year: targetCourse.offering.year ?? firstGroup?.year,
+                        term: targetCourse.offering.term ?? firstGroup?.term,
+                        courseOfferingId: targetCourse.offering.id,
+                      }),
                     );
                   } else {
                     navigate(ROUTES.TIMETABLE.CALCULATOR);

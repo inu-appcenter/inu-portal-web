@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewWriteUrl } from "@/utils/courseReviewRoute";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import { useCourses } from "@/hooks/useCourses";
 import useUserStore from "@/stores/useUserStore";
@@ -151,15 +152,15 @@ export default function MyEnrolledCoursesSection({
     }
 
     if (item.courseId) {
-      navigate(ROUTES.COURSE.REVIEW_WRITE(item.courseId), {
-        state: {
+      navigate(
+        buildCourseReviewWriteUrl(item.courseId, {
           courseTitle: item.name,
           professor: item.professor,
           year: targetTimetable?.year ?? currentYear,
-          term: targetTimetable?.term === "SECOND" ? 2 : 1,
+          term: targetTimetable?.term ?? currentTerm,
           courseOfferingId: item.courseOfferingId,
-        },
-      });
+        }),
+      );
       return;
     }
     handleCourseClick(item);
