@@ -180,7 +180,13 @@ export function useStopsArrival(stops: ArrivalStop[], enabled: boolean = true) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dataKey, isSettled, stableStops]);
 
+  const hasError = results.some((result) => result.isError);
+
   useEffect(() => {
+    if (hasError) {
+      return;
+    }
+
     const timer = window.setInterval(() => {
       setBusArrivalList((prev) =>
         prev.map((bus) => {
@@ -222,7 +228,7 @@ export function useStopsArrival(stops: ArrivalStop[], enabled: boolean = true) {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [hasError]);
 
   const refetch = useCallback(() => {
     results.forEach((result) => {

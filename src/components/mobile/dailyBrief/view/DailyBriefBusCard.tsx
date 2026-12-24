@@ -36,7 +36,6 @@ const BusIcon = ({ color }: { color: string }) => (
 
 export default function DailyBriefBusCard() {
   const navigate = useNavigate();
-  const now = new Date();
   const { direction: busDirection, setDirection: setBusDirection } =
     useBusDirection();
 
@@ -58,21 +57,26 @@ export default function DailyBriefBusCard() {
   // 실시간 버스 도착 정보 조회
   // 탭 안 정류장마다 따로 가져온다(첫 정류장만 보면 다른 정류장 노선은 늘 정보 없음).
   const arrivalStops = useMemo(() => primaryStop?.stops ?? [], [primaryStop]);
-  const { busArrivalList, isLoading: isArrivalLoading } = useStopsArrival(
+  const {
+    busArrivalList,
+    isLoading: isArrivalLoading,
+    isError: isArrivalError,
+    lastUpdated,
+  } = useStopsArrival(
     arrivalStops,
     arrivalStops.length > 0,
   );
 
   const updateTimeString = useMemo(() => {
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, "0");
-    const date = String(now.getDate()).padStart(2, "0");
-    const hours = now.getHours();
+    const year = lastUpdated.getFullYear();
+    const month = String(lastUpdated.getMonth() + 1).padStart(2, "0");
+    const date = String(lastUpdated.getDate()).padStart(2, "0");
+    const hours = lastUpdated.getHours();
     const period = hours < 12 ? "오전" : "오후";
     const displayHour = hours === 0 ? 12 : hours > 12 ? hours - 12 : hours;
-    const mins = String(now.getMinutes()).padStart(2, "0");
+    const mins = String(lastUpdated.getMinutes()).padStart(2, "0");
     return `${year}.${month}.${date} ${displayHour}:${mins} ${period}에 업데이트됨`;
-  }, [now]);
+  }, [lastUpdated]);
 
   // 상위 4개 실시간 버스 노선 가공 (인입런/홈 위젯과 동일한 빠른 도착순 정렬)
   const displayBuses = useMemo(() => {
@@ -156,8 +160,15 @@ export default function DailyBriefBusCard() {
         </CardHeader>
 
         <BusList>
+          {isArrivalError && displayBuses.length > 0 ? (
+            <ErrorBanner role="alert">
+              일부 도착 정보를 불러오지 못했어요
+            </ErrorBanner>
+          ) : null}
           {isRoutesLoading || isArrivalLoading ? (
             <LoadingStateText>버스 도착 정보를 불러오는 중...</LoadingStateText>
+          ) : isArrivalError && displayBuses.length === 0 ? (
+            <EmptyText role="alert">버스 도착 정보를 불러오지 못했어요</EmptyText>
           ) : displayBuses.length === 0 ? (
             <EmptyText>운행 중인 버스 정보가 없습니다.</EmptyText>
           ) : (
@@ -334,6 +345,17 @@ const EmptyText = styled.p`
   color: var(--text-tertiary);
   text-align: center;
   margin: 14px 0;
+`;
+
+const ErrorBanner = styled.p`
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--yellow-700, #a16207);
+  background: var(--bg-warn, #fef9c3);
+  border-radius: 10px;
+  padding: 8px 12px;
+  margin: 0 0 8px 0;
+  text-align: center;
 `;
 
 const FooterRow = styled.div`
