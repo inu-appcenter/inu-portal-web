@@ -250,6 +250,14 @@ export function useStopsArrival(stops: ArrivalStop[], enabled: boolean = true) {
   };
 }
 
+export function getBusArrivalErrorMessage(error: unknown): string {
+  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  if (status === 503) {
+    return "버스 정보 시스템이 일시적으로 불안정해요. 잠시 후 다시 시도해 주세요.";
+  }
+  return "인터넷 연결을 확인하고 다시 시도해 주세요.";
+}
+
 /** 한 정류장의 도착 정보. */
 export default function useBusArrival(
   bstopId: string,
