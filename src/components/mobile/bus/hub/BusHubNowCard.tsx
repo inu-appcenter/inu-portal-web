@@ -21,7 +21,7 @@ import {
   getBusDestination,
   getStopShortLabel,
 } from "@/components/mobile/bus/busRouteText";
-import useBusArrival from "@/hooks/useBusArrival";
+import useBusArrival, { getBusArrivalErrorMessage } from "@/hooks/useBusArrival";
 import type { BusDirection } from "@/hooks/useBusDirection";
 import {
   type BusStopGroup,
@@ -156,8 +156,10 @@ function StopArrivals({
   const [refreshToken, setRefreshToken] = useState(0);
   const [isCoolingDown, setIsCoolingDown] = useState(false);
   const [updatedByStop, setUpdatedByStop] = useState<Record<string, number>>({});
+  const [statusByStop, setStatusByStop] = useState<
+    Record<string, { isError: boolean; hasData: boolean; error: unknown }>
+  >({});
   const isFetching = useIsFetching({ queryKey: ["busArrival"] }) > 0;
-  const now = useNow();
   const stops = group.stops.filter((stop) => stop.busList.length > 0);
   const showStopLabels = stops.length > 1;
 
@@ -186,17 +188,59 @@ function StopArrivals({
     );
   }, []);
 
+  const handleStatusChange = useCallback(
+    (stopId: string, isError: boolean, hasData: boolean, error: unknown) => {
+      setStatusByStop((prev) => {
+        const cur = prev[stopId];
+        if (cur && cur.isError === isError && cur.hasData === hasData && cur.error === error) {
+          return prev;
+        }
+        return { ...prev, [stopId]: { isError, hasData, error } };
+      });
+    },
+    [],
+  );
+
   // 정류장이 여럿이면 가장 오래된 갱신 시각을 보여 준다(그보다 새 정보는 다 들어 있다).
   const updatedTimes = stops
     .map((stop) => updatedByStop[stop.id])
     .filter((time): time is number => typeof time === "number");
-  const updatedText = formatClock(
-    updatedTimes.length ? new Date(Math.min(...updatedTimes)) : now,
-  );
+  const updatedText = updatedTimes.length
+    ? `${formatClock(new Date(Math.min(...updatedTimes)))} 업데이트`
+    : null;
+
+  const allFailedWithoutData =
+    stops.length > 0 &&
+    stops.every((stop) => {
+      const status = statusByStop[stop.id];
+      return Boolean(status?.isError && !status.hasData);
+    });
+  const firstError = stops
+    .map((stop) => statusByStop[stop.id]?.error)
+    .find((err) => err !== undefined && err !== null);
 
   return (
     <>
-      <StopSections>
+      {allFailedWithoutData ? (
+        <StateBox role="alert">
+          <StateTitle>도착 정보를 불러오지 못했어요</StateTitle>
+          <StateHint>{getBusArrivalErrorMessage(firstError)}</StateHint>
+          <StateActions>
+            <SecondaryButton
+              type="button"
+              onClick={handleRefresh}
+              disabled={isFetching || isCoolingDown}
+            >
+              <RotateCw size={14} aria-hidden="true" /> 다시 시도
+            </SecondaryButton>
+            <TextLinkButton type="button" onClick={() => onOpen()}>
+              노선 지도 보기
+            </TextLinkButton>
+          </StateActions>
+        </StateBox>
+      ) : null}
+
+      <StopSections $hidden={allFailedWithoutData}>
         {stops.map((stop) => (
           <StopSection
             key={stop.id}
@@ -209,34 +253,37 @@ function StopArrivals({
             isActive={isActive}
             refreshToken={refreshToken}
             onUpdated={handleUpdated}
+            onStatusChange={handleStatusChange}
             onOpen={onOpen}
           />
         ))}
       </StopSections>
 
-      <CardFooter>
-        <UpdatedRow>
-          <UpdatedText>{updatedText} 업데이트</UpdatedText>
-          <RefreshButton
+      {allFailedWithoutData ? null : (
+        <CardFooter>
+          <UpdatedRow>
+            {updatedText ? <UpdatedText>{updatedText}</UpdatedText> : null}
+            <RefreshButton
+              type="button"
+              onClick={handleRefresh}
+              disabled={isFetching || isCoolingDown}
+              aria-label={
+                isFetching ? "도착 정보 새로고침 중" : "도착 정보 새로고침"
+              }
+            >
+              <RefreshIcon size={16} aria-hidden="true" $spinning={isFetching} />
+            </RefreshButton>
+          </UpdatedRow>
+          <TextLinkButton
             type="button"
-            onClick={handleRefresh}
-            disabled={isFetching || isCoolingDown}
-            aria-label={
-              isFetching ? "도착 정보 새로고침 중" : "도착 정보 새로고침"
-            }
+            onClick={() => onOpen()}
+            aria-label={`${group.displayLabel} 전체 노선 보기`}
           >
-            <RefreshIcon size={16} aria-hidden="true" $spinning={isFetching} />
-          </RefreshButton>
-        </UpdatedRow>
-        <TextLinkButton
-          type="button"
-          onClick={() => onOpen()}
-          aria-label={`${group.displayLabel} 전체 노선 보기`}
-        >
-          전체 노선
-          <FiChevronRight size={16} aria-hidden="true" />
-        </TextLinkButton>
-      </CardFooter>
+            전체 노선
+            <FiChevronRight size={16} aria-hidden="true" />
+          </TextLinkButton>
+        </CardFooter>
+      )}
     </>
   );
 }
@@ -251,6 +298,7 @@ function StopSection({
   isActive,
   refreshToken,
   onUpdated,
+  onStatusChange,
   onOpen,
 }: {
   stop: BusStopGroupStop;
@@ -259,20 +307,34 @@ function StopSection({
   isActive: boolean;
   refreshToken: number;
   onUpdated: (stopId: string, time: number) => void;
+  onStatusChange: (
+    stopId: string,
+    isError: boolean,
+    hasData: boolean,
+    error: unknown,
+  ) => void;
   onOpen: (busId?: number) => void;
 }) {
   // 넘기는 순간 빈 카드가 보이지 않게 숨은 탭도 첫 조회는 한다.
   const [hasSettled, setHasSettled] = useState(false);
-  const { busArrivalList, isLoading, isError, isFetching, refetch, lastUpdated } =
+  const { busArrivalList, isLoading, isError, error, isFetching, refetch, lastUpdated } =
     useBusArrival(
       stop.bstopId,
       stop.busList,
       Boolean(stop.bstopId) && (isActive || !hasSettled),
     );
 
-  if (!hasSettled && (busArrivalList.length > 0 || isError)) {
-    setHasSettled(true);
-  }
+  const hasArrivalData = busArrivalList.some((bus) => bus.arrivalInfo);
+
+  useEffect(() => {
+    if (!hasSettled && (busArrivalList.length > 0 || isError)) {
+      setHasSettled(true);
+    }
+  }, [hasSettled, busArrivalList.length, isError]);
+
+  useEffect(() => {
+    onStatusChange(stop.id, isError, hasArrivalData, error);
+  }, [onStatusChange, stop.id, isError, hasArrivalData, error]);
 
   const lastUpdatedTime = lastUpdated.getTime();
   useEffect(() => {
@@ -297,7 +359,6 @@ function StopSection({
       ),
     [busArrivalList, stop.busList],
   );
-  const hasArrivalData = busArrivalList.some((bus) => bus.arrivalInfo);
   const isStale = isError && hasArrivalData;
   const heading = label ? <StopLabel>{label}</StopLabel> : null;
 
@@ -316,7 +377,7 @@ function StopSection({
         {heading}
         <StateBox role="alert">
           <StateTitle>도착 정보를 불러오지 못했어요</StateTitle>
-          <StateHint>인터넷 연결을 확인하고 다시 시도해 주세요.</StateHint>
+          <StateHint>{getBusArrivalErrorMessage(error)}</StateHint>
           <StateActions>
             <SecondaryButton
               type="button"
@@ -609,8 +670,8 @@ const SubText = styled.span`
 `;
 
 /* 정류장이 여럿인 탭: 정류장마다 묶고, 묶음은 남는 높이를 나눠 가진다. */
-const StopSections = styled.div`
-  display: flex;
+const StopSections = styled.div<{ $hidden?: boolean }>`
+  display: ${({ $hidden }) => ($hidden ? "none" : "flex")};
   flex: 1 0 auto;
   flex-direction: column;
   gap: 12px;
