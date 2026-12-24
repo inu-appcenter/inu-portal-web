@@ -123,7 +123,7 @@ function BusStopCard({
   onClick,
   onBusClick,
 }: BusStopCardProps) {
-  const { busArrivalList, isLoading } = useStopsArrival(stops, enabled);
+  const { busArrivalList, isLoading, isError } = useStopsArrival(stops, enabled);
 
   const filteredBuses = useMemo(() => {
     return busArrivalList.filter((bus) => {
@@ -158,12 +158,19 @@ function BusStopCard({
       </WidgetHeader>
 
       <BusInfoList>
+        {isError && displayBuses.length > 0 ? (
+          <ErrorBanner role="alert">
+            일부 도착 정보를 불러오지 못했어요
+          </ErrorBanner>
+        ) : null}
         {isLoading ? (
           <SkeletonContainer>
             <Skeleton width="100%" height={16} />
             <Skeleton width="100%" height={16} />
             <Skeleton width="100%" height={16} />
           </SkeletonContainer>
+        ) : isError && displayBuses.length === 0 ? (
+          <EmptyText role="alert">도착 정보를 불러오지 못했어요</EmptyText>
         ) : displayBuses.length === 0 ? (
           <EmptyText>운행 중인 버스가 없습니다.</EmptyText>
         ) : (
@@ -624,4 +631,14 @@ const EmptyText = styled.span`
   color: var(--text-tertiary);
   text-align: center;
   width: 100%;
+`;
+
+const ErrorBanner = styled.span`
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--yellow-700, #a16207);
+  background: var(--bg-warn, #fef9c3);
+  border-radius: 8px;
+  padding: 6px 10px;
+  text-align: center;
 `;
