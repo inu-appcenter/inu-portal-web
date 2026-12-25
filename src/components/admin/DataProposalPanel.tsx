@@ -128,6 +128,7 @@ export default function DataProposalPanel({
 }: DataProposalPanelProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDING");
   const [domainFilter, setDomainFilter] = useState<string>(fixedDomain ?? "");
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [page, setPage] = useState(0);
 
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -233,7 +234,10 @@ export default function DataProposalPanel({
   };
 
   const pageData = proposalsQuery.data;
-  const items = pageData?.content ?? [];
+  const rawItems = pageData?.content ?? [];
+  const items = verifiedOnly
+    ? rawItems.filter((item) => item.evidence.quoteVerified)
+    : rawItems;
 
   return (
     <Container>
@@ -278,6 +282,16 @@ export default function DataProposalPanel({
             </FilterChip>
           </FilterRow>
         )}
+
+        <FilterRow>
+          <FilterChip
+            type="button"
+            $active={verifiedOnly}
+            onClick={() => setVerifiedOnly((prev) => !prev)}
+          >
+            원문 확인됨만
+          </FilterChip>
+        </FilterRow>
       </FilterBar>
 
       {proposalsQuery.isLoading ? (
@@ -839,10 +853,12 @@ const DiffRow = styled.div`
 `;
 
 const DiffLabel = styled.span`
-  width: 64px;
+  min-width: 72px;
+  max-width: 130px;
   flex-shrink: 0;
   font-weight: 600;
   color: var(--text-secondary);
+  word-break: break-word;
 `;
 
 const DiffValues = styled.div`
