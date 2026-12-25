@@ -202,6 +202,7 @@ export const ROUTES = {
     SUGGESTION_DETAIL: (id: number | string) => `/admin/suggestions/${id}`,
     SUGGESTION_DETAIL_PATTERN: "/admin/suggestions/:id",
     CAMPUS_MAP: "/admin/campus-map",
+    DATA_VERIFY: "/admin/data-verify",
   },
 
 } as const;

@@ -127,6 +127,7 @@ const SchedulePollResultPage = lazyWithRetry(() => import("@/pages/mobile/schedu
 const SchedulePollJoinPage = lazyWithRetry(() => import("@/pages/mobile/schedulePoll/SchedulePollJoinPage"));
 const SchedulePollListPage = lazyWithRetry(() => import("@/pages/mobile/schedulePoll/SchedulePollListPage"));
 const MobileAdminCampusMapPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminCampusMapPage"));
+const MobileAdminDataVerifyPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminDataVerifyPage"));
 
 export const router = createBrowserRouter([
   {
@@ -458,6 +459,10 @@ export const router = createBrowserRouter([
           {
             path: ROUTES.ADMIN.CAMPUS_MAP,
             element: <MobileAdminCampusMapPage />,
+          },
+          {
+            path: ROUTES.ADMIN.DATA_VERIFY,
+            element: <MobileAdminDataVerifyPage />,
           },
 
         ],
