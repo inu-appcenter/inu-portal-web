@@ -92,6 +92,7 @@ const FIELD_LABELS: Record<string, string> = {
   latitude: "위도",
   longitude: "경도",
   campus: "캠퍼스",
+  recommendation: "권장 조치",
 };
 
 const FIELD_ORDER = [
@@ -104,7 +105,30 @@ const FIELD_ORDER = [
   "latitude",
   "longitude",
   "campus",
+  "recommendation",
 ];
+
+const VALUE_LABELS: Record<string, Record<string, string>> = {
+  category: {
+    CAFE: "카페",
+    RESTAURANT: "식당",
+    CONVENIENCE_STORE: "편의점",
+    TUMBLER: "텀블러 세척기",
+    BUILDING: "학교 건물",
+    RESTROOM: "휴게실",
+    ETC: "기타",
+  },
+  recommendation: {
+    APPLY_PROPOSED: "반영 권장",
+    KEEP_CURRENT: "기존 유지 권장",
+    MANUAL_REVIEW: "수동 확인 필요",
+    ARCHIVE: "숨김 권장",
+  },
+  campus: {
+    SONGDO: "송도캠퍼스",
+    MICHUHOL: "미추홀캠퍼스",
+  },
+};
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -150,10 +174,15 @@ function parseConfidence(raw: unknown): DataProposalConfidence {
   return "MEDIUM";
 }
 
-function formatValue(value: unknown): string {
+function formatValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "없음";
   if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+  const str = String(value);
+  const map = VALUE_LABELS[key];
+  if (map) {
+    return map[str.trim().toUpperCase()] ?? str;
+  }
+  return str;
 }
 
 export function isSafeHttpUrl(url?: string | null): boolean {
@@ -217,8 +246,8 @@ export function computeProposalDiff(
   for (const key of orderedKeys) {
     const beforeVal = prev[key];
     const afterVal = next[key];
-    const beforeText = formatValue(beforeVal);
-    const afterText = formatValue(afterVal);
+    const beforeText = formatValue(key, beforeVal);
+    const afterText = formatValue(key, afterVal);
     const changed = beforeText !== afterText;
 
     if (changed || next[key] !== undefined) {

@@ -73,4 +73,32 @@ describe("dataVerify utils", () => {
       changed: true,
     });
   });
+
+  it("formats category, campus, and recommendation enum values in Korean", () => {
+    const diff = computeProposalDiff(
+      { category: "CAFE", campus: "SONGDO" },
+      {
+        category: "RESTAURANT",
+        campus: "MICHUHOL",
+        recommendation: "APPLY_PROPOSED",
+      },
+    );
+
+    expect(diff.find((d) => d.key === "category")).toMatchObject({
+      beforeText: "카페",
+      afterText: "식당",
+      changed: true,
+    });
+    expect(diff.find((d) => d.key === "campus")).toMatchObject({
+      beforeText: "송도캠퍼스",
+      afterText: "미추홀캠퍼스",
+      changed: true,
+    });
+    expect(diff.find((d) => d.key === "recommendation")).toMatchObject({
+      label: "권장 조치",
+      beforeText: "없음",
+      afterText: "반영 권장",
+      changed: true,
+    });
+  });
 });
