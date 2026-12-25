@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import { Activity, BarChart3, Flag, ArrowRight, Bot, Bus, Search, MessageSquare, MapPin } from "lucide-react";
+import { Activity, BarChart3, Flag, ArrowRight, Bot, Bus, Search, MessageSquare, MapPin, ClipboardCheck } from "lucide-react";
 
 import Icon from "@/components/common/Icon";
 import { ROUTES } from "@/constants/routes";
@@ -110,6 +110,14 @@ const MobileAdminPage = () => {
       path: ROUTES.ADMIN.CAMPUS_MAP,
       description: "신고 내역 처리, 위키 수정 이력 모니터링 및 숨김 장소 관리",
       icon: (size: number) => <MapPin size={size} color="var(--text-inverse)" />,
+      color: "var(--interactive-primary)",
+      isExternal: false,
+    },
+    {
+      label: "데이터 검증 관리",
+      path: ROUTES.ADMIN.DATA_VERIFY,
+      description: "자동 검증 제안 Diff·원문 근거 검토, 승인 및 수동 점검 실행",
+      icon: (size: number) => <ClipboardCheck size={size} color="var(--text-inverse)" />,
       color: "var(--interactive-primary)",
       isExternal: false,
     },
