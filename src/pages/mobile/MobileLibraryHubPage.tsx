@@ -393,6 +393,7 @@ export default function MobileLibraryHubPage() {
           startLibrarySeatSessionBridge({
             seatNo: curSeat.seatName,
             roomName: curSeat.roomName,
+            startTime: curSeat.beginTime,
             endTime: curSeat.endTime,
             seatId: curSeat.seatId,
             roomId: curSeat.roomId,
