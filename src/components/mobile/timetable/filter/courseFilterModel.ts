@@ -225,7 +225,9 @@ export type GradeOption = 1 | 2 | 3 | 4 | "전학년";
 export const GRADE_OPTIONS: readonly GradeOption[] = [1, 2, 3, 4, "전학년"];
 export const CREDIT_OPTIONS = [1, 2, 3, 4] as const;
 
-// 단과대별 매핑 — 서버 Swagger deptName / collegeName 기준
+// 단과대별 매핑. 소속은 학교 홈페이지, 이름은 서버 Department·College enum 기준이다.
+// 이름은 서버로 그대로 전송되므로 홈페이지 표기로 바꾸지 않는다.
+// 학과가 개편되면 `npm run departments:sync`로 홈페이지와 대조한다.
 export const COLLEGE_DEPARTMENTS: Record<string, string[]> = {
   인문대학: [
     "국어국문학과",
@@ -248,7 +250,6 @@ export const COLLEGE_DEPARTMENTS: Record<string, string[]> = {
     "경제학과",
     "경제학과(야)",
     "소비자학과",
-    "동북아국제통상전공",
     "Global Trade & Service학부",
     "무역학부(야)",
   ],
@@ -262,18 +263,10 @@ export const COLLEGE_DEPARTMENTS: Record<string, string[]> = {
     "신소재공학과",
     "안전공학과",
     "에너지화학공학과",
-    "건설환경공학전공",
-    "건축공학전공",
     "바이오-로봇시스템공학과",
-    "나노바이오공학전공",
   ],
-  정보기술대학: [
-    "컴퓨터공학부",
-    "정보통신공학과",
-    "임베디드시스템공학과",
-    "데이터과학과",
-  ],
-  경영대학: ["경영학부", "세무회계학과", "IBE전공"],
+  정보기술대학: ["컴퓨터공학부", "정보통신공학과", "임베디드시스템공학과"],
+  경영대학: ["경영학부", "데이터과학과", "세무회계학과"],
   예술체육대학: [
     "조형예술학부",
     "디자인학부",
@@ -297,9 +290,11 @@ export const COLLEGE_DEPARTMENTS: Record<string, string[]> = {
     "도시행정학과",
     "도시공학과",
     "도시환경공학부",
-    "도시건축학부",
-    "도시건축학전공",
+    "건설환경공학전공",
     "환경공학전공",
+    "도시건축학부",
+    "건축공학전공",
+    "도시건축학전공",
   ],
   생명과학기술대학: [
     "생명과학부",
@@ -307,10 +302,25 @@ export const COLLEGE_DEPARTMENTS: Record<string, string[]> = {
     "분자의생명전공",
     "생명공학부",
     "생명공학전공",
+    "나노바이오공학전공",
   ],
   융합자유전공대학: ["자유전공학부"],
-  "단과대구분없음(법학)": ["법학부"],
+  동북아국제통상물류학부: [
+    "동북아국제통상전공",
+    "스마트물류공학전공",
+    "IBE전공",
+  ],
+  법학부: ["법학부"],
 };
+
+/**
+ * 단과대에 속하지 않아 화면에서 단과대처럼 보여 주는 독립학부.
+ * 서버 College enum에 없는 이름이라 collegeName으로 보내면 400(INVALID_INPUT)이 된다.
+ */
+export const DISPLAY_ONLY_COLLEGES: readonly string[] = [
+  "동북아국제통상물류학부",
+  "법학부",
+];
 
 // 연계전공 목록 (서버 deptName 기준)
 export const LINKED_MAJORS = [
@@ -320,7 +330,6 @@ export const LINKED_MAJORS = [
   "미래자동차연계전공",
   "반도체융합전공",
   "소셜데이터사이언스연계전공",
-  "스마트물류공학전공",
   "인문문화예술기획연계전공",
   "지능형로봇시스템연계전공",
   "창의적디자인연계전공",
@@ -364,6 +373,33 @@ export const getDefaultPinnedMajors = (userDepartment: string): string[] => {
   )?.[0];
 
   return college ? [college, department] : [DEFAULT_PINNED_MAJOR];
+};
+
+/** 2026-12 이전 필터에서 소속이 틀렸던 학과의 옛 단과대. */
+const LEGACY_WRONG_COLLEGES: Record<string, string> = {
+  데이터과학과: "정보기술대학",
+  IBE전공: "경영대학",
+  동북아국제통상전공: "글로벌정경대학",
+  건설환경공학전공: "공과대학",
+  건축공학전공: "공과대학",
+  나노바이오공학전공: "공과대학",
+};
+
+/**
+ * 기기에 저장된 즐겨찾기를 현재 단과대 구성에 맞춘다.
+ * 틀린 소속으로 만든 옛 기본값 그대로일 때만 고치고, 사용자가 바꾼 목록은 두되
+ * 이름이 바뀐 법학부 항목만 옮긴다.
+ */
+export const migratePinnedMajors = (pinned: string[]): string[] => {
+  const [college, department] = pinned;
+  if (pinned.length === 2 && LEGACY_WRONG_COLLEGES[department] === college) {
+    return getDefaultPinnedMajors(department);
+  }
+  return [
+    ...new Set(
+      pinned.map((name) => (name === "단과대구분없음(법학)" ? "법학부" : name)),
+    ),
+  ];
 };
 
 export function formatSlotsToTimeStr(slots: string[]): string {

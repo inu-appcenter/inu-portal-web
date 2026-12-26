@@ -300,12 +300,12 @@ export const navBarList = [
             code: "URBAN_ADMINISTRATION",
           },
           {
-            title: "도시환경학부 (건설환경공학전공)",
+            title: "도시환경공학부 (건설환경공학전공)",
             url: "https://civil.inu.ac.kr/",
             code: "CIVIL_ENVIRONMENT_ENGINEERING",
           },
           {
-            title: "도시환경학부 (환경공학전공)",
+            title: "도시환경공학부 (환경공학전공)",
             url: "https://et.inu.ac.kr/",
             code: "ENVIRONMENT_ENGINEERING",
           },
