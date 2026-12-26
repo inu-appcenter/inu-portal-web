@@ -80,7 +80,7 @@ export default function FreshmanAuthModal({
         totalDurationMs: Date.now() - totalStartedAt,
       });
       setErrorMessage(
-        "신입생 로그인은 인팁 모바일 앱에서만 지원해요. 인팁 앱을 설치한 뒤 다시 시도해주세요.",
+        "합격자 로그인은 인팁 모바일 앱에서만 지원해요. 인팁 앱을 설치한 뒤 다시 시도해주세요.",
       );
       return;
     }
@@ -236,14 +236,14 @@ export default function FreshmanAuthModal({
     <Overlay onClick={handleClose}>
       <ModalContainer onClick={(e) => e.stopPropagation()}>
         <Header>
-          <Title>신입생 외부 로그인</Title>
+          <Title>합격자 로그인</Title>
           <CloseButton onClick={handleClose} aria-label="닫기">
             ✕
           </CloseButton>
         </Header>
 
         <Description>
-          {`아직 포털 계정이 발급되지 않은 ${getAcademicYear()}학년도 신입생은 수험번호와 생년월일로 미리 서비스를 이용할 수 있어요.`}
+          {`아직 포털 계정이 발급되지 않은 ${getAcademicYear()}학년도 합격자는 수험번호와 생년월일로 미리 서비스를 이용할 수 있어요.`}
         </Description>
 
         <FormSection>
