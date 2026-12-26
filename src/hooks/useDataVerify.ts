@@ -10,6 +10,7 @@ import {
   RejectDataProposalRequest,
   rejectDataProposal,
   seedCampusMapVerifyTarget,
+  syncOfficialCampusMap,
   TriggerDataVerifyRequest,
   triggerDataVerify,
   UpdateDataVerifyTargetRequest,
@@ -163,6 +164,24 @@ export function useUpdateDataVerifyTargetMutation() {
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: DATA_VERIFY_QUERY_KEYS.targets,
+      });
+    },
+  });
+}
+
+export function useSyncOfficialCampusMapMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: syncOfficialCampusMap,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: DATA_VERIFY_QUERY_KEYS.proposalsRoot,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: CAMPUS_MAP_QUERY_KEYS.places,
+      });
+      void queryClient.invalidateQueries({
+        queryKey: CAMPUS_MAP_QUERY_KEYS.adminRevisions,
       });
     },
   });

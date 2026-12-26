@@ -110,12 +110,25 @@ export interface TriggerDataVerifyRequest {
   force?: boolean;
 }
 
+export interface OfficialCampusMapSyncResult {
+  fetchedCount: number;
+  createdCount: number;
+  updatedCount: number;
+  unchangedCount: number;
+  imageProposalCount: number;
+  skippedNonBuildingCount: number;
+  failedCount: number;
+  executedAt?: string | null;
+}
+
 const FIELD_LABELS: Record<string, string> = {
   category: "카테고리",
   name: "이름",
   locationLabel: "위치",
   roomNumber: "호실",
   phone: "전화번호",
+  imageUrls: "건물 사진",
+  floors: "층별 호실",
   buildingHint: "건물 힌트",
   latitude: "위도",
   longitude: "경도",
@@ -156,6 +169,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
   campus: {
     SONGDO: "송도캠퍼스",
     MICHUHOL: "미추홀캠퍼스",
+    JEMULPO: "제물포캠퍼스",
   },
 };
 
@@ -409,4 +423,21 @@ export async function triggerDataVerify(
     ApiResponse<{ targetKey?: string; jobId?: string }>
   >("/api/admin/data-verify/trigger", body);
   return response.data?.data ?? {};
+}
+
+export async function syncOfficialCampusMap(): Promise<OfficialCampusMapSyncResult> {
+  const response = await tokenInstance.post<
+    ApiResponse<OfficialCampusMapSyncResult>
+  >("/api/admin/data-verify/campus-map/sync-official");
+  return (
+    response.data?.data ?? {
+      fetchedCount: 0,
+      createdCount: 0,
+      updatedCount: 0,
+      unchangedCount: 0,
+      imageProposalCount: 0,
+      skippedNonBuildingCount: 0,
+      failedCount: 0,
+    }
+  );
 }

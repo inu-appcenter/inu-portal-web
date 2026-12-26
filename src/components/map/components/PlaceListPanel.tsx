@@ -103,6 +103,7 @@ const PlaceListPanel = ({
         >
           {selectedEntry ? (
             <PlaceDetailView
+              key={selectedEntry.id}
               entry={selectedEntry}
               onBackToList={onBackToList}
               onClose={onCloseDetail}

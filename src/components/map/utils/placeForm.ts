@@ -27,6 +27,29 @@ export interface PlaceFormValues {
   note: string;
   imageUrls: string[];
   editSummary: string;
+  preservedAttributes?: Record<string, unknown>;
+}
+
+const FORM_MANAGED_ATTRIBUTE_KEYS = new Set([
+  "departments",
+  "departmentCodes",
+  "hasFemaleProducts",
+  "bedCount",
+  "hasChangingRoom",
+  "hasShowerRoom",
+]);
+
+function extractPreservedAttributes(
+  raw: Record<string, unknown> | undefined,
+): Record<string, unknown> {
+  if (!raw || typeof raw !== "object") return {};
+  const preserved: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!FORM_MANAGED_ATTRIBUTE_KEYS.has(key)) {
+      preserved[key] = value;
+    }
+  }
+  return preserved;
 }
 
 function parseTriStateFromPlace(val: boolean | "미확인" | undefined): string {
@@ -45,11 +68,13 @@ export function createFormValuesFromEntry(entry: CampusPlaceEntry): PlaceFormVal
   const { place } = entry;
   const rawCategory = (entry.serverCategory ?? "BUILDING") as ServerCampusPlaceCategory;
   const campus: ServerCampusType =
-    entry.campus === "미추홀캠퍼스"
-      ? "MICHUHOL"
-      : entry.campus === "송도캠퍼스"
-        ? "SONGDO"
-        : null;
+    entry.campus === "제물포캠퍼스"
+      ? "JEMULPO"
+      : entry.campus === "미추홀캠퍼스"
+        ? "MICHUHOL"
+        : entry.campus === "송도캠퍼스"
+          ? "SONGDO"
+          : null;
 
   const selectedDepartments: SelectedDepartmentItem[] = (
     place.schoolPlaceInfo ?? []
@@ -79,6 +104,7 @@ export function createFormValuesFromEntry(entry: CampusPlaceEntry): PlaceFormVal
     note: place.note ?? "",
     imageUrls: entry.imageUrls ?? [],
     editSummary: "",
+    preservedAttributes: extractPreservedAttributes(entry.rawAttributes),
   };
 }
 
@@ -162,6 +188,10 @@ export function formatRevisionDiffValue(val: unknown): string {
 }
 
 export function buildAttributesFromForm(values: PlaceFormValues): Record<string, unknown> {
+  const base: Record<string, unknown> = values.preservedAttributes
+    ? { ...values.preservedAttributes }
+    : {};
+
   if (values.category === "BUILDING") {
     const departmentCodes = values.selectedDepartments
       .map((d) => d.code)
@@ -171,18 +201,18 @@ export function buildAttributesFromForm(values: PlaceFormValues): Record<string,
       name: d.name,
       link: "",
     }));
-    const result: Record<string, unknown> = {};
     if (departmentCodes.length > 0) {
-      result.departmentCodes = departmentCodes;
+      base.departmentCodes = departmentCodes;
     }
     if (departments.length > 0) {
-      result.departments = departments;
+      base.departments = departments;
     }
-    return result;
+    return base;
   }
 
   if (values.category === "RESTROOM") {
     return {
+      ...base,
       hasFemaleProducts: parseTriStateToAttr(values.hasFemaleProducts),
       bedCount: values.bedCount.trim() || "미확인",
       hasChangingRoom: parseTriStateToAttr(values.hasChangingRoom),
@@ -190,5 +220,5 @@ export function buildAttributesFromForm(values: PlaceFormValues): Record<string,
     };
   }
 
-  return {};
+  return base;
 }

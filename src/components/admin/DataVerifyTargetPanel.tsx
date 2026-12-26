@@ -12,6 +12,7 @@ import {
 import {
   useDataVerifyTargetsQuery,
   useSeedCampusMapTargetMutation,
+  useSyncOfficialCampusMapMutation,
   useTriggerDataVerifyMutation,
   useUpdateDataVerifyTargetMutation,
 } from "@/hooks/useDataVerify";
@@ -188,8 +189,21 @@ export default function DataVerifyTargetPanel({
 
   const targetsQuery = useDataVerifyTargetsQuery();
   const seedMutation = useSeedCampusMapTargetMutation();
+  const syncOfficialMutation = useSyncOfficialCampusMapMutation();
   const triggerMutation = useTriggerDataVerifyMutation();
   const updateMutation = useUpdateDataVerifyTargetMutation();
+
+  const handleSyncOfficial = async () => {
+    try {
+      const res = await syncOfficialMutation.mutateAsync();
+      onNotice?.(
+        `공식 캠퍼스맵 동기화 완료: 신규 ${res.createdCount} · 갱신 ${res.updatedCount} · 변동 없음 ${res.unchangedCount} · 사진 제안 ${res.imageProposalCount}` +
+          (res.failedCount > 0 ? ` · 실패 ${res.failedCount}` : ""),
+      );
+    } catch {
+      onNotice?.("공식 캠퍼스맵 동기화에 실패했어요.");
+    }
+  };
 
   const handleSeed = async () => {
     try {
@@ -348,6 +362,15 @@ export default function DataVerifyTargetPanel({
           />
           <span>변경 없어도 강제 실행</span>
         </CheckboxLabel>
+        <SecondaryButton
+          type="button"
+          disabled={syncOfficialMutation.isPending}
+          onClick={() => void handleSyncOfficial()}
+        >
+          {syncOfficialMutation.isPending
+            ? "공식 맵 동기화 중..."
+            : "공식 캠퍼스맵 동기화"}
+        </SecondaryButton>
         <SecondaryButton
           type="button"
           disabled={seedMutation.isPending}

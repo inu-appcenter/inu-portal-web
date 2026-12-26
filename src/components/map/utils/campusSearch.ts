@@ -9,7 +9,17 @@ import {
 import { MAP_TAB_CONFIG, TabType } from "../constants/mapConfig";
 import { extractBuildingKey } from "./findCampusPlaceByRoom";
 
-export type CampusFilterType = "전체" | "송도캠퍼스" | "미추홀캠퍼스";
+export type CampusFilterType = "전체" | "송도캠퍼스" | "미추홀캠퍼스" | "제물포캠퍼스";
+
+export interface CampusBuildingRoom {
+  room: string;
+  name: string;
+}
+
+export interface CampusBuildingFloor {
+  floor: string;
+  rooms: CampusBuildingRoom[];
+}
 
 export interface CampusCoord {
   X: number;
@@ -22,13 +32,15 @@ export interface CampusPlaceEntry {
   place: Place;
   title: string;
   subtitle: string;
-  campus: "송도캠퍼스" | "미추홀캠퍼스" | null;
+  campus: "송도캠퍼스" | "미추홀캠퍼스" | "제물포캠퍼스" | null;
   searchText: string;
   placeId?: number;
   currentVersion?: number;
   lastEditorNickname?: string;
   updatedAt?: string;
   imageUrls?: string[];
+  floors?: CampusBuildingFloor[];
+  officialPhone?: string | null;
   source?: "server" | "local";
   rawAttributes?: Record<string, unknown>;
   serverCategory?: string;
@@ -50,6 +62,11 @@ export const MICHUHOL_COORD: CampusCoord = firstMichuholPlace
     }
   : SONGDO_COORD;
 
+export const JEMULPO_COORD: CampusCoord = {
+  X: 37.46605,
+  Y: 126.66325,
+};
+
 const TAB_PLACES_MAP: Record<TabType, Place[]> = {
   학교: places,
   휴게실: restPlaces,
@@ -58,7 +75,10 @@ const TAB_PLACES_MAP: Record<TabType, Place[]> = {
   텀블러: tumblerPlaces,
 };
 
-function resolveCampus(place: Place): "송도캠퍼스" | "미추홀캠퍼스" | null {
+function resolveCampus(place: Place): "송도캠퍼스" | "미추홀캠퍼스" | "제물포캠퍼스" | null {
+  if (place.category === "제물포캠퍼스" || place.location.includes("제물포")) {
+    return "제물포캠퍼스";
+  }
   if (place.category === "미추홀캠퍼스" || place.location.includes("미추홀")) {
     return "미추홀캠퍼스";
   }
@@ -103,7 +123,18 @@ export function buildTitleAndSubtitle(
   }
 }
 
-export function buildSearchText(place: Place, title: string, subtitle: string): string {
+export function buildSearchText(
+  place: Place,
+  title: string,
+  subtitle: string,
+  floors?: CampusBuildingFloor[],
+  officialPhone?: string | null,
+): string {
+  const floorTokens = (floors ?? []).flatMap((floor) => [
+    floor.floor,
+    ...floor.rooms.flatMap((room) => [room.room, room.name]),
+  ]);
+
   const parts: string[] = [
     title,
     subtitle,
@@ -114,7 +145,9 @@ export function buildSearchText(place: Place, title: string, subtitle: string): 
     place.cafePlaceInfo?.name ?? "",
     place.restaurantInfo?.name ?? "",
     place.restareaInfo?.roomNumber ?? "",
+    officialPhone ?? "",
     ...(place.schoolPlaceInfo?.map((dept) => dept.name) ?? []),
+    ...floorTokens,
   ];
 
   return parts.join(" ").toLowerCase().replace(/\s+/g, " ").trim();
