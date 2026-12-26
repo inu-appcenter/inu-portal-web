@@ -147,7 +147,7 @@ const MobileAdminCommunityBotPage = () => {
       const res = await seedDefaultCommunityBots();
       setBots(Array.isArray(res.data) ? res.data : []);
     } catch {
-      alert("기본 6종 페르소나 생성에 실패했어요.");
+      alert("기본 10종 페르소나 동기화에 실패했어요.");
     } finally {
       setSeeding(false);
     }
@@ -283,7 +283,7 @@ const MobileAdminCommunityBotPage = () => {
               disabled={seeding}
               onClick={handleSeedDefaults}
             >
-              {seeding ? "생성 중..." : "기본 6종 생성"}
+              {seeding ? "동기화 중..." : "기본 10종 동기화"}
             </SecondaryBtn>
             <PrimaryBtn type="button" onClick={openCreateModal}>
               새 봇 추가
@@ -328,7 +328,7 @@ const MobileAdminCommunityBotPage = () => {
                 disabled={seeding}
                 onClick={handleSeedDefaults}
               >
-                {seeding ? "생성 중..." : "기본 6종 생성"}
+                {seeding ? "동기화 중..." : "기본 10종 동기화"}
               </SecondaryBtn>
               <PrimaryBtn type="button" onClick={openCreateModal}>
                 첫 봇 추가하기
