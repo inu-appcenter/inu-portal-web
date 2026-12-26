@@ -362,22 +362,24 @@ export default function DataVerifyTargetPanel({
           />
           <span>변경 없어도 강제 실행</span>
         </CheckboxLabel>
-        <SecondaryButton
-          type="button"
-          disabled={syncOfficialMutation.isPending}
-          onClick={() => void handleSyncOfficial()}
-        >
-          {syncOfficialMutation.isPending
-            ? "공식 맵 동기화 중..."
-            : "공식 캠퍼스맵 동기화"}
-        </SecondaryButton>
-        <SecondaryButton
-          type="button"
-          disabled={seedMutation.isPending}
-          onClick={() => void handleSeed()}
-        >
-          캠퍼스맵 기본 타깃 등록
-        </SecondaryButton>
+        <TopBarActions>
+          <SecondaryButton
+            type="button"
+            disabled={syncOfficialMutation.isPending}
+            onClick={() => void handleSyncOfficial()}
+          >
+            {syncOfficialMutation.isPending
+              ? "공식 맵 동기화 중..."
+              : "공식 캠퍼스맵 동기화"}
+          </SecondaryButton>
+          <SecondaryButton
+            type="button"
+            disabled={seedMutation.isPending}
+            onClick={() => void handleSeed()}
+          >
+            캠퍼스맵 기본 타깃 등록
+          </SecondaryButton>
+        </TopBarActions>
       </TopBar>
 
       {targets.length === 0 ? (
@@ -759,6 +761,13 @@ const TopBar = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
+`;
+
+const TopBarActions = styled.div`
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 `;
 
 const CheckboxLabel = styled.label`
