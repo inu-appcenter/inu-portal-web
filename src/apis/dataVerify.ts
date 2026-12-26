@@ -52,11 +52,16 @@ export interface DataProposalPage {
   last: boolean;
 }
 
+export type DataVerifyStrategy = "CORPUS_SOURCE" | "ENTITY_DRIVEN";
+
 export interface DataVerificationTargetItem {
   id: number;
   domain: string;
   targetKey: string;
   mode: DataVerifyMode;
+  strategy?: DataVerifyStrategy | null;
+  rotationCursor?: number | null;
+  batchSize?: number | null;
   sourcePathPattern: string;
   sourceSpecsJson?: string | null;
   maxPages?: number | null;
@@ -72,6 +77,9 @@ export interface DataVerificationTargetItem {
 }
 
 export interface UpdateDataVerifyTargetRequest {
+  strategy?: DataVerifyStrategy;
+  rotationCursor?: number;
+  batchSize?: number;
   sourceSpecsJson?: string;
   maxPages?: number;
   intervalDays?: number;

@@ -1,7 +1,10 @@
 import { useState } from "react";
 import styled from "styled-components";
 
-import { DataVerificationTargetItem } from "@/apis/dataVerify";
+import {
+  DataVerificationTargetItem,
+  DataVerifyStrategy,
+} from "@/apis/dataVerify";
 import {
   SkeletonCard,
   SkeletonStack,
@@ -18,6 +21,8 @@ interface DataVerifyTargetPanelProps {
 }
 
 interface TargetEditState {
+  strategy: DataVerifyStrategy;
+  batchSize: string;
   pathPatternsText: string;
   searchQueriesText: string;
   minScore: string;
@@ -30,6 +35,11 @@ interface TargetEditState {
   deepVerifyEnabled: boolean;
   deepVerifyMaxItems: string;
 }
+
+const STRATEGY_LABEL: Record<DataVerifyStrategy, string> = {
+  ENTITY_DRIVEN: "항목 중심 순환",
+  CORPUS_SOURCE: "특정 페이지 기준",
+};
 
 interface SourceSpecGroup {
   pathPatterns?: unknown;
@@ -152,6 +162,9 @@ function createTargetEditState(target: DataVerificationTargetItem): TargetEditSt
   }
 
   return {
+    strategy:
+      target.strategy === "ENTITY_DRIVEN" ? "ENTITY_DRIVEN" : "CORPUS_SOURCE",
+    batchSize: String(target.batchSize ?? 12),
     pathPatternsText: Array.from(new Set(pathPatterns)).join("\n"),
     searchQueriesText: Array.from(new Set(searchQueries)).join("\n"),
     minScore,
@@ -212,8 +225,13 @@ export default function DataVerifyTargetPanel({
     if (!editState) return;
     const interval = Number(editState.intervalDays);
     const maxItems = Number(editState.deepVerifyMaxItems);
+    const batchSize = Number(editState.batchSize);
     if (!Number.isInteger(interval) || interval < 1 || interval > 365) {
       onNotice?.("점검 주기는 1~365일 사이 정수로 입력해주세요.");
+      return;
+    }
+    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 20) {
+      onNotice?.("1회 순환 점검 개수는 1~20 사이 정수로 입력해주세요.");
       return;
     }
     if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > 5) {
@@ -221,51 +239,56 @@ export default function DataVerifyTargetPanel({
       return;
     }
     let specsTrimmed = "";
-    if (editState.useRawJson) {
-      specsTrimmed = editState.rawSourceSpecsJson.trim();
-      if (specsTrimmed) {
-        try {
-          const parsed: unknown = JSON.parse(specsTrimmed);
-          if (!Array.isArray(parsed)) {
-            onNotice?.("출처 설정 JSON은 배열 형식이어야 해요.");
+    if (editState.strategy === "CORPUS_SOURCE") {
+      if (editState.useRawJson) {
+        specsTrimmed = editState.rawSourceSpecsJson.trim();
+        if (specsTrimmed) {
+          try {
+            const parsed: unknown = JSON.parse(specsTrimmed);
+            if (!Array.isArray(parsed)) {
+              onNotice?.("출처 설정 JSON은 배열 형식이어야 해요.");
+              return;
+            }
+          } catch {
+            onNotice?.("출처 설정 JSON 형식을 다시 확인해주세요.");
             return;
           }
-        } catch {
-          onNotice?.("출처 설정 JSON 형식을 다시 확인해주세요.");
+        }
+      } else {
+        const searchMax = Number(editState.searchMaxPages);
+        if (
+          parseLines(editState.searchQueriesText).length > 0 &&
+          (!Number.isInteger(searchMax) || searchMax < 1 || searchMax > 20)
+        ) {
+          onNotice?.("최대 참고 문서 수는 1~20 사이 정수로 입력해주세요.");
           return;
         }
-      }
-    } else {
-      const searchMax = Number(editState.searchMaxPages);
-      if (
-        parseLines(editState.searchQueriesText).length > 0 &&
-        (!Number.isInteger(searchMax) || searchMax < 1 || searchMax > 20)
-      ) {
-        onNotice?.("최대 참고 문서 수는 1~20 사이 정수로 입력해주세요.");
-        return;
-      }
-      if (editState.minScore.trim() !== "") {
-        const ms = Number(editState.minScore);
-        if (!Number.isFinite(ms) || ms < 0 || ms > 2) {
-          onNotice?.("최소 관련도 점수는 0~2 사이 숫자로 입력해주세요.");
-          return;
+        if (editState.minScore.trim() !== "") {
+          const ms = Number(editState.minScore);
+          if (!Number.isFinite(ms) || ms < 0 || ms > 2) {
+            onNotice?.("최소 관련도 점수는 0~2 사이 숫자로 입력해주세요.");
+            return;
+          }
         }
-      }
-      if (editState.maxAgeDays.trim() !== "") {
-        const ma = Number(editState.maxAgeDays);
-        if (!Number.isInteger(ma) || ma < 1 || ma > 3650) {
-          onNotice?.("최근 게시일 기준은 1~3650일 사이 정수로 입력해주세요.");
-          return;
+        if (editState.maxAgeDays.trim() !== "") {
+          const ma = Number(editState.maxAgeDays);
+          if (!Number.isInteger(ma) || ma < 1 || ma > 3650) {
+            onNotice?.("최근 게시일 기준은 1~3650일 사이 정수로 입력해주세요.");
+            return;
+          }
         }
+        specsTrimmed = buildSourceSpecsJson(editState);
       }
-      specsTrimmed = buildSourceSpecsJson(editState);
     }
 
     try {
       await updateMutation.mutateAsync({
         targetKey,
         body: {
-          sourceSpecsJson: specsTrimmed,
+          strategy: editState.strategy,
+          batchSize,
+          sourceSpecsJson:
+            editState.strategy === "CORPUS_SOURCE" ? specsTrimmed : undefined,
           intervalDays: interval,
           enabled: editState.enabled,
           deepVerifyEnabled: editState.deepVerifyEnabled,
@@ -277,6 +300,18 @@ export default function DataVerifyTargetPanel({
       onNotice?.("점검 타깃 설정을 저장했어요.");
     } catch {
       onNotice?.("타깃 설정 저장에 실패했어요.");
+    }
+  };
+
+  const handleResetCursor = async (targetKey: string) => {
+    try {
+      await updateMutation.mutateAsync({
+        targetKey,
+        body: { rotationCursor: 0 },
+      });
+      onNotice?.("순환 커서를 처음으로 초기화했어요.");
+    } catch {
+      onNotice?.("순환 커서 초기화에 실패했어요.");
     }
   };
 
@@ -369,15 +404,27 @@ export default function DataVerifyTargetPanel({
 
               <DetailGrid>
                 <DetailRow>
-                  <DetailLabel>경로 패턴</DetailLabel>
-                  <DetailValue>{target.sourcePathPattern}</DetailValue>
+                  <DetailLabel>검증 방식</DetailLabel>
+                  <DetailValue>
+                    {target.strategy === "ENTITY_DRIVEN"
+                      ? `${STRATEGY_LABEL.ENTITY_DRIVEN} (1회 ${target.batchSize ?? 12}개 · 커서 ID ${target.rotationCursor ?? 0})`
+                      : STRATEGY_LABEL.CORPUS_SOURCE}
+                  </DetailValue>
                 </DetailRow>
+                {target.strategy !== "ENTITY_DRIVEN" && (
+                  <DetailRow>
+                    <DetailLabel>경로 패턴</DetailLabel>
+                    <DetailValue>{target.sourcePathPattern}</DetailValue>
+                  </DetailRow>
+                )}
                 <DetailRow>
                   <DetailLabel>2단계 검증</DetailLabel>
                   <DetailValue>
-                    {target.deepVerifyEnabled
-                      ? `사용 (최대 ${target.deepVerifyMaxItems ?? 3}건)`
-                      : "미사용"}
+                    {target.strategy === "ENTITY_DRIVEN"
+                      ? `항상 사용 (1회 최대 ${target.batchSize ?? 12}건)`
+                      : target.deepVerifyEnabled
+                        ? `사용 (최대 ${target.deepVerifyMaxItems ?? 3}건)`
+                        : "미사용"}
                   </DetailValue>
                 </DetailRow>
                 <DetailRow>
@@ -410,6 +457,35 @@ export default function DataVerifyTargetPanel({
 
               {editingKey === target.targetKey && editState && (
                 <EditPanel>
+                  <FieldGroup>
+                    <FieldLabel>검증 방식</FieldLabel>
+                    <FieldRow>
+                      {(["ENTITY_DRIVEN", "CORPUS_SOURCE"] as const).map((mode) => (
+                        <SecondaryButton
+                          key={mode}
+                          type="button"
+                          onClick={() => setEditState({ ...editState, strategy: mode })}
+                          style={
+                            editState.strategy === mode
+                              ? {
+                                  background: "var(--interactive-primary)",
+                                  color: "var(--text-on-brand)",
+                                  borderColor: "var(--interactive-primary)",
+                                }
+                              : undefined
+                          }
+                        >
+                          {STRATEGY_LABEL[mode]}
+                        </SecondaryButton>
+                      ))}
+                    </FieldRow>
+                    <FieldHint>
+                      {editState.strategy === "ENTITY_DRIVEN"
+                        ? "특정 URL 지정 없이 전체 항목을 조금씩 순환하며 공식 출처를 직접 찾아 확인해요."
+                        : "지정한 공식 페이지 경로와 검색어로 문서를 모아 비교해요."}
+                    </FieldHint>
+                  </FieldGroup>
+
                   <FieldRow>
                     <CheckboxLabel>
                       <input
@@ -421,19 +497,21 @@ export default function DataVerifyTargetPanel({
                       />
                       <span>자동 점검 사용</span>
                     </CheckboxLabel>
-                    <CheckboxLabel>
-                      <input
-                        type="checkbox"
-                        checked={editState.deepVerifyEnabled}
-                        onChange={(e) =>
-                          setEditState({
-                            ...editState,
-                            deepVerifyEnabled: e.target.checked,
-                          })
-                        }
-                      />
-                      <span>2단계 심층 확인 사용</span>
-                    </CheckboxLabel>
+                    {editState.strategy === "CORPUS_SOURCE" && (
+                      <CheckboxLabel>
+                        <input
+                          type="checkbox"
+                          checked={editState.deepVerifyEnabled}
+                          onChange={(e) =>
+                            setEditState({
+                              ...editState,
+                              deepVerifyEnabled: e.target.checked,
+                            })
+                          }
+                        />
+                        <span>2단계 심층 확인 사용</span>
+                      </CheckboxLabel>
+                    )}
                   </FieldRow>
 
                   <InputGrid>
@@ -449,24 +527,51 @@ export default function DataVerifyTargetPanel({
                         }
                       />
                     </FieldGroup>
-                    <FieldGroup>
-                      <FieldLabel>2단계 최대 건수</FieldLabel>
-                      <SmallInput
-                        type="number"
-                        min={1}
-                        max={5}
-                        value={editState.deepVerifyMaxItems}
-                        onChange={(e) =>
-                          setEditState({
-                            ...editState,
-                            deepVerifyMaxItems: e.target.value,
-                          })
-                        }
-                      />
-                    </FieldGroup>
+                    {editState.strategy === "ENTITY_DRIVEN" ? (
+                      <FieldGroup>
+                        <FieldLabel>1회 순환 점검 개수 (1~20)</FieldLabel>
+                        <SmallInput
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={editState.batchSize}
+                          onChange={(e) =>
+                            setEditState({ ...editState, batchSize: e.target.value })
+                          }
+                        />
+                      </FieldGroup>
+                    ) : (
+                      <FieldGroup>
+                        <FieldLabel>2단계 최대 건수</FieldLabel>
+                        <SmallInput
+                          type="number"
+                          min={1}
+                          max={5}
+                          value={editState.deepVerifyMaxItems}
+                          onChange={(e) =>
+                            setEditState({
+                              ...editState,
+                              deepVerifyMaxItems: e.target.value,
+                            })
+                          }
+                        />
+                      </FieldGroup>
+                    )}
                   </InputGrid>
 
-                  {!editState.useRawJson && (
+                  {editState.strategy === "ENTITY_DRIVEN" && (
+                    <ActionGroup>
+                      <SecondaryButton
+                        type="button"
+                        disabled={updateMutation.isPending}
+                        onClick={() => void handleResetCursor(target.targetKey)}
+                      >
+                        순환 위치 처음으로 초기화
+                      </SecondaryButton>
+                    </ActionGroup>
+                  )}
+
+                  {editState.strategy === "CORPUS_SOURCE" && !editState.useRawJson && (
                     <>
                       <FieldGroup>
                         <FieldLabel>기준 페이지 경로 (한 줄에 하나)</FieldLabel>
@@ -550,43 +655,45 @@ export default function DataVerifyTargetPanel({
                     </>
                   )}
 
-                  <AdvancedDetails open={editState.useRawJson}>
-                    <AdvancedSummary>고급 JSON 직접 편집</AdvancedSummary>
-                    <AdvancedBody>
-                      <CheckboxLabel>
-                        <input
-                          type="checkbox"
-                          checked={editState.useRawJson}
+                  {editState.strategy === "CORPUS_SOURCE" && (
+                    <AdvancedDetails open={editState.useRawJson}>
+                      <AdvancedSummary>고급 JSON 직접 편집</AdvancedSummary>
+                      <AdvancedBody>
+                        <CheckboxLabel>
+                          <input
+                            type="checkbox"
+                            checked={editState.useRawJson}
+                            onChange={(e) =>
+                              setEditState({
+                                ...editState,
+                                useRawJson: e.target.checked,
+                                rawSourceSpecsJson: e.target.checked
+                                  ? buildSourceSpecsJson(editState) ||
+                                    editState.rawSourceSpecsJson
+                                  : editState.rawSourceSpecsJson,
+                              })
+                            }
+                          />
+                          <span>위 입력 폼 대신 아래 JSON을 그대로 저장</span>
+                        </CheckboxLabel>
+                        <JsonArea
+                          rows={4}
+                          disabled={!editState.useRawJson}
+                          value={
+                            editState.useRawJson
+                              ? editState.rawSourceSpecsJson
+                              : buildSourceSpecsJson(editState)
+                          }
                           onChange={(e) =>
                             setEditState({
                               ...editState,
-                              useRawJson: e.target.checked,
-                              rawSourceSpecsJson: e.target.checked
-                                ? buildSourceSpecsJson(editState) ||
-                                  editState.rawSourceSpecsJson
-                                : editState.rawSourceSpecsJson,
+                              rawSourceSpecsJson: e.target.value,
                             })
                           }
                         />
-                        <span>위 입력 폼 대신 아래 JSON을 그대로 저장</span>
-                      </CheckboxLabel>
-                      <JsonArea
-                        rows={4}
-                        disabled={!editState.useRawJson}
-                        value={
-                          editState.useRawJson
-                            ? editState.rawSourceSpecsJson
-                            : buildSourceSpecsJson(editState)
-                        }
-                        onChange={(e) =>
-                          setEditState({
-                            ...editState,
-                            rawSourceSpecsJson: e.target.value,
-                          })
-                        }
-                      />
-                    </AdvancedBody>
-                  </AdvancedDetails>
+                      </AdvancedBody>
+                    </AdvancedDetails>
+                  )}
 
                   <ActionGroup>
                     <PrimaryButton
