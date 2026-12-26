@@ -18,11 +18,72 @@ interface DataVerifyTargetPanelProps {
 }
 
 interface TargetEditState {
-  sourceSpecsJson: string;
+  pathPatternsText: string;
+  searchQueriesText: string;
+  minScore: string;
+  maxAgeDays: string;
+  searchMaxPages: string;
+  rawSourceSpecsJson: string;
+  useRawJson: boolean;
   intervalDays: string;
   enabled: boolean;
   deepVerifyEnabled: boolean;
   deepVerifyMaxItems: string;
+}
+
+interface SourceSpecGroup {
+  pathPatterns?: unknown;
+  searchQueries?: unknown;
+  minScore?: unknown;
+  maxAgeDays?: unknown;
+  maxPages?: unknown;
+  [key: string]: unknown;
+}
+
+function toStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((v): v is string => typeof v === "string")
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+function parseLines(raw: string): string[] {
+  return raw
+    .split(/\r?\n|,/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function buildSourceSpecsJson(state: TargetEditState): string {
+  const specs: SourceSpecGroup[] = [];
+  const pathPatterns = parseLines(state.pathPatternsText);
+  const searchQueries = parseLines(state.searchQueriesText);
+
+  if (pathPatterns.length > 0) {
+    specs.push({
+      pathPatterns,
+      maxPages: 1,
+    });
+  }
+
+  if (searchQueries.length > 0) {
+    const searchSpec: SourceSpecGroup = {
+      searchQueries,
+      maxPages: Number(state.searchMaxPages) || 4,
+    };
+    const minScoreTrimmed = state.minScore.trim();
+    if (minScoreTrimmed !== "") {
+      searchSpec.minScore = Number(minScoreTrimmed);
+    }
+    const maxAgeTrimmed = state.maxAgeDays.trim();
+    if (maxAgeTrimmed !== "") {
+      searchSpec.maxAgeDays = Number(maxAgeTrimmed);
+    }
+    specs.push(searchSpec);
+  }
+
+  return specs.length > 0 ? JSON.stringify(specs) : "";
 }
 
 const RUN_STATUS_LABEL: Record<string, string> = {
@@ -45,8 +106,59 @@ function formatDateTime(iso?: string | null): string {
 }
 
 function createTargetEditState(target: DataVerificationTargetItem): TargetEditState {
+  const rawJson = target.sourceSpecsJson ?? "";
+  let pathPatterns: string[] = [];
+  let searchQueries: string[] = [];
+  let minScore = "0.35";
+  let maxAgeDays = "180";
+  let searchMaxPages = "4";
+  let useRawJson = false;
+
+  if (rawJson.trim()) {
+    try {
+      const parsed: unknown = JSON.parse(rawJson);
+      if (Array.isArray(parsed)) {
+        const groups = parsed as SourceSpecGroup[];
+        for (const group of groups) {
+          if (!group || typeof group !== "object") continue;
+          const pats = toStringList(group.pathPatterns);
+          const queries = toStringList(group.searchQueries);
+          if (pats.length > 0) pathPatterns = [...pathPatterns, ...pats];
+          if (queries.length > 0) {
+            searchQueries = [...searchQueries, ...queries];
+            if (typeof group.minScore === "number") {
+              minScore = String(group.minScore);
+            }
+            if (typeof group.maxAgeDays === "number") {
+              maxAgeDays = String(group.maxAgeDays);
+            }
+            if (typeof group.maxPages === "number") {
+              searchMaxPages = String(group.maxPages);
+            }
+          }
+          // 구형 keywords 전용 그룹이 있으면 고급 JSON 안내를 위해 유지
+          if (Array.isArray(group.keywords) && group.keywords.length > 0) {
+            useRawJson = true;
+          }
+        }
+      } else {
+        useRawJson = true;
+      }
+    } catch {
+      useRawJson = true;
+    }
+  } else if (target.sourcePathPattern) {
+    pathPatterns = [target.sourcePathPattern];
+  }
+
   return {
-    sourceSpecsJson: target.sourceSpecsJson ?? "",
+    pathPatternsText: Array.from(new Set(pathPatterns)).join("\n"),
+    searchQueriesText: Array.from(new Set(searchQueries)).join("\n"),
+    minScore,
+    maxAgeDays,
+    searchMaxPages,
+    rawSourceSpecsJson: rawJson,
+    useRawJson,
     intervalDays: String(target.intervalDays ?? 7),
     enabled: target.enabled,
     deepVerifyEnabled: Boolean(target.deepVerifyEnabled),
@@ -108,18 +220,45 @@ export default function DataVerifyTargetPanel({
       onNotice?.("2단계 최대 확인 건수는 1~5 사이 정수로 입력해주세요.");
       return;
     }
-    const specsTrimmed = editState.sourceSpecsJson.trim();
-    if (specsTrimmed) {
-      try {
-        const parsed: unknown = JSON.parse(specsTrimmed);
-        if (!Array.isArray(parsed)) {
-          onNotice?.("출처 설정(sourceSpecsJson)은 JSON 배열이어야 해요.");
+    let specsTrimmed = "";
+    if (editState.useRawJson) {
+      specsTrimmed = editState.rawSourceSpecsJson.trim();
+      if (specsTrimmed) {
+        try {
+          const parsed: unknown = JSON.parse(specsTrimmed);
+          if (!Array.isArray(parsed)) {
+            onNotice?.("출처 설정 JSON은 배열 형식이어야 해요.");
+            return;
+          }
+        } catch {
+          onNotice?.("출처 설정 JSON 형식을 다시 확인해주세요.");
           return;
         }
-      } catch {
-        onNotice?.("출처 설정 JSON 형식을 다시 확인해주세요.");
+      }
+    } else {
+      const searchMax = Number(editState.searchMaxPages);
+      if (
+        parseLines(editState.searchQueriesText).length > 0 &&
+        (!Number.isInteger(searchMax) || searchMax < 1 || searchMax > 20)
+      ) {
+        onNotice?.("최대 참고 문서 수는 1~20 사이 정수로 입력해주세요.");
         return;
       }
+      if (editState.minScore.trim() !== "") {
+        const ms = Number(editState.minScore);
+        if (!Number.isFinite(ms) || ms < 0 || ms > 2) {
+          onNotice?.("최소 관련도 점수는 0~2 사이 숫자로 입력해주세요.");
+          return;
+        }
+      }
+      if (editState.maxAgeDays.trim() !== "") {
+        const ma = Number(editState.maxAgeDays);
+        if (!Number.isInteger(ma) || ma < 1 || ma > 3650) {
+          onNotice?.("최근 게시일 기준은 1~3650일 사이 정수로 입력해주세요.");
+          return;
+        }
+      }
+      specsTrimmed = buildSourceSpecsJson(editState);
     }
 
     try {
@@ -327,20 +466,127 @@ export default function DataVerifyTargetPanel({
                     </FieldGroup>
                   </InputGrid>
 
-                  <FieldGroup>
-                    <FieldLabel>출처 설정 (sourceSpecsJson)</FieldLabel>
-                    <JsonArea
-                      rows={4}
-                      value={editState.sourceSpecsJson}
-                      onChange={(e) =>
-                        setEditState({
-                          ...editState,
-                          sourceSpecsJson: e.target.value,
-                        })
-                      }
-                      placeholder='[{"pathPatterns":["%/inu/642/subview.do"],"maxPages":1},{"searchQueries":["건물별 복지시설","생협 매장"],"minScore":0.35,"maxAgeDays":180,"maxPages":4}]'
-                    />
-                  </FieldGroup>
+                  {!editState.useRawJson && (
+                    <>
+                      <FieldGroup>
+                        <FieldLabel>기준 페이지 경로 (한 줄에 하나)</FieldLabel>
+                        <JsonArea
+                          rows={2}
+                          value={editState.pathPatternsText}
+                          onChange={(e) =>
+                            setEditState({
+                              ...editState,
+                              pathPatternsText: e.target.value,
+                            })
+                          }
+                          placeholder="예: %/inu/642/subview.do"
+                        />
+                        <FieldHint>
+                          항상 먼저 확인할 공식 페이지 주소의 일부를 적어요.
+                        </FieldHint>
+                      </FieldGroup>
+
+                      <FieldGroup>
+                        <FieldLabel>검색어 (한 줄에 하나)</FieldLabel>
+                        <JsonArea
+                          rows={3}
+                          value={editState.searchQueriesText}
+                          onChange={(e) =>
+                            setEditState({
+                              ...editState,
+                              searchQueriesText: e.target.value,
+                            })
+                          }
+                          placeholder={"건물별 복지시설\n생협 매장\n복지회관"}
+                        />
+                        <FieldHint>
+                          긴 문장보다 짧은 핵심 단어 위주로 적으면 더 잘 찾아요.
+                        </FieldHint>
+                      </FieldGroup>
+
+                      <TripleGrid>
+                        <FieldGroup>
+                          <FieldLabel>최소 관련도 점수</FieldLabel>
+                          <SmallInput
+                            type="number"
+                            step="0.05"
+                            min={0}
+                            max={2}
+                            value={editState.minScore}
+                            onChange={(e) =>
+                              setEditState({ ...editState, minScore: e.target.value })
+                            }
+                          />
+                        </FieldGroup>
+                        <FieldGroup>
+                          <FieldLabel>최근 게시일(일)</FieldLabel>
+                          <SmallInput
+                            type="number"
+                            min={1}
+                            max={3650}
+                            value={editState.maxAgeDays}
+                            onChange={(e) =>
+                              setEditState({ ...editState, maxAgeDays: e.target.value })
+                            }
+                            placeholder="전체"
+                          />
+                        </FieldGroup>
+                        <FieldGroup>
+                          <FieldLabel>최대 문서 수</FieldLabel>
+                          <SmallInput
+                            type="number"
+                            min={1}
+                            max={20}
+                            value={editState.searchMaxPages}
+                            onChange={(e) =>
+                              setEditState({
+                                ...editState,
+                                searchMaxPages: e.target.value,
+                              })
+                            }
+                          />
+                        </FieldGroup>
+                      </TripleGrid>
+                    </>
+                  )}
+
+                  <AdvancedDetails open={editState.useRawJson}>
+                    <AdvancedSummary>고급 JSON 직접 편집</AdvancedSummary>
+                    <AdvancedBody>
+                      <CheckboxLabel>
+                        <input
+                          type="checkbox"
+                          checked={editState.useRawJson}
+                          onChange={(e) =>
+                            setEditState({
+                              ...editState,
+                              useRawJson: e.target.checked,
+                              rawSourceSpecsJson: e.target.checked
+                                ? buildSourceSpecsJson(editState) ||
+                                  editState.rawSourceSpecsJson
+                                : editState.rawSourceSpecsJson,
+                            })
+                          }
+                        />
+                        <span>위 입력 폼 대신 아래 JSON을 그대로 저장</span>
+                      </CheckboxLabel>
+                      <JsonArea
+                        rows={4}
+                        disabled={!editState.useRawJson}
+                        value={
+                          editState.useRawJson
+                            ? editState.rawSourceSpecsJson
+                            : buildSourceSpecsJson(editState)
+                        }
+                        onChange={(e) =>
+                          setEditState({
+                            ...editState,
+                            rawSourceSpecsJson: e.target.value,
+                          })
+                        }
+                      />
+                    </AdvancedBody>
+                  </AdvancedDetails>
 
                   <ActionGroup>
                     <PrimaryButton
@@ -579,6 +825,37 @@ const FieldLabel = styled.span`
   font-size: 12px;
   font-weight: 600;
   color: var(--text-secondary);
+`;
+
+const FieldHint = styled.span`
+  font-size: 11px;
+  color: var(--text-tertiary);
+`;
+
+const TripleGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+`;
+
+const AdvancedDetails = styled.details`
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  padding: 8px 10px;
+`;
+
+const AdvancedSummary = styled.summary`
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+  cursor: pointer;
+`;
+
+const AdvancedBody = styled.div`
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 `;
 
 const SmallInput = styled.input`
