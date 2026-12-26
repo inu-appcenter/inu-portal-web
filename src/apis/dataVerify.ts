@@ -29,6 +29,10 @@ export interface DataProposalItem {
   proposedValue: Record<string, unknown> | null;
   evidence: DataProposalEvidence;
   reason: string;
+  uncertaintyNote: string | null;
+  deepVerified: boolean;
+  deepTraceSteps: number;
+  deepTrace: string[];
   confidence: DataProposalConfidence;
   status: DataProposalStatus;
   reviewedById: number | null;
@@ -54,10 +58,26 @@ export interface DataVerificationTargetItem {
   targetKey: string;
   mode: DataVerifyMode;
   sourcePathPattern: string;
+  sourceSpecsJson?: string | null;
+  maxPages?: number | null;
+  deepVerifyEnabled?: boolean | null;
+  deepVerifyMaxItems?: number | null;
   lastContentHash: string | null;
   lastVerifiedAt: string | null;
+  lastRunStatus?: string | null;
+  lastRunAt?: string | null;
+  lastErrorDetail?: string | null;
   intervalDays: number;
   enabled: boolean;
+}
+
+export interface UpdateDataVerifyTargetRequest {
+  sourceSpecsJson?: string;
+  maxPages?: number;
+  intervalDays?: number;
+  enabled?: boolean;
+  deepVerifyEnabled?: boolean;
+  deepVerifyMaxItems?: number;
 }
 
 export interface DataProposalDiffEntry {
@@ -121,6 +141,7 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
   recommendation: {
     APPLY_PROPOSED: "반영 권장",
     KEEP_CURRENT: "기존 유지 권장",
+    NEEDS_REVIEW: "수동 확인 필요",
     MANUAL_REVIEW: "수동 확인 필요",
     ARCHIVE: "숨김 권장",
   },
@@ -216,6 +237,12 @@ export function normalizeDataProposal(raw: unknown): DataProposalItem {
       quoteVerified: ev.quoteVerified === true,
     },
     reason: asString(r.reason),
+    uncertaintyNote: asNullableString(r.uncertaintyNote),
+    deepVerified: r.deepVerified === true,
+    deepTraceSteps: asNullableNumber(r.deepTraceSteps) ?? 0,
+    deepTrace: Array.isArray(r.deepTrace)
+      ? r.deepTrace.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+      : [],
     confidence: parseConfidence(r.confidence),
     status: parseStatus(r.status),
     reviewedById: asNullableNumber(r.reviewedById),
@@ -266,10 +293,13 @@ export function computeProposalDiff(
 export async function getDataProposals(params: {
   domain?: string;
   status?: DataProposalStatus;
+  quoteVerified?: boolean;
+  deepVerified?: boolean;
+  confidence?: DataProposalConfidence;
   page?: number;
   size?: number;
 }): Promise<DataProposalPage> {
-  const queryParams: Record<string, string | number> = {
+  const queryParams: Record<string, string | number | boolean> = {
     page: params.page ?? 0,
     size: params.size ?? 20,
   };
@@ -278,6 +308,15 @@ export async function getDataProposals(params: {
   }
   if (params.status) {
     queryParams.status = params.status;
+  }
+  if (params.quoteVerified !== undefined) {
+    queryParams.quoteVerified = params.quoteVerified;
+  }
+  if (params.deepVerified !== undefined) {
+    queryParams.deepVerified = params.deepVerified;
+  }
+  if (params.confidence) {
+    queryParams.confidence = params.confidence;
   }
 
   const response = await tokenInstance.get<
@@ -342,6 +381,16 @@ export async function seedCampusMapVerifyTarget(): Promise<DataVerificationTarge
   const response = await tokenInstance.post<
     ApiResponse<DataVerificationTargetItem>
   >("/api/admin/data-verify/targets/seed");
+  return response.data.data;
+}
+
+export async function updateDataVerifyTarget(
+  targetKey: string,
+  body: UpdateDataVerifyTargetRequest,
+): Promise<DataVerificationTargetItem> {
+  const response = await tokenInstance.patch<
+    ApiResponse<DataVerificationTargetItem>
+  >(`/api/admin/data-verify/targets/${encodeURIComponent(targetKey)}`, body);
   return response.data.data;
 }
 

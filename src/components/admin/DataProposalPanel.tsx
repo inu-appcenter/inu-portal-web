@@ -129,6 +129,10 @@ export default function DataProposalPanel({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("PENDING");
   const [domainFilter, setDomainFilter] = useState<string>(fixedDomain ?? "");
   const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [deepOnly, setDeepOnly] = useState(false);
+  const [confidenceFilter, setConfidenceFilter] = useState<
+    "ALL" | DataProposalConfidence
+  >("ALL");
   const [page, setPage] = useState(0);
 
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -143,6 +147,9 @@ export default function DataProposalPanel({
   const proposalsQuery = useDataProposalsQuery({
     domain: effectiveDomain,
     status: effectiveStatus,
+    quoteVerified: verifiedOnly ? true : undefined,
+    deepVerified: deepOnly ? true : undefined,
+    confidence: confidenceFilter === "ALL" ? undefined : confidenceFilter,
     page,
     size: 20,
   });
@@ -234,10 +241,7 @@ export default function DataProposalPanel({
   };
 
   const pageData = proposalsQuery.data;
-  const rawItems = pageData?.content ?? [];
-  const items = verifiedOnly
-    ? rawItems.filter((item) => item.evidence.quoteVerified)
-    : rawItems;
+  const items = pageData?.content ?? [];
 
   return (
     <Container>
@@ -287,10 +291,36 @@ export default function DataProposalPanel({
           <FilterChip
             type="button"
             $active={verifiedOnly}
-            onClick={() => setVerifiedOnly((prev) => !prev)}
+            onClick={() => {
+              setVerifiedOnly((prev) => !prev);
+              setPage(0);
+            }}
           >
             원문 확인됨만
           </FilterChip>
+          <FilterChip
+            type="button"
+            $active={deepOnly}
+            onClick={() => {
+              setDeepOnly((prev) => !prev);
+              setPage(0);
+            }}
+          >
+            2단계 확인만
+          </FilterChip>
+          {(["ALL", "HIGH", "MEDIUM", "LOW"] as const).map((conf) => (
+            <FilterChip
+              key={conf}
+              type="button"
+              $active={confidenceFilter === conf}
+              onClick={() => {
+                setConfidenceFilter(conf);
+                setPage(0);
+              }}
+            >
+              {conf === "ALL" ? "신뢰도 전체" : `신뢰도 ${CONFIDENCE_LABEL[conf]}`}
+            </FilterChip>
+          ))}
         </FilterRow>
       </FilterBar>
 
@@ -339,6 +369,13 @@ export default function DataProposalPanel({
                             ? "원문 확인됨"
                             : "원문 미일치"}
                         </QuoteBadge>
+                        <StageBadge $deep={proposal.deepVerified}>
+                          {proposal.deepVerified
+                            ? proposal.deepTraceSteps > 0
+                              ? `2단계 확인 · ${proposal.deepTraceSteps}턴`
+                              : "2단계 확인"
+                            : "1단계 확인"}
+                        </StageBadge>
                       </BadgeRow>
                       <CardTitle>{getProposalTitle(proposal)}</CardTitle>
                       <MetaText>
@@ -356,7 +393,34 @@ export default function DataProposalPanel({
                     </StatusText>
                   </CardTop>
 
-                  {proposal.reason && <ReasonText>{proposal.reason}</ReasonText>}
+                  {proposal.reason && (
+                    <ReasonBox>
+                      <SectionLabel>판단 근거</SectionLabel>
+                      <ReasonText>{proposal.reason}</ReasonText>
+                    </ReasonBox>
+                  )}
+
+                  {proposal.uncertaintyNote && (
+                    <UncertaintyBox>
+                      <SectionLabel>확인 필요 사항</SectionLabel>
+                      <UncertaintyText>{proposal.uncertaintyNote}</UncertaintyText>
+                    </UncertaintyBox>
+                  )}
+
+                  {proposal.deepTrace.length > 0 && (
+                    <TraceDetails>
+                      <TraceSummary>
+                        2단계 탐색 경로 ({proposal.deepTrace.length}건)
+                      </TraceSummary>
+                      <TraceList>
+                        {proposal.deepTrace.map((step, idx) => (
+                          <TraceItem key={`${proposal.id}-trace-${idx}`}>
+                            {step}
+                          </TraceItem>
+                        ))}
+                      </TraceList>
+                    </TraceDetails>
+                  )}
 
                   {diffEntries.length > 0 && (
                     <DiffBox>
@@ -802,6 +866,17 @@ const QuoteBadge = styled.span<{ $verified: boolean }>`
     $verified ? "var(--text-success)" : "var(--text-error)"};
 `;
 
+const StageBadge = styled.span<{ $deep: boolean }>`
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  background: ${({ $deep }) =>
+    $deep ? "var(--interactive-primary)" : "var(--bg-subtle)"};
+  color: ${({ $deep }) =>
+    $deep ? "var(--text-on-brand)" : "var(--text-secondary)"};
+`;
+
 const CardTitle = styled.h3`
   margin: 0;
   font-size: 15px;
@@ -827,12 +902,73 @@ const MetaText = styled.span`
   color: var(--text-tertiary);
 `;
 
+const ReasonBox = styled.div`
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const UncertaintyBox = styled.div`
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const SectionLabel = styled.span`
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-tertiary);
+`;
+
 const ReasonText = styled.p`
   margin: 0;
   font-size: 13px;
   line-height: 1.5;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   word-break: break-word;
+`;
+
+const UncertaintyText = styled.p`
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-error);
+  word-break: break-word;
+`;
+
+const TraceDetails = styled.details`
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  padding: 10px 12px;
+`;
+
+const TraceSummary = styled.summary`
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+`;
+
+const TraceList = styled.ol`
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const TraceItem = styled.li`
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  word-break: break-all;
 `;
 
 const DiffBox = styled.div`
