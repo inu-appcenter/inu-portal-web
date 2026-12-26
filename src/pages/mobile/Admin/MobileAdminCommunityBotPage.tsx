@@ -12,6 +12,8 @@ import {
   getCommunityBots,
   seedDefaultCommunityBots,
   toggleCommunityBot,
+  triggerCommunityBotPost,
+  triggerCommunityBotReply,
   updateCommunityBot,
 } from "@/apis/admin";
 import { ROUTES } from "@/constants/routes";
@@ -41,6 +43,7 @@ const MobileAdminCommunityBotPage = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [triggering, setTriggering] = useState<"post" | "reply" | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBot, setEditingBot] = useState<CommunityBotProfile | null>(null);
@@ -150,6 +153,42 @@ const MobileAdminCommunityBotPage = () => {
     }
   };
 
+  const handleTriggerPost = async () => {
+    setTriggering("post");
+    try {
+      const res = await triggerCommunityBotPost(false);
+      const data = res.data || {};
+      if (data.status === "ok") {
+        alert(`글 생성 완료: [${data.category ?? ""}] ${data.title ?? ""}`);
+      } else {
+        alert(`실행 결과: ${String(data.status ?? "unknown")}`);
+      }
+      await loadBots();
+    } catch {
+      alert("글 즉시 생성 요청에 실패했어요. Feature Flag와 에이전트 연결 설정을 확인해 주세요.");
+    } finally {
+      setTriggering(null);
+    }
+  };
+
+  const handleTriggerReply = async () => {
+    setTriggering("reply");
+    try {
+      const res = await triggerCommunityBotReply(false);
+      const data = res.data || {};
+      if (data.status === "ok") {
+        alert(`댓글 생성 완료: ${String(data.reply ?? "")}`);
+      } else {
+        alert(`실행 결과: ${String(data.status ?? "unknown")}`);
+      }
+      await loadBots();
+    } catch {
+      alert("댓글 즉시 실행 요청에 실패했어요. Feature Flag와 에이전트 연결 설정을 확인해 주세요.");
+    } finally {
+      setTriggering(null);
+    }
+  };
+
   const handleToggle = async (bot: CommunityBotProfile) => {
     try {
       await toggleCommunityBot(bot.id);
@@ -224,6 +263,20 @@ const MobileAdminCommunityBotPage = () => {
               onClick={() => navigate(ROUTES.ADMIN.FEATURE_FLAGS)}
             >
               전체 스위치
+            </SecondaryBtn>
+            <SecondaryBtn
+              type="button"
+              disabled={triggering !== null}
+              onClick={handleTriggerPost}
+            >
+              {triggering === "post" ? "글 생성 중..." : "글 1건 생성"}
+            </SecondaryBtn>
+            <SecondaryBtn
+              type="button"
+              disabled={triggering !== null}
+              onClick={handleTriggerReply}
+            >
+              {triggering === "reply" ? "댓글 실행 중..." : "댓글 1건 실행"}
             </SecondaryBtn>
             <SecondaryBtn
               type="button"

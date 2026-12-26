@@ -370,6 +370,24 @@ export const seedDefaultCommunityBots = async (): Promise<
   return response.data;
 };
 
+export const triggerCommunityBotPost = async (
+  dryRun: boolean = false,
+): Promise<ApiResponse<Record<string, unknown>>> => {
+  const response = await tokenInstance.post<
+    ApiResponse<Record<string, unknown>>
+  >(`/api/admin/community-bots/trigger-post?dryRun=${dryRun}`);
+  return response.data;
+};
+
+export const triggerCommunityBotReply = async (
+  dryRun: boolean = false,
+): Promise<ApiResponse<Record<string, unknown>>> => {
+  const response = await tokenInstance.post<
+    ApiResponse<Record<string, unknown>>
+  >(`/api/admin/community-bots/trigger-reply?dryRun=${dryRun}`);
+  return response.data;
+};
+
 export const updateCommunityBot = async (
   botId: number,
   payload: CommunityBotPayload,
