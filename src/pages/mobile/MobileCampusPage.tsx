@@ -140,7 +140,7 @@ export default function MobileCampusPage() {
         setSelectedTab(entry.tab);
       }
       if (
-        entry.tab === "학교" &&
+        (entry.tab === "학교" || entry.tab === "AED") &&
         campusFilter !== "전체" &&
         entry.campus &&
         entry.campus !== campusFilter
@@ -194,9 +194,9 @@ export default function MobileCampusPage() {
       }
 
       const targetCoord =
-        tab === "학교" && campusFilter === "제물포캠퍼스"
+        (tab === "학교" || tab === "AED") && campusFilter === "제물포캠퍼스"
           ? JEMULPO_COORD
-          : tab === "학교" && campusFilter === "미추홀캠퍼스"
+          : (tab === "학교" || tab === "AED") && campusFilter === "미추홀캠퍼스"
             ? MICHUHOL_COORD
             : SONGDO_COORD;
       moveToCoord(targetCoord, true);

@@ -15,6 +15,7 @@ const TAB_BADGE_LABEL: Record<TabType, string> = {
   카페: "카페",
   식당: "식당·편의점",
   텀블러: "텀블러",
+  AED: "AED",
 };
 
 const CAMPUS_FILTER_OPTIONS: readonly { id: CampusFilterType; label: string }[] = [
@@ -187,7 +188,7 @@ const MapSearchHeader = ({
         })}
       </ChipRow>
 
-      {selectedTab === "학교" && (
+      {(selectedTab === "학교" || selectedTab === "AED") && (
         <CampusFilterRow role="group" aria-label="캠퍼스 구분">
           {CAMPUS_FILTER_OPTIONS.map((option) => {
             const isSelected = campusFilter === option.id;

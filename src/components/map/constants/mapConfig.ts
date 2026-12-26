@@ -18,7 +18,7 @@ export const BOTTOM_SHEET_HEIGHT = {
   MAX: 0.88,
 } as const;
 
-export type TabType = "학교" | "휴게실" | "카페" | "식당" | "텀블러";
+export type TabType = "학교" | "휴게실" | "카페" | "식당" | "텀블러" | "AED";
 
 export const MAP_TABS: readonly { id: TabType; label: string }[] = [
   { id: "학교", label: "학교" },
@@ -26,6 +26,7 @@ export const MAP_TABS: readonly { id: TabType; label: string }[] = [
   { id: "카페", label: "카페" },
   { id: "식당", label: "식당/편의점" },
   { id: "텀블러", label: "텀블러 세척기" },
+  { id: "AED", label: "AED" },
 ] as const;
 
 const schoolImageLookup: Record<string, string> = SchoolimageMap;
@@ -35,6 +36,7 @@ const restaurantImageLookup: Record<string, string> = RestaurantimageMap;
 export function getPlaceImage(tab: TabType, place: Place): string | null {
   switch (tab) {
     case "학교":
+    case "AED":
       return schoolImageLookup[place.location] ?? null;
     case "카페":
       return place.cafePlaceInfo?.name
@@ -81,6 +83,11 @@ export const MAP_TAB_CONFIG: Record<
   텀블러: {
     getIcon: () => TumblerWasherIcon,
     getMarkerId: (p) => `${p.location}:${p.place_name}`,
+    getPlaceTitle: (p) => `${p.location} ${p.place_name}`.trim(),
+  },
+  AED: {
+    getIcon: (p) => getBuildingIcon(p.location),
+    getMarkerId: (p) => `aed:${p.location}`,
     getPlaceTitle: (p) => `${p.location} ${p.place_name}`.trim(),
   },
 };
