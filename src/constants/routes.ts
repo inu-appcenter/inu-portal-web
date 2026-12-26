@@ -204,6 +204,7 @@ export const ROUTES = {
     CAMPUS_MAP: "/admin/campus-map",
     DATA_VERIFY: "/admin/data-verify",
     COMMUNITY_BOTS: "/admin/community-bots",
+    BOARDS: "/admin/boards",
   },
 
 } as const;

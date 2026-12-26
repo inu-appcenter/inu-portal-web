@@ -1,6 +1,7 @@
 import tokenInstance from "./tokenInstance.ts";
 import { ApiResponse, Pagination } from "../types/common.ts";
 import {
+  AdminBoardCategory,
   AdminStatsData,
   ApiLogData,
   CommunityBotActivity,
@@ -431,6 +432,49 @@ export const deleteCommunityBotReply = async (
 ): Promise<ApiResponse<number>> => {
   const response = await tokenInstance.delete<ApiResponse<number>>(
     `/api/admin/community-bots/replies/${replyId}`,
+  );
+  return response.data;
+};
+
+export const getAdminCategories = async (): Promise<
+  ApiResponse<AdminBoardCategory[]>
+> => {
+  const response = await tokenInstance.get<ApiResponse<AdminBoardCategory[]>>(
+    "/api/admin/categories",
+  );
+  return response.data;
+};
+
+export const createAdminCategory = async (
+  name: string,
+): Promise<ApiResponse<AdminBoardCategory>> => {
+  const response = await tokenInstance.post<ApiResponse<AdminBoardCategory>>(
+    "/api/admin/categories",
+    { name },
+  );
+  return response.data;
+};
+
+export const renameAdminCategory = async (
+  id: number,
+  name: string,
+): Promise<ApiResponse<AdminBoardCategory>> => {
+  const response = await tokenInstance.patch<ApiResponse<AdminBoardCategory>>(
+    `/api/admin/categories/${id}`,
+    { name },
+  );
+  return response.data;
+};
+
+export const deleteAdminCategory = async (
+  id: number,
+  migrateTo?: string,
+): Promise<ApiResponse<null>> => {
+  const response = await tokenInstance.delete<ApiResponse<null>>(
+    `/api/admin/categories/${id}`,
+    {
+      params: migrateTo ? { migrateTo } : undefined,
+    },
   );
   return response.data;
 };
