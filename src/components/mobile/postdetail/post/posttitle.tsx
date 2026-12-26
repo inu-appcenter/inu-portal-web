@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import Icon from "@/components/common/Icon";
 import { formatTimeAgo } from "@/utils/date";
+import { resolveProfileImageUrl } from "@/utils/userInfo";
 
 interface PostTitleProps {
   id: number;
@@ -24,9 +25,8 @@ export default function PostTitle({
   writer,
   fireId = 1,
 }: PostTitleProps) {
-  const profileImgUrl = fireId
-    ? `https://portal.inuappcenter.kr/images/profile/${fireId}`
-    : "https://portal.inuappcenter.kr/images/profile/1";
+  const isAnonymous = fireId === -1 || writer === "익명";
+  const profileImgUrl = resolveProfileImageUrl(fireId, isAnonymous);
 
   return (
     <HeaderContainer>

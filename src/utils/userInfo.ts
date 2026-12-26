@@ -1,6 +1,19 @@
 import { UserInfo, UserInfoInput } from "@/types/members";
+import anonymousProfileImg from "@/resources/assets/illustrations/common/anonymous-profile.svg";
 
 export const DEFAULT_PROFILE_IMAGE_ID = 1;
+export const ANONYMOUS_PROFILE_IMAGE_ID = -1;
+
+export const resolveProfileImageUrl = (
+  fireId?: number | null,
+  isAnonymous?: boolean,
+): string => {
+  if (isAnonymous === true || fireId === ANONYMOUS_PROFILE_IMAGE_ID) {
+    return anonymousProfileImg;
+  }
+  const safeId = normalizeProfileImageId(fireId, DEFAULT_PROFILE_IMAGE_ID);
+  return `https://portal.inuappcenter.kr/images/profile/${safeId}`;
+};
 
 export const normalizeOptionalText = (
   value: string | null | undefined,

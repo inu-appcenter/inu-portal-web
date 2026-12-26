@@ -203,6 +203,7 @@ export const ROUTES = {
     SUGGESTION_DETAIL_PATTERN: "/admin/suggestions/:id",
     CAMPUS_MAP: "/admin/campus-map",
     DATA_VERIFY: "/admin/data-verify",
+    COMMUNITY_BOTS: "/admin/community-bots",
   },
 
 } as const;
