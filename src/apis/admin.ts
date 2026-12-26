@@ -361,6 +361,15 @@ export const createCommunityBot = async (
   return response.data;
 };
 
+export const seedDefaultCommunityBots = async (): Promise<
+  ApiResponse<CommunityBotProfile[]>
+> => {
+  const response = await tokenInstance.post<ApiResponse<CommunityBotProfile[]>>(
+    "/api/admin/community-bots/seed-defaults",
+  );
+  return response.data;
+};
+
 export const updateCommunityBot = async (
   botId: number,
   payload: CommunityBotPayload,

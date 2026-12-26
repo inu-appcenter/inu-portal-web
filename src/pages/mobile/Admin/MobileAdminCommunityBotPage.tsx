@@ -10,6 +10,7 @@ import {
   deleteCommunityBotReply,
   getCommunityBotActivity,
   getCommunityBots,
+  seedDefaultCommunityBots,
   toggleCommunityBot,
   updateCommunityBot,
 } from "@/apis/admin";
@@ -39,6 +40,7 @@ const MobileAdminCommunityBotPage = () => {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [seeding, setSeeding] = useState(false);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBot, setEditingBot] = useState<CommunityBotProfile | null>(null);
@@ -136,6 +138,18 @@ const MobileAdminCommunityBotPage = () => {
     }
   };
 
+  const handleSeedDefaults = async () => {
+    setSeeding(true);
+    try {
+      const res = await seedDefaultCommunityBots();
+      setBots(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      alert("기본 6종 페르소나 생성에 실패했어요.");
+    } finally {
+      setSeeding(false);
+    }
+  };
+
   const handleToggle = async (bot: CommunityBotProfile) => {
     try {
       await toggleCommunityBot(bot.id);
@@ -211,6 +225,13 @@ const MobileAdminCommunityBotPage = () => {
             >
               전체 스위치
             </SecondaryBtn>
+            <SecondaryBtn
+              type="button"
+              disabled={seeding}
+              onClick={handleSeedDefaults}
+            >
+              {seeding ? "생성 중..." : "기본 6종 생성"}
+            </SecondaryBtn>
             <PrimaryBtn type="button" onClick={openCreateModal}>
               새 봇 추가
             </PrimaryBtn>
@@ -248,9 +269,18 @@ const MobileAdminCommunityBotPage = () => {
         {!loading && !errorMsg && bots.length === 0 && (
           <StateBox>
             <div>등록된 커뮤니티 봇이 없습니다</div>
-            <PrimaryBtn type="button" onClick={openCreateModal}>
-              첫 봇 추가하기
-            </PrimaryBtn>
+            <TopActions>
+              <SecondaryBtn
+                type="button"
+                disabled={seeding}
+                onClick={handleSeedDefaults}
+              >
+                {seeding ? "생성 중..." : "기본 6종 생성"}
+              </SecondaryBtn>
+              <PrimaryBtn type="button" onClick={openCreateModal}>
+                첫 봇 추가하기
+              </PrimaryBtn>
+            </TopActions>
           </StateBox>
         )}
 
