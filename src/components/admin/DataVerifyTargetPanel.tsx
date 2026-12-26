@@ -1,6 +1,7 @@
 import { useState } from "react";
 import styled from "styled-components";
 
+import { DataVerificationTargetItem } from "@/apis/dataVerify";
 import {
   SkeletonCard,
   SkeletonStack,
@@ -9,11 +10,26 @@ import {
   useDataVerifyTargetsQuery,
   useSeedCampusMapTargetMutation,
   useTriggerDataVerifyMutation,
+  useUpdateDataVerifyTargetMutation,
 } from "@/hooks/useDataVerify";
 
 interface DataVerifyTargetPanelProps {
   onNotice?: (message: string) => void;
 }
+
+interface TargetEditState {
+  sourceSpecsJson: string;
+  intervalDays: string;
+  enabled: boolean;
+  deepVerifyEnabled: boolean;
+  deepVerifyMaxItems: string;
+}
+
+const RUN_STATUS_LABEL: Record<string, string> = {
+  COMPLETED: "완료",
+  SKIPPED_UNCHANGED: "변경 없음",
+  FAILED: "실패",
+};
 
 function formatDateTime(iso?: string | null): string {
   if (!iso) return "아직 실행 안 됨";
@@ -28,14 +44,27 @@ function formatDateTime(iso?: string | null): string {
   });
 }
 
+function createTargetEditState(target: DataVerificationTargetItem): TargetEditState {
+  return {
+    sourceSpecsJson: target.sourceSpecsJson ?? "",
+    intervalDays: String(target.intervalDays ?? 7),
+    enabled: target.enabled,
+    deepVerifyEnabled: Boolean(target.deepVerifyEnabled),
+    deepVerifyMaxItems: String(target.deepVerifyMaxItems ?? 3),
+  };
+}
+
 export default function DataVerifyTargetPanel({
   onNotice,
 }: DataVerifyTargetPanelProps) {
   const [forceRun, setForceRun] = useState(false);
+  const [editingKey, setEditingKey] = useState<string | null>(null);
+  const [editState, setEditState] = useState<TargetEditState | null>(null);
 
   const targetsQuery = useDataVerifyTargetsQuery();
   const seedMutation = useSeedCampusMapTargetMutation();
   const triggerMutation = useTriggerDataVerifyMutation();
+  const updateMutation = useUpdateDataVerifyTargetMutation();
 
   const handleSeed = async () => {
     try {
@@ -59,6 +88,56 @@ export default function DataVerifyTargetPanel({
       );
     } catch {
       onNotice?.("점검 요청을 보내지 못했어요. 서버 설정을 확인해주세요.");
+    }
+  };
+
+  const openEdit = (target: DataVerificationTargetItem) => {
+    setEditingKey(target.targetKey);
+    setEditState(createTargetEditState(target));
+  };
+
+  const handleSave = async (targetKey: string) => {
+    if (!editState) return;
+    const interval = Number(editState.intervalDays);
+    const maxItems = Number(editState.deepVerifyMaxItems);
+    if (!Number.isInteger(interval) || interval < 1 || interval > 365) {
+      onNotice?.("점검 주기는 1~365일 사이 정수로 입력해주세요.");
+      return;
+    }
+    if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > 5) {
+      onNotice?.("2단계 최대 확인 건수는 1~5 사이 정수로 입력해주세요.");
+      return;
+    }
+    const specsTrimmed = editState.sourceSpecsJson.trim();
+    if (specsTrimmed) {
+      try {
+        const parsed: unknown = JSON.parse(specsTrimmed);
+        if (!Array.isArray(parsed)) {
+          onNotice?.("출처 설정(sourceSpecsJson)은 JSON 배열이어야 해요.");
+          return;
+        }
+      } catch {
+        onNotice?.("출처 설정 JSON 형식을 다시 확인해주세요.");
+        return;
+      }
+    }
+
+    try {
+      await updateMutation.mutateAsync({
+        targetKey,
+        body: {
+          sourceSpecsJson: specsTrimmed,
+          intervalDays: interval,
+          enabled: editState.enabled,
+          deepVerifyEnabled: editState.deepVerifyEnabled,
+          deepVerifyMaxItems: maxItems,
+        },
+      });
+      setEditingKey(null);
+      setEditState(null);
+      onNotice?.("점검 타깃 설정을 저장했어요.");
+    } catch {
+      onNotice?.("타깃 설정 저장에 실패했어요.");
     }
   };
 
@@ -127,13 +206,26 @@ export default function DataVerifyTargetPanel({
                     {target.intervalDays}일
                   </MetaText>
                 </TitleGroup>
-                <PrimaryButton
-                  type="button"
-                  disabled={triggerMutation.isPending}
-                  onClick={() => void handleTrigger(target.targetKey)}
-                >
-                  지금 점검하기
-                </PrimaryButton>
+                <ActionGroup>
+                  <SecondaryButton
+                    type="button"
+                    disabled={updateMutation.isPending}
+                    onClick={() =>
+                      editingKey === target.targetKey
+                        ? (setEditingKey(null), setEditState(null))
+                        : openEdit(target)
+                    }
+                  >
+                    {editingKey === target.targetKey ? "닫기" : "설정 수정"}
+                  </SecondaryButton>
+                  <PrimaryButton
+                    type="button"
+                    disabled={triggerMutation.isPending}
+                    onClick={() => void handleTrigger(target.targetKey)}
+                  >
+                    지금 점검하기
+                  </PrimaryButton>
+                </ActionGroup>
               </CardHeader>
 
               <DetailGrid>
@@ -141,6 +233,28 @@ export default function DataVerifyTargetPanel({
                   <DetailLabel>경로 패턴</DetailLabel>
                   <DetailValue>{target.sourcePathPattern}</DetailValue>
                 </DetailRow>
+                <DetailRow>
+                  <DetailLabel>2단계 검증</DetailLabel>
+                  <DetailValue>
+                    {target.deepVerifyEnabled
+                      ? `사용 (최대 ${target.deepVerifyMaxItems ?? 3}건)`
+                      : "미사용"}
+                  </DetailValue>
+                </DetailRow>
+                <DetailRow>
+                  <DetailLabel>최근 실행</DetailLabel>
+                  <DetailValue>
+                    {target.lastRunStatus
+                      ? `${RUN_STATUS_LABEL[target.lastRunStatus] ?? target.lastRunStatus} · ${formatDateTime(target.lastRunAt)}`
+                      : "기록 없음"}
+                  </DetailValue>
+                </DetailRow>
+                {target.lastErrorDetail && (
+                  <DetailRow>
+                    <DetailLabel>최근 오류</DetailLabel>
+                    <ErrorText>{target.lastErrorDetail}</ErrorText>
+                  </DetailRow>
+                )}
                 <DetailRow>
                   <DetailLabel>마지막 점검</DetailLabel>
                   <DetailValue>{formatDateTime(target.lastVerifiedAt)}</DetailValue>
@@ -154,6 +268,101 @@ export default function DataVerifyTargetPanel({
                   </DetailValue>
                 </DetailRow>
               </DetailGrid>
+
+              {editingKey === target.targetKey && editState && (
+                <EditPanel>
+                  <FieldRow>
+                    <CheckboxLabel>
+                      <input
+                        type="checkbox"
+                        checked={editState.enabled}
+                        onChange={(e) =>
+                          setEditState({ ...editState, enabled: e.target.checked })
+                        }
+                      />
+                      <span>자동 점검 사용</span>
+                    </CheckboxLabel>
+                    <CheckboxLabel>
+                      <input
+                        type="checkbox"
+                        checked={editState.deepVerifyEnabled}
+                        onChange={(e) =>
+                          setEditState({
+                            ...editState,
+                            deepVerifyEnabled: e.target.checked,
+                          })
+                        }
+                      />
+                      <span>2단계 심층 확인 사용</span>
+                    </CheckboxLabel>
+                  </FieldRow>
+
+                  <InputGrid>
+                    <FieldGroup>
+                      <FieldLabel>점검 주기(일)</FieldLabel>
+                      <SmallInput
+                        type="number"
+                        min={1}
+                        max={365}
+                        value={editState.intervalDays}
+                        onChange={(e) =>
+                          setEditState({ ...editState, intervalDays: e.target.value })
+                        }
+                      />
+                    </FieldGroup>
+                    <FieldGroup>
+                      <FieldLabel>2단계 최대 건수</FieldLabel>
+                      <SmallInput
+                        type="number"
+                        min={1}
+                        max={5}
+                        value={editState.deepVerifyMaxItems}
+                        onChange={(e) =>
+                          setEditState({
+                            ...editState,
+                            deepVerifyMaxItems: e.target.value,
+                          })
+                        }
+                      />
+                    </FieldGroup>
+                  </InputGrid>
+
+                  <FieldGroup>
+                    <FieldLabel>출처 설정 (sourceSpecsJson)</FieldLabel>
+                    <JsonArea
+                      rows={4}
+                      value={editState.sourceSpecsJson}
+                      onChange={(e) =>
+                        setEditState({
+                          ...editState,
+                          sourceSpecsJson: e.target.value,
+                        })
+                      }
+                      placeholder='[{"pathPatterns":["%/inu/642/subview.do"],"maxPages":1},{"searchQueries":["건물별 복지시설","생협 매장"],"minScore":0.35,"maxAgeDays":180,"maxPages":4}]'
+                    />
+                  </FieldGroup>
+
+                  <ActionGroup>
+                    <PrimaryButton
+                      type="button"
+                      disabled={updateMutation.isPending}
+                      onClick={() => void handleSave(target.targetKey)}
+                    >
+                      설정 저장
+                    </PrimaryButton>
+                    <SecondaryButton
+                      type="button"
+                      disabled={updateMutation.isPending}
+                      onClick={() => {
+                        setEditingKey(null);
+                        setEditState(null);
+                      }}
+                    >
+                      취소
+                    </SecondaryButton>
+                  </ActionGroup>
+                </EditPanel>
+              )}
             </TargetCard>
           ))}
         </CardList>
@@ -325,4 +534,71 @@ const RetryButton = styled.button`
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+`;
+
+const ActionGroup = styled.div`
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+`;
+
+const ErrorText = styled.span`
+  color: var(--text-error);
+  word-break: break-word;
+`;
+
+const EditPanel = styled.div`
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`;
+
+const FieldRow = styled.div`
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+`;
+
+const InputGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+`;
+
+const FieldGroup = styled.label`
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+`;
+
+const FieldLabel = styled.span`
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+`;
+
+const SmallInput = styled.input`
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 13px;
+`;
+
+const JsonArea = styled.textarea`
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.45;
+  resize: vertical;
 `;
