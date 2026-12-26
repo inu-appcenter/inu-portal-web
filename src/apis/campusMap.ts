@@ -325,6 +325,14 @@ function parseOfficialPhone(attributes: Record<string, unknown>): string | null 
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function parseAedLocations(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is string => typeof item === "string")
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
 export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
   const tab = mapServerCategoryToTab(dto?.category);
   const attributes =
@@ -367,6 +375,7 @@ export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
 
   const floors = tab === "학교" ? parseBuildingFloors(attributes.floors) : [];
   const officialPhone = parseOfficialPhone(attributes);
+  const aedLocations = tab === "학교" ? parseAedLocations(attributes.aedLocations) : [];
 
   const imageUrls = Array.isArray(dto?.imageUrls)
     ? dto.imageUrls.filter((u): u is string => typeof u === "string" && u.trim().length > 0)
@@ -379,7 +388,7 @@ export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
     title,
     subtitle,
     campus,
-    searchText: buildSearchText(place, title, subtitle, floors, officialPhone),
+    searchText: buildSearchText(place, title, subtitle, floors, officialPhone, aedLocations),
     placeId: dto?.id,
     currentVersion: dto?.currentVersion ?? 1,
     lastEditorNickname: dto?.lastEditorNickname ?? undefined,
@@ -387,6 +396,7 @@ export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
     imageUrls: imageUrls.map(resolveCampusPlaceImageUrl),
     floors,
     officialPhone,
+    aedLocations,
     source: "server",
     rawAttributes: attributes,
     serverCategory: dto?.category ?? "ETC",

@@ -111,6 +111,7 @@ export function createFormValuesFromEntry(entry: CampusPlaceEntry): PlaceFormVal
 export function mapTabToServerCategory(tab: TabType): ServerCampusPlaceCategory {
   switch (tab) {
     case "학교":
+    case "AED":
       return "BUILDING";
     case "휴게실":
       return "RESTROOM";

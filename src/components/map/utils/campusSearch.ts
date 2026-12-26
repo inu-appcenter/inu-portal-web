@@ -41,6 +41,7 @@ export interface CampusPlaceEntry {
   imageUrls?: string[];
   floors?: CampusBuildingFloor[];
   officialPhone?: string | null;
+  aedLocations?: string[];
   source?: "server" | "local";
   rawAttributes?: Record<string, unknown>;
   serverCategory?: string;
@@ -73,6 +74,7 @@ const TAB_PLACES_MAP: Record<TabType, Place[]> = {
   카페: cafePlaces,
   식당: restaurantPlaces,
   텀블러: tumblerPlaces,
+  AED: [],
 };
 
 function resolveCampus(place: Place): "송도캠퍼스" | "미추홀캠퍼스" | "제물포캠퍼스" | null {
@@ -120,6 +122,11 @@ export function buildTitleAndSubtitle(
         title: `${place.location} ${place.place_name}`.trim(),
         subtitle: "텀블러 세척기",
       };
+    case "AED":
+      return {
+        title: `${place.location} ${place.place_name}`.trim(),
+        subtitle: "자동심장충격기",
+      };
   }
 }
 
@@ -129,11 +136,16 @@ export function buildSearchText(
   subtitle: string,
   floors?: CampusBuildingFloor[],
   officialPhone?: string | null,
+  aedLocations?: string[],
 ): string {
   const floorTokens = (floors ?? []).flatMap((floor) => [
     floor.floor,
     ...floor.rooms.flatMap((room) => [room.room, room.name]),
   ]);
+  const aedTokens =
+    aedLocations && aedLocations.length > 0
+      ? ["자동심장충격기", "aed", ...aedLocations]
+      : [];
 
   const parts: string[] = [
     title,
@@ -148,6 +160,7 @@ export function buildSearchText(
     officialPhone ?? "",
     ...(place.schoolPlaceInfo?.map((dept) => dept.name) ?? []),
     ...floorTokens,
+    ...aedTokens,
   ];
 
   return parts.join(" ").toLowerCase().replace(/\s+/g, " ").trim();
@@ -176,6 +189,7 @@ const ENTRIES_BY_TAB: Record<TabType, CampusPlaceEntry[]> = {
   카페: createEntriesForTab("카페"),
   식당: createEntriesForTab("식당"),
   텀블러: createEntriesForTab("텀블러"),
+  AED: [],
 };
 
 const ALL_CAMPUS_ENTRIES: CampusPlaceEntry[] = [
@@ -191,6 +205,23 @@ export function getEntriesByTab(
   campusFilter: CampusFilterType = "전체",
   sourceEntries?: CampusPlaceEntry[],
 ): CampusPlaceEntry[] {
+  if (tab === "AED") {
+    const schoolEntries = sourceEntries
+      ? sourceEntries.filter((entry) => entry.tab === "학교")
+      : ENTRIES_BY_TAB.학교;
+    const withAed = schoolEntries
+      .filter((entry) => (entry.aedLocations?.length ?? 0) > 0)
+      .map((entry) => ({
+        ...entry,
+        id: `aed:${entry.id}`,
+        tab: "AED" as const,
+        subtitle: (entry.aedLocations ?? []).join(" · "),
+      }));
+    if (campusFilter === "전체") {
+      return withAed;
+    }
+    return withAed.filter((entry) => entry.campus === campusFilter);
+  }
   const entries = sourceEntries
     ? sourceEntries.filter((entry) => entry.tab === tab)
     : ENTRIES_BY_TAB[tab];

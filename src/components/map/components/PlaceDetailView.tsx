@@ -65,9 +65,11 @@ const PlaceDetailView = ({
     : null;
 
   const directionsUrl = getKakaoMapDirectionsUrl(place, title);
+  const isBuildingTab = tab === "학교" || tab === "AED";
   const departments = place.schoolPlaceInfo ?? [];
   const restInfo = place.restareaInfo;
-  const floors = tab === "학교" ? (entry.floors ?? []) : [];
+  const floors = isBuildingTab ? (entry.floors ?? []) : [];
+  const aedLocations = isBuildingTab ? (entry.aedLocations ?? []) : [];
   const officialPhone = entry.officialPhone?.trim() || null;
   const dialNumber = officialPhone ? officialPhone.replace(/[^0-9+]/g, "") : "";
   const canDialPhone = /[0-9]/.test(dialNumber);
@@ -85,7 +87,7 @@ const PlaceDetailView = ({
     : [];
 
   const hasDetailContent =
-    (tab === "학교" && (departments.length > 0 || floors.length > 0)) ||
+    (isBuildingTab && (departments.length > 0 || floors.length > 0 || aedLocations.length > 0)) ||
     (tab === "휴게실" && restSpecs.length > 0) ||
     Boolean(officialPhone) ||
     place.note.trim().length > 0;
@@ -142,7 +144,7 @@ const PlaceDetailView = ({
           </HeaderTextGroup>
         </HeaderBlock>
 
-        {tab === "학교" && departments.length > 0 && (
+        {isBuildingTab && departments.length > 0 && (
           <Section>
             <SectionTitle>학과</SectionTitle>
             <DepartmentGrid>
@@ -201,7 +203,18 @@ const PlaceDetailView = ({
           </Section>
         )}
 
-        {tab === "학교" && floors.length > 0 && activeFloor && (
+        {isBuildingTab && aedLocations.length > 0 && (
+          <Section>
+            <SectionTitle>자동심장충격기</SectionTitle>
+            <BadgeRow>
+              {aedLocations.map((location, index) => (
+                <MetaBadge key={`${location}-${index}`}>{location}</MetaBadge>
+              ))}
+            </BadgeRow>
+          </Section>
+        )}
+
+        {isBuildingTab && floors.length > 0 && activeFloor && (
           <Section>
             <SectionTitle>층별 안내</SectionTitle>
             <FloorTabs role="tablist" aria-label="층 선택">
