@@ -164,7 +164,7 @@ function createTargetEditState(target: DataVerificationTargetItem): TargetEditSt
   return {
     strategy:
       target.strategy === "ENTITY_DRIVEN" ? "ENTITY_DRIVEN" : "CORPUS_SOURCE",
-    batchSize: String(target.batchSize ?? 12),
+    batchSize: String(target.batchSize ?? 100),
     pathPatternsText: Array.from(new Set(pathPatterns)).join("\n"),
     searchQueriesText: Array.from(new Set(searchQueries)).join("\n"),
     minScore,
@@ -230,8 +230,8 @@ export default function DataVerifyTargetPanel({
       onNotice?.("점검 주기는 1~365일 사이 정수로 입력해주세요.");
       return;
     }
-    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 20) {
-      onNotice?.("1회 순환 점검 개수는 1~20 사이 정수로 입력해주세요.");
+    if (!Number.isInteger(batchSize) || batchSize < 1 || batchSize > 100) {
+      onNotice?.("1회 순환 점검 개수는 1~100 사이 정수로 입력해주세요.");
       return;
     }
     if (!Number.isInteger(maxItems) || maxItems < 1 || maxItems > 5) {
@@ -529,11 +529,11 @@ export default function DataVerifyTargetPanel({
                     </FieldGroup>
                     {editState.strategy === "ENTITY_DRIVEN" ? (
                       <FieldGroup>
-                        <FieldLabel>1회 순환 점검 개수 (1~20)</FieldLabel>
+                        <FieldLabel>1회 순환 점검 개수 (1~100)</FieldLabel>
                         <SmallInput
                           type="number"
                           min={1}
-                          max={20}
+                          max={100}
                           value={editState.batchSize}
                           onChange={(e) =>
                             setEditState({ ...editState, batchSize: e.target.value })
