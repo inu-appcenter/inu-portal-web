@@ -23,6 +23,7 @@ import {
   buildCategoryChips,
   formatSlotsToTimeStr,
   getDefaultPinnedMajors,
+  migratePinnedMajors,
   removeChipFromFilters,
 } from "@/components/mobile/timetable/filter/courseFilterModel";
 import type {
@@ -75,7 +76,7 @@ const CourseFilterPanel = ({
       const saved = localStorage.getItem(PINNED_MAJORS_STORAGE_KEY);
       if (saved) {
         hasStoredPinnedMajorsRef.current = true;
-        return JSON.parse(saved);
+        return migratePinnedMajors(JSON.parse(saved));
       }
     } catch (e) {
       console.error("즐겨찾기 전공 복원 오류:", e);
