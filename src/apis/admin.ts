@@ -3,6 +3,9 @@ import { ApiResponse, Pagination } from "../types/common.ts";
 import {
   AdminStatsData,
   ApiLogData,
+  CommunityBotActivity,
+  CommunityBotPayload,
+  CommunityBotProfile,
   FcmAdminLogData,
   FcmSendRequest,
   MemberLogData,
@@ -337,6 +340,72 @@ export const reindexSearchDomain = async (
     console.error(`도메인(${domain}) 재색인 요청 실패:`, error);
     throw new Error(`${domain} 도메인 재색인에 실패했습니다.`);
   }
+};
+
+export const getCommunityBots = async (): Promise<
+  ApiResponse<CommunityBotProfile[]>
+> => {
+  const response = await tokenInstance.get<ApiResponse<CommunityBotProfile[]>>(
+    "/api/admin/community-bots",
+  );
+  return response.data;
+};
+
+export const createCommunityBot = async (
+  payload: CommunityBotPayload,
+): Promise<ApiResponse<CommunityBotProfile>> => {
+  const response = await tokenInstance.post<ApiResponse<CommunityBotProfile>>(
+    "/api/admin/community-bots",
+    payload,
+  );
+  return response.data;
+};
+
+export const updateCommunityBot = async (
+  botId: number,
+  payload: CommunityBotPayload,
+): Promise<ApiResponse<CommunityBotProfile>> => {
+  const response = await tokenInstance.put<ApiResponse<CommunityBotProfile>>(
+    `/api/admin/community-bots/${botId}`,
+    payload,
+  );
+  return response.data;
+};
+
+export const toggleCommunityBot = async (
+  botId: number,
+): Promise<ApiResponse<CommunityBotProfile>> => {
+  const response = await tokenInstance.patch<ApiResponse<CommunityBotProfile>>(
+    `/api/admin/community-bots/${botId}/toggle`,
+  );
+  return response.data;
+};
+
+export const getCommunityBotActivity = async (
+  botId: number,
+): Promise<ApiResponse<CommunityBotActivity>> => {
+  const response = await tokenInstance.get<ApiResponse<CommunityBotActivity>>(
+    `/api/admin/community-bots/${botId}/activity`,
+  );
+  return response.data;
+};
+
+export const deleteCommunityBotPost = async (
+  postId: number,
+): Promise<ApiResponse<number>> => {
+  const response = await tokenInstance.delete<ApiResponse<number>>(
+    `/api/admin/community-bots/posts/${postId}`,
+  );
+  return response.data;
+};
+
+export const deleteCommunityBotReply = async (
+  replyId: number,
+): Promise<ApiResponse<number>> => {
+  const response = await tokenInstance.delete<ApiResponse<number>>(
+    `/api/admin/community-bots/replies/${replyId}`,
+  );
+  return response.data;
 };
 
 

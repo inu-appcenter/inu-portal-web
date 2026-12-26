@@ -121,6 +121,14 @@ const MobileAdminPage = () => {
       color: "var(--interactive-primary)",
       isExternal: false,
     },
+    {
+      label: "커뮤니티 봇 관리",
+      path: ROUTES.ADMIN.COMMUNITY_BOTS,
+      description: "페르소나별 활성/비활성, 말투·일일 상한 설정 및 작성 글·댓글 관리",
+      icon: (size: number) => <Bot size={size} color="var(--text-inverse)" />,
+      color: "var(--interactive-primary)",
+      isExternal: false,
+    },
   ];
 
   const [stats, setStats] = useState({

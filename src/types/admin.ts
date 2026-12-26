@@ -189,3 +189,52 @@ export interface AdminStatsData {
   /** 2단계(Mixpanel 연동)에서 구조가 정해진다 */
   mixpanel: StatsSourceResult<unknown>;
 }
+
+export interface CommunityBotProfile {
+  id: number;
+  code: string;
+  displayName: string;
+  personaRole: string;
+  tonePrompt: string;
+  preferredCategories: string;
+  dailyPostLimit: number;
+  dailyReplyLimit: number;
+  enabled: boolean;
+  allowBotSeedReply: boolean;
+  memberId: number;
+  todayPostCount: number;
+  todayReplyCount: number;
+  totalPostCount: number;
+  totalReplyCount: number;
+  updatedAt: string;
+}
+
+export interface CommunityBotPayload {
+  code?: string;
+  displayName: string;
+  personaRole: string;
+  tonePrompt: string;
+  preferredCategories: string;
+  dailyPostLimit: number;
+  dailyReplyLimit: number;
+  enabled: boolean;
+  allowBotSeedReply: boolean;
+}
+
+export interface CommunityBotActivityItem {
+  type: "POST" | "REPLY" | "RE_REPLY";
+  id: number;
+  postId: number | null;
+  category: string;
+  title: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface CommunityBotActivity {
+  botId: number;
+  code: string;
+  displayName: string;
+  posts: CommunityBotActivityItem[];
+  replies: CommunityBotActivityItem[];
+}
