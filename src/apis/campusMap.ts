@@ -5,6 +5,8 @@ import { MAP_TAB_CONFIG, TabType } from "@/components/map/constants/mapConfig";
 import {
   buildSearchText,
   buildTitleAndSubtitle,
+  CampusBuildingFloor,
+  CampusBuildingRoom,
   CampusPlaceEntry,
 } from "@/components/map/utils/campusSearch";
 
@@ -17,7 +19,7 @@ export type ServerCampusPlaceCategory =
   | "TUMBLER"
   | "ETC";
 
-export type ServerCampusType = "SONGDO" | "MICHUHOL" | null;
+export type ServerCampusType = "SONGDO" | "MICHUHOL" | "JEMULPO" | null;
 
 export type RevisionActionType = "CREATE" | "UPDATE" | "ROLLBACK" | "ARCHIVE" | "RESTORE";
 
@@ -183,6 +185,7 @@ function mapServerCategoryToPlaceCategory(
       subCategory === "남녀공용 휴게실" ||
       subCategory === "송도캠퍼스" ||
       subCategory === "미추홀캠퍼스" ||
+      subCategory === "제물포캠퍼스" ||
       subCategory === "카페" ||
       subCategory === "식당" ||
       subCategory === "편의점" ||
@@ -206,6 +209,7 @@ function mapServerCategoryToPlaceCategory(
     case "BUILDING":
     case "ETC":
     default:
+      if (campus === "JEMULPO") return "제물포캠퍼스";
       return campus === "MICHUHOL" ? "미추홀캠퍼스" : "송도캠퍼스";
   }
 }
@@ -290,6 +294,37 @@ function parseRestAreaInfo(
   };
 }
 
+function parseBuildingFloors(raw: unknown): CampusBuildingFloor[] {
+  if (!Array.isArray(raw)) return [];
+  const floors: CampusBuildingFloor[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== "object") continue;
+    const obj = item as { floor?: unknown; rooms?: unknown };
+    const floor = typeof obj.floor === "string" ? obj.floor.trim() : "";
+    if (!floor || !Array.isArray(obj.rooms)) continue;
+    const rooms: CampusBuildingRoom[] = [];
+    for (const rawRoom of obj.rooms) {
+      if (!rawRoom || typeof rawRoom !== "object") continue;
+      const roomObj = rawRoom as { room?: unknown; name?: unknown };
+      const room = typeof roomObj.room === "string" ? roomObj.room.trim() : "";
+      const name = typeof roomObj.name === "string" ? roomObj.name.trim() : "";
+      if (!room && !name) continue;
+      rooms.push({ room, name });
+    }
+    if (rooms.length > 0) {
+      floors.push({ floor, rooms });
+    }
+  }
+  return floors;
+}
+
+function parseOfficialPhone(attributes: Record<string, unknown>): string | null {
+  const raw = attributes.phone;
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
   const tab = mapServerCategoryToTab(dto?.category);
   const attributes =
@@ -321,12 +356,17 @@ export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
   const { title, subtitle } = buildTitleAndSubtitle(tab, place);
   const markerKey = MAP_TAB_CONFIG[tab].getMarkerId(place);
   const id = dto?.id != null ? `server:${dto.id}` : `server:${tab}:${markerKey}:${name}`;
-  const campus: "송도캠퍼스" | "미추홀캠퍼스" | null =
-    dto?.campus === "MICHUHOL" || placeCategory === "미추홀캠퍼스"
-      ? "미추홀캠퍼스"
-      : dto?.campus === "SONGDO" || placeCategory === "송도캠퍼스"
-        ? "송도캠퍼스"
-        : null;
+  const campus: "송도캠퍼스" | "미추홀캠퍼스" | "제물포캠퍼스" | null =
+    dto?.campus === "JEMULPO" || placeCategory === "제물포캠퍼스"
+      ? "제물포캠퍼스"
+      : dto?.campus === "MICHUHOL" || placeCategory === "미추홀캠퍼스"
+        ? "미추홀캠퍼스"
+        : dto?.campus === "SONGDO" || placeCategory === "송도캠퍼스"
+          ? "송도캠퍼스"
+          : null;
+
+  const floors = tab === "학교" ? parseBuildingFloors(attributes.floors) : [];
+  const officialPhone = parseOfficialPhone(attributes);
 
   const imageUrls = Array.isArray(dto?.imageUrls)
     ? dto.imageUrls.filter((u): u is string => typeof u === "string" && u.trim().length > 0)
@@ -339,12 +379,14 @@ export function adaptCampusPlaceDto(dto: CampusPlaceDto): CampusPlaceEntry {
     title,
     subtitle,
     campus,
-    searchText: buildSearchText(place, title, subtitle),
+    searchText: buildSearchText(place, title, subtitle, floors, officialPhone),
     placeId: dto?.id,
     currentVersion: dto?.currentVersion ?? 1,
     lastEditorNickname: dto?.lastEditorNickname ?? undefined,
     updatedAt: dto?.updatedAt ?? undefined,
     imageUrls: imageUrls.map(resolveCampusPlaceImageUrl),
+    floors,
+    officialPhone,
     source: "server",
     rawAttributes: attributes,
     serverCategory: dto?.category ?? "ETC",

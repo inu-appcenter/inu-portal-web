@@ -67,6 +67,13 @@ const PlaceDetailView = ({
   const directionsUrl = getKakaoMapDirectionsUrl(place, title);
   const departments = place.schoolPlaceInfo ?? [];
   const restInfo = place.restareaInfo;
+  const floors = tab === "학교" ? (entry.floors ?? []) : [];
+  const officialPhone = entry.officialPhone?.trim() || null;
+  const dialNumber = officialPhone ? officialPhone.replace(/[^0-9+]/g, "") : "";
+  const canDialPhone = /[0-9]/.test(dialNumber);
+  const [selectedFloor, setSelectedFloor] = useState<string>("");
+  const activeFloor =
+    floors.find((f) => f.floor === selectedFloor) ?? floors[0] ?? null;
 
   const restSpecs = restInfo
     ? [
@@ -78,8 +85,9 @@ const PlaceDetailView = ({
     : [];
 
   const hasDetailContent =
-    (tab === "학교" && departments.length > 0) ||
+    (tab === "학교" && (departments.length > 0 || floors.length > 0)) ||
     (tab === "휴게실" && restSpecs.length > 0) ||
+    Boolean(officialPhone) ||
     place.note.trim().length > 0;
 
   const showCategoryBadge = Boolean(place.category && place.category !== subtitle);
@@ -179,6 +187,48 @@ const PlaceDetailView = ({
                 </SpecCell>
               ))}
             </SpecGrid>
+          </Section>
+        )}
+
+        {officialPhone && (
+          <Section>
+            <SectionTitle>대표 전화</SectionTitle>
+            {canDialPhone ? (
+              <PhoneLink href={`tel:${dialNumber}`}>{officialPhone}</PhoneLink>
+            ) : (
+              <NoteText>{officialPhone}</NoteText>
+            )}
+          </Section>
+        )}
+
+        {tab === "학교" && floors.length > 0 && activeFloor && (
+          <Section>
+            <SectionTitle>층별 안내</SectionTitle>
+            <FloorTabs role="tablist" aria-label="층 선택">
+              {floors.map((floor) => {
+                const isActive = floor.floor === activeFloor.floor;
+                return (
+                  <FloorTabButton
+                    key={floor.floor}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    $active={isActive}
+                    onClick={() => setSelectedFloor(floor.floor)}
+                  >
+                    {floor.floor}
+                  </FloorTabButton>
+                );
+              })}
+            </FloorTabs>
+            <RoomList role="tabpanel" aria-label={`${activeFloor.floor} 호실 목록`}>
+              {activeFloor.rooms.map((room, index) => (
+                <RoomRow key={`${activeFloor.floor}-${room.room}-${room.name}-${index}`}>
+                  <RoomNumber>{room.room || "-"}</RoomNumber>
+                  <RoomName>{room.name || "시설"}</RoomName>
+                </RoomRow>
+              ))}
+            </RoomList>
           </Section>
         )}
 
@@ -641,4 +691,87 @@ const WikiFooterLink = styled.button`
 const FooterDot = styled.span`
   font-size: 12px;
   color: var(--text-disabled);
+`;
+
+const PhoneLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  width: fit-content;
+
+  &:active {
+    background: var(--bg-muted);
+  }
+`;
+
+const FloorTabs = styled.div`
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+`;
+
+const FloorTabButton = styled.button<{ $active: boolean }>`
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid ${({ $active }) => ($active ? "var(--interactive-primary)" : "var(--border-default)")};
+  background: ${({ $active }) => ($active ? "var(--interactive-primary)" : "var(--bg-base)")};
+  color: ${({ $active }) => ($active ? "#FFFFFF" : "var(--text-secondary)")};
+  font-size: 13px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+`;
+
+const RoomList = styled.div`
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+`;
+
+const RoomRow = styled.div`
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-default);
+  align-items: baseline;
+
+  &:last-child {
+    border-bottom: none;
+  }
+`;
+
+const RoomNumber = styled.span`
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+`;
+
+const RoomName = styled.span`
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;

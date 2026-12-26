@@ -21,6 +21,7 @@ import {
   CampusCoord,
   CampusFilterType,
   CampusPlaceEntry,
+  JEMULPO_COORD,
   MICHUHOL_COORD,
   SONGDO_COORD,
   findSchoolEntryByRoom,
@@ -193,9 +194,11 @@ export default function MobileCampusPage() {
       }
 
       const targetCoord =
-        tab === "학교" && campusFilter === "미추홀캠퍼스"
-          ? MICHUHOL_COORD
-          : SONGDO_COORD;
+        tab === "학교" && campusFilter === "제물포캠퍼스"
+          ? JEMULPO_COORD
+          : tab === "학교" && campusFilter === "미추홀캠퍼스"
+            ? MICHUHOL_COORD
+            : SONGDO_COORD;
       moveToCoord(targetCoord, true);
     },
     [campusFilter, isDesktop, map, moveToCoord],
@@ -212,7 +215,11 @@ export default function MobileCampusPage() {
       }
 
       moveToCoord(
-        filter === "미추홀캠퍼스" ? MICHUHOL_COORD : SONGDO_COORD,
+        filter === "제물포캠퍼스"
+          ? JEMULPO_COORD
+          : filter === "미추홀캠퍼스"
+            ? MICHUHOL_COORD
+            : SONGDO_COORD,
         true,
       );
     },

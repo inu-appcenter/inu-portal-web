@@ -21,6 +21,7 @@ const CAMPUS_FILTER_OPTIONS: readonly { id: CampusFilterType; label: string }[] 
   { id: "전체", label: "전체" },
   { id: "송도캠퍼스", label: "송도" },
   { id: "미추홀캠퍼스", label: "미추홀" },
+  { id: "제물포캠퍼스", label: "제물포" },
 ] as const;
 
 interface MapSearchHeaderProps {
