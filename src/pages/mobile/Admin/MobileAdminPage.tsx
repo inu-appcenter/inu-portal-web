@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import { Activity, BarChart3, Flag, ArrowRight, Bot, Bus, Search, MessageSquare, MapPin, ClipboardCheck } from "lucide-react";
+import { Activity, BarChart3, Flag, ArrowRight, Bot, Bus, Search, MessageSquare, MapPin, ClipboardCheck, LayoutList } from "lucide-react";
 
 import Icon from "@/components/common/Icon";
 import { ROUTES } from "@/constants/routes";
@@ -126,6 +126,14 @@ const MobileAdminPage = () => {
       path: ROUTES.ADMIN.COMMUNITY_BOTS,
       description: "페르소나별 활성/비활성, 말투·일일 상한 설정 및 작성 글·댓글 관리",
       icon: (size: number) => <Bot size={size} color="var(--text-inverse)" />,
+      color: "var(--interactive-primary)",
+      isExternal: false,
+    },
+    {
+      label: "커뮤니티 게시판 관리",
+      path: ROUTES.ADMIN.BOARDS,
+      description: "게시판 추가, 이름 변경, 삭제 및 기존 글 이관",
+      icon: (size: number) => <LayoutList size={size} color="var(--text-inverse)" />,
       color: "var(--interactive-primary)",
       isExternal: false,
     },

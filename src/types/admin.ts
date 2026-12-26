@@ -238,3 +238,9 @@ export interface CommunityBotActivity {
   posts: CommunityBotActivityItem[];
   replies: CommunityBotActivityItem[];
 }
+
+export interface AdminBoardCategory {
+  id: number;
+  name: string;
+  postCount: number;
+}
