@@ -17,6 +17,7 @@ import { countActiveFilters } from "@/components/mobile/timetable/filter/courseF
 import { mapFilterToOfferingFilters } from "@/utils/courseSearchResult";
 import CourseResultList from "@/components/mobile/timetable/CourseResultList";
 import type { CourseResult } from "@/components/mobile/timetable/CourseResultList";
+import type { Term } from "@/types/timetables";
 
 export type { CourseResult };
 
@@ -74,6 +75,8 @@ interface MobileCourseSearchSheetProps {
   hasNextPage?: boolean;
   fetchNextPage?: () => void;
   isFetchingNextPage?: boolean;
+  year?: number;
+  term?: Term | number | string;
 }
 
 const MobileCourseSearchSheet = ({
@@ -92,6 +95,8 @@ const MobileCourseSearchSheet = ({
   hasNextPage,
   fetchNextPage,
   isFetchingNextPage,
+  year,
+  term,
 }: MobileCourseSearchSheetProps) => {
   const navigate = useNavigate();
   const [isAnimating, setIsAnimating] = useState(false);
@@ -387,6 +392,8 @@ const MobileCourseSearchSheet = ({
                 hasNextPage={hasNextPage}
                 fetchNextPage={fetchNextPage}
                 isFetchingNextPage={isFetchingNextPage}
+                year={year}
+                term={term}
               />
             </SheetContentWrapper>
           </CourseSheetScrollableContent>
