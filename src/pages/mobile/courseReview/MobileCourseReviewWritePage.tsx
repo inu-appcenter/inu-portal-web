@@ -18,6 +18,7 @@ import { useLeaveConfirm } from "@/hooks/useLeaveConfirm";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { pickCurrentSemester } from "@/utils/semester";
 import {
+  buildCourseReviewListUrl,
   normalizeCourseReviewTerm,
   parseCourseReviewWriteParams,
   termNumberToTerm,
@@ -120,10 +121,15 @@ export default function MobileCourseReviewWritePage() {
   const [year, setYear] = useState<number>(initialYear);
   const [term, setTerm] = useState<number>(initialTerm);
 
+  const offeringFilters = useMemo(
+    () => (courseTitle !== "강의평 작성" ? { keyword: courseTitle } : undefined),
+    [courseTitle],
+  );
+
   const { courseOfferings, isLoading: isOfferingsLoading } = useCourseOfferings(
     year,
     termNumberToTerm(term),
-    undefined,
+    offeringFilters,
     { enabled: isLoggedIn && !routeParams.professor },
   );
 
@@ -279,7 +285,16 @@ export default function MobileCourseReviewWritePage() {
           setIsSubmitConfirmOpen(false);
           leaveConfirm.allowLeave();
           showToast("강의평이 등록되었어요");
-          navigate(ROUTES.COURSE.REVIEW(courseId), { replace: true });
+          navigate(
+            buildCourseReviewListUrl(courseId, {
+              courseName: courseTitle,
+              professorName: professor,
+              year,
+              term,
+              courseOfferingId,
+            }),
+            { replace: true },
+          );
         },
         onError: (err: any) => {
           setIsSubmitConfirmOpen(false);

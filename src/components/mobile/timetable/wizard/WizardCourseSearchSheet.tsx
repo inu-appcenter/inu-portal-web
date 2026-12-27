@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { buildSyllabusPath } from "@/utils/syllabus";
 import { showToast } from "@/stores/useToastStore";
 import styled from "styled-components";
@@ -88,12 +89,13 @@ const openLectureReview = (
   }
 
   if (row.courseId) {
-    navigate(ROUTES.COURSE.REVIEW(row.courseId), {
-      state: {
+    navigate(
+      buildCourseReviewListUrl(row.courseId, {
         courseName: row.title,
-        professorName: row.professor?.trim() !== "-" ? row.professor.trim() : undefined,
-      },
-    });
+        professorName: row.professor,
+        courseOfferingId: row.offeringId,
+      }),
+    );
     return;
   }
 

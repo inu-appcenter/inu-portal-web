@@ -18,6 +18,7 @@
     "assets:audit": "node scripts/assets-audit.mjs",
     "verify:safe-area": "node scripts/verify-safe-area.mjs",
     "verify:routes": "node scripts/check-notification-routes.mjs",
+    "verify:navigation": "node scripts/verify-webview-navigation.mjs",
     "test": "npx vitest run",
     "preview": "vite preview"
   },
