@@ -1,6 +1,7 @@
 import { useState } from "react";
 import styled from "styled-components";
 import { AiCurationLogItem } from "@/types/admin";
+import { formatLogDetail, formatSeedTypeLabel } from "./botLabels";
 
 interface AiCurationLogPanelProps {
   logs: AiCurationLogItem[];
@@ -29,6 +30,9 @@ const AiCurationLogPanel = ({
 
   return (
     <Wrapper>
+      <Desc>
+        횃불이 AI가 최근 공지를 왜 발행했는지, 또는 왜 건너뛰었는지 확인할 수 있어요.
+      </Desc>
       <HeaderRow>
         <FilterRow>
           {(["ALL", "PUBLISHED", "SKIPPED"] as LogFilter[]).map((key) => (
@@ -55,28 +59,29 @@ const AiCurationLogPanel = ({
         <EmptyBox>표시할 로그가 없습니다.</EmptyBox>
       ) : (
         <List>
-          {filtered.map((item) => (
-            <Row key={item.id}>
-              <RowTop>
-                <Badge $published={item.actionType === "ai_post"}>
-                  {item.seedType || item.actionType}
-                </Badge>
-                <TimeText>{formatTime(item.createdAt)}</TimeText>
-              </RowTop>
-              <TitleText>{item.title || item.seedKey}</TitleText>
-              {item.actionType !== "ai_post" && item.content && (
-                <ReasonText>{item.content}</ReasonText>
-              )}
-              {item.createdPostId && (
-                <LinkButton
-                  type="button"
-                  onClick={() => onOpenPost(item.createdPostId as number)}
-                >
-                  게시글 보기 (#{item.createdPostId})
-                </LinkButton>
-              )}
-            </Row>
-          ))}
+          {filtered.map((item) => {
+            const detail = formatLogDetail(item.actionType, item.content);
+            return (
+              <Row key={item.id}>
+                <RowTop>
+                  <Badge $published={item.actionType === "ai_post"}>
+                    {formatSeedTypeLabel(item.seedType, item.actionType)}
+                  </Badge>
+                  <TimeText>{formatTime(item.createdAt)}</TimeText>
+                </RowTop>
+                <TitleText>{item.title || item.seedKey}</TitleText>
+                {detail && <ReasonText>{detail}</ReasonText>}
+                {item.createdPostId && (
+                  <LinkButton
+                    type="button"
+                    onClick={() => onOpenPost(item.createdPostId as number)}
+                  >
+                    게시글 보기 (#{item.createdPostId})
+                  </LinkButton>
+                )}
+              </Row>
+            );
+          })}
         </List>
       )}
     </Wrapper>
@@ -94,6 +99,12 @@ const Wrapper = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+`;
+
+const Desc = styled.p`
+  margin: 0;
+  font-size: 12px;
+  color: #6b7684;
 `;
 
 const HeaderRow = styled.div`
