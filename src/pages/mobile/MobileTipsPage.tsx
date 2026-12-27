@@ -25,12 +25,14 @@ import "swiper/css";
 import { resetScrollToTop } from "@/utils/scroll";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import usePostModeration from "@/hooks/usePostModeration";
+import { markCategoryPostSeen } from "@/utils/communitySeenStorage";
 
 interface CategoryPostListProps {
   category: string;
+  isActive: boolean;
 }
 
-const CategoryPostList = ({ category }: CategoryPostListProps) => {
+const CategoryPostList = ({ category, isActive }: CategoryPostListProps) => {
   const navigate = useNavigate();
   // App Store 가이드라인 1.2(UGC) — 커뮤니티 피드에서 신고/작성자 차단/즉시 숨김.
   const moderation = usePostModeration();
@@ -59,6 +61,11 @@ const CategoryPostList = ({ category }: CategoryPostListProps) => {
     // 신고/차단/숨김 처리한 글은 서버 검토를 기다리지 않고 즉시 피드에서 뺀다.
     return moderation.filterHidden(data?.pages.flatMap((page) => page) ?? []);
   }, [data, moderation.filterHidden]);
+
+  useEffect(() => {
+    if (!isActive || posts.length === 0) return;
+    markCategoryPostSeen(category, posts[0].id);
+  }, [category, isActive, posts]);
 
   if (isLoading && posts.length === 0) {
     return (
@@ -235,12 +242,15 @@ const MobileTipsPage = () => {
         >
           {categoryList.map((category) => (
             <SwiperSlide key={category} style={{ height: "auto" }}>
-              <CategoryPostList category={category} />
+              <CategoryPostList
+                category={category}
+                isActive={selectedCategory === category}
+              />
             </SwiperSlide>
           ))}
         </Swiper>
       ) : (
-        <CategoryPostList category={selectedCategory} />
+        <CategoryPostList category={selectedCategory} isActive />
       )}
       <SwipeChevronGuides
         hasSwiped={hasSwiped}
