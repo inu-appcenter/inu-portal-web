@@ -80,6 +80,8 @@ const SHEET_TITLES: Record<"wishlist" | "exclusion", string> = {
 const openLectureReview = (
   row: CourseRow,
   navigate: (path: string, options?: any) => void,
+  year?: number,
+  term?: number | string,
 ) => {
   const token = useUserStore.getState().tokenInfo.accessToken;
   if (!token) {
@@ -93,6 +95,8 @@ const openLectureReview = (
       buildCourseReviewListUrl(row.courseId, {
         courseName: row.title,
         professorName: row.professor,
+        year,
+        term,
         courseOfferingId: row.offeringId,
       }),
     );
@@ -484,7 +488,12 @@ const WizardCourseSearchSheet = () => {
                               <SecondaryActionButton
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  openLectureReview(row, navigate);
+                                  openLectureReview(
+                                    row,
+                                    navigate,
+                                    semester?.year,
+                                    semester?.term,
+                                  );
                                 }}
                               >
                                 <MessagesSquare size={20} />

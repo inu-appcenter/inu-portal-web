@@ -283,17 +283,44 @@ export default function MobileCourseReviewListPage() {
       return;
     }
 
+    const targetProf = queryProfessor || routeParams.professorName;
+    const matchedTimetable = (() => {
+      if (routeParams.courseOfferingId !== undefined) {
+        const byOffering = timetables.find((tt) =>
+          tt.events.some((e) => e.courseOfferingId === routeParams.courseOfferingId),
+        );
+        if (byOffering) return byOffering;
+      }
+      if (targetProf) {
+        const byCourseAndProf = timetables.find((tt) =>
+          tt.events.some(
+            (e) =>
+              e.numericCourseId === courseId &&
+              e.professor?.trim() === targetProf.trim(),
+          ),
+        );
+        if (byCourseAndProf) return byCourseAndProf;
+      }
+      return timetables.find((tt) =>
+        tt.events.some((e) => e.numericCourseId === courseId),
+      );
+    })();
+
     navigate(
       buildCourseReviewWriteUrl(courseId, {
         courseTitle,
         professor:
-          queryProfessor ||
-          routeParams.professorName ||
+          targetProf ||
           selectedOffering?.professor ||
           availableProfessors[0],
-        year: routeParams.year ?? selectedOffering?.year,
+        year:
+          routeParams.year ??
+          selectedOffering?.year ??
+          matchedTimetable?.year,
         term:
-          routeParams.term ?? normalizeCourseReviewTerm(selectedOffering?.term),
+          routeParams.term ??
+          normalizeCourseReviewTerm(selectedOffering?.term) ??
+          normalizeCourseReviewTerm(matchedTimetable?.term),
         courseOfferingId: routeParams.courseOfferingId ?? targetOfferingId,
       }),
     );

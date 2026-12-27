@@ -189,8 +189,8 @@ export default function ClassDetailBottomSheet({
           courseName: liveClass.name,
           professorName:
             professorName && professorName !== "-" ? professorName : undefined,
-          year: offering?.year,
-          term: offering?.term,
+          year: offering?.year ?? activeTimetable?.year,
+          term: offering?.term ?? activeTimetable?.term,
           courseOfferingId: offering?.id || liveClass.courseOfferingId,
         }),
       );

@@ -646,6 +646,8 @@ const MobileTimeTableEditPage = () => {
         hasNextPage={hasNextPage}
         fetchNextPage={fetchNextPage}
         isFetchingNextPage={isFetchingNextPage}
+        year={activeTimetable?.year}
+        term={activeTimetable?.term}
       />
     </PageWrapper>
   );
