@@ -8,6 +8,8 @@ interface PlaceListProps {
   entries: CampusPlaceEntry[];
   selectedEntryId: string | null;
   isLoading?: boolean;
+  isCampusFiltered?: boolean;
+  onResetCampusFilter?: () => void;
   onSelectEntry: (entry: CampusPlaceEntry, source: "List") => void;
   onHoverEntry?: (entryId: string | null) => void;
 }
@@ -18,6 +20,8 @@ const PlaceList = ({
   entries,
   selectedEntryId,
   isLoading = false,
+  isCampusFiltered = false,
+  onResetCampusFilter,
   onSelectEntry,
   onHoverEntry,
 }: PlaceListProps) => {
@@ -41,7 +45,16 @@ const PlaceList = ({
     return (
       <EmptyContainer>
         <EmptyTitle>표시할 장소가 없어요</EmptyTitle>
-        <EmptySubtitle>다른 카테고리나 캠퍼스 필터를 선택해보세요</EmptySubtitle>
+        <EmptySubtitle>
+          {isCampusFiltered
+            ? "선택한 캠퍼스에 등록된 장소가 없어요"
+            : "다른 카테고리나 캠퍼스를 선택해보세요"}
+        </EmptySubtitle>
+        {isCampusFiltered && onResetCampusFilter && (
+          <EmptyResetButton type="button" onClick={onResetCampusFilter}>
+            전체 캠퍼스로 보기
+          </EmptyResetButton>
+        )}
       </EmptyContainer>
     );
   }
@@ -223,6 +236,34 @@ const EmptySubtitle = styled.p`
   margin: 0;
   font-size: 13px;
   color: var(--text-tertiary);
+`;
+
+const EmptyResetButton = styled.button`
+  margin-top: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--bg-muted);
+    }
+  }
+
+  &:active {
+    background: var(--bg-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const SkeletonRow = styled.div`

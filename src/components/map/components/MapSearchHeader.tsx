@@ -1,11 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
-import { Check, ChevronDown, Search, X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import HorizontalScrollStrip from "@/components/common/map/HorizontalScrollStrip";
 import { MAP_TABS, TabType } from "../constants/mapConfig";
 import {
-  CampusFilterType,
   CampusPlaceEntry,
   searchCampusPlaces,
 } from "../utils/campusSearch";
@@ -19,19 +18,10 @@ const TAB_BADGE_LABEL: Record<TabType, string> = {
   AED: "AED",
 };
 
-const CAMPUS_FILTER_OPTIONS: readonly { id: CampusFilterType; label: string }[] = [
-  { id: "전체", label: "전체" },
-  { id: "송도캠퍼스", label: "송도" },
-  { id: "미추홀캠퍼스", label: "미추홀" },
-  { id: "제물포캠퍼스", label: "제물포" },
-] as const;
-
 interface MapSearchHeaderProps {
   isDesktop: boolean;
   selectedTab: TabType;
   onSelectTab: (tab: TabType) => void;
-  campusFilter: CampusFilterType;
-  onSelectCampusFilter: (filter: CampusFilterType) => void;
   searchQuery: string;
   onChangeSearchQuery: (query: string) => void;
   onSelectSearchResult: (entry: CampusPlaceEntry) => void;
@@ -43,8 +33,6 @@ const MapSearchHeader = ({
   isDesktop,
   selectedTab,
   onSelectTab,
-  campusFilter,
-  onSelectCampusFilter,
   searchQuery,
   onChangeSearchQuery,
   onSelectSearchResult,
@@ -52,14 +40,11 @@ const MapSearchHeader = ({
   allEntries,
 }: MapSearchHeaderProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isCampusMenuOpen, setIsCampusMenuOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const campusMenuRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listboxId = useId();
-  const campusMenuId = useId();
 
   const searchResults = useMemo(
     () => searchCampusPlaces(searchQuery, allEntries),
@@ -68,18 +53,12 @@ const MapSearchHeader = ({
 
   const hasQuery = searchQuery.trim().length > 0;
   const showResults = isDropdownOpen && hasQuery;
-  const showCampusFilter = selectedTab === "학교" || selectedTab === "AED";
-  const currentCampusLabel =
-    CAMPUS_FILTER_OPTIONS.find((option) => option.id === campusFilter)?.label ?? "전체";
 
   useEffect(() => {
     const handleOutsidePointerDown = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node;
       if (!containerRef.current?.contains(target)) {
         setIsDropdownOpen(false);
-      }
-      if (!campusMenuRef.current?.contains(target)) {
-        setIsCampusMenuOpen(false);
       }
     };
 
@@ -254,66 +233,6 @@ const MapSearchHeader = ({
       </SearchArea>
 
       <FilterStripRow>
-        {showCampusFilter && (
-          <CampusDropdownAnchor ref={campusMenuRef}>
-            <CampusTriggerChip
-              type="button"
-              aria-haspopup="menu"
-              aria-expanded={isCampusMenuOpen}
-              aria-controls={isCampusMenuOpen ? campusMenuId : undefined}
-              onClick={() => setIsCampusMenuOpen((prev) => !prev)}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") {
-                  setIsCampusMenuOpen(false);
-                }
-              }}
-            >
-              <span>{currentCampusLabel}</span>
-              <ChevronDown
-                size={14}
-                aria-hidden="true"
-                style={{
-                  transform: isCampusMenuOpen ? "rotate(180deg)" : "none",
-                  transition: "transform 160ms ease-out",
-                }}
-              />
-            </CampusTriggerChip>
-
-            {isCampusMenuOpen && (
-              <CampusMenu
-                id={campusMenuId}
-                role="menu"
-                aria-label="캠퍼스 구분"
-                onKeyDown={(e) => {
-                  if (e.key === "Escape") {
-                    setIsCampusMenuOpen(false);
-                  }
-                }}
-              >
-                {CAMPUS_FILTER_OPTIONS.map((option) => {
-                  const isSelected = campusFilter === option.id;
-                  return (
-                    <CampusMenuItem
-                      key={option.id}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={isSelected}
-                      $active={isSelected}
-                      onClick={() => {
-                        onSelectCampusFilter(option.id);
-                        setIsCampusMenuOpen(false);
-                      }}
-                    >
-                      <span>{option.label === "전체" ? "전체 캠퍼스" : `${option.label}캠퍼스`}</span>
-                      {isSelected && <Check size={14} aria-hidden="true" />}
-                    </CampusMenuItem>
-                  );
-                })}
-              </CampusMenu>
-            )}
-          </CampusDropdownAnchor>
-        )}
-
         <HorizontalScrollStrip
           role="tablist"
           ariaLabel="장소 카테고리"
@@ -569,98 +488,7 @@ const EmptyClearButton = styled.button`
 const FilterStripRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 6px;
   min-width: 0;
-`;
-
-const CampusDropdownAnchor = styled.div`
-  position: relative;
-  flex-shrink: 0;
-  z-index: 5;
-`;
-
-const CampusTriggerChip = styled.button`
-  position: relative;
-  height: 36px;
-  padding: 0 10px 0 12px;
-  border-radius: 999px;
-  border: 1px solid var(--gray-900);
-  background: var(--gray-900);
-  color: var(--text-inverse);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  cursor: pointer;
-  box-shadow: 0 2px 8px rgba(25, 31, 40, 0.12);
-  transition: transform 140ms ease-out, background-color 140ms ease-out;
-
-  /* 보이는 높이 36px, 터치 영역 44px */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -4px 0;
-  }
-
-  &:active {
-    transform: scale(0.97);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-`;
-
-const CampusMenu = styled.div`
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  min-width: 148px;
-  padding: 6px;
-  border-radius: 14px;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  box-shadow: 0 10px 28px rgba(25, 31, 40, 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  z-index: 40;
-`;
-
-const CampusMenuItem = styled.button<{ $active: boolean }>`
-  width: 100%;
-  min-height: 40px;
-  padding: 0 10px;
-  border: none;
-  border-radius: 10px;
-  background: ${({ $active }) => ($active ? "var(--blue-50)" : "transparent")};
-  color: ${({ $active }) => ($active ? "var(--interactive-primary)" : "var(--text-primary)")};
-  font-size: 13px;
-  font-weight: ${({ $active }) => ($active ? 600 : 500)};
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  text-align: left;
-  cursor: pointer;
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      background: ${({ $active }) => ($active ? "var(--blue-50)" : "var(--bg-subtle)")};
-    }
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: -2px;
-  }
 `;
 
 const CategoryChip = styled.button<{ $active: boolean; $isDesktop: boolean }>`

@@ -17,6 +17,7 @@ import {
   type MapSheetSnap,
 } from "@/components/common/map/mapSheetPhysics";
 import Map from "@/components/map/components/KakaoMap";
+import CampusHeaderTitle from "@/components/map/components/CampusHeaderTitle";
 import MapSearchHeader from "@/components/map/components/MapSearchHeader";
 import PlaceCreateSheet from "@/components/map/components/PlaceCreateSheet";
 import PlaceEditSheet from "@/components/map/components/PlaceEditSheet";
@@ -186,7 +187,6 @@ export default function MobileCampusPage() {
         setSelectedTab(entry.tab);
       }
       if (
-        (entry.tab === "학교" || entry.tab === "AED") &&
         campusFilter !== "전체" &&
         entry.campus &&
         entry.campus !== campusFilter
@@ -246,9 +246,9 @@ export default function MobileCampusPage() {
       }
 
       const targetCoord =
-        (tab === "학교" || tab === "AED") && campusFilter === "제물포캠퍼스"
+        campusFilter === "제물포캠퍼스"
           ? JEMULPO_COORD
-          : (tab === "학교" || tab === "AED") && campusFilter === "미추홀캠퍼스"
+          : campusFilter === "미추홀캠퍼스"
             ? MICHUHOL_COORD
             : SONGDO_COORD;
       moveToCoord(targetCoord, true);
@@ -327,10 +327,20 @@ export default function MobileCampusPage() {
     handleBackToList,
   ]);
 
+  const headerTitle = useMemo(
+    () => (
+      <CampusHeaderTitle
+        campusFilter={campusFilter}
+        onSelectCampusFilter={handleSelectCampusFilter}
+      />
+    ),
+    [campusFilter, handleSelectCampusFilter],
+  );
+
   useHeader(
     isCampus
       ? {
-          title: "캠퍼스맵",
+          title: headerTitle,
           immersive: true,
           noBlur: true,
         }
@@ -507,8 +517,6 @@ export default function MobileCampusPage() {
           isDesktop={false}
           selectedTab={selectedTab}
           onSelectTab={handleSelectTab}
-          campusFilter={campusFilter}
-          onSelectCampusFilter={handleSelectCampusFilter}
           searchQuery={searchQuery}
           onChangeSearchQuery={setSearchQuery}
           onSelectSearchResult={(entry) => focusEntry(entry, "Search")}
@@ -596,7 +604,7 @@ export default function MobileCampusPage() {
         selectedTab={selectedTab}
         onSelectTab={handleSelectTab}
         campusFilter={campusFilter}
-        onSelectCampusFilter={handleSelectCampusFilter}
+        onResetCampusFilter={() => handleSelectCampusFilter("전체")}
         searchQuery={searchQuery}
         onChangeSearchQuery={setSearchQuery}
         onSelectSearchResult={(entry) => focusEntry(entry, "Search")}

@@ -28,7 +28,7 @@ interface PlaceListPanelProps {
   selectedTab: TabType;
   onSelectTab: (tab: TabType) => void;
   campusFilter: CampusFilterType;
-  onSelectCampusFilter: (filter: CampusFilterType) => void;
+  onResetCampusFilter: () => void;
   searchQuery: string;
   onChangeSearchQuery: (query: string) => void;
   onSelectSearchResult: (entry: CampusPlaceEntry) => void;
@@ -51,13 +51,14 @@ function getCountSummaryLabel(
   campusFilter: CampusFilterType,
   count: number,
 ): string {
-  const isCampusScoped = selectedTab === "학교" || selectedTab === "AED";
-  const scopeLabel = isCampusScoped
-    ? campusFilter === "전체"
+  if (campusFilter !== "전체") {
+    return `${campusFilter} · ${count}곳`;
+  }
+  const tabLabel =
+    selectedTab === "학교" || selectedTab === "AED"
       ? "전체 캠퍼스"
-      : campusFilter
-    : (MAP_TABS.find((t) => t.id === selectedTab)?.label ?? selectedTab);
-  return `${scopeLabel} · ${count}곳`;
+      : (MAP_TABS.find((t) => t.id === selectedTab)?.label ?? selectedTab);
+  return `${tabLabel} · ${count}곳`;
 }
 
 const PlaceListPanel = ({
@@ -70,7 +71,7 @@ const PlaceListPanel = ({
   selectedTab,
   onSelectTab,
   campusFilter,
-  onSelectCampusFilter,
+  onResetCampusFilter,
   searchQuery,
   onChangeSearchQuery,
   onSelectSearchResult,
@@ -163,8 +164,6 @@ const PlaceListPanel = ({
               isDesktop
               selectedTab={selectedTab}
               onSelectTab={onSelectTab}
-              campusFilter={campusFilter}
-              onSelectCampusFilter={onSelectCampusFilter}
               searchQuery={searchQuery}
               onChangeSearchQuery={onChangeSearchQuery}
               onSelectSearchResult={onSelectSearchResult}
@@ -214,6 +213,8 @@ const PlaceListPanel = ({
           entries={entries}
           selectedEntryId={null}
           isLoading={isLoading}
+          isCampusFiltered={campusFilter !== "전체"}
+          onResetCampusFilter={onResetCampusFilter}
           onSelectEntry={onSelectEntry}
           onHoverEntry={isDesktop ? onHoverEntry : undefined}
         />

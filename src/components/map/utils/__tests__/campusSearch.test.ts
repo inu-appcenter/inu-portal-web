@@ -64,6 +64,24 @@ describe("campusSearch", () => {
     expect(michuhol.every((e) => e.campus === "미추홀캠퍼스")).toBe(true);
   });
 
+  it("휴게실·카페·식당 등 비-학교 탭에서도 캠퍼스 필터가 일관되게 동작한다", () => {
+    const songdoRest = getEntriesByTab("휴게실", "송도캠퍼스");
+    const michuholRest = getEntriesByTab("휴게실", "미추홀캠퍼스");
+    const jemulpoCafe = getEntriesByTab("카페", "제물포캠퍼스");
+    const michuholRestaurant = getEntriesByTab("식당", "미추홀캠퍼스");
+    const songdoCafe = getEntriesByTab("카페", "송도캠퍼스");
+
+    expect(songdoRest.length).toBeGreaterThan(0);
+    expect(songdoRest.every((e) => e.campus === "송도캠퍼스")).toBe(true);
+    expect(michuholRest.length).toBeGreaterThan(0);
+    expect(michuholRest.every((e) => e.campus === "미추홀캠퍼스")).toBe(true);
+    expect(michuholRestaurant.length).toBeGreaterThan(0);
+    expect(michuholRestaurant.every((e) => e.campus === "미추홀캠퍼스")).toBe(true);
+    expect(songdoCafe.length).toBeGreaterThan(0);
+    expect(songdoCafe.every((e) => e.campus === "송도캠퍼스")).toBe(true);
+    expect(jemulpoCafe).toEqual([]);
+  });
+
   it("카카오맵 길찾기 URL을 올바른 형식으로 생성한다", () => {
     const entry = findSchoolEntryByRoom("7호관");
     expect(entry).not.toBeNull();
