@@ -2,10 +2,16 @@ import tokenInstance from "./tokenInstance.ts";
 import { ApiResponse, Pagination } from "../types/common.ts";
 import {
   AdminBoardCategory,
+  AdminCategoryBotPolicyPayload,
   AdminStatsData,
+  AiCurationLogItem,
   ApiLogData,
+  BotTriggerResult,
   CommunityBotActivity,
+  CommunityBotFlags,
   CommunityBotPayload,
+  CommunityBotPolicy,
+  CommunityBotPolicyOverview,
   CommunityBotProfile,
   FcmAdminLogData,
   FcmSendRequest,
@@ -456,10 +462,11 @@ export const getAdminCategories = async (): Promise<
 
 export const createAdminCategory = async (
   name: string,
+  options?: AdminCategoryBotPolicyPayload,
 ): Promise<ApiResponse<AdminBoardCategory>> => {
   const response = await tokenInstance.post<ApiResponse<AdminBoardCategory>>(
     "/api/admin/categories",
-    { name },
+    { name, ...options },
   );
   return response.data;
 };
@@ -467,10 +474,22 @@ export const createAdminCategory = async (
 export const renameAdminCategory = async (
   id: number,
   name: string,
+  options?: AdminCategoryBotPolicyPayload,
 ): Promise<ApiResponse<AdminBoardCategory>> => {
   const response = await tokenInstance.patch<ApiResponse<AdminBoardCategory>>(
     `/api/admin/categories/${id}`,
-    { name },
+    { name, ...options },
+  );
+  return response.data;
+};
+
+export const updateAdminCategoryBotPolicy = async (
+  id: number,
+  payload: AdminCategoryBotPolicyPayload,
+): Promise<ApiResponse<AdminBoardCategory>> => {
+  const response = await tokenInstance.patch<ApiResponse<AdminBoardCategory>>(
+    `/api/admin/categories/${id}/bot-policy`,
+    payload,
   );
   return response.data;
 };
@@ -484,6 +503,63 @@ export const deleteAdminCategory = async (
     {
       params: migrateTo ? { migrateTo } : undefined,
     },
+  );
+  return response.data;
+};
+
+export const getCommunityBotPolicy = async (): Promise<
+  ApiResponse<CommunityBotPolicyOverview>
+> => {
+  const response = await tokenInstance.get<
+    ApiResponse<CommunityBotPolicyOverview>
+  >("/api/admin/community-bots/policy");
+  return response.data;
+};
+
+export const updateCommunityBotPolicy = async (
+  payload: CommunityBotPolicy,
+): Promise<ApiResponse<CommunityBotPolicy>> => {
+  const response = await tokenInstance.put<ApiResponse<CommunityBotPolicy>>(
+    "/api/admin/community-bots/policy",
+    payload,
+  );
+  return response.data;
+};
+
+export const updateCommunityBotFlags = async (
+  payload: Partial<CommunityBotFlags>,
+): Promise<ApiResponse<CommunityBotFlags>> => {
+  const response = await tokenInstance.patch<ApiResponse<CommunityBotFlags>>(
+    "/api/admin/community-bots/flags",
+    payload,
+  );
+  return response.data;
+};
+
+export const getAiCurationLogs = async (
+  limit: number = 30,
+): Promise<ApiResponse<AiCurationLogItem[]>> => {
+  const response = await tokenInstance.get<ApiResponse<AiCurationLogItem[]>>(
+    "/api/admin/community-bots/ai-logs",
+    { params: { limit } },
+  );
+  return response.data;
+};
+
+export const triggerCommunityBotPostPreview = async (): Promise<
+  ApiResponse<BotTriggerResult>
+> => {
+  const response = await tokenInstance.post<ApiResponse<BotTriggerResult>>(
+    "/api/admin/community-bots/trigger-post?dryRun=true",
+  );
+  return response.data;
+};
+
+export const triggerAiCurationPreview = async (): Promise<
+  ApiResponse<BotTriggerResult>
+> => {
+  const response = await tokenInstance.post<ApiResponse<BotTriggerResult>>(
+    "/api/admin/community-bots/trigger-ai-curate?dryRun=true",
   );
   return response.data;
 };

@@ -243,4 +243,82 @@ export interface AdminBoardCategory {
   id: number;
   name: string;
   postCount: number;
+  botPostEnabled?: boolean;
+  aiPostEnabled?: boolean;
+  botGuide?: string | null;
+}
+
+export interface AdminCategoryBotPolicyPayload {
+  botPostEnabled?: boolean;
+  aiPostEnabled?: boolean;
+  botGuide?: string;
+}
+
+export interface RoundupThemeRule {
+  theme: string;
+  boardCategory: string;
+  keywords: string[];
+  defaultRagQuery: string;
+}
+
+export interface CommunityBotPolicy {
+  dailyPostLimit: number;
+  activeStartHour: number;
+  activeEndHour: number;
+  campusFactRatio: number;
+  aiDailyPostLimit: number;
+  aiMinGapMinutes: number;
+  aiPostScoreThreshold: number;
+  aiPushScoreThreshold: number;
+  aiActiveStartHour: number;
+  aiActiveEndHour: number;
+  roundupThemes: RoundupThemeRule[];
+}
+
+export interface CommunityBotFlags {
+  postEnabled: boolean;
+  replyEnabled: boolean;
+  aiPostEnabled: boolean;
+}
+
+export interface CommunityBotPolicyOverview {
+  flags: CommunityBotFlags;
+  policy: CommunityBotPolicy;
+  todayBotPosts: number;
+  todayAiPosts: number;
+}
+
+export interface AiCurationLogItem {
+  id: number;
+  actionType: string;
+  seedType: string;
+  seedKey: string;
+  title: string;
+  content: string;
+  createdPostId: number | null;
+  dryRun: boolean;
+  createdAt: string;
+}
+
+export interface BotTriggerResult {
+  status?: string;
+  dry_run?: boolean;
+  mode?: string;
+  decision?: string;
+  theme?: string;
+  score?: number;
+  reason?: string;
+  persona_code?: string;
+  category?: string;
+  title?: string;
+  content?: string;
+  reply?: string;
+  post_id?: number | null;
+  evaluated?: Array<{
+    seed_key?: string;
+    score?: number;
+    decision?: string;
+    reason?: string;
+  }>;
+  [key: string]: unknown;
 }

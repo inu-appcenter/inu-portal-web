@@ -4,26 +4,45 @@ import styled from "styled-components";
 
 import AdminLayout from "@/components/admin/AdminLayout";
 import AdminModal from "@/components/admin/AdminModal";
+import AiCurationLogPanel from "@/components/admin/communityBot/AiCurationLogPanel";
+import BotDryRunPreviewModal from "@/components/admin/communityBot/BotDryRunPreviewModal";
+import BotFormModal from "@/components/admin/communityBot/BotFormModal";
+import BotMasterControlBar from "@/components/admin/communityBot/BotMasterControlBar";
+import BotPolicyPanel from "@/components/admin/communityBot/BotPolicyPanel";
 import {
   createCommunityBot,
   deleteCommunityBotPost,
   deleteCommunityBotReply,
+  getAdminCategories,
+  getAiCurationLogs,
   getCommunityBotActivity,
+  getCommunityBotPolicy,
   getCommunityBots,
   seedDefaultCommunityBots,
   toggleCommunityBot,
   triggerAiCuration,
+  triggerAiCurationPreview,
   triggerCommunityBotPost,
+  triggerCommunityBotPostPreview,
   triggerCommunityBotReply,
   updateCommunityBot,
+  updateCommunityBotFlags,
+  updateCommunityBotPolicy,
 } from "@/apis/admin";
-import { ROUTES } from "@/constants/routes";
 import { useHeader } from "@/context/HeaderContext";
 import {
+  AdminBoardCategory,
+  AiCurationLogItem,
+  BotTriggerResult,
   CommunityBotActivity,
+  CommunityBotFlags,
   CommunityBotPayload,
+  CommunityBotPolicy,
+  CommunityBotPolicyOverview,
   CommunityBotProfile,
 } from "@/types/admin";
+
+type AdminTab = "personas" | "policy" | "logs";
 
 const EMPTY_FORM: CommunityBotPayload = {
   code: "",
@@ -37,18 +56,37 @@ const EMPTY_FORM: CommunityBotPayload = {
   allowBotSeedReply: true,
 };
 
+const FALLBACK_BOARDS = ["자유게시판", "정보게시판", "기숙사", "새내기게시판"];
+
 const MobileAdminCommunityBotPage = () => {
   const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<AdminTab>("personas");
+
   const [bots, setBots] = useState<CommunityBotProfile[]>([]);
+  const [boards, setBoards] = useState<AdminBoardCategory[]>([]);
+  const [overview, setOverview] = useState<CommunityBotPolicyOverview | null>(null);
+  const [logs, setLogs] = useState<AiCurationLogItem[]>([]);
+
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [logsLoading, setLogsLoading] = useState(false);
+  const [logsError, setLogsError] = useState<string | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [seeding, setSeeding] = useState(false);
-  const [triggering, setTriggering] = useState<"post" | "reply" | "ai" | null>(null);
+  const [policySaving, setPolicySaving] = useState(false);
+  const [flagUpdating, setFlagUpdating] = useState<keyof CommunityBotFlags | null>(null);
+  const [triggering, setTriggering] = useState<
+    "post" | "post_preview" | "reply" | "ai" | "ai_preview" | null
+  >(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBot, setEditingBot] = useState<CommunityBotProfile | null>(null);
   const [form, setForm] = useState<CommunityBotPayload>(EMPTY_FORM);
+
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewLabel, setPreviewLabel] = useState("");
+  const [previewResult, setPreviewResult] = useState<BotTriggerResult | null>(null);
 
   const [activityOpen, setActivityOpen] = useState(false);
   const [activityLoading, setActivityLoading] = useState(false);
@@ -59,12 +97,22 @@ const MobileAdminCommunityBotPage = () => {
     hasback: true,
   });
 
-  const loadBots = useCallback(async () => {
+  const loadAll = useCallback(async () => {
     setLoading(true);
     setErrorMsg(null);
     try {
-      const res = await getCommunityBots();
-      setBots(Array.isArray(res.data) ? res.data : []);
+      const [botsRes, policyRes, catsRes] = await Promise.all([
+        getCommunityBots(),
+        getCommunityBotPolicy().catch(() => null),
+        getAdminCategories().catch(() => null),
+      ]);
+      setBots(Array.isArray(botsRes.data) ? botsRes.data : []);
+      if (policyRes?.data) {
+        setOverview(policyRes.data);
+      }
+      if (catsRes?.data && Array.isArray(catsRes.data)) {
+        setBoards(catsRes.data);
+      }
     } catch {
       setErrorMsg("봇 목록을 불러오지 못했어요. 다시 시도해 주세요.");
     } finally {
@@ -72,17 +120,148 @@ const MobileAdminCommunityBotPage = () => {
     }
   }, []);
 
-  useEffect(() => {
-    loadBots();
-  }, [loadBots]);
+  const loadLogs = useCallback(async () => {
+    setLogsLoading(true);
+    setLogsError(null);
+    try {
+      const res = await getAiCurationLogs(30);
+      setLogs(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      setLogsError("AI 채점 로그를 불러오지 못했어요.");
+    } finally {
+      setLogsLoading(false);
+    }
+  }, []);
 
-  const activeCount = bots.filter((b) => b.enabled).length;
-  const todayPosts = bots.reduce((sum, b) => sum + (b.todayPostCount || 0), 0);
-  const todayReplies = bots.reduce((sum, b) => sum + (b.todayReplyCount || 0), 0);
+  useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+
+  useEffect(() => {
+    if (activeTab === "logs" && logs.length === 0 && !logsLoading) {
+      loadLogs();
+    }
+  }, [activeTab, logs.length, logsLoading, loadLogs]);
+
+  const botAllowedBoards = boards.filter((b) => b.botPostEnabled).map((b) => b.name);
+  const aiAllowedBoards = boards.filter((b) => b.aiPostEnabled).map((b) => b.name);
+  const allBoardNames = boards.map((b) => b.name);
+
+  const handleToggleFlag = async (key: keyof CommunityBotFlags, next: boolean) => {
+    if (!overview) return;
+    const prev = overview;
+    setFlagUpdating(key);
+    setOverview({ ...overview, flags: { ...overview.flags, [key]: next } });
+    try {
+      const res = await updateCommunityBotFlags({ [key]: next });
+      setOverview((curr) => (curr ? { ...curr, flags: res.data } : curr));
+    } catch {
+      setOverview(prev);
+      alert("마스터 스위치 변경에 실패했어요.");
+    } finally {
+      setFlagUpdating(null);
+    }
+  };
+
+  const handleSavePolicy = async (next: CommunityBotPolicy) => {
+    setPolicySaving(true);
+    try {
+      const res = await updateCommunityBotPolicy(next);
+      setOverview((curr) => (curr ? { ...curr, policy: res.data } : curr));
+      alert("운영 정책을 저장했어요.");
+    } catch {
+      alert("운영 정책 저장에 실패했어요. 입력 값과 대상 게시판을 확인해 주세요.");
+    } finally {
+      setPolicySaving(false);
+    }
+  };
+
+  const handleTriggerPost = async () => {
+    setTriggering("post");
+    try {
+      const res = await triggerCommunityBotPost(false);
+      alert(`실행 결과: ${String(res.data?.status ?? "unknown")}`);
+      await loadAll();
+    } catch {
+      alert("게시글 생성 실행에 실패했어요.");
+    } finally {
+      setTriggering(null);
+    }
+  };
+
+  const handleTriggerPostPreview = async () => {
+    setTriggering("post_preview");
+    try {
+      const res = await triggerCommunityBotPostPreview();
+      setPreviewLabel("익명 봇 글");
+      setPreviewResult(res.data);
+      setPreviewOpen(true);
+    } catch {
+      alert("글 미리보기 생성에 실패했어요.");
+    } finally {
+      setTriggering(null);
+    }
+  };
+
+  const handleTriggerReply = async () => {
+    setTriggering("reply");
+    try {
+      const res = await triggerCommunityBotReply(false);
+      alert(`실행 결과: ${String(res.data?.status ?? "unknown")}`);
+      await loadAll();
+    } catch {
+      alert("댓글 생성 실행에 실패했어요.");
+    } finally {
+      setTriggering(null);
+    }
+  };
+
+  const handleTriggerAi = async () => {
+    setTriggering("ai");
+    try {
+      const res = await triggerAiCuration(false);
+      alert(`실행 결과: ${String(res.data?.status ?? "unknown")}`);
+      await loadAll();
+      if (activeTab === "logs") await loadLogs();
+    } catch {
+      alert("횃불이 AI 스캔 실행에 실패했어요.");
+    } finally {
+      setTriggering(null);
+    }
+  };
+
+  const handleTriggerAiPreview = async () => {
+    setTriggering("ai_preview");
+    try {
+      const res = await triggerAiCurationPreview();
+      setPreviewLabel("횃불이 AI");
+      setPreviewResult(res.data);
+      setPreviewOpen(true);
+    } catch {
+      alert("횃불이 AI 미리보기 실행에 실패했어요.");
+    } finally {
+      setTriggering(null);
+    }
+  };
+
+  const handleSeedDefaults = async () => {
+    setSeeding(true);
+    try {
+      const res = await seedDefaultCommunityBots();
+      setBots(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      alert("기본 10종 페르소나 동기화에 실패했어요.");
+    } finally {
+      setSeeding(false);
+    }
+  };
 
   const openCreateModal = () => {
     setEditingBot(null);
-    setForm(EMPTY_FORM);
+    setForm({
+      ...EMPTY_FORM,
+      preferredCategories: botAllowedBoards[0] || "자유게시판",
+    });
     setFormOpen(true);
   };
 
@@ -102,7 +281,7 @@ const MobileAdminCommunityBotPage = () => {
     setFormOpen(true);
   };
 
-  const handleSave = async () => {
+  const handleSaveBot = async () => {
     if (
       !form.displayName.trim() ||
       !form.personaRole.trim() ||
@@ -112,29 +291,23 @@ const MobileAdminCommunityBotPage = () => {
       alert("코드, 이름, 역할, 말투 지침을 입력해 주세요.");
       return;
     }
-
     setSubmitting(true);
     try {
+      const payload: CommunityBotPayload = {
+        ...form,
+        code: editingBot ? undefined : form.code?.trim(),
+        displayName: form.displayName.trim(),
+        personaRole: form.personaRole.trim(),
+        tonePrompt: form.tonePrompt.trim(),
+        preferredCategories: form.preferredCategories.trim() || "자유게시판",
+      };
       if (editingBot) {
-        await updateCommunityBot(editingBot.id, {
-          ...form,
-          displayName: form.displayName.trim(),
-          personaRole: form.personaRole.trim(),
-          tonePrompt: form.tonePrompt.trim(),
-          preferredCategories: form.preferredCategories.trim() || "자유게시판",
-        });
+        await updateCommunityBot(editingBot.id, payload);
       } else {
-        await createCommunityBot({
-          ...form,
-          code: form.code?.trim(),
-          displayName: form.displayName.trim(),
-          personaRole: form.personaRole.trim(),
-          tonePrompt: form.tonePrompt.trim(),
-          preferredCategories: form.preferredCategories.trim() || "자유게시판",
-        });
+        await createCommunityBot(payload);
       }
       setFormOpen(false);
-      await loadBots();
+      await loadAll();
     } catch {
       alert("봇 설정 저장에 실패했어요.");
     } finally {
@@ -142,93 +315,21 @@ const MobileAdminCommunityBotPage = () => {
     }
   };
 
-  const handleSeedDefaults = async () => {
-    setSeeding(true);
+  const handleToggleBot = async (botId: number) => {
     try {
-      const res = await seedDefaultCommunityBots();
-      setBots(Array.isArray(res.data) ? res.data : []);
+      const res = await toggleCommunityBot(botId);
+      setBots((curr) => curr.map((b) => (b.id === botId ? res.data : b)));
     } catch {
-      alert("기본 10종 페르소나 동기화에 실패했어요.");
-    } finally {
-      setSeeding(false);
+      alert("봇 상태 변경에 실패했어요.");
     }
   };
 
-  const handleTriggerPost = async () => {
-    setTriggering("post");
-    try {
-      const res = await triggerCommunityBotPost(false);
-      const data = res.data || {};
-      if (data.status === "ok") {
-        alert(`글 생성 완료: [${data.category ?? ""}] ${data.title ?? ""}`);
-      } else {
-        alert(`실행 결과: ${String(data.status ?? "unknown")}`);
-      }
-      await loadBots();
-    } catch {
-      alert("글 즉시 생성 요청에 실패했어요. Feature Flag와 에이전트 연결 설정을 확인해 주세요.");
-    } finally {
-      setTriggering(null);
-    }
-  };
-
-  const handleTriggerReply = async () => {
-    setTriggering("reply");
-    try {
-      const res = await triggerCommunityBotReply(false);
-      const data = res.data || {};
-      if (data.status === "ok") {
-        alert(`댓글 생성 완료: ${String(data.reply ?? "")}`);
-      } else {
-        alert(`실행 결과: ${String(data.status ?? "unknown")}`);
-      }
-      await loadBots();
-    } catch {
-      alert("댓글 즉시 실행 요청에 실패했어요. Feature Flag와 에이전트 연결 설정을 확인해 주세요.");
-    } finally {
-      setTriggering(null);
-    }
-  };
-
-  const handleTriggerAiCurate = async () => {
-    setTriggering("ai");
-    try {
-      const res = await triggerAiCuration(false);
-      const data = res.data || {};
-      if (data.status === "ok") {
-        alert(
-          `횃불이 AI 발행 완료 (${String(data.score ?? "")}점 / ${String(data.decision ?? "")}): ${String(data.title ?? "")}`,
-        );
-      } else {
-        alert(`횃불이 AI 스캔 결과: ${String(data.status ?? "unknown")}`);
-      }
-      await loadBots();
-    } catch {
-      alert("횃불이 AI 이슈 스캔에 실패했어요. COMMUNITY_AI_POST_ENABLED 플래그와 에이전트 연결을 확인해 주세요.");
-    } finally {
-      setTriggering(null);
-    }
-  };
-
-  const handleToggle = async (bot: CommunityBotProfile) => {
-    try {
-      await toggleCommunityBot(bot.id);
-      setBots((prev) =>
-        prev.map((item) =>
-          item.id === bot.id ? { ...item, enabled: !item.enabled } : item,
-        ),
-      );
-    } catch {
-      alert("상태 변경에 실패했어요.");
-    }
-  };
-
-  const openActivityModal = async (bot: CommunityBotProfile) => {
+  const openActivity = async (botId: number) => {
     setActivityOpen(true);
     setActivityLoading(true);
     setActivity(null);
     try {
-      const res = await getCommunityBotActivity(bot.id);
+      const res = await getCommunityBotActivity(botId);
       setActivity(res.data);
     } catch {
       alert("활동 내역을 불러오지 못했어요.");
@@ -242,12 +343,10 @@ const MobileAdminCommunityBotPage = () => {
     if (!window.confirm("이 게시글을 삭제할까요?")) return;
     try {
       await deleteCommunityBotPost(postId);
-      setActivity((prev) =>
-        prev
-          ? { ...prev, posts: prev.posts.filter((p) => p.id !== postId) }
-          : null,
+      setActivity((curr) =>
+        curr ? { ...curr, posts: curr.posts.filter((p) => p.id !== postId) } : curr,
       );
-      await loadBots();
+      await loadAll();
     } catch {
       alert("게시글 삭제에 실패했어요.");
     }
@@ -257,644 +356,414 @@ const MobileAdminCommunityBotPage = () => {
     if (!window.confirm("이 댓글을 삭제할까요?")) return;
     try {
       await deleteCommunityBotReply(replyId);
-      setActivity((prev) =>
-        prev
-          ? { ...prev, replies: prev.replies.filter((r) => r.id !== replyId) }
-          : null,
+      setActivity((curr) =>
+        curr
+          ? { ...curr, replies: curr.replies.filter((r) => r.id !== replyId) }
+          : curr,
       );
-      await loadBots();
+      await loadAll();
     } catch {
       alert("댓글 삭제에 실패했어요.");
     }
   };
 
+  const openPostDetail = (postId: number) => {
+    navigate(`/home/tips/${postId}`);
+  };
+
+  const activeCount = bots.filter((b) => b.enabled).length;
+
   return (
     <AdminLayout>
-      <PageWrapper>
-        <TopBar>
-          <div>
-            <PageTitle>커뮤니티 봇 관리</PageTitle>
-            <PageSub>
-              페르소나별 활성 상태, 말투 지침, 일일 발행 상한을 조정합니다
-            </PageSub>
-          </div>
-          <TopActions>
-            <SecondaryBtn
-              type="button"
-              onClick={() => navigate(ROUTES.ADMIN.FEATURE_FLAGS)}
-            >
-              전체 스위치
-            </SecondaryBtn>
-            <SecondaryBtn
-              type="button"
-              disabled={triggering !== null}
-              onClick={handleTriggerPost}
-            >
-              {triggering === "post" ? "글 생성 중..." : "글 1건 생성"}
-            </SecondaryBtn>
-            <SecondaryBtn
-              type="button"
-              disabled={triggering !== null}
-              onClick={handleTriggerReply}
-            >
-              {triggering === "reply" ? "댓글 실행 중..." : "댓글 1건 실행"}
-            </SecondaryBtn>
-            <SecondaryBtn
-              type="button"
-              onClick={handleTriggerAiCurate}
-              disabled={triggering !== null}
-            >
-              {triggering === "ai" ? "AI 스캔 중..." : "횃불이 AI 이슈 스캔"}
-            </SecondaryBtn>
-            <SecondaryBtn
-              type="button"
-              disabled={seeding}
-              onClick={handleSeedDefaults}
-            >
-              {seeding ? "동기화 중..." : "기본 10종 동기화"}
-            </SecondaryBtn>
-            <PrimaryBtn type="button" onClick={openCreateModal}>
-              새 봇 추가
-            </PrimaryBtn>
-          </TopActions>
-        </TopBar>
+      <Page>
+        <BotMasterControlBar
+          flags={overview?.flags ?? null}
+          todayBotPosts={overview?.todayBotPosts ?? 0}
+          dailyBotLimit={overview?.policy.dailyPostLimit ?? 20}
+          todayAiPosts={overview?.todayAiPosts ?? 0}
+          dailyAiLimit={overview?.policy.aiDailyPostLimit ?? 4}
+          flagUpdating={flagUpdating}
+          triggering={triggering}
+          onToggleFlag={handleToggleFlag}
+          onTriggerPost={handleTriggerPost}
+          onTriggerPostPreview={handleTriggerPostPreview}
+          onTriggerReply={handleTriggerReply}
+          onTriggerAi={handleTriggerAi}
+          onTriggerAiPreview={handleTriggerAiPreview}
+        />
 
-        <SummaryRow>
-          <SummaryCard>
-            <SummaryLabel>활성 봇</SummaryLabel>
-            <SummaryValue>
-              {activeCount} / {bots.length}
-            </SummaryValue>
-          </SummaryCard>
-          <SummaryCard>
-            <SummaryLabel>오늘 작성 글</SummaryLabel>
-            <SummaryValue>{todayPosts}</SummaryValue>
-          </SummaryCard>
-          <SummaryCard>
-            <SummaryLabel>오늘 작성 댓글</SummaryLabel>
-            <SummaryValue>{todayReplies}</SummaryValue>
-          </SummaryCard>
-        </SummaryRow>
+        <TabBar>
+          <TabButton
+            type="button"
+            $active={activeTab === "personas"}
+            onClick={() => setActiveTab("personas")}
+          >
+            페르소나 ({activeCount}/{bots.length})
+          </TabButton>
+          <TabButton
+            type="button"
+            $active={activeTab === "policy"}
+            onClick={() => setActiveTab("policy")}
+          >
+            운영 정책
+          </TabButton>
+          <TabButton
+            type="button"
+            $active={activeTab === "logs"}
+            onClick={() => setActiveTab("logs")}
+          >
+            AI 채점 로그
+          </TabButton>
+        </TabBar>
 
-        {loading && <StateBox>목록을 불러오는 중입니다...</StateBox>}
+        {activeTab === "personas" && (
+          <>
+            <ActionBar>
+              <SubTitle>등록된 봇</SubTitle>
+              <BtnGroup>
+                <SecondaryBtn type="button" disabled={seeding} onClick={handleSeedDefaults}>
+                  {seeding ? "동기화 중..." : "기본 10종 동기화"}
+                </SecondaryBtn>
+                <PrimaryBtn type="button" onClick={openCreateModal}>
+                  봇 추가
+                </PrimaryBtn>
+              </BtnGroup>
+            </ActionBar>
 
-        {!loading && errorMsg && (
-          <StateBox>
-            <div>{errorMsg}</div>
-            <SecondaryBtn type="button" onClick={loadBots}>
-              다시 시도
-            </SecondaryBtn>
-          </StateBox>
-        )}
+            {errorMsg && <ErrorBox>{errorMsg}</ErrorBox>}
 
-        {!loading && !errorMsg && bots.length === 0 && (
-          <StateBox>
-            <div>등록된 커뮤니티 봇이 없습니다</div>
-            <TopActions>
-              <SecondaryBtn
-                type="button"
-                disabled={seeding}
-                onClick={handleSeedDefaults}
-              >
-                {seeding ? "동기화 중..." : "기본 10종 동기화"}
-              </SecondaryBtn>
-              <PrimaryBtn type="button" onClick={openCreateModal}>
-                첫 봇 추가하기
-              </PrimaryBtn>
-            </TopActions>
-          </StateBox>
-        )}
-
-        {!loading && !errorMsg && bots.length > 0 && (
-          <BotList>
-            {bots.map((bot) => (
-              <BotCard key={bot.id} $disabled={!bot.enabled}>
-                <BotHeader>
-                  <BotTitleGroup>
-                    <BotName>{bot.displayName}</BotName>
-                    <MetaTag>{bot.code}</MetaTag>
-                    <MetaTag>{bot.personaRole}</MetaTag>
-                  </BotTitleGroup>
-                  <ToggleBtn
-                    type="button"
-                    $enabled={bot.enabled}
-                    onClick={() => handleToggle(bot)}
-                  >
-                    {bot.enabled ? "켜짐" : "꺼짐"}
-                  </ToggleBtn>
-                </BotHeader>
-
-                <ToneText>{bot.tonePrompt}</ToneText>
-
-                <InfoRow>
-                  <InfoItem>카테고리: {bot.preferredCategories}</InfoItem>
-                  <InfoItem>
-                    글 {bot.todayPostCount}/{bot.dailyPostLimit} (누적{" "}
-                    {bot.totalPostCount})
-                  </InfoItem>
-                  <InfoItem>
-                    댓글 {bot.todayReplyCount}/{bot.dailyReplyLimit} (누적{" "}
-                    {bot.totalReplyCount})
-                  </InfoItem>
-                  <InfoItem>
-                    마중물 댓글: {bot.allowBotSeedReply ? "허용" : "제외"}
-                  </InfoItem>
-                </InfoRow>
-
-                <CardActions>
-                  <ActionBtn type="button" onClick={() => openEditModal(bot)}>
-                    설정 수정
-                  </ActionBtn>
-                  <ActionBtn
-                    type="button"
-                    onClick={() => openActivityModal(bot)}
-                  >
-                    활동 내역
-                  </ActionBtn>
-                </CardActions>
-              </BotCard>
-            ))}
-          </BotList>
-        )}
-
-        <AdminModal
-          isOpen={formOpen}
-          onClose={() => setFormOpen(false)}
-          title={editingBot ? "봇 설정 수정" : "새 봇 추가"}
-        >
-          <FormGrid>
-            {!editingBot && (
-              <Field>
-                <Label>봇 코드</Label>
-                <Input
-                  value={form.code || ""}
-                  onChange={(e) => setForm({ ...form, code: e.target.value })}
-                  placeholder="persona_007"
-                />
-              </Field>
+            {loading ? (
+              <EmptyBox>봇 목록을 불러오는 중입니다.</EmptyBox>
+            ) : bots.length === 0 ? (
+              <EmptyBox>등록된 봇이 없습니다.</EmptyBox>
+            ) : (
+              <BotList>
+                {bots.map((bot) => (
+                  <BotCard key={bot.id}>
+                    <BotHeader>
+                      <div>
+                        <BotName>{bot.displayName}</BotName>
+                        <BotCode>
+                          {bot.code} · {bot.personaRole}
+                        </BotCode>
+                      </div>
+                      <StatusChip
+                        type="button"
+                        $active={bot.enabled}
+                        onClick={() => handleToggleBot(bot.id)}
+                      >
+                        {bot.enabled ? "활성" : "중지"}
+                      </StatusChip>
+                    </BotHeader>
+                    <BotMeta>
+                      선호: {bot.preferredCategories} · 오늘 글 {bot.todayPostCount}/
+                      {bot.dailyPostLimit}, 댓글 {bot.todayReplyCount}/
+                      {bot.dailyReplyLimit}
+                    </BotMeta>
+                    <CardActions>
+                      <SmallBtn type="button" onClick={() => openActivity(bot.id)}>
+                        활동 내역
+                      </SmallBtn>
+                      <SmallBtn type="button" onClick={() => openEditModal(bot)}>
+                        수정
+                      </SmallBtn>
+                    </CardActions>
+                  </BotCard>
+                ))}
+              </BotList>
             )}
-            <Field>
-              <Label>표시 이름</Label>
-              <Input
-                value={form.displayName}
-                onChange={(e) =>
-                  setForm({ ...form, displayName: e.target.value })
-                }
-                placeholder="자취생 질문형"
-              />
-            </Field>
-            <Field>
-              <Label>역할</Label>
-              <Input
-                value={form.personaRole}
-                onChange={(e) =>
-                  setForm({ ...form, personaRole: e.target.value })
-                }
-                placeholder="자취 학생"
-              />
-            </Field>
-            <Field>
-              <Label>선호 카테고리 (쉼표 구분)</Label>
-              <Input
-                value={form.preferredCategories}
-                onChange={(e) =>
-                  setForm({ ...form, preferredCategories: e.target.value })
-                }
-                placeholder="자유게시판,기숙사"
-              />
-            </Field>
-            <Field>
-              <Label>말투 지침</Label>
-              <TextArea
-                rows={4}
-                value={form.tonePrompt}
-                onChange={(e) =>
-                  setForm({ ...form, tonePrompt: e.target.value })
-                }
-                placeholder="익명 게시판에서 쓰는 자연스러운 구어체 지침"
-              />
-            </Field>
-            <LimitRow>
-              <Field>
-                <Label>일일 글 상한</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={form.dailyPostLimit}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      dailyPostLimit: Number(e.target.value) || 0,
-                    })
-                  }
-                />
-              </Field>
-              <Field>
-                <Label>일일 댓글 상한</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={form.dailyReplyLimit}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      dailyReplyLimit: Number(e.target.value) || 0,
-                    })
-                  }
-                />
-              </Field>
-            </LimitRow>
-            <CheckboxRow>
-              <input
-                type="checkbox"
-                id="allow-seed-reply"
-                checked={form.allowBotSeedReply}
-                onChange={(e) =>
-                  setForm({ ...form, allowBotSeedReply: e.target.checked })
-                }
-              />
-              <label htmlFor="allow-seed-reply">
-                다른 봇 글에 마중물 댓글 허용
-              </label>
-            </CheckboxRow>
-            <ModalFooter>
-              <SecondaryBtn type="button" onClick={() => setFormOpen(false)}>
-                취소
-              </SecondaryBtn>
-              <PrimaryBtn
-                type="button"
-                disabled={submitting}
-                onClick={handleSave}
-              >
-                {submitting ? "저장 중..." : "저장하기"}
-              </PrimaryBtn>
-            </ModalFooter>
-          </FormGrid>
-        </AdminModal>
+          </>
+        )}
+
+        {activeTab === "policy" && (
+          <BotPolicyPanel
+            policy={overview?.policy ?? null}
+            aiBoards={aiAllowedBoards}
+            allBoards={allBoardNames}
+            saving={policySaving}
+            onSave={handleSavePolicy}
+          />
+        )}
+
+        {activeTab === "logs" && (
+          <AiCurationLogPanel
+            logs={logs}
+            loading={logsLoading}
+            errorMsg={logsError}
+            onRefresh={loadLogs}
+            onOpenPost={openPostDetail}
+          />
+        )}
+
+        <BotFormModal
+          isOpen={formOpen}
+          editingBot={editingBot}
+          form={form}
+          availableBoards={botAllowedBoards.length > 0 ? botAllowedBoards : FALLBACK_BOARDS}
+          submitting={submitting}
+          onChange={setForm}
+          onSave={handleSaveBot}
+          onClose={() => setFormOpen(false)}
+        />
+
+        <BotDryRunPreviewModal
+          isOpen={previewOpen}
+          label={previewLabel}
+          result={previewResult}
+          onClose={() => setPreviewOpen(false)}
+        />
 
         <AdminModal
           isOpen={activityOpen}
           onClose={() => setActivityOpen(false)}
           title={activity ? `${activity.displayName} 활동 내역` : "활동 내역"}
         >
-          {activityLoading && <StateBox>불러오는 중입니다...</StateBox>}
-          {!activityLoading && activity && (
+          {activityLoading || !activity ? (
+            <EmptyBox>활동 내역을 불러오는 중입니다.</EmptyBox>
+          ) : (
             <ActivityWrap>
-              <SectionTitle>최근 게시글 ({activity.posts.length})</SectionTitle>
+              <SubTitle>최근 게시글 ({activity.posts.length})</SubTitle>
               {activity.posts.length === 0 ? (
-                <EmptyLine>작성한 게시글이 없습니다</EmptyLine>
+                <Muted>작성한 게시글이 없습니다.</Muted>
               ) : (
-                activity.posts.map((item) => (
-                  <ActivityRow key={`p-${item.id}`}>
-                    <ActivityBody>
-                      <ActivityTitle>
-                        [{item.category}] {item.title}
-                      </ActivityTitle>
-                      <ActivityContent>{item.content}</ActivityContent>
-                    </ActivityBody>
-                    <DangerBtn
-                      type="button"
-                      onClick={() => handleDeletePost(item.id)}
-                    >
+                activity.posts.map((p) => (
+                  <ActivityRow key={`p-${p.id}`}>
+                    <div>
+                      <ActivityTitle>{p.title}</ActivityTitle>
+                      <Muted>
+                        {p.category} · {p.createdAt.replace("T", " ").slice(0, 16)}
+                      </Muted>
+                    </div>
+                    <DeleteBtn type="button" onClick={() => handleDeletePost(p.id)}>
                       삭제
-                    </DangerBtn>
+                    </DeleteBtn>
                   </ActivityRow>
                 ))
               )}
 
-              <SectionTitle>최근 댓글 ({activity.replies.length})</SectionTitle>
+              <SubTitle>최근 댓글 ({activity.replies.length})</SubTitle>
               {activity.replies.length === 0 ? (
-                <EmptyLine>작성한 댓글이 없습니다</EmptyLine>
+                <Muted>작성한 댓글이 없습니다.</Muted>
               ) : (
-                activity.replies.map((item) => (
-                  <ActivityRow key={`r-${item.id}`}>
-                    <ActivityBody>
-                      <ActivityTitle>
-                        {item.title || `게시글 #${item.postId ?? "-"}`}
-                      </ActivityTitle>
-                      <ActivityContent>{item.content}</ActivityContent>
-                    </ActivityBody>
-                    <DangerBtn
-                      type="button"
-                      onClick={() => handleDeleteReply(item.id)}
-                    >
+                activity.replies.map((r) => (
+                  <ActivityRow key={`r-${r.id}`}>
+                    <div>
+                      <ActivityTitle>{r.content}</ActivityTitle>
+                      <Muted>
+                        {r.title} · {r.createdAt.replace("T", " ").slice(0, 16)}
+                      </Muted>
+                    </div>
+                    <DeleteBtn type="button" onClick={() => handleDeleteReply(r.id)}>
                       삭제
-                    </DangerBtn>
+                    </DeleteBtn>
                   </ActivityRow>
                 ))
               )}
             </ActivityWrap>
           )}
         </AdminModal>
-      </PageWrapper>
+      </Page>
     </AdminLayout>
   );
 };
 
 export default MobileAdminCommunityBotPage;
 
-const PageWrapper = styled.div`
+const Page = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 20px;
+  gap: 16px;
+  padding: 16px;
   padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  max-width: 960px;
+  margin: 0 auto;
 `;
 
-const TopBar = styled.div`
+const TabBar = styled.div`
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  flex-wrap: wrap;
-  gap: 12px;
-`;
-
-const PageTitle = styled.h1`
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--text-primary, #191f28);
-`;
-
-const PageSub = styled.p`
-  margin: 4px 0 0;
-  font-size: 13px;
-  color: var(--text-secondary, #4e5968);
-`;
-
-const TopActions = styled.div`
-  display: flex;
-  gap: 8px;
-`;
-
-const SummaryRow = styled.div`
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-`;
-
-const SummaryCard = styled.div`
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--bg-subtle, #f2f4f6);
-`;
-
-const SummaryLabel = styled.div`
-  font-size: 12px;
-  color: var(--text-tertiary, #6b7684);
-`;
-
-const SummaryValue = styled.div`
-  margin-top: 6px;
-  font-size: 20px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-primary, #191f28);
-`;
-
-const BotList = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`;
-
-const BotCard = styled.div<{ $disabled: boolean }>`
-  padding: 16px;
-  border-radius: 16px;
-  background: var(--bg-surface, #ffffff);
-  border: 1px solid var(--border-subtle, #e5e8eb);
-  opacity: ${({ $disabled }) => ($disabled ? 0.65 : 1)};
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-`;
-
-const BotHeader = styled.div`
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-`;
-
-const BotTitleGroup = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
   gap: 6px;
+  border-bottom: 1px solid #e5e8eb;
+  padding-bottom: 8px;
 `;
 
-const BotName = styled.span`
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text-primary, #191f28);
-`;
-
-const MetaTag = styled.span`
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: var(--bg-subtle, #f2f4f6);
-  color: var(--text-secondary, #4e5968);
-`;
-
-const ToneText = styled.p`
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-secondary, #4e5968);
-`;
-
-const InfoRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary, #6b7684);
-`;
-
-const InfoItem = styled.span``;
-
-const CardActions = styled.div`
-  display: flex;
-  gap: 8px;
-  margin-top: 2px;
-`;
-
-const ToggleBtn = styled.button<{ $enabled: boolean }>`
-  padding: 6px 12px;
+const TabButton = styled.button<{ $active: boolean }>`
+  padding: 8px 14px;
   border-radius: 10px;
   border: none;
-  font-size: 12px;
-  font-weight: 600;
+  background: ${({ $active }) => ($active ? "#191f28" : "transparent")};
+  color: ${({ $active }) => ($active ? "#ffffff" : "#4e5968")};
+  font-size: 13px;
+  font-weight: 500;
   cursor: pointer;
-  background: ${({ $enabled }) => ($enabled ? "#191f28" : "#e5e8eb")};
-  color: ${({ $enabled }) => ($enabled ? "#ffffff" : "#4e5968")};
+`;
+
+const ActionBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`;
+
+const BtnGroup = styled.div`
+  display: flex;
+  gap: 8px;
+`;
+
+const SubTitle = styled.h3`
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #191f28;
 `;
 
 const PrimaryBtn = styled.button`
   padding: 8px 14px;
   border-radius: 10px;
   border: none;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
   background: #191f28;
   color: #ffffff;
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
 `;
 
 const SecondaryBtn = styled.button`
   padding: 8px 14px;
   border-radius: 10px;
   border: 1px solid #d1d6db;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
   background: #ffffff;
   color: #191f28;
-`;
-
-const ActionBtn = styled.button`
-  padding: 6px 12px;
-  border-radius: 8px;
-  border: 1px solid #e5e8eb;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  background: #f9fafb;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`;
+
+const BotList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`;
+
+const BotCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e5e8eb;
+`;
+
+const BotHeader = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+`;
+
+const BotName = styled.div`
+  font-size: 15px;
+  font-weight: 600;
   color: #191f28;
 `;
 
-const DangerBtn = styled.button`
-  padding: 6px 10px;
-  border-radius: 8px;
-  border: none;
+const BotCode = styled.div`
   font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  background: #feecef;
-  color: #c92a2a;
-  flex-shrink: 0;
+  color: #6b7684;
 `;
 
-const StateBox = styled.div`
-  padding: 36px 20px;
-  border-radius: 16px;
-  background: var(--bg-subtle, #f2f4f6);
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  font-size: 14px;
-  color: var(--text-secondary, #4e5968);
-`;
-
-const FormGrid = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-`;
-
-const Field = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-`;
-
-const Label = styled.label`
-  font-size: 12px;
-  font-weight: 600;
+const BotMeta = styled.div`
+  font-size: 13px;
   color: #4e5968;
 `;
 
-const Input = styled.input`
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid #d1d6db;
-  font-size: 14px;
+const StatusChip = styled.button<{ $active: boolean }>`
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid ${({ $active }) => ($active ? "#191f28" : "#d1d6db")};
+  background: ${({ $active }) => ($active ? "#191f28" : "#ffffff")};
+  color: ${({ $active }) => ($active ? "#ffffff" : "#4e5968")};
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
 `;
 
-const TextArea = styled.textarea`
-  padding: 10px 12px;
-  border-radius: 10px;
-  border: 1px solid #d1d6db;
-  font-size: 14px;
-  resize: vertical;
-`;
-
-const LimitRow = styled.div`
+const CardActions = styled.div`
   display: flex;
-  gap: 12px;
-`;
-
-const CheckboxRow = styled.div`
-  display: flex;
-  align-items: center;
   gap: 8px;
-  font-size: 13px;
+`;
+
+const SmallBtn = styled.button`
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid #d1d6db;
+  background: #ffffff;
   color: #191f28;
-`;
-
-const ModalFooter = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
 `;
 
 const ActivityWrap = styled.div`
   display: flex;
   flex-direction: column;
   gap: 10px;
-  max-height: 60vh;
+  max-height: 420px;
   overflow-y: auto;
-`;
-
-const SectionTitle = styled.h3`
-  margin: 8px 0 0;
-  font-size: 14px;
-  font-weight: 700;
-  color: #191f28;
-`;
-
-const EmptyLine = styled.div`
-  font-size: 13px;
-  color: #8b95a1;
-  padding: 8px 0;
 `;
 
 const ActivityRow = styled.div`
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
   gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
   background: #f9fafb;
-`;
-
-const ActivityBody = styled.div`
-  min-width: 0;
-  flex: 1;
 `;
 
 const ActivityTitle = styled.div`
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   color: #191f28;
   word-break: break-word;
 `;
 
-const ActivityContent = styled.div`
-  margin-top: 4px;
+const Muted = styled.div`
   font-size: 12px;
-  line-height: 1.45;
-  color: #4e5968;
-  word-break: break-word;
+  color: #6b7684;
+`;
+
+const DeleteBtn = styled.button`
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid #f3c6cb;
+  background: #ffffff;
+  color: #d93025;
+  font-size: 12px;
+  cursor: pointer;
+`;
+
+const EmptyBox = styled.div`
+  padding: 28px 16px;
+  text-align: center;
+  color: #6b7684;
+  font-size: 14px;
+  background: #ffffff;
+  border-radius: 14px;
+  border: 1px solid #e5e8eb;
+`;
+
+const ErrorBox = styled.div`
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fef2f2;
+  color: #d93025;
+  font-size: 13px;
 `;
