@@ -17,6 +17,12 @@ describe("courseReviewRoute", () => {
       expect(normalizeCourseReviewTerm("SECOND")).toBe(2);
       expect(normalizeCourseReviewTerm("SUMMER")).toBe(3);
       expect(normalizeCourseReviewTerm("WINTER")).toBe(4);
+      expect(normalizeCourseReviewTerm("1학기")).toBe(1);
+      expect(normalizeCourseReviewTerm(" 2학기 ")).toBe(2);
+      expect(normalizeCourseReviewTerm("여름학기")).toBe(3);
+      expect(normalizeCourseReviewTerm("하계계절학기")).toBe(3);
+      expect(normalizeCourseReviewTerm("겨울학기")).toBe(4);
+      expect(normalizeCourseReviewTerm("동계")).toBe(4);
       expect(normalizeCourseReviewTerm("UNKNOWN")).toBeUndefined();
       expect(normalizeCourseReviewTerm(undefined)).toBeUndefined();
     });

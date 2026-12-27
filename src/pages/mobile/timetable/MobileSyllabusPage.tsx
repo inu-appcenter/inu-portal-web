@@ -215,6 +215,8 @@ const MobileSyllabusPage = () => {
         buildCourseReviewListUrl(targetCourseId, {
           courseName,
           professorName: professor !== "-" ? professor : undefined,
+          year: currentOffering?.year ?? content?.년도 ?? undefined,
+          term: currentOffering?.term ?? content?.학기 ?? undefined,
           courseOfferingId,
         }),
       );

@@ -57,6 +57,25 @@ export function normalizeCourseReviewTerm(term: unknown): number | undefined {
   if (term === 2 || term === "2" || term === "SECOND") return 2;
   if (term === 3 || term === "3" || term === "SUMMER") return 3;
   if (term === 4 || term === "4" || term === "WINTER") return 4;
+  if (typeof term === "string") {
+    const trimmed = term.trim();
+    if (trimmed === "1학기") return 1;
+    if (trimmed === "2학기") return 2;
+    if (
+      trimmed === "여름학기" ||
+      trimmed === "하계" ||
+      trimmed === "하계계절학기"
+    ) {
+      return 3;
+    }
+    if (
+      trimmed === "겨울학기" ||
+      trimmed === "동계" ||
+      trimmed === "동계계절학기"
+    ) {
+      return 4;
+    }
+  }
   return undefined;
 }
 

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { ChevronDown } from "lucide-react";
@@ -66,13 +66,56 @@ export default function MobileCourseReviewWritePage() {
     routeParams.courseTitle ||
     "강의평 작성";
 
-  // 기본 학기 계산 (전달받은 쿼리/state 우선, 없으면 현재 학기)
+  // 기본 학기 계산 (전달받은 쿼리/state 우선, 없으면 내 시간표의 해당 과목 학기, 최종 폴백은 현재 학기)
   const defaultSemester = useMemo(() => pickCurrentSemester(semesters), [semesters]);
-  const initialYear = routeParams.year ?? defaultSemester?.year ?? 2026;
-  const initialTerm =
-    routeParams.term ?? normalizeCourseReviewTerm(defaultSemester?.term) ?? 1;
-
   const courseOfferingId = routeParams.courseOfferingId;
+
+  const matchedTimetableSemester = useMemo(() => {
+    if (courseOfferingId !== undefined) {
+      const byOffering = timetables.find((tt) =>
+        tt.events.some((e) => e.courseOfferingId === courseOfferingId),
+      );
+      if (byOffering) {
+        return {
+          year: byOffering.year,
+          term: normalizeCourseReviewTerm(byOffering.term),
+        };
+      }
+    }
+    if (routeParams.professor) {
+      const byCourseAndProf = timetables.find((tt) =>
+        tt.events.some(
+          (e) =>
+            e.numericCourseId === courseId &&
+            e.professor?.trim() === routeParams.professor,
+        ),
+      );
+      if (byCourseAndProf) {
+        return {
+          year: byCourseAndProf.year,
+          term: normalizeCourseReviewTerm(byCourseAndProf.term),
+        };
+      }
+    }
+    const byCourse = timetables.find((tt) =>
+      tt.events.some((e) => e.numericCourseId === courseId),
+    );
+    if (byCourse) {
+      return {
+        year: byCourse.year,
+        term: normalizeCourseReviewTerm(byCourse.term),
+      };
+    }
+    return undefined;
+  }, [timetables, courseOfferingId, routeParams.professor, courseId]);
+
+  const fallbackYear = matchedTimetableSemester?.year ?? defaultSemester?.year;
+  const fallbackTerm =
+    matchedTimetableSemester?.term ??
+    normalizeCourseReviewTerm(defaultSemester?.term);
+
+  const initialYear = routeParams.year ?? fallbackYear ?? 2026;
+  const initialTerm = routeParams.term ?? fallbackTerm ?? 1;
 
   // 강의평 작성 가능한 학기 목록: 계절학기 포함 모든 정규/계절 학기를 올바른 라벨로 정렬하고 중복 방지
   const availableSemesters = useMemo(() => {
@@ -120,6 +163,18 @@ export default function MobileCourseReviewWritePage() {
   // 폼 상태
   const [year, setYear] = useState<number>(initialYear);
   const [term, setTerm] = useState<number>(initialTerm);
+  const hasUserSelectedSemesterRef = useRef(false);
+
+  // URL 쿼리에 학기가 없을 때 비동기로 로드된 시간표/현재 학기를 동기화
+  useEffect(() => {
+    if (hasUserSelectedSemesterRef.current) return;
+    if (routeParams.year === undefined && fallbackYear !== undefined) {
+      setYear(fallbackYear);
+    }
+    if (routeParams.term === undefined && fallbackTerm !== undefined) {
+      setTerm(fallbackTerm);
+    }
+  }, [routeParams.year, routeParams.term, fallbackYear, fallbackTerm]);
 
   const offeringFilters = useMemo(
     () => (courseTitle !== "강의평 작성" ? { keyword: courseTitle } : undefined),
@@ -589,6 +644,7 @@ export default function MobileCourseReviewWritePage() {
                   type="button"
                   $selected={isSelected}
                   onClick={() => {
+                    hasUserSelectedSemesterRef.current = true;
                     setYear(item.year);
                     setTerm(item.term);
                     setIsSemesterSheetOpen(false);
