@@ -7,13 +7,13 @@ import type { CampusFilterType } from "../utils/campusSearch";
 
 const CAMPUS_OPTIONS: readonly {
   id: CampusFilterType;
-  shortLabel: string;
+  titleLabel: string;
   fullLabel: string;
 }[] = [
-  { id: "전체", shortLabel: "전체", fullLabel: "전체 캠퍼스" },
-  { id: "송도캠퍼스", shortLabel: "송도", fullLabel: "송도캠퍼스" },
-  { id: "미추홀캠퍼스", shortLabel: "미추홀", fullLabel: "미추홀캠퍼스" },
-  { id: "제물포캠퍼스", shortLabel: "제물포", fullLabel: "제물포캠퍼스" },
+  { id: "전체", titleLabel: "캠퍼스맵", fullLabel: "전체 캠퍼스" },
+  { id: "송도캠퍼스", titleLabel: "송도캠퍼스", fullLabel: "송도캠퍼스" },
+  { id: "미추홀캠퍼스", titleLabel: "미추홀캠퍼스", fullLabel: "미추홀캠퍼스" },
+  { id: "제물포캠퍼스", titleLabel: "제물포캠퍼스", fullLabel: "제물포캠퍼스" },
 ] as const;
 
 interface CampusHeaderTitleProps {
@@ -22,8 +22,9 @@ interface CampusHeaderTitleProps {
 }
 
 /**
- * 캠퍼스맵 상단 투명 헤더 타이틀 및 캠퍼스 범위 선택 스위처.
- * MobileHeader의 TitleWrapper가 overflow: hidden이므로 드롭다운 메뉴는 Portal로 body에 띄운다.
+ * 캠퍼스맵 상단 투명 헤더 타이틀 겸 캠퍼스 선택 스위처.
+ * 칩/그림자 없이 순수 텍스트와 화살표로 구성하고,
+ * MobileHeader의 overflow: hidden에 잘리지 않도록 드롭다운 메뉴는 Portal로 body에 띄운다.
  */
 const CampusHeaderTitle = ({
   campusFilter,
@@ -44,7 +45,7 @@ const CampusHeaderTitle = ({
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
     setMenuPos({
-      top: Math.round(rect.bottom + 8),
+      top: Math.round(rect.bottom + 2),
       left: Math.round(Math.max(12, Math.min(rect.left, window.innerWidth - 172))),
     });
   };
@@ -89,32 +90,29 @@ const CampusHeaderTitle = ({
     };
   }, [isOpen]);
 
-  const handleToggle = () => {
-    setIsOpen((prev) => !prev);
-  };
-
   return (
-    <TitleContainer>
-      <TitleLabel>캠퍼스맵</TitleLabel>
-      <SwitcherButton
+    <>
+      <TitleButton
         ref={triggerRef}
         type="button"
         aria-haspopup="menu"
         aria-expanded={isOpen}
         aria-controls={isOpen ? menuId : undefined}
-        aria-label={`캠퍼스 선택, 현재 ${currentOption.fullLabel}`}
-        onClick={handleToggle}
+        aria-label={`${currentOption.titleLabel}, 캠퍼스 변경`}
+        onClick={() => setIsOpen((prev) => !prev)}
       >
-        <span>{currentOption.shortLabel}</span>
+        <span>{currentOption.titleLabel}</span>
         <ChevronDown
-          size={14}
+          size={18}
+          strokeWidth={2.2}
           aria-hidden="true"
           style={{
+            flexShrink: 0,
             transform: isOpen ? "rotate(180deg)" : "none",
             transition: "transform 160ms ease-out",
           }}
         />
-      </SwitcherButton>
+      </TitleButton>
 
       {isOpen &&
         menuPos &&
@@ -148,68 +146,44 @@ const CampusHeaderTitle = ({
           </CampusMenu>,
           document.body,
         )}
-    </TitleContainer>
+    </>
   );
 };
 
 export default CampusHeaderTitle;
 
-const TitleContainer = styled.div`
+const TitleButton = styled.button`
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: 100%;
-`;
-
-const TitleLabel = styled.span`
-  flex-shrink: 0;
+  gap: 4px;
+  min-height: 44px;
+  margin: -8px 0;
+  padding: 0 4px 0 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
   white-space: nowrap;
-`;
-
-const SwitcherButton = styled.button`
-  position: relative;
-  flex-shrink: 0;
-  height: 28px;
-  padding: 0 8px 0 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-default);
-  background: var(--bg-base);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: 0;
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 0 2px 6px rgba(25, 31, 40, 0.08);
-  transition: transform 140ms ease-out, background-color 140ms ease-out, border-color 140ms ease-out;
-
-  /* 보이는 높이 28px, 터치 영역 44px */
-  &::after {
-    content: "";
-    position: absolute;
-    inset: -8px -4px;
-  }
+  transition: opacity 140ms ease-out;
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      background: var(--bg-subtle);
-      border-color: var(--border-strong);
+      opacity: 0.72;
     }
   }
 
   &:active {
-    transform: scale(0.96);
+    opacity: 0.6;
   }
 
   &:focus-visible {
     outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
