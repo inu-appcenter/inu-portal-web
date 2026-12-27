@@ -42,18 +42,18 @@ const CommonStyles = createGlobalStyle`
     cursor: url('/pointers/cursor-pointer.webp'), pointer;
   }
 
-  button, input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+  :where(button, input:not([type="checkbox"]):not([type="radio"]), textarea, select) {
     font-family: inherit;
     all: unset;
     box-sizing: border-box;
   }
 
-  button {
+  :where(button) {
     cursor: pointer;
     text-align: center;
   }
 
-  input:not([type="checkbox"]):not([type="radio"]), textarea {
+  :where(input:not([type="checkbox"]):not([type="radio"]), textarea) {
     text-align: left;
     cursor: text;
   }
