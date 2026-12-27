@@ -97,6 +97,40 @@ function buildSourceSpecsJson(state: TargetEditState): string {
   return specs.length > 0 ? JSON.stringify(specs) : "";
 }
 
+function summarizeSourceSpecs(target: DataVerificationTargetItem): string {
+  const pathPatterns: string[] = [];
+  const searchQueries: string[] = [];
+  const rawJson = target.sourceSpecsJson?.trim() ?? "";
+
+  if (rawJson) {
+    try {
+      const parsed: unknown = JSON.parse(rawJson);
+      if (Array.isArray(parsed)) {
+        for (const group of parsed as SourceSpecGroup[]) {
+          if (!group || typeof group !== "object") continue;
+          pathPatterns.push(...toStringList(group.pathPatterns));
+          searchQueries.push(...toStringList(group.searchQueries));
+        }
+      }
+    } catch {
+      return "직접 지정 JSON";
+    }
+  }
+
+  const uniquePaths = Array.from(new Set(pathPatterns));
+  const uniqueQueries = Array.from(new Set(searchQueries));
+  const parts: string[] = [];
+  if (uniquePaths.length > 0) {
+    parts.push(uniquePaths.join(", "));
+  } else if (target.sourcePathPattern?.trim()) {
+    parts.push(target.sourcePathPattern.trim());
+  }
+  if (uniqueQueries.length > 0) {
+    parts.push(`검색어 ${uniqueQueries.length}개`);
+  }
+  return parts.length > 0 ? parts.join(" · ") : "미지정 (자율 검색)";
+}
+
 const RUN_STATUS_LABEL: Record<string, string> = {
   COMPLETED: "완료",
   SKIPPED_UNCHANGED: "변경 없음",
@@ -253,46 +287,44 @@ export default function DataVerifyTargetPanel({
       return;
     }
     let specsTrimmed = "";
-    if (editState.strategy === "CORPUS_SOURCE") {
-      if (editState.useRawJson) {
-        specsTrimmed = editState.rawSourceSpecsJson.trim();
-        if (specsTrimmed) {
-          try {
-            const parsed: unknown = JSON.parse(specsTrimmed);
-            if (!Array.isArray(parsed)) {
-              onNotice?.("출처 설정 JSON은 배열 형식이어야 해요.");
-              return;
-            }
-          } catch {
-            onNotice?.("출처 설정 JSON 형식을 다시 확인해주세요.");
+    if (editState.useRawJson) {
+      specsTrimmed = editState.rawSourceSpecsJson.trim();
+      if (specsTrimmed) {
+        try {
+          const parsed: unknown = JSON.parse(specsTrimmed);
+          if (!Array.isArray(parsed)) {
+            onNotice?.("출처 설정 JSON은 배열 형식이어야 해요.");
             return;
           }
-        }
-      } else {
-        const searchMax = Number(editState.searchMaxPages);
-        if (
-          parseLines(editState.searchQueriesText).length > 0 &&
-          (!Number.isInteger(searchMax) || searchMax < 1 || searchMax > 20)
-        ) {
-          onNotice?.("최대 참고 문서 수는 1~20 사이 정수로 입력해주세요.");
+        } catch {
+          onNotice?.("출처 설정 JSON 형식을 다시 확인해주세요.");
           return;
         }
-        if (editState.minScore.trim() !== "") {
-          const ms = Number(editState.minScore);
-          if (!Number.isFinite(ms) || ms < 0 || ms > 2) {
-            onNotice?.("최소 관련도 점수는 0~2 사이 숫자로 입력해주세요.");
-            return;
-          }
-        }
-        if (editState.maxAgeDays.trim() !== "") {
-          const ma = Number(editState.maxAgeDays);
-          if (!Number.isInteger(ma) || ma < 1 || ma > 3650) {
-            onNotice?.("최근 게시일 기준은 1~3650일 사이 정수로 입력해주세요.");
-            return;
-          }
-        }
-        specsTrimmed = buildSourceSpecsJson(editState);
       }
+    } else {
+      const searchMax = Number(editState.searchMaxPages);
+      if (
+        parseLines(editState.searchQueriesText).length > 0 &&
+        (!Number.isInteger(searchMax) || searchMax < 1 || searchMax > 20)
+      ) {
+        onNotice?.("최대 참고 문서 수는 1~20 사이 정수로 입력해주세요.");
+        return;
+      }
+      if (editState.minScore.trim() !== "") {
+        const ms = Number(editState.minScore);
+        if (!Number.isFinite(ms) || ms < 0 || ms > 2) {
+          onNotice?.("최소 관련도 점수는 0~2 사이 숫자로 입력해주세요.");
+          return;
+        }
+      }
+      if (editState.maxAgeDays.trim() !== "") {
+        const ma = Number(editState.maxAgeDays);
+        if (!Number.isInteger(ma) || ma < 1 || ma > 3650) {
+          onNotice?.("최근 게시일 기준은 1~3650일 사이 정수로 입력해주세요.");
+          return;
+        }
+      }
+      specsTrimmed = buildSourceSpecsJson(editState);
     }
 
     try {
@@ -301,8 +333,7 @@ export default function DataVerifyTargetPanel({
         body: {
           strategy: editState.strategy,
           batchSize,
-          sourceSpecsJson:
-            editState.strategy === "CORPUS_SOURCE" ? specsTrimmed : undefined,
+          sourceSpecsJson: specsTrimmed,
           intervalDays: interval,
           enabled: editState.enabled,
           deepVerifyEnabled: editState.deepVerifyEnabled,
@@ -436,12 +467,12 @@ export default function DataVerifyTargetPanel({
                       : STRATEGY_LABEL.CORPUS_SOURCE}
                   </DetailValue>
                 </DetailRow>
-                {target.strategy !== "ENTITY_DRIVEN" && (
-                  <DetailRow>
-                    <DetailLabel>경로 패턴</DetailLabel>
-                    <DetailValue>{target.sourcePathPattern}</DetailValue>
-                  </DetailRow>
-                )}
+                <DetailRow>
+                  <DetailLabel>
+                    {target.strategy === "ENTITY_DRIVEN" ? "선대조 출처" : "기준 출처"}
+                  </DetailLabel>
+                  <DetailValue>{summarizeSourceSpecs(target)}</DetailValue>
+                </DetailRow>
                 <DetailRow>
                   <DetailLabel>2단계 검증</DetailLabel>
                   <DetailValue>
@@ -596,10 +627,14 @@ export default function DataVerifyTargetPanel({
                     </ActionGroup>
                   )}
 
-                  {editState.strategy === "CORPUS_SOURCE" && !editState.useRawJson && (
+                  {!editState.useRawJson && (
                     <>
                       <FieldGroup>
-                        <FieldLabel>기준 페이지 경로 (한 줄에 하나)</FieldLabel>
+                        <FieldLabel>
+                          {editState.strategy === "ENTITY_DRIVEN"
+                            ? "선대조 기준 페이지 경로 (선택, 한 줄에 하나)"
+                            : "기준 페이지 경로 (한 줄에 하나)"}
+                        </FieldLabel>
                         <JsonArea
                           rows={2}
                           value={editState.pathPatternsText}
@@ -612,7 +647,9 @@ export default function DataVerifyTargetPanel({
                           placeholder="예: %/inu/642/subview.do"
                         />
                         <FieldHint>
-                          항상 먼저 확인할 공식 페이지 주소의 일부를 적어요.
+                          {editState.strategy === "ENTITY_DRIVEN"
+                            ? "지정하면 잡 시작 시 1회 선로드해 대조·신규 발견에 써요. 비워두면 100% 자율 검색으로 동작해요."
+                            : "항상 먼저 확인할 공식 페이지 주소의 일부를 적어요."}
                         </FieldHint>
                       </FieldGroup>
 
@@ -680,9 +717,8 @@ export default function DataVerifyTargetPanel({
                     </>
                   )}
 
-                  {editState.strategy === "CORPUS_SOURCE" && (
-                    <AdvancedDetails open={editState.useRawJson}>
-                      <AdvancedSummary>고급 JSON 직접 편집</AdvancedSummary>
+                  <AdvancedDetails open={editState.useRawJson}>
+                    <AdvancedSummary>고급 JSON 직접 편집</AdvancedSummary>
                       <AdvancedBody>
                         <CheckboxLabel>
                           <input
@@ -718,7 +754,6 @@ export default function DataVerifyTargetPanel({
                         />
                       </AdvancedBody>
                     </AdvancedDetails>
-                  )}
 
                   <ActionGroup>
                     <PrimaryButton
