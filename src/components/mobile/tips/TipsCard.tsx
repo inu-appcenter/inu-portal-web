@@ -68,7 +68,7 @@ export default function ({
       {viewMode == "grid" ? (
         <>
           {post && (
-            <TipsCardGridWrapper onClick={handleDocumentClick} $isOfficialAi={isOfficialAi}>
+            <TipsCardGridWrapper onClick={handleDocumentClick}>
               <GridTopWrapper>
                 <CategoryRow>
                   <Category>{post.category}</Category>
@@ -152,7 +152,7 @@ export default function ({
       ) : (
         <>
           {post && (
-            <TipsCardListWrapper onClick={handleDocumentClick} $isOfficialAi={isOfficialAi}>
+            <TipsCardListWrapper onClick={handleDocumentClick}>
               <ListLeftWrapper>
                 <Category>{post.category}</Category>
               </ListLeftWrapper>
@@ -351,7 +351,13 @@ const LikeCommentWriterWrapper = styled.div<{ viewMode: "grid" | "list" }>`
 
   .ai-writer {
     font-weight: 600;
-    background: rgba(255, 255, 255, 0.85);
+    border-radius: var(--radius-full, 999px);
+    background: linear-gradient(
+      270deg,
+      var(--bg-brand) 0%,
+      var(--blue-50) 67.31%,
+      var(--border-warn-subtle) 100%
+    );
     border: 1px solid var(--border-default);
   }
 
@@ -373,24 +379,19 @@ const LikeCommentWriterWrapper = styled.div<{ viewMode: "grid" | "list" }>`
 `;
 
 const AiMiniIcon = styled.img`
-  width: 13px;
-  height: 13px;
+  width: 16px;
+  height: 16px;
   object-fit: contain;
   flex-shrink: 0;
+  transform: scale(1.28);
 `;
 
-const TipsCardGridWrapper = styled.div<{ $isOfficialAi?: boolean }>`
+const TipsCardGridWrapper = styled.div`
   height: 140px;
   //width: 100%;
   width: 160px;
-  border: ${({ $isOfficialAi }) =>
-    $isOfficialAi
-      ? "1px solid rgba(64, 113, 185, 0.35)"
-      : "2px solid var(--border-brand)"};
-  background: ${({ $isOfficialAi }) =>
-    $isOfficialAi
-      ? "linear-gradient(270deg, var(--bg-brand) 0%, var(--blue-50) 67.31%, var(--border-warn-subtle) 100%)"
-      : "transparent"};
+  border: 2px solid var(--border-brand);
+  background: transparent;
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -426,18 +427,12 @@ const GridBottomWrapper = styled.div`
   flex-direction: column;
 `;
 
-const TipsCardListWrapper = styled.div<{ $isOfficialAi?: boolean }>`
+const TipsCardListWrapper = styled.div`
   height: fit-content;
   width: 100%;
   box-sizing: border-box;
-  border: ${({ $isOfficialAi }) =>
-    $isOfficialAi
-      ? "1px solid rgba(64, 113, 185, 0.35)"
-      : "2px solid var(--border-brand)"};
-  background: ${({ $isOfficialAi }) =>
-    $isOfficialAi
-      ? "linear-gradient(270deg, var(--bg-brand) 0%, var(--blue-50) 67.31%, var(--border-warn-subtle) 100%)"
-      : "transparent"};
+  border: 2px solid var(--border-brand);
+  background: transparent;
   border-radius: 10px;
   display: flex;
 `;
