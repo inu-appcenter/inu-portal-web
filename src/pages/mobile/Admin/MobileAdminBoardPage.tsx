@@ -8,6 +8,7 @@ import {
   deleteAdminCategory,
   getAdminCategories,
   renameAdminCategory,
+  updateAdminCategoryBotPolicy,
 } from "@/apis/admin";
 import { useHeader } from "@/context/HeaderContext";
 import { AdminBoardCategory } from "@/types/admin";
@@ -20,11 +21,15 @@ const MobileAdminBoardPage = () => {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newName, setNewName] = useState("");
+  const [newGuide, setNewGuide] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
 
   const [renameTarget, setRenameTarget] = useState<AdminBoardCategory | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [renameGuide, setRenameGuide] = useState("");
   const [renameError, setRenameError] = useState<string | null>(null);
+
+  const [policyUpdatingId, setPolicyUpdatingId] = useState<number | null>(null);
 
   const [deleteTarget, setDeleteTarget] = useState<AdminBoardCategory | null>(null);
   const [migrateTo, setMigrateTo] = useState("");
@@ -56,6 +61,7 @@ const MobileAdminBoardPage = () => {
 
   const openCreateModal = () => {
     setNewName("");
+    setNewGuide("");
     setCreateError(null);
     setCreateOpen(true);
   };
@@ -73,7 +79,11 @@ const MobileAdminBoardPage = () => {
     setSubmitting(true);
     setCreateError(null);
     try {
-      await createAdminCategory(trimmed);
+      await createAdminCategory(trimmed, {
+        botPostEnabled: false,
+        aiPostEnabled: false,
+        botGuide: newGuide.trim() || undefined,
+      });
       setCreateOpen(false);
       await loadBoards();
     } catch {
@@ -86,6 +96,7 @@ const MobileAdminBoardPage = () => {
   const openRenameModal = (board: AdminBoardCategory) => {
     setRenameTarget(board);
     setRenameValue(board.name);
+    setRenameGuide(board.botGuide || "");
     setRenameError(null);
   };
 
@@ -103,13 +114,35 @@ const MobileAdminBoardPage = () => {
     setSubmitting(true);
     setRenameError(null);
     try {
-      await renameAdminCategory(renameTarget.id, trimmed);
+      await renameAdminCategory(renameTarget.id, trimmed, {
+        botGuide: renameGuide.trim(),
+      });
       setRenameTarget(null);
       await loadBoards();
     } catch {
-      setRenameError("이름을 바꾸지 못했어요. 잠시 후 다시 시도해 주세요.");
+      setRenameError("수정하지 못했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleToggleBotPolicy = async (
+    board: AdminBoardCategory,
+    field: "botPostEnabled" | "aiPostEnabled",
+  ) => {
+    const nextVal = !Boolean(board[field]);
+    const prevBoards = boards;
+    setPolicyUpdatingId(board.id);
+    setBoards((curr) =>
+      curr.map((b) => (b.id === board.id ? { ...b, [field]: nextVal } : b)),
+    );
+    try {
+      await updateAdminCategoryBotPolicy(board.id, { [field]: nextVal });
+    } catch {
+      setBoards(prevBoards);
+      setErrorMsg("게시판 봇/AI 허용 설정을 바꾸지 못했어요. 다시 시도해 주세요.");
+    } finally {
+      setPolicyUpdatingId(null);
     }
   };
 
@@ -194,13 +227,32 @@ const MobileAdminBoardPage = () => {
                 <BoardMeta>
                   <BoardName>{board.name}</BoardName>
                   <BoardCount>게시글 {board.postCount.toLocaleString()}건</BoardCount>
+                  {board.botGuide && <GuideText>{board.botGuide}</GuideText>}
+                  <PolicyChipRow>
+                    <PolicyChip
+                      type="button"
+                      $active={Boolean(board.botPostEnabled)}
+                      disabled={policyUpdatingId === board.id}
+                      onClick={() => handleToggleBotPolicy(board, "botPostEnabled")}
+                    >
+                      익명 봇 {board.botPostEnabled ? "ON" : "OFF"}
+                    </PolicyChip>
+                    <PolicyChip
+                      type="button"
+                      $active={Boolean(board.aiPostEnabled)}
+                      disabled={policyUpdatingId === board.id}
+                      onClick={() => handleToggleBotPolicy(board, "aiPostEnabled")}
+                    >
+                      횃불이 AI {board.aiPostEnabled ? "ON" : "OFF"}
+                    </PolicyChip>
+                  </PolicyChipRow>
                 </BoardMeta>
                 <RowActions>
                   <SecondaryButton
                     type="button"
                     onClick={() => openRenameModal(board)}
                   >
-                    이름 변경
+                    수정
                   </SecondaryButton>
                   <DangerButton
                     type="button"
@@ -231,6 +283,16 @@ const MobileAdminBoardPage = () => {
                 setCreateError(null);
               }}
               onKeyDown={(e) => e.key === "Enter" && handleCreate()}
+            />
+            <FieldLabel htmlFor="board-create-guide">
+              AI/봇 분류 가이드 (선택)
+            </FieldLabel>
+            <TextInput
+              id="board-create-guide"
+              value={newGuide}
+              maxLength={120}
+              placeholder="예: 취업, 인턴, 진로 고민 질문"
+              onChange={(e) => setNewGuide(e.target.value)}
             />
             {createError && <ErrorText>{createError}</ErrorText>}
             <ModalFooter>
@@ -271,6 +333,16 @@ const MobileAdminBoardPage = () => {
                 setRenameError(null);
               }}
               onKeyDown={(e) => e.key === "Enter" && handleRename()}
+            />
+            <FieldLabel htmlFor="board-rename-guide">
+              AI/봇 분류 가이드 (선택)
+            </FieldLabel>
+            <TextInput
+              id="board-rename-guide"
+              value={renameGuide}
+              maxLength={120}
+              placeholder="예: 신입생 입학 준비, OT, 첫 수강신청 질문"
+              onChange={(e) => setRenameGuide(e.target.value)}
             />
             {renameError && <ErrorText>{renameError}</ErrorText>}
             <ModalFooter>
@@ -571,4 +643,33 @@ const ModalFooter = styled.div`
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
+`;
+
+const GuideText = styled.span`
+  font-size: 12px;
+  color: var(--text-secondary, #4e5968);
+  word-break: break-word;
+`;
+
+const PolicyChipRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+`;
+
+const PolicyChip = styled.button<{ $active: boolean }>`
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid ${({ $active }) => ($active ? "#191f28" : "#d1d6db")};
+  background: ${({ $active }) => ($active ? "#191f28" : "#ffffff")};
+  color: ${({ $active }) => ($active ? "#ffffff" : "#4e5968")};
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
 `;
