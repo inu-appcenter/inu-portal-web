@@ -236,11 +236,11 @@ const HorizontalScrollStrip = ({
 export default HorizontalScrollStrip;
 
 const StripWrapper = styled.div`
+  display: block;
   position: relative;
+  width: 100%;
   min-width: 0;
   flex: 1;
-  display: flex;
-  align-items: center;
 `;
 
 const ScrollTrack = styled.div<{
@@ -249,7 +249,6 @@ const ScrollTrack = styled.div<{
   $isDragging: boolean;
   $hasOverflow: boolean;
 }>`
-  width: 100%;
   display: flex;
   align-items: center;
   gap: ${({ $gap }) => `${$gap}px`};
@@ -257,7 +256,9 @@ const ScrollTrack = styled.div<{
   overflow-y: hidden;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
-  padding: 2px 0;
+  /* 칩 그림자가 스크롤 경계에 잘리지 않도록 대칭 여유 패딩을 두고 음수 마진으로 레이아웃 좌표를 상쇄한다. */
+  padding: 10px 8px;
+  margin: -10px -8px;
   mask-image: ${({ $maskImage }) => $maskImage};
   -webkit-mask-image: ${({ $maskImage }) => $maskImage};
   cursor: ${({ $hasOverflow, $isDragging }) =>

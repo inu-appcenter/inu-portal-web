@@ -292,6 +292,7 @@ const Wrapper = styled.div<{ $isDesktop: boolean }>`
 
 const SearchArea = styled.div`
   position: relative;
+  z-index: 2;
 `;
 
 const SearchFieldBox = styled.div<{ $isDesktop: boolean }>`
@@ -486,6 +487,8 @@ const EmptyClearButton = styled.button`
 `;
 
 const FilterStripRow = styled.div`
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -507,7 +510,11 @@ const CategoryChip = styled.button<{ $active: boolean; $isDesktop: boolean }>`
   white-space: nowrap;
   cursor: pointer;
   box-shadow: ${({ $isDesktop, $active }) =>
-    $isDesktop || $active ? "none" : "0 2px 8px rgba(25, 31, 40, 0.08)"};
+    $isDesktop
+      ? "none"
+      : $active
+        ? "0 2px 6px rgba(25, 31, 40, 0.16)"
+        : "0 2px 6px rgba(25, 31, 40, 0.1)"};
   transition: transform 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
 
   &::after {
