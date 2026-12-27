@@ -4,6 +4,7 @@ import Skeleton from "@/components/common/Skeleton";
 import Icon from "@/components/common/Icon";
 import Ripple from "@/components/common/Ripple";
 import { formatTimeAgo } from "@/utils/date";
+import { torchAiLogo } from "@/resources/assets/illustrations/ai";
 export type TextVariant = "tertiary" | "error" | "brand";
 
 interface NoticeItemProps {
@@ -57,6 +58,7 @@ const PostItem = ({
     !!menuSlot;
 
   const formattedDate = date ? formatTimeAgo(date) : "";
+  const isOfficialAi = writer === "횃불이 AI";
 
   const resolvedImageUrl = imageUrl
     ? new URL(
@@ -87,13 +89,16 @@ const PostItem = ({
   }
 
   return (
-    <NoticeItemWrapper onClick={onClick} $interactive={!!onClick}>
+    <NoticeItemWrapper onClick={onClick} $interactive={!!onClick} $isOfficialAi={isOfficialAi}>
       {onClick && <Ripple />}
       <InnerContent>
         <MainSection>
           <TextContainer>
             {category && <Category>{category}</Category>}
-            <Title isEllipsis={isEllipsis}>{title || ""}</Title>
+            <TitleRow>
+              {isOfficialAi && <AiBadge>AI 요약</AiBadge>}
+              <Title isEllipsis={isEllipsis}>{title || ""}</Title>
+            </TitleRow>
             {content && (
               <ContentLine isEllipsis={isEllipsis}>{content}</ContentLine>
             )}
@@ -129,7 +134,10 @@ const PostItem = ({
                     <div className="dot">·</div>
                   )}
                   {showWriter && writer && (
-                    <div className="writer">{writer}</div>
+                    <div className={isOfficialAi ? "writer ai-writer" : "writer"}>
+                      {isOfficialAi && <AiMiniLogo src={torchAiLogo} alt="" />}
+                      {writer}
+                    </div>
                   )}
                 </MetaGroup>
                 {(views !== undefined || menuSlot) && (
@@ -184,7 +192,7 @@ const TextContainer = styled.div`
   min-width: 0;
 `;
 
-const NoticeItemWrapper = styled.div<{ $interactive?: boolean }>`
+const NoticeItemWrapper = styled.div<{ $interactive?: boolean; $isOfficialAi?: boolean }>`
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -193,7 +201,13 @@ const NoticeItemWrapper = styled.div<{ $interactive?: boolean }>`
   min-height: 108px;
   position: relative;
   overflow: visible;
-  background: transparent;
+  background: ${({ $isOfficialAi }) =>
+    $isOfficialAi
+      ? "linear-gradient(270deg, var(--bg-brand) 0%, var(--blue-50) 67.31%, var(--border-warn-subtle) 100%)"
+      : "transparent"};
+  border-radius: ${({ $isOfficialAi }) => ($isOfficialAi ? "12px" : "0")};
+  border: ${({ $isOfficialAi }) =>
+    $isOfficialAi ? "1px solid rgba(64, 113, 185, 0.25)" : "none"};
 
   ${({ $interactive }) =>
     $interactive
@@ -211,6 +225,32 @@ const NoticeItemWrapper = styled.div<{ $interactive?: boolean }>`
 
 const Category = styled.div`
   display: none;
+`;
+
+const TitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+`;
+
+const AiBadge = styled.span`
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 4px 7px;
+  border-radius: var(--radius-full, 999px);
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid var(--border-default);
+`;
+
+const AiMiniLogo = styled.img`
+  width: 14px;
+  height: 14px;
+  object-fit: contain;
+  flex-shrink: 0;
 `;
 
 const Title = styled.div<{ isEllipsis: boolean }>`
@@ -260,6 +300,14 @@ const InfoLine = styled.div`
     font-style: normal;
     font-weight: 400;
     line-height: 160%;
+  }
+
+  .ai-writer {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--text-primary);
+    font-weight: 600;
   }
 
   .dot {
