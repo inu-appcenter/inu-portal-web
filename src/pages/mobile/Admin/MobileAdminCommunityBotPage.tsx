@@ -12,6 +12,7 @@ import {
   getCommunityBots,
   seedDefaultCommunityBots,
   toggleCommunityBot,
+  triggerAiCuration,
   triggerCommunityBotPost,
   triggerCommunityBotReply,
   updateCommunityBot,
@@ -43,7 +44,7 @@ const MobileAdminCommunityBotPage = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [seeding, setSeeding] = useState(false);
-  const [triggering, setTriggering] = useState<"post" | "reply" | null>(null);
+  const [triggering, setTriggering] = useState<"post" | "reply" | "ai" | null>(null);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingBot, setEditingBot] = useState<CommunityBotProfile | null>(null);
@@ -189,6 +190,26 @@ const MobileAdminCommunityBotPage = () => {
     }
   };
 
+  const handleTriggerAiCurate = async () => {
+    setTriggering("ai");
+    try {
+      const res = await triggerAiCuration(false);
+      const data = res.data || {};
+      if (data.status === "ok") {
+        alert(
+          `횃불이 AI 발행 완료 (${String(data.score ?? "")}점 / ${String(data.decision ?? "")}): ${String(data.title ?? "")}`,
+        );
+      } else {
+        alert(`횃불이 AI 스캔 결과: ${String(data.status ?? "unknown")}`);
+      }
+      await loadBots();
+    } catch {
+      alert("횃불이 AI 이슈 스캔에 실패했어요. COMMUNITY_AI_POST_ENABLED 플래그와 에이전트 연결을 확인해 주세요.");
+    } finally {
+      setTriggering(null);
+    }
+  };
+
   const handleToggle = async (bot: CommunityBotProfile) => {
     try {
       await toggleCommunityBot(bot.id);
@@ -277,6 +298,13 @@ const MobileAdminCommunityBotPage = () => {
               onClick={handleTriggerReply}
             >
               {triggering === "reply" ? "댓글 실행 중..." : "댓글 1건 실행"}
+            </SecondaryBtn>
+            <SecondaryBtn
+              type="button"
+              onClick={handleTriggerAiCurate}
+              disabled={triggering !== null}
+            >
+              {triggering === "ai" ? "AI 스캔 중..." : "횃불이 AI 이슈 스캔"}
             </SecondaryBtn>
             <SecondaryBtn
               type="button"

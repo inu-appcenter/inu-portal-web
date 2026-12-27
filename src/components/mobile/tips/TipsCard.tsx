@@ -5,6 +5,7 @@ import styled from "styled-components";
 import { Post } from "@/types/posts";
 import { DepartmentNotice, Notice } from "@/types/notices";
 import { heartBlue as heart } from "@/resources/assets/icons/posts";
+import { torchAiLogo } from "@/resources/assets/illustrations/ai";
 import { CouncilNotice } from "@/types/councilNotices";
 import { FaEye } from "react-icons/fa";
 import { Notification } from "@/types/members";
@@ -56,6 +57,8 @@ export default function ({
     }
   };
 
+  const isOfficialAi = post?.writer === "횃불이 AI";
+
   const handleAlertClick = () => {
     navigate(ROUTES.BOARD.DEPT_NOTICE);
   };
@@ -65,7 +68,7 @@ export default function ({
       {viewMode == "grid" ? (
         <>
           {post && (
-            <TipsCardGridWrapper onClick={handleDocumentClick}>
+            <TipsCardGridWrapper onClick={handleDocumentClick} $isOfficialAi={isOfficialAi}>
               <GridTopWrapper>
                 <CategoryRow>
                   <Category>{post.category}</Category>
@@ -83,7 +86,10 @@ export default function ({
                     <span>댓글</span>
                     <span>{post.replyCount}</span>
                   </span>
-                  <span className="writer">{post.writer}</span>
+                  <span className={isOfficialAi ? "writer ai-writer" : "writer"}>
+                    {isOfficialAi && <AiMiniIcon src={torchAiLogo} alt="" />}
+                    {post.writer}
+                  </span>
                 </LikeCommentWriterWrapper>
               </GridBottomWrapper>
             </TipsCardGridWrapper>
@@ -146,7 +152,7 @@ export default function ({
       ) : (
         <>
           {post && (
-            <TipsCardListWrapper onClick={handleDocumentClick}>
+            <TipsCardListWrapper onClick={handleDocumentClick} $isOfficialAi={isOfficialAi}>
               <ListLeftWrapper>
                 <Category>{post.category}</Category>
               </ListLeftWrapper>
@@ -163,7 +169,10 @@ export default function ({
                     <span>{post.replyCount}</span>
                   </span>
                   <WriterRow>
-                    <span className="writer">{post.writer}</span>
+                    <span className={isOfficialAi ? "writer ai-writer" : "writer"}>
+                      {isOfficialAi && <AiMiniIcon src={torchAiLogo} alt="" />}
+                      {post.writer}
+                    </span>
                     {moderationMenu}
                   </WriterRow>
                 </LikeCommentWriterWrapper>
@@ -319,6 +328,9 @@ const LikeCommentWriterWrapper = styled.div<{ viewMode: "grid" | "list" }>`
   }
 
   .writer {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
     font-size: 10px;
     font-weight: 500;
     color: var(--text-primary);
@@ -333,8 +345,14 @@ const LikeCommentWriterWrapper = styled.div<{ viewMode: "grid" | "list" }>`
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      max-width: 40px;
+      max-width: 68px;
     `}
+  }
+
+  .ai-writer {
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--border-default);
   }
 
   .view {
@@ -354,11 +372,25 @@ const LikeCommentWriterWrapper = styled.div<{ viewMode: "grid" | "list" }>`
   }
 `;
 
-const TipsCardGridWrapper = styled.div`
+const AiMiniIcon = styled.img`
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+  flex-shrink: 0;
+`;
+
+const TipsCardGridWrapper = styled.div<{ $isOfficialAi?: boolean }>`
   height: 140px;
   //width: 100%;
   width: 160px;
-  border: 2px solid var(--border-brand);
+  border: ${({ $isOfficialAi }) =>
+    $isOfficialAi
+      ? "1px solid rgba(64, 113, 185, 0.35)"
+      : "2px solid var(--border-brand)"};
+  background: ${({ $isOfficialAi }) =>
+    $isOfficialAi
+      ? "linear-gradient(270deg, var(--bg-brand) 0%, var(--blue-50) 67.31%, var(--border-warn-subtle) 100%)"
+      : "transparent"};
   border-radius: 10px;
   display: flex;
   flex-direction: column;
@@ -394,11 +426,18 @@ const GridBottomWrapper = styled.div`
   flex-direction: column;
 `;
 
-const TipsCardListWrapper = styled.div`
+const TipsCardListWrapper = styled.div<{ $isOfficialAi?: boolean }>`
   height: fit-content;
   width: 100%;
   box-sizing: border-box;
-  border: 2px solid var(--border-brand);
+  border: ${({ $isOfficialAi }) =>
+    $isOfficialAi
+      ? "1px solid rgba(64, 113, 185, 0.35)"
+      : "2px solid var(--border-brand)"};
+  background: ${({ $isOfficialAi }) =>
+    $isOfficialAi
+      ? "linear-gradient(270deg, var(--bg-brand) 0%, var(--blue-50) 67.31%, var(--border-warn-subtle) 100%)"
+      : "transparent"};
   border-radius: 10px;
   display: flex;
 `;
