@@ -481,9 +481,18 @@ export const router = createBrowserRouter([
       // 3. 서브 페이지 (풀스크린 뷰포트 고정 - 지도 등)
       // ----------------------------------------------------------------
       {
+        element: (
+          <SubLayout
+            showNav={false}
+            fillsViewportOnDesktop={true}
+            fullBleedDesktop={true}
+          />
+        ),
+        children: [{ path: ROUTES.BOARD.CAMPUS, element: <MobileCampusPage /> }],
+      },
+      {
         element: <SubLayout showNav={false} fillsViewportOnDesktop={true} />,
         children: [
-          { path: ROUTES.BOARD.CAMPUS, element: <MobileCampusPage /> },
           { path: ROUTES.BUS.INFO, element: <MobileBusInfoPage /> },
           { path: ROUTES.BUS.INFO_MAP, element: <MobileBusMapPage /> },
         ],

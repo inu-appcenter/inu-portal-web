@@ -27,7 +27,7 @@ const skeletonPulse = keyframes`
 export const ModalBackdrop = styled.div`
   position: fixed;
   inset: 0;
-  z-index: 95;
+  z-index: 120;
   background: rgba(25, 31, 40, 0.45);
   display: flex;
   align-items: flex-end;
