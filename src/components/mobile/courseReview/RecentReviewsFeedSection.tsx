@@ -1,6 +1,6 @@
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
-import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { useRecentCourseReviews } from "@/hooks/useCourseReviews";
 import Skeleton from "@/components/common/Skeleton";
 import type { CourseReview } from "@/types/courseReview";
@@ -10,12 +10,15 @@ export default function RecentReviewsFeedSection() {
   const { data: recentReviews, isLoading, isError, refetch } = useRecentCourseReviews(10);
 
   const handleCardClick = (review: CourseReview) => {
-    navigate(ROUTES.COURSE.REVIEW(review.courseId), {
-      state: {
+    navigate(
+      buildCourseReviewListUrl(review.courseId, {
         courseName: review.courseTitle,
         professorName: review.professor,
-      },
-    });
+        year: review.year,
+        term: review.term,
+        courseOfferingId: review.courseOfferingId ?? undefined,
+      }),
+    );
   };
 
   return (

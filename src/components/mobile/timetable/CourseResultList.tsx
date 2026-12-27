@@ -3,11 +3,12 @@ import styled from "styled-components";
 import { MessagesSquare, SearchX } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { buildSyllabusPath } from "@/utils/syllabus";
+import type { Term } from "@/types/timetables";
 import Icon from "@/components/common/Icon";
 import Skeleton from "@/components/common/Skeleton";
 import { ClassItem } from "@/components/mobile/timetable/TimetableGrid";
-import { useCourseOfferings } from "@/hooks/useCourseOfferings";
 import { useCourses } from "@/hooks/useCourses";
 import {
   getOnlineTypeLabel,
@@ -48,8 +49,9 @@ const SYLLABUS_UNAVAILABLE_MESSAGE =
 const openLectureReview = (
   course: CourseResult,
   navigate: (path: string, options?: any) => void,
-  courseOfferings: any[],
   allCourses: any[] = [],
+  year?: number,
+  term?: Term | number | string,
 ) => {
   const token = useUserStore.getState().tokenInfo.accessToken;
   if (!token) {
@@ -58,27 +60,19 @@ const openLectureReview = (
     return;
   }
 
-  const offering = courseOfferings.find((o) => o.id === course.id);
   const matchedCourse = allCourses.find((c) => c.title?.trim() === course.name?.trim());
-  const targetCourseId = course.numericCourseId || offering?.courseId || matchedCourse?.id;
+  const targetCourseId = course.numericCourseId || matchedCourse?.id;
 
   if (targetCourseId) {
-    const termNum =
-      offering?.term === "SECOND"
-        ? 2
-        : offering?.term === "FIRST"
-          ? 1
-          : undefined;
-
-    navigate(ROUTES.COURSE.REVIEW(targetCourseId), {
-      state: {
+    navigate(
+      buildCourseReviewListUrl(targetCourseId, {
         courseName: course.name,
         professorName: course.professor?.trim() || undefined,
-        year: offering?.year,
-        term: termNum,
+        year,
+        term,
         courseOfferingId: course.id,
-      },
-    });
+      }),
+    );
     return;
   }
 
@@ -115,6 +109,8 @@ export interface CourseResultListProps {
   isFetchingNextPage?: boolean;
   emptyTitle?: string;
   emptyDescription?: string;
+  year?: number;
+  term?: Term | number | string;
 }
 
 const CourseSkeletonCard = ({ withBottom = true }: { withBottom?: boolean }) => (
@@ -162,9 +158,10 @@ const CourseResultList = ({
   isFetchingNextPage,
   emptyTitle = "조회된 강의가 없습니다",
   emptyDescription = "검색어나 필터 조건을 변경해 보세요",
+  year,
+  term,
 }: CourseResultListProps) => {
   const navigate = useNavigate();
-  const { courseOfferings } = useCourseOfferings();
   const { courses: allCourses } = useCourses();
   const listRef = useRef<HTMLDivElement | null>(null);
   const observerRef = useRef<IntersectionObserver | null>(null);
@@ -321,7 +318,7 @@ const CourseResultList = ({
                           <SecondaryActionButton
                             onClick={(e) => {
                               e.stopPropagation();
-                              openLectureReview(course, navigate, courseOfferings, allCourses);
+                              openLectureReview(course, navigate, allCourses, year, term);
                             }}
                           >
                             <MessagesSquare size={20} />

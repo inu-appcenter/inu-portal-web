@@ -15,6 +15,7 @@ import Ripple from "@/components/common/Ripple";
 import Skeleton from "@/components/common/Skeleton";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { formatTimeAgo } from "@/utils/date";
 import {
   savePhonebookDetailState,
@@ -632,13 +633,14 @@ export default function MobileUnifiedSearchPage() {
                                               navigate(ROUTES.LOGIN);
                                               return;
                                             }
-                                            navigate(ROUTES.COURSE.REVIEW(targetCourseId), {
-                                              state: {
-                                                courseId: targetCourseId,
-                                                courseTitle: item.title,
-                                                professor: item.professor,
-                                              },
-                                            });
+                                            navigate(
+                                              buildCourseReviewListUrl(targetCourseId, {
+                                                courseName: item.title,
+                                                professorName: item.professor,
+                                                courseOfferingId:
+                                                  typeof item.id === "number" ? item.id : undefined,
+                                              }),
+                                            );
                                           }}
                                         >
                                           강의평 보기 ›

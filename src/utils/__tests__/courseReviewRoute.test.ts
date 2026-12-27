@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
+  buildCourseReviewListUrl,
   buildCourseReviewWriteUrl,
   normalizeCourseReviewTerm,
+  parseCourseReviewListParams,
   parseCourseReviewWriteParams,
   termNumberToTerm,
 } from "../courseReviewRoute";
@@ -110,6 +112,76 @@ describe("courseReviewRoute", () => {
       );
 
       expect(result.professor).toBe("");
+    });
+  });
+
+  describe("buildCourseReviewListUrl", () => {
+    it("강의평 목록 이동용 쿼리 파라미터를 URL에 직렬화한다", () => {
+      const url = buildCourseReviewListUrl(17, {
+        courseName: "선형대수학",
+        professorName: "김교수",
+        year: 2026,
+        term: "FIRST",
+        courseOfferingId: 501,
+      });
+
+      const parsed = new URL(url, "https://example.com");
+      expect(parsed.pathname).toBe("/course/17/reviews");
+      expect(parsed.searchParams.get("courseName")).toBe("선형대수학");
+      expect(parsed.searchParams.get("professor")).toBe("김교수");
+      expect(parsed.searchParams.get("year")).toBe("2026");
+      expect(parsed.searchParams.get("term")).toBe("1");
+      expect(parsed.searchParams.get("courseOfferingId")).toBe("501");
+    });
+
+    it("빈 값이나 '-' 교수명은 쿼리에서 생략한다", () => {
+      const url = buildCourseReviewListUrl(17, {
+        courseName: "   ",
+        professorName: "-",
+      });
+
+      expect(url).toBe("/course/17/reviews");
+    });
+  });
+
+  describe("parseCourseReviewListParams", () => {
+    it("searchParams를 location.state보다 우선 적용한다", () => {
+      const searchParams = new URLSearchParams(
+        "courseName=선형대수학&professor=이교수&year=2026&term=2&courseOfferingId=99",
+      );
+      const result = parseCourseReviewListParams(searchParams, {
+        courseName: "다른과목",
+        professorName: "이전교수",
+        year: 2025,
+        term: 1,
+        courseOfferingId: 10,
+      });
+
+      expect(result).toEqual({
+        courseName: "선형대수학",
+        professorName: "이교수",
+        year: 2026,
+        term: 2,
+        courseOfferingId: 99,
+      });
+    });
+
+    it("쿼리가 없으면 location.state의 courseTitle/professor 등 별칭을 폴백으로 읽는다", () => {
+      const result = parseCourseReviewListParams(new URLSearchParams(), {
+        courseTitle: "운영체제",
+        professor: "박교수",
+        year: 2026,
+        term: "SUMMER",
+        courseOfferingId: 77,
+      });
+
+      expect(result).toEqual({
+        courseName: "운영체제",
+        professorName: "박교수",
+        year: 2026,
+        term: 3,
+        courseOfferingId: 77,
+      });
     });
   });
 });

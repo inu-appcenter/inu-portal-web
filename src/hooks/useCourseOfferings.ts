@@ -7,8 +7,8 @@ import { useMemo } from "react";
 export const COURSE_OFFERINGS_QUERY_KEY = ["courseOfferings"] as const;
 
 export const useCourseOfferings = (
-  year?: number,
-  term?: Term,
+  year: number | undefined,
+  term: Term | undefined,
   filters?: CourseOfferingFilters,
   options?: { enabled?: boolean },
 ) => {
