@@ -104,7 +104,12 @@ const BotPolicyPanel = ({
   return (
     <Wrapper>
       <Card>
-        <Title>트랙 1 (익명 학생 봇)</Title>
+        <TitleGroup>
+          <Title>익명 학생 봇 정책</Title>
+          <Desc>
+            하루 발행량과 활동 시간대를 정합니다. 저장하면 다음 실행부터 바로 적용돼요.
+          </Desc>
+        </TitleGroup>
         <Grid>
           <Field>
             <Label>일일 최대 글 수</Label>
@@ -117,9 +122,10 @@ const BotPolicyPanel = ({
                 setDraft({ ...draft, dailyPostLimit: Number(e.target.value) || 0 })
               }
             />
+            <Hint>하루에 올릴 수 있는 최대 개수</Hint>
           </Field>
           <Field>
-            <Label>캠퍼스 팩트 비율 (%)</Label>
+            <Label>캠퍼스 소식 비중 (%)</Label>
             <Input
               type="number"
               min={0}
@@ -129,6 +135,7 @@ const BotPolicyPanel = ({
                 setDraft({ ...draft, campusFactRatio: Number(e.target.value) || 0 })
               }
             />
+            <Hint>나머지는 일상·잡담 글로 작성</Hint>
           </Field>
           <Field>
             <Label>활동 시작 시각 (0~23)</Label>
@@ -141,6 +148,7 @@ const BotPolicyPanel = ({
                 setDraft({ ...draft, activeStartHour: Number(e.target.value) || 0 })
               }
             />
+            <Hint>예: 8시 시작</Hint>
           </Field>
           <Field>
             <Label>활동 종료 시각 (0~23)</Label>
@@ -153,12 +161,18 @@ const BotPolicyPanel = ({
                 setDraft({ ...draft, activeEndHour: Number(e.target.value) || 0 })
               }
             />
+            <Hint>예: 2시면 새벽 2시까지 허용</Hint>
           </Field>
         </Grid>
       </Card>
 
       <Card>
-        <Title>트랙 2 (횃불이 AI)</Title>
+        <TitleGroup>
+          <Title>횃불이 AI 정책</Title>
+          <Desc>
+            학교 공지·이슈를 얼마나 엄격하게 골라 올릴지 기준 점수와 간격을 정합니다.
+          </Desc>
+        </TitleGroup>
         <Grid>
           <Field>
             <Label>일일 최대 발행 수</Label>
@@ -171,6 +185,7 @@ const BotPolicyPanel = ({
                 setDraft({ ...draft, aiDailyPostLimit: Number(e.target.value) || 0 })
               }
             />
+            <Hint>하루에 올릴 최대 요약 글 수</Hint>
           </Field>
           <Field>
             <Label>최소 발행 간격 (분)</Label>
@@ -183,9 +198,10 @@ const BotPolicyPanel = ({
                 setDraft({ ...draft, aiMinGapMinutes: Number(e.target.value) || 0 })
               }
             />
+            <Hint>연속 발행 방지를 위한 대기 시간</Hint>
           </Field>
           <Field>
-            <Label>단독 발행 점수 컷</Label>
+            <Label>단독 발행 기준 점수</Label>
             <Input
               type="number"
               min={50}
@@ -198,9 +214,10 @@ const BotPolicyPanel = ({
                 })
               }
             />
+            <Hint>100점 만점 중 이 점수 이상만 발행</Hint>
           </Field>
           <Field>
-            <Label>푸시 연동 점수 컷</Label>
+            <Label>푸시 연동 기준 점수</Label>
             <Input
               type="number"
               min={50}
@@ -213,6 +230,7 @@ const BotPolicyPanel = ({
                 })
               }
             />
+            <Hint>단독 발행 기준 이상으로 설정</Hint>
           </Field>
           <Field>
             <Label>활동 시작 시각 (0~23)</Label>
@@ -246,7 +264,12 @@ const BotPolicyPanel = ({
 
       <Card>
         <HeaderRow>
-          <Title>묶음 정리(ROUNDUP) 테마 매핑</Title>
+          <TitleGroup>
+            <Title>묶음 요약 테마 설정</Title>
+            <Desc>
+              비슷한 공지가 2건 이상 모이면 한 글로 묶어 올립니다. 위에서 아래 순서로 먼저 매칭돼요.
+            </Desc>
+          </TitleGroup>
           <SmallButton type="button" onClick={addTheme}>
             테마 추가
           </SmallButton>
@@ -293,7 +316,7 @@ const BotPolicyPanel = ({
                 />
                 <Input
                   value={t.defaultRagQuery}
-                  placeholder="기본 RAG 질의 (선택)"
+                  placeholder="함께 찾아볼 학교 규정 검색어 (선택)"
                   onChange={(e) =>
                     updateTheme(idx, { defaultRagQuery: e.target.value })
                   }
@@ -340,11 +363,28 @@ const HeaderRow = styled.div`
   gap: 8px;
 `;
 
+const TitleGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+`;
+
 const Title = styled.h3`
   margin: 0;
   font-size: 14px;
   font-weight: 600;
   color: #191f28;
+`;
+
+const Desc = styled.p`
+  margin: 0;
+  font-size: 12px;
+  color: #6b7684;
+`;
+
+const Hint = styled.span`
+  font-size: 11px;
+  color: #8b95a1;
 `;
 
 const Grid = styled.div`

@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import AdminModal from "@/components/admin/AdminModal";
 import { BotTriggerResult } from "@/types/admin";
+import { formatSeedTypeLabel, formatTriggerStatus } from "./botLabels";
 
 interface BotDryRunPreviewModalProps {
   isOpen: boolean;
@@ -26,7 +27,9 @@ const BotDryRunPreviewModal = ({
           <>
             <MetaRow>
               {result.category && <Badge>{result.category}</Badge>}
-              {result.decision && <Badge>{result.decision}</Badge>}
+              {result.decision && (
+                <Badge>{formatSeedTypeLabel(result.decision)}</Badge>
+              )}
               {typeof result.score === "number" && (
                 <Badge>{result.score}점</Badge>
               )}
@@ -43,13 +46,15 @@ const BotDryRunPreviewModal = ({
           </>
         ) : (
           <>
-            <StatusLine>실행 결과: {result.status || "unknown"}</StatusLine>
+            <StatusLine>
+              {formatTriggerStatus(result.status)}
+            </StatusLine>
             {result.evaluated && result.evaluated.length > 0 && (
               <EvalList>
                 {result.evaluated.map((item, idx) => (
                   <EvalRow key={`${item.seed_key || idx}`}>
                     <EvalHeader>
-                      <span>{item.decision || "EVAL"}</span>
+                      <span>{formatSeedTypeLabel(item.decision)}</span>
                       <span>{item.score ?? 0}점</span>
                     </EvalHeader>
                     <Muted>{item.reason || item.seed_key}</Muted>

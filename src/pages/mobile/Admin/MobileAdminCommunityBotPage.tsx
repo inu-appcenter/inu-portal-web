@@ -9,6 +9,7 @@ import BotDryRunPreviewModal from "@/components/admin/communityBot/BotDryRunPrev
 import BotFormModal from "@/components/admin/communityBot/BotFormModal";
 import BotMasterControlBar from "@/components/admin/communityBot/BotMasterControlBar";
 import BotPolicyPanel from "@/components/admin/communityBot/BotPolicyPanel";
+import { formatTriggerStatus } from "@/components/admin/communityBot/botLabels";
 import {
   createCommunityBot,
   deleteCommunityBotPost,
@@ -180,7 +181,7 @@ const MobileAdminCommunityBotPage = () => {
     setTriggering("post");
     try {
       const res = await triggerCommunityBotPost(false);
-      alert(`실행 결과: ${String(res.data?.status ?? "unknown")}`);
+      alert(formatTriggerStatus(String(res.data?.status ?? "")));
       await loadAll();
     } catch {
       alert("게시글 생성 실행에 실패했어요.");
@@ -207,7 +208,7 @@ const MobileAdminCommunityBotPage = () => {
     setTriggering("reply");
     try {
       const res = await triggerCommunityBotReply(false);
-      alert(`실행 결과: ${String(res.data?.status ?? "unknown")}`);
+      alert(formatTriggerStatus(String(res.data?.status ?? "")));
       await loadAll();
     } catch {
       alert("댓글 생성 실행에 실패했어요.");
@@ -220,7 +221,7 @@ const MobileAdminCommunityBotPage = () => {
     setTriggering("ai");
     try {
       const res = await triggerAiCuration(false);
-      alert(`실행 결과: ${String(res.data?.status ?? "unknown")}`);
+      alert(formatTriggerStatus(String(res.data?.status ?? "")));
       await loadAll();
       if (activeTab === "logs") await loadLogs();
     } catch {
@@ -419,7 +420,12 @@ const MobileAdminCommunityBotPage = () => {
         {activeTab === "personas" && (
           <>
             <ActionBar>
-              <SubTitle>등록된 봇</SubTitle>
+              <div>
+                <SubTitle>등록된 봇</SubTitle>
+                <SectionHint>
+                  페르소나마다 말투와 선호 게시판을 다르게 설정할 수 있어요. 중지하면 자동 발행에서 제외돼요.
+                </SectionHint>
+              </div>
               <BtnGroup>
                 <SecondaryBtn type="button" disabled={seeding} onClick={handleSeedDefaults}>
                   {seeding ? "동기화 중..." : "기본 10종 동기화"}
@@ -614,6 +620,12 @@ const SubTitle = styled.h3`
   font-size: 14px;
   font-weight: 600;
   color: #191f28;
+`;
+
+const SectionHint = styled.p`
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #6b7684;
 `;
 
 const PrimaryBtn = styled.button`

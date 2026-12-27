@@ -194,7 +194,12 @@ const MobileAdminBoardPage = () => {
         </SummaryRow>
 
         <ActionBar>
-          <SectionTitle>게시판 목록</SectionTitle>
+          <div>
+            <SectionTitle>게시판 목록</SectionTitle>
+            <SectionHint>
+              게시판마다 익명 봇과 횃불이 AI의 글 작성 허용 여부를 따로 켜고 끌 수 있어요. 새로 만든 게시판은 기본으로 꺼져 있어요.
+            </SectionHint>
+          </div>
           <PrimaryButton type="button" onClick={openCreateModal}>
             게시판 추가
           </PrimaryButton>
@@ -294,6 +299,9 @@ const MobileAdminBoardPage = () => {
               placeholder="예: 취업, 인턴, 진로 고민 질문"
               onChange={(e) => setNewGuide(e.target.value)}
             />
+            <GuideHint>
+              AI가 어떤 주제의 글을 이 게시판에 올릴지 판단할 때 참고하는 짧은 설명이에요.
+            </GuideHint>
             {createError && <ErrorText>{createError}</ErrorText>}
             <ModalFooter>
               <SecondaryButton
@@ -344,6 +352,9 @@ const MobileAdminBoardPage = () => {
               placeholder="예: 신입생 입학 준비, OT, 첫 수강신청 질문"
               onChange={(e) => setRenameGuide(e.target.value)}
             />
+            <GuideHint>
+              AI가 어떤 주제의 글을 이 게시판에 올릴지 판단할 때 참고하는 짧은 설명이에요.
+            </GuideHint>
             {renameError && <ErrorText>{renameError}</ErrorText>}
             <ModalFooter>
               <SecondaryButton
@@ -649,6 +660,18 @@ const GuideText = styled.span`
   font-size: 12px;
   color: var(--text-secondary, #4e5968);
   word-break: break-word;
+`;
+
+const SectionHint = styled.p`
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary, #6b7684);
+`;
+
+const GuideHint = styled.span`
+  margin-top: -6px;
+  font-size: 11px;
+  color: #8b95a1;
 `;
 
 const PolicyChipRow = styled.div`
