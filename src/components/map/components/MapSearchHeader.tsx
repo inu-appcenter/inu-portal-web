@@ -298,8 +298,9 @@ const SearchArea = styled.div`
 const SearchFieldBox = styled.div<{ $isDesktop: boolean }>`
   display: flex;
   align-items: center;
+  width: 100%;
   height: 44px;
-  padding: 0 6px 0 14px;
+  padding: 0 4px 0 14px;
   border-radius: 12px;
   background: ${({ $isDesktop }) => ($isDesktop ? "var(--bg-subtle)" : "var(--bg-base)")};
   border: 1px solid var(--border-default);
@@ -326,7 +327,8 @@ const SearchIconWrapper = styled.span`
 `;
 
 const SearchInput = styled.input`
-  flex: 1;
+  flex: 1 1 auto;
+  width: 100%;
   min-width: 0;
   height: 100%;
   border: none;
@@ -345,6 +347,8 @@ const SearchInput = styled.input`
 const ClearButton = styled.button`
   width: 36px;
   height: 36px;
+  margin-left: auto;
+  padding: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
