@@ -87,6 +87,10 @@ function resolveCampus(place: Place): "송도캠퍼스" | "미추홀캠퍼스" |
   if (place.category === "송도캠퍼스") {
     return "송도캠퍼스";
   }
+  const lat = Number(place.latitude);
+  if (Number.isFinite(lat) && lat >= 37.35 && lat <= 37.4) {
+    return "송도캠퍼스";
+  }
   return null;
 }
 
@@ -225,7 +229,7 @@ export function getEntriesByTab(
   const entries = sourceEntries
     ? sourceEntries.filter((entry) => entry.tab === tab)
     : ENTRIES_BY_TAB[tab];
-  if (tab !== "학교" || campusFilter === "전체") {
+  if (campusFilter === "전체") {
     return entries;
   }
   return entries.filter((entry) => entry.campus === campusFilter);

@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import { Search, X } from "lucide-react";
 
+import HorizontalScrollStrip from "@/components/common/map/HorizontalScrollStrip";
 import { MAP_TABS, TabType } from "../constants/mapConfig";
 import {
-  CampusFilterType,
   CampusPlaceEntry,
   searchCampusPlaces,
 } from "../utils/campusSearch";
@@ -18,19 +18,10 @@ const TAB_BADGE_LABEL: Record<TabType, string> = {
   AED: "AED",
 };
 
-const CAMPUS_FILTER_OPTIONS: readonly { id: CampusFilterType; label: string }[] = [
-  { id: "전체", label: "전체" },
-  { id: "송도캠퍼스", label: "송도" },
-  { id: "미추홀캠퍼스", label: "미추홀" },
-  { id: "제물포캠퍼스", label: "제물포" },
-] as const;
-
 interface MapSearchHeaderProps {
   isDesktop: boolean;
   selectedTab: TabType;
   onSelectTab: (tab: TabType) => void;
-  campusFilter: CampusFilterType;
-  onSelectCampusFilter: (filter: CampusFilterType) => void;
   searchQuery: string;
   onChangeSearchQuery: (query: string) => void;
   onSelectSearchResult: (entry: CampusPlaceEntry) => void;
@@ -42,8 +33,6 @@ const MapSearchHeader = ({
   isDesktop,
   selectedTab,
   onSelectTab,
-  campusFilter,
-  onSelectCampusFilter,
   searchQuery,
   onChangeSearchQuery,
   onSelectSearchResult,
@@ -51,8 +40,11 @@ const MapSearchHeader = ({
   allEntries,
 }: MapSearchHeaderProps) => {
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const listboxId = useId();
 
   const searchResults = useMemo(
     () => searchCampusPlaces(searchQuery, allEntries),
@@ -64,7 +56,8 @@ const MapSearchHeader = ({
 
   useEffect(() => {
     const handleOutsidePointerDown = (event: MouseEvent | TouchEvent) => {
-      if (!containerRef.current?.contains(event.target as Node)) {
+      const target = event.target as Node;
+      if (!containerRef.current?.contains(target)) {
         setIsDropdownOpen(false);
       }
     };
@@ -78,134 +71,192 @@ const MapSearchHeader = ({
     };
   }, []);
 
+  // PC에서 '/' 단축키로 검색창 즉시 포커스
+  useEffect(() => {
+    if (!isDesktop) return;
+
+    const handleGlobalKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      inputRef.current?.focus();
+    };
+
+    window.addEventListener("keydown", handleGlobalKeyDown);
+    return () => window.removeEventListener("keydown", handleGlobalKeyDown);
+  }, [isDesktop]);
+
   const handleClearSearch = () => {
     onChangeSearchQuery("");
     setIsDropdownOpen(false);
+    setActiveIndex(-1);
     inputRef.current?.focus();
   };
 
   const handleSelectResult = (entry: CampusPlaceEntry) => {
     setIsDropdownOpen(false);
+    setActiveIndex(-1);
     onSelectSearchResult(entry);
   };
 
+  const activeDescendantId =
+    showResults && activeIndex >= 0 && activeIndex < searchResults.length
+      ? `${listboxId}-option-${activeIndex}`
+      : undefined;
+
   return (
     <Wrapper ref={containerRef} $isDesktop={isDesktop}>
-      <SearchFieldBox
-        $isDesktop={isDesktop}
-        onClick={(e) => {
-          if ((e.target as HTMLElement).closest("button")) {
-            return;
-          }
-          inputRef.current?.focus();
-        }}
-      >
-        <SearchIconWrapper aria-hidden="true">
-          <Search size={18} />
-        </SearchIconWrapper>
-        <SearchInput
-          ref={inputRef}
-          type="text"
-          value={searchQuery}
-          onChange={(e) => {
-            onChangeSearchQuery(e.target.value);
-            setIsDropdownOpen(true);
+      <SearchArea>
+        <SearchFieldBox
+          $isDesktop={isDesktop}
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("button")) {
+              return;
+            }
+            inputRef.current?.focus();
           }}
-          onFocus={() => {
-            onSearchFocus?.();
-            if (hasQuery) {
+        >
+          <SearchIconWrapper aria-hidden="true">
+            <Search size={18} />
+          </SearchIconWrapper>
+          <SearchInput
+            ref={inputRef}
+            type="text"
+            value={searchQuery}
+            autoComplete="off"
+            onChange={(e) => {
+              onChangeSearchQuery(e.target.value);
               setIsDropdownOpen(true);
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              setIsDropdownOpen(false);
-              inputRef.current?.blur();
-            }
-          }}
-          placeholder="호관, 건물명, 학과, 카페 검색"
-          aria-label="캠퍼스 장소 검색"
-          aria-expanded={showResults}
-        />
-        {hasQuery && (
-          <ClearButton
-            type="button"
-            onClick={handleClearSearch}
-            aria-label="검색어 지우기"
-          >
-            <X size={16} />
-          </ClearButton>
-        )}
-      </SearchFieldBox>
-
-      {showResults && (
-        <ResultsDropdown role="listbox" aria-label="검색 결과">
-          {searchResults.length > 0 ? (
-            searchResults.map((entry) => (
-              <ResultItem
-                key={entry.id}
-                type="button"
-                role="option"
-                onClick={() => handleSelectResult(entry)}
-              >
-                <ResultTextGroup>
-                  <ResultTitle>{entry.title}</ResultTitle>
-                  <ResultSubtitle>{entry.subtitle}</ResultSubtitle>
-                </ResultTextGroup>
-                <CategoryBadge>{TAB_BADGE_LABEL[entry.tab]}</CategoryBadge>
-              </ResultItem>
-            ))
-          ) : (
-            <EmptyResultBox>
-              <EmptyResultTitle>검색 결과가 없어요</EmptyResultTitle>
-              <EmptyResultHint>
-                호관 번호(예: 7호관)나 강의실 코드(예: 07-407)로 찾아보세요
-              </EmptyResultHint>
-              <EmptyClearButton type="button" onClick={handleClearSearch}>
-                검색어 지우기
-              </EmptyClearButton>
-            </EmptyResultBox>
-          )}
-        </ResultsDropdown>
-      )}
-
-      <ChipRow role="tablist" aria-label="장소 카테고리">
-        {MAP_TABS.map((tab) => {
-          const isSelected = selectedTab === tab.id;
-          return (
-            <CategoryChip
-              key={tab.id}
+              setActiveIndex(-1);
+            }}
+            onFocus={() => {
+              onSearchFocus?.();
+              setActiveIndex(-1);
+              if (hasQuery) {
+                setIsDropdownOpen(true);
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setIsDropdownOpen(false);
+                setActiveIndex(-1);
+                inputRef.current?.blur();
+                return;
+              }
+              if (!showResults || searchResults.length === 0) {
+                return;
+              }
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setActiveIndex((prev) =>
+                  prev < searchResults.length - 1 ? prev + 1 : 0,
+                );
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActiveIndex((prev) =>
+                  prev > 0 ? prev - 1 : searchResults.length - 1,
+                );
+              } else if (e.key === "Enter" && activeIndex >= 0) {
+                e.preventDefault();
+                const picked = searchResults[activeIndex];
+                if (picked) {
+                  handleSelectResult(picked);
+                }
+              }
+            }}
+            placeholder="호관, 건물명, 학과, 카페 검색"
+            aria-label="캠퍼스 장소 검색"
+            aria-autocomplete="list"
+            aria-controls={showResults ? listboxId : undefined}
+            aria-expanded={showResults}
+            aria-activedescendant={activeDescendantId}
+          />
+          {hasQuery && (
+            <ClearButton
               type="button"
-              role="tab"
-              aria-selected={isSelected}
-              $active={isSelected}
-              $isDesktop={isDesktop}
-              onClick={() => onSelectTab(tab.id)}
+              onClick={handleClearSearch}
+              aria-label="검색어 지우기"
             >
-              {tab.label}
-            </CategoryChip>
-          );
-        })}
-      </ChipRow>
+              <X size={16} />
+            </ClearButton>
+          )}
+        </SearchFieldBox>
 
-      {(selectedTab === "학교" || selectedTab === "AED") && (
-        <CampusFilterRow role="group" aria-label="캠퍼스 구분">
-          {CAMPUS_FILTER_OPTIONS.map((option) => {
-            const isSelected = campusFilter === option.id;
+        {showResults && (
+          <ResultsDropdown id={listboxId} role="listbox" aria-label="검색 결과">
+            {searchResults.length > 0 ? (
+              searchResults.map((entry, index) => {
+                const isActive = index === activeIndex;
+                return (
+                  <ResultItem
+                    key={entry.id}
+                    id={`${listboxId}-option-${index}`}
+                    type="button"
+                    role="option"
+                    aria-selected={isActive}
+                    $active={isActive}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => handleSelectResult(entry)}
+                  >
+                    <ResultTextGroup>
+                      <ResultTitle>{entry.title}</ResultTitle>
+                      <ResultSubtitle>{entry.subtitle}</ResultSubtitle>
+                    </ResultTextGroup>
+                    <CategoryBadge>{TAB_BADGE_LABEL[entry.tab]}</CategoryBadge>
+                  </ResultItem>
+                );
+              })
+            ) : (
+              <EmptyResultBox>
+                <EmptyResultTitle>검색 결과가 없어요</EmptyResultTitle>
+                <EmptyResultHint>
+                  호관 번호(예: 7호관)나 강의실 코드(예: 07-407)로 찾아보세요
+                </EmptyResultHint>
+                <EmptyClearButton type="button" onClick={handleClearSearch}>
+                  검색어 지우기
+                </EmptyClearButton>
+              </EmptyResultBox>
+            )}
+          </ResultsDropdown>
+        )}
+      </SearchArea>
+
+      <FilterStripRow>
+        <HorizontalScrollStrip
+          role="tablist"
+          ariaLabel="장소 카테고리"
+          refreshKey={selectedTab}
+          gap={6}
+        >
+          {MAP_TABS.map((tab) => {
+            const isSelected = selectedTab === tab.id;
             return (
-              <CampusChip
-                key={option.id}
+              <CategoryChip
+                key={tab.id}
                 type="button"
-                aria-pressed={isSelected}
+                role="tab"
+                aria-selected={isSelected}
                 $active={isSelected}
-                onClick={() => onSelectCampusFilter(option.id)}
+                $isDesktop={isDesktop}
+                onClick={() => onSelectTab(tab.id)}
               >
-                {option.label}
-              </CampusChip>
+                {tab.label}
+              </CategoryChip>
             );
           })}
-        </CampusFilterRow>
-      )}
+        </HorizontalScrollStrip>
+      </FilterStripRow>
     </Wrapper>
   );
 };
@@ -220,15 +271,14 @@ const Wrapper = styled.div<{ $isDesktop: boolean }>`
         display: flex;
         flex-direction: column;
         gap: 10px;
-        margin-bottom: 12px;
         flex-shrink: 0;
       `
       : `
         position: absolute;
-        top: calc(var(--header-height, 76px) + 4px);
+        top: calc(var(--header-height, 76px) - 10px);
         left: 16px;
         right: 16px;
-        z-index: 45;
+        z-index: 30;
         display: flex;
         flex-direction: column;
         gap: 8px;
@@ -240,20 +290,29 @@ const Wrapper = styled.div<{ $isDesktop: boolean }>`
       `}
 `;
 
+const SearchArea = styled.div`
+  position: relative;
+  z-index: 2;
+`;
+
 const SearchFieldBox = styled.div<{ $isDesktop: boolean }>`
   display: flex;
   align-items: center;
-  height: 46px;
-  padding: 0 8px 0 14px;
-  border-radius: 14px;
+  height: 44px;
+  padding: 0 6px 0 14px;
+  border-radius: 12px;
   background: ${({ $isDesktop }) => ($isDesktop ? "var(--bg-subtle)" : "var(--bg-base)")};
   border: 1px solid var(--border-default);
   box-shadow: ${({ $isDesktop }) =>
-    $isDesktop ? "none" : "0 4px 14px rgba(25, 31, 40, 0.08)"};
-  transition: border-color 0.15s ease;
+    $isDesktop ? "none" : "0 4px 14px rgba(25, 31, 40, 0.1)"};
+  transition: border-color 150ms ease-out;
 
   &:focus-within {
     border-color: var(--interactive-primary);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
@@ -307,22 +366,27 @@ const ClearButton = styled.button`
 `;
 
 const ResultsDropdown = styled.div`
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
   max-height: min(48dvh, 340px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 16px;
   background: var(--bg-base);
   border: 1px solid var(--border-default);
   box-shadow: 0 12px 28px rgba(25, 31, 40, 0.14);
-  z-index: 30;
+  z-index: 45;
 `;
 
-const ResultItem = styled.button`
+const ResultItem = styled.button<{ $active: boolean }>`
   width: 100%;
   min-height: 56px;
   padding: 10px 14px;
   border: none;
   border-bottom: 1px solid var(--border-default);
-  background: var(--bg-base);
+  background: ${({ $active }) => ($active ? "var(--bg-subtle)" : "var(--bg-base)")};
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -334,8 +398,10 @@ const ResultItem = styled.button`
     border-bottom: none;
   }
 
-  &:hover {
-    background: var(--bg-subtle);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--bg-subtle);
+    }
   }
 
   &:focus-visible {
@@ -413,22 +479,23 @@ const EmptyClearButton = styled.button`
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-`;
 
-const ChipRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px 0;
-
-  &::-webkit-scrollbar {
-    display: none;
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
   }
 `;
 
+const FilterStripRow = styled.div`
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+`;
+
 const CategoryChip = styled.button<{ $active: boolean; $isDesktop: boolean }>`
+  position: relative;
   flex-shrink: 0;
   height: 36px;
   padding: 0 14px;
@@ -443,8 +510,18 @@ const CategoryChip = styled.button<{ $active: boolean; $isDesktop: boolean }>`
   white-space: nowrap;
   cursor: pointer;
   box-shadow: ${({ $isDesktop, $active }) =>
-    $isDesktop || $active ? "none" : "0 2px 8px rgba(25, 31, 40, 0.06)"};
-  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    $isDesktop
+      ? "none"
+      : $active
+        ? "0 2px 6px rgba(25, 31, 40, 0.16)"
+        : "0 2px 6px rgba(25, 31, 40, 0.1)"};
+  transition: transform 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
 
   &:active {
     transform: scale(0.97);
@@ -454,28 +531,8 @@ const CategoryChip = styled.button<{ $active: boolean; $isDesktop: boolean }>`
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
   }
-`;
 
-const CampusFilterRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
-`;
-
-const CampusChip = styled.button<{ $active: boolean }>`
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 999px;
-  border: 1px solid
-    ${({ $active }) => ($active ? "var(--gray-900)" : "var(--border-default)")};
-  background: ${({ $active }) => ($active ? "var(--gray-900)" : "var(--bg-base)")};
-  color: ${({ $active }) => ($active ? "var(--text-inverse)" : "var(--text-tertiary)")};
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;

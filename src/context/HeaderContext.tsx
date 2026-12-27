@@ -179,6 +179,7 @@ export const useHeader = (config?: HeaderConfig) => {
     pageBgColor: config?.pageBgColor,
     immersive: config?.immersive,
     rightAreaNotCircle: config?.rightAreaNotCircle,
+    noBlur: config?.noBlur,
   });
 
   const menuString = config?.menuItems
