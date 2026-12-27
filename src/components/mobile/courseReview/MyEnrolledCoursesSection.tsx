@@ -2,7 +2,10 @@ import { useMemo } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
-import { buildCourseReviewWriteUrl } from "@/utils/courseReviewRoute";
+import {
+  buildCourseReviewListUrl,
+  buildCourseReviewWriteUrl,
+} from "@/utils/courseReviewRoute";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import { useCourses } from "@/hooks/useCourses";
 import useUserStore from "@/stores/useUserStore";
@@ -125,15 +128,15 @@ export default function MyEnrolledCoursesSection({
 
   const handleCourseClick = (item: EnrolledCourseItem) => {
     if (item.courseId) {
-      navigate(ROUTES.COURSE.REVIEW(item.courseId), {
-        state: {
+      navigate(
+        buildCourseReviewListUrl(item.courseId, {
           courseName: item.name,
           professorName: item.professor || undefined,
           year: targetTimetable?.year ?? currentYear,
-          term: targetTimetable?.term === "SECOND" ? 2 : 1,
+          term: targetTimetable?.term ?? currentTerm,
           courseOfferingId: item.courseOfferingId,
-        },
-      });
+        }),
+      );
       return;
     }
     // courseId가 없는 경우 검색 페이지로 이동

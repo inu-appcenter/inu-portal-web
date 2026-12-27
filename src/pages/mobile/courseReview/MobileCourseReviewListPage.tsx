@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { useParams, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
 import TabUpper from "@/components/common/TabUpper";
@@ -7,10 +7,18 @@ import CapsuleButton from "@/components/common/CapsuleButton";
 import BottomSheet from "@/components/common/BottomSheet";
 import Skeleton from "@/components/common/Skeleton";
 import { ROUTES } from "@/constants/routes";
-import { buildCourseReviewWriteUrl } from "@/utils/courseReviewRoute";
+import {
+  buildCourseReviewWriteUrl,
+  normalizeCourseReviewTerm,
+  parseCourseReviewListParams,
+  termNumberToTerm,
+} from "@/utils/courseReviewRoute";
 import { buildSyllabusPath } from "@/utils/syllabus";
 import { useCourses } from "@/hooks/useCourses";
 import { useCourseOfferings } from "@/hooks/useCourseOfferings";
+import { useSemesters } from "@/hooks/useSemesters";
+import { pickCurrentSemester } from "@/utils/semester";
+import { useTimetableStore } from "@/stores/useTimetableStore";
 import {
   useCourseReviews,
   useCourseReviewSummary,
@@ -37,6 +45,7 @@ export default function MobileCourseReviewListPage() {
   const courseId = Number(courseIdParam);
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { tokenInfo } = useUserStore();
   const isLoggedIn = Boolean(tokenInfo.accessToken);
 
@@ -47,17 +56,24 @@ export default function MobileCourseReviewListPage() {
     }
   }, [isLoggedIn, navigate]);
 
-  const initialProfessor = (location.state as any)?.professorName || "all";
-  const [selectedProfessorTab, setSelectedProfessorTab] = useState<string>(initialProfessor);
+  const routeParams = useMemo(
+    () => parseCourseReviewListParams(searchParams, location.state),
+    [searchParams, location.state],
+  );
+
+  const [selectedProfessorTab, setSelectedProfessorTab] = useState<string>(
+    routeParams.professorName || "all",
+  );
   const [isStatsSheetOpen, setIsStatsSheetOpen] = useState(false);
   const [reportReviewId, setReportReviewId] = useState<number | null>(null);
   const [reportReason, setReportReason] = useState<string>(REPORT_REASONS[0]);
 
   // 과목 및 개설강좌 정보 조회
   const { courses } = useCourses(undefined, { enabled: isLoggedIn });
-  const { courseOfferings } = useCourseOfferings(undefined, undefined, undefined, {
-    enabled: isLoggedIn,
-  });
+  const { semesters } = useSemesters();
+  const { timetables } = useTimetableStore();
+
+  const defaultSemester = useMemo(() => pickCurrentSemester(semesters), [semesters]);
 
   const currentCourse = useMemo(() => {
     return courses.find((c) => c.id === courseId);
@@ -65,22 +81,30 @@ export default function MobileCourseReviewListPage() {
 
   const courseTitle =
     currentCourse?.title ||
-    (location.state as any)?.courseName ||
+    routeParams.courseName ||
     "강의평";
 
-  // 해당 과목의 담당 교수 목록 추출
-  const availableProfessors = useMemo(() => {
-    const set = new Set<string>();
-    courseOfferings
-      .filter((o): o is typeof o & { professor: string } => o.courseId === courseId && Boolean(o.professor))
-      .forEach((o) => {
-        const prof = o.professor.trim();
-        if (prof && prof !== "-") {
-          set.add(prof);
-        }
-      });
-    return Array.from(set);
-  }, [courseOfferings, courseId]);
+  const offeringYear = routeParams.year ?? defaultSemester?.year;
+  const offeringTerm =
+    routeParams.term !== undefined
+      ? termNumberToTerm(routeParams.term)
+      : defaultSemester?.term;
+
+  const offeringFilters = useMemo(
+    () => (courseTitle !== "강의평" ? { keyword: courseTitle } : undefined),
+    [courseTitle],
+  );
+
+  const { courseOfferings } = useCourseOfferings(
+    offeringYear,
+    offeringTerm,
+    offeringFilters,
+    {
+      enabled:
+        isLoggedIn &&
+        Boolean(offeringYear && offeringTerm && courseTitle !== "강의평"),
+    },
+  );
 
   // 해당 과목의 개설강좌 목록
   const matchingOfferings = useMemo(() => {
@@ -98,13 +122,7 @@ export default function MobileCourseReviewListPage() {
     return matchingOfferings[0];
   }, [matchingOfferings, selectedProfessorTab]);
 
-  const targetOfferingId = selectedOffering?.id;
-  const professorDisplay =
-    selectedProfessorTab !== "all"
-      ? `${selectedProfessorTab} 교수`
-      : availableProfessors.length > 0
-        ? `${availableProfessors.join(", ")} 교수`
-        : "-";
+  const targetOfferingId = selectedOffering?.id ?? routeParams.courseOfferingId;
 
   const handleSyllabusClick = () => {
     if (!targetOfferingId) {
@@ -113,7 +131,9 @@ export default function MobileCourseReviewListPage() {
     }
     const targetProfessor =
       selectedOffering?.professor ||
-      (selectedProfessorTab !== "all" ? selectedProfessorTab : undefined);
+      (selectedProfessorTab !== "all" ? selectedProfessorTab : undefined) ||
+      routeParams.professorName ||
+      undefined;
     navigate(
       buildSyllabusPath({
         courseOfferingId: targetOfferingId,
@@ -130,15 +150,6 @@ export default function MobileCourseReviewListPage() {
       },
     );
   };
-
-  // TabUpper 용 탭 아이템
-  const professorTabs = useMemo(() => {
-    const list = [{ id: "all", label: "전체 교수" }];
-    availableProfessors.forEach((prof) => {
-      list.push({ id: prof, label: `${prof} 교수` });
-    });
-    return list;
-  }, [availableProfessors]);
 
   // 리뷰 목록 및 요약 통계 쿼리
   const queryProfessor =
@@ -168,6 +179,62 @@ export default function MobileCourseReviewListPage() {
     queryProfessor,
     { enabled: isLoggedIn && !isNaN(courseId) && courseId > 0 },
   );
+
+  // 해당 과목의 담당 교수 목록 추출 (URL 쿼리 → 개설강좌 → 시간표 → 기존 리뷰)
+  const availableProfessors = useMemo(() => {
+    const set = new Set<string>();
+    const addProf = (value?: string | null) => {
+      const prof = value?.trim();
+      if (prof && prof !== "-") {
+        set.add(prof);
+      }
+    };
+
+    addProf(routeParams.professorName);
+
+    courseOfferings
+      .filter((o) => o.courseId === courseId)
+      .forEach((o) => addProf(o.professor));
+
+    timetables.forEach((tt) => {
+      tt.events.forEach((e) => {
+        if (
+          e.numericCourseId === courseId ||
+          (routeParams.courseOfferingId !== undefined &&
+            e.courseOfferingId === routeParams.courseOfferingId)
+        ) {
+          addProf(e.professor);
+        }
+      });
+    });
+
+    (reviewsPage?.content ?? []).forEach((r) => addProf(r.professor));
+
+    return Array.from(set);
+  }, [
+    routeParams.professorName,
+    routeParams.courseOfferingId,
+    courseOfferings,
+    courseId,
+    timetables,
+    reviewsPage?.content,
+  ]);
+
+  const professorDisplay =
+    selectedProfessorTab !== "all"
+      ? `${selectedProfessorTab} 교수`
+      : availableProfessors.length > 0
+        ? `${availableProfessors.join(", ")} 교수`
+        : "-";
+
+  // TabUpper 용 탭 아이템
+  const professorTabs = useMemo(() => {
+    const list = [{ id: "all", label: "전체 교수" }];
+    availableProfessors.forEach((prof) => {
+      list.push({ id: prof, label: `${prof} 교수` });
+    });
+    return list;
+  }, [availableProfessors]);
 
   const toggleLikeMutation = useToggleCourseReviewLike(courseId);
   const reportMutation = useReportCourseReview(courseId);
@@ -216,27 +283,18 @@ export default function MobileCourseReviewListPage() {
       return;
     }
 
-    const stateYear = (location.state as any)?.year;
-    const stateTerm = (location.state as any)?.term;
-    const offeringTermNum =
-      selectedOffering?.term === "SECOND"
-        ? 2
-        : selectedOffering?.term === "FIRST"
-          ? 1
-          : undefined;
-
     navigate(
       buildCourseReviewWriteUrl(courseId, {
         courseTitle,
         professor:
-          (location.state as any)?.professorName ||
           queryProfessor ||
+          routeParams.professorName ||
           selectedOffering?.professor ||
           availableProfessors[0],
-        year: stateYear ?? selectedOffering?.year,
-        term: stateTerm ?? offeringTermNum,
-        courseOfferingId:
-          (location.state as any)?.courseOfferingId ?? targetOfferingId,
+        year: routeParams.year ?? selectedOffering?.year,
+        term:
+          routeParams.term ?? normalizeCourseReviewTerm(selectedOffering?.term),
+        courseOfferingId: routeParams.courseOfferingId ?? targetOfferingId,
       }),
     );
   };

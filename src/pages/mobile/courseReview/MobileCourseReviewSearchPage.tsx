@@ -273,6 +273,8 @@ export default function MobileCourseReviewSearchPage() {
               hasNextPage={hasNextPage}
               fetchNextPage={fetchNextPage}
               isFetchingNextPage={isFetchingNextPage}
+              year={currentYear}
+              term={currentTerm}
             />
           ) : (
             <EmptyStateWrapper>
