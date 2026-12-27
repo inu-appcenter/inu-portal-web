@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import styled, { keyframes } from "styled-components";
-import { Layers, Navigation } from "lucide-react";
+import { motion, useTransform, type MotionValue } from "motion/react";
+import { Layers, Minus, Navigation, Plus } from "lucide-react";
 
 import { useKakaoMapLoader } from "@/hooks/useKakaoMapLoader";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
-import { MAP_TAB_CONFIG } from "../constants/mapConfig";
+import { CAMPUS_SHEET_CONFIG, MAP_TAB_CONFIG } from "../constants/mapConfig";
 import { CampusPlaceEntry } from "../utils/campusSearch";
 
 type HeadingSource = "gps" | "compass" | null;
@@ -16,6 +17,7 @@ const GPS_HEADING_MIN_SPEED = 0.8;
 const GPS_HEADING_HOLD_MS = 2500;
 const GPS_HEADING_SMOOTHING = 0.35;
 const COMPASS_HEADING_SMOOTHING = 0.18;
+const MOBILE_TOP_CHROME_PX = 164;
 
 const normalizeAngle = (angle: number) => ((angle % 360) + 360) % 360;
 
@@ -83,18 +85,49 @@ const getGpsHeading = (coords: GeolocationCoordinates) => {
   return normalizeAngle(coords.heading);
 };
 
+function computeOffsetLatLng(
+  map: kakao.maps.Map,
+  coord: { X: number; Y: number },
+  offsetPx: { x: number; y: number },
+): kakao.maps.LatLng {
+  const target = new window.kakao.maps.LatLng(coord.X, coord.Y);
+  if (offsetPx.x === 0 && offsetPx.y === 0) {
+    return target;
+  }
+  const projection = map.getProjection();
+  if (!projection || typeof projection.pointFromCoords !== "function") {
+    return target;
+  }
+  const point = projection.pointFromCoords(target);
+  const shifted = new window.kakao.maps.Point(
+    point.x + offsetPx.x,
+    point.y + offsetPx.y,
+  );
+  return projection.coordsFromPoint(shifted);
+}
+
 interface Props {
+  isDesktop: boolean;
+  desktopPanelCollapsed?: boolean;
   entries: CampusPlaceEntry[];
   selectedEntryId: string | null;
+  hoveredEntryId?: string | null;
   onSelectEntry: (entry: CampusPlaceEntry, source: "Marker") => void;
   viewXY: { X: number; Y: number };
   mapMoveTrigger: number;
+  offsetEnabled: boolean;
+  mobileSettledSheetHeightPx: number;
   setMap: (map: kakao.maps.Map | null) => void;
   setSelectedCoord: (coord: { X: number; Y: number }, enableOffset?: boolean) => void;
+  onUserDragStart?: () => void;
   isTracking: boolean;
   setIsTracking: (isTracking: boolean) => void;
+  isSkyview: boolean;
+  onToggleSkyview: () => void;
   onLocationNotice?: (message: string) => void;
-  bottomControlOffset?: string;
+  mobileControlsOffsetY: MotionValue<number>;
+  onStartAddPlace?: () => void;
+  isPickingLocation?: boolean;
 }
 
 interface MarkerRecord {
@@ -104,23 +137,32 @@ interface MarkerRecord {
 }
 
 const KakaoMap = ({
+  isDesktop,
+  desktopPanelCollapsed = false,
   entries,
   selectedEntryId,
+  hoveredEntryId = null,
   onSelectEntry,
   viewXY,
   mapMoveTrigger,
+  offsetEnabled,
+  mobileSettledSheetHeightPx,
   setMap,
   setSelectedCoord,
+  onUserDragStart,
   isTracking,
   setIsTracking,
+  isSkyview,
+  onToggleSkyview,
   onLocationNotice,
-  bottomControlOffset = "16px",
+  mobileControlsOffsetY,
+  onStartAddPlace,
+  isPickingLocation = false,
 }: Props) => {
   const { loading, error, retry } = useKakaoMapLoader();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<kakao.maps.Map | null>(null);
   const [mapInstance, setInternalMap] = useState<kakao.maps.Map | null>(null);
-  const [isSkyview, setIsSkyview] = useState(false);
 
   const [myLocation, setMyLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [locationIssue, setLocationIssue] = useState<LocationIssue>(null);
@@ -133,6 +175,9 @@ const KakaoMap = ({
   const isDraggingRef = useRef(false);
   const isTrackingRef = useRef(isTracking);
   const onSelectEntryRef = useRef(onSelectEntry);
+  const onUserDragStartRef = useRef(onUserDragStart);
+
+  const mobileControlsY = useTransform(mobileControlsOffsetY, (h) => -(h + 12));
 
   useEffect(() => {
     isTrackingRef.current = isTracking;
@@ -142,7 +187,27 @@ const KakaoMap = ({
     onSelectEntryRef.current = onSelectEntry;
   }, [onSelectEntry]);
 
-  // 1. 지도 초기화 및 드래그 이벤트 등록
+  useEffect(() => {
+    onUserDragStartRef.current = onUserDragStart;
+  }, [onUserDragStart]);
+
+  const computeCenterOffsetPx = useMemo(() => {
+    if (!offsetEnabled) {
+      return { x: 0, y: 0 };
+    }
+    if (isDesktop) {
+      if (desktopPanelCollapsed) {
+        return { x: 0, y: 0 };
+      }
+      // 좌측 플로팅 시트(left 16 + width 380 = 396px)의 절반만큼 지도 중심을 왼쪽으로 이동해 핀이 가시 영역 중앙에 오게 한다.
+      return { x: -Math.round((CAMPUS_SHEET_CONFIG.DESKTOP_WIDTH_PX + 16) / 2), y: 0 };
+    }
+    // 모바일: 상단 검색 크롬(~164px)과 하단 시트 사이 가시 영역의 세로 중앙에 핀 배치
+    const shiftY = Math.round((mobileSettledSheetHeightPx - MOBILE_TOP_CHROME_PX) / 2);
+    return { x: 0, y: shiftY };
+  }, [offsetEnabled, isDesktop, desktopPanelCollapsed, mobileSettledSheetHeightPx]);
+
+  // 1. 지도 초기화 및 드래그·리사이즈 이벤트 등록
   useEffect(() => {
     if (loading || error || !containerRef.current || mapRef.current) return;
     if (!window.kakao?.maps) return;
@@ -160,12 +225,14 @@ const KakaoMap = ({
     const timerId = window.setTimeout(() => {
       if (mapRef.current) {
         mapRef.current.relayout();
-        mapRef.current.setCenter(new window.kakao.maps.LatLng(viewXY.X, viewXY.Y));
+        const center = computeOffsetLatLng(mapRef.current, viewXY, computeCenterOffsetPx);
+        mapRef.current.setCenter(center);
       }
     }, 100);
 
     window.kakao.maps.event.addListener(map, "dragstart", () => {
       isDraggingRef.current = true;
+      onUserDragStartRef.current?.();
       if (isTrackingRef.current) {
         setIsTracking(false);
       }
@@ -179,23 +246,43 @@ const KakaoMap = ({
       isDraggingRef.current = false;
     });
 
+    let resizeObserver: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+      resizeObserver = new ResizeObserver(() => {
+        mapRef.current?.relayout();
+      });
+      resizeObserver.observe(containerRef.current);
+    }
+
     return () => {
       window.clearTimeout(timerId);
+      resizeObserver?.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, error]);
 
-  // 2. 외부 이동 트리거 감지 시 panTo 이동
+  // 2. 외부 스카이뷰 상태 반영
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !window.kakao?.maps) return;
+    map.setMapTypeId(
+      isSkyview
+        ? window.kakao.maps.MapTypeId.HYBRID
+        : window.kakao.maps.MapTypeId.ROADMAP,
+    );
+  }, [isSkyview, mapInstance]);
+
+  // 3. 외부 이동 트리거 감지 시 픽셀 투영 오프셋 적용 panTo
   useEffect(() => {
     const map = mapRef.current;
     if (!map || mapMoveTrigger === 0 || !window.kakao?.maps) return;
 
-    const targetLatLng = new window.kakao.maps.LatLng(viewXY.X, viewXY.Y);
+    const targetLatLng = computeOffsetLatLng(map, viewXY, computeCenterOffsetPx);
     map.panTo(targetLatLng);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapMoveTrigger]);
 
-  // 3. 실시간 위치 추적
+  // 4. 실시간 위치 추적
   useEffect(() => {
     if (!navigator.geolocation) {
       setLocationIssue("unavailable");
@@ -256,7 +343,7 @@ const KakaoMap = ({
     return () => navigator.geolocation.clearWatch(watchId);
   }, [isTracking]);
 
-  // 4. 기기 방향 감지
+  // 5. 기기 방향 감지
   useEffect(() => {
     if (!isTracking) {
       return;
@@ -320,18 +407,11 @@ const KakaoMap = ({
     return () => window.clearTimeout(timeoutId);
   }, [headingSource, isTracking]);
 
-  // 5. 지도 타입 전환
-  const handleToggleMapType = () => {
+  const handleZoom = (delta: -1 | 1) => {
     const map = mapRef.current;
-    if (!map || !window.kakao?.maps) return;
-
-    const nextSkyview = !isSkyview;
-    map.setMapTypeId(
-      nextSkyview
-        ? window.kakao.maps.MapTypeId.HYBRID
-        : window.kakao.maps.MapTypeId.ROADMAP,
-    );
-    setIsSkyview(nextSkyview);
+    if (!map) return;
+    const nextLevel = Math.max(1, Math.min(14, map.getLevel() + delta));
+    map.setLevel(nextLevel, { animate: true });
   };
 
   // 6. 내 위치 버튼 클릭
@@ -410,12 +490,17 @@ const KakaoMap = ({
       const config = MAP_TAB_CONFIG[entry.tab];
       const iconUrl = config.getIcon(entry.place);
       const isSelected = entry.id === selectedEntryId;
+      const isHovered = entry.id === hoveredEntryId;
       const size = isSelected
-        ? new window.kakao.maps.Size(32, 46)
-        : new window.kakao.maps.Size(24, 35);
+        ? new window.kakao.maps.Size(34, 48)
+        : isHovered
+          ? new window.kakao.maps.Size(30, 43)
+          : new window.kakao.maps.Size(24, 35);
       const offset = isSelected
-        ? new window.kakao.maps.Point(16, 46)
-        : new window.kakao.maps.Point(12, 35);
+        ? new window.kakao.maps.Point(17, 48)
+        : isHovered
+          ? new window.kakao.maps.Point(15, 43)
+          : new window.kakao.maps.Point(12, 35);
 
       const marker = new window.kakao.maps.Marker({
         position: new window.kakao.maps.LatLng(
@@ -424,7 +509,7 @@ const KakaoMap = ({
         ),
         image: new window.kakao.maps.MarkerImage(iconUrl, size, { offset }),
         clickable: true,
-        zIndex: isSelected ? 10 : 1,
+        zIndex: isSelected ? 15 : isHovered ? 12 : 1,
       });
 
       marker.setMap(map);
@@ -451,29 +536,44 @@ const KakaoMap = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, mapInstance]);
 
-  // 8. 선택된 마커 강조 및 화이트 라벨 오버레이
+  // 8. 선택·호버 마커 강조 및 라벨 오버레이
   const selectedEntry = useMemo(
     () => entries.find((entry) => entry.id === selectedEntryId) ?? null,
     [entries, selectedEntryId],
   );
+  const hoveredEntry = useMemo(
+    () =>
+      hoveredEntryId && hoveredEntryId !== selectedEntryId
+        ? (entries.find((entry) => entry.id === hoveredEntryId) ?? null)
+        : null,
+    [entries, hoveredEntryId, selectedEntryId],
+  );
 
   const selectedLabelOverlayRef = useRef<kakao.maps.CustomOverlay | null>(null);
   const [selectedLabelContainer] = useState(() => document.createElement("div"));
+
+  const hoverLabelOverlayRef = useRef<kakao.maps.CustomOverlay | null>(null);
+  const [hoverLabelContainer] = useState(() => document.createElement("div"));
 
   useEffect(() => {
     if (!window.kakao?.maps) return;
 
     markerRecordsRef.current.forEach(({ entry, marker, iconUrl }) => {
       const isSelected = entry.id === selectedEntryId;
+      const isHovered = entry.id === hoveredEntryId;
       const size = isSelected
-        ? new window.kakao.maps.Size(32, 46)
-        : new window.kakao.maps.Size(24, 35);
+        ? new window.kakao.maps.Size(34, 48)
+        : isHovered
+          ? new window.kakao.maps.Size(30, 43)
+          : new window.kakao.maps.Size(24, 35);
       const offset = isSelected
-        ? new window.kakao.maps.Point(16, 46)
-        : new window.kakao.maps.Point(12, 35);
+        ? new window.kakao.maps.Point(17, 48)
+        : isHovered
+          ? new window.kakao.maps.Point(15, 43)
+          : new window.kakao.maps.Point(12, 35);
 
       marker.setImage(new window.kakao.maps.MarkerImage(iconUrl, size, { offset }));
-      marker.setZIndex(isSelected ? 10 : 1);
+      marker.setZIndex(isSelected ? 15 : isHovered ? 12 : 1);
     });
 
     const map = mapRef.current;
@@ -482,34 +582,64 @@ const KakaoMap = ({
         selectedLabelOverlayRef.current.setMap(null);
         selectedLabelOverlayRef.current = null;
       }
-      return;
-    }
-
-    const position = new window.kakao.maps.LatLng(
-      Number(selectedEntry.place.latitude),
-      Number(selectedEntry.place.longitude),
-    );
-
-    if (!selectedLabelOverlayRef.current) {
-      const overlay = new window.kakao.maps.CustomOverlay({
-        position,
-        content: selectedLabelContainer,
-        yAnchor: 2.35,
-        zIndex: 20,
-      });
-      overlay.setMap(map);
-      selectedLabelOverlayRef.current = overlay;
     } else {
-      selectedLabelOverlayRef.current.setPosition(position);
-      selectedLabelOverlayRef.current.setMap(map);
+      const position = new window.kakao.maps.LatLng(
+        Number(selectedEntry.place.latitude),
+        Number(selectedEntry.place.longitude),
+      );
+      if (!selectedLabelOverlayRef.current) {
+        const overlay = new window.kakao.maps.CustomOverlay({
+          position,
+          content: selectedLabelContainer,
+          yAnchor: 2.35,
+          zIndex: 20,
+        });
+        overlay.setMap(map);
+        selectedLabelOverlayRef.current = overlay;
+      } else {
+        selectedLabelOverlayRef.current.setPosition(position);
+        selectedLabelOverlayRef.current.setMap(map);
+      }
     }
-  }, [selectedEntryId, selectedEntry, selectedLabelContainer, mapInstance]);
+
+    if (!map || !hoveredEntry) {
+      if (hoverLabelOverlayRef.current) {
+        hoverLabelOverlayRef.current.setMap(null);
+        hoverLabelOverlayRef.current = null;
+      }
+    } else {
+      const position = new window.kakao.maps.LatLng(
+        Number(hoveredEntry.place.latitude),
+        Number(hoveredEntry.place.longitude),
+      );
+      if (!hoverLabelOverlayRef.current) {
+        const overlay = new window.kakao.maps.CustomOverlay({
+          position,
+          content: hoverLabelContainer,
+          yAnchor: 2.2,
+          zIndex: 18,
+        });
+        overlay.setMap(map);
+        hoverLabelOverlayRef.current = overlay;
+      } else {
+        hoverLabelOverlayRef.current.setPosition(position);
+        hoverLabelOverlayRef.current.setMap(map);
+      }
+    }
+  }, [
+    selectedEntryId,
+    selectedEntry,
+    selectedLabelContainer,
+    hoveredEntryId,
+    hoveredEntry,
+    hoverLabelContainer,
+    mapInstance,
+  ]);
 
   useEffect(() => {
     return () => {
-      if (selectedLabelOverlayRef.current) {
-        selectedLabelOverlayRef.current.setMap(null);
-      }
+      selectedLabelOverlayRef.current?.setMap(null);
+      hoverLabelOverlayRef.current?.setMap(null);
     };
   }, []);
 
@@ -546,9 +676,7 @@ const KakaoMap = ({
 
   useEffect(() => {
     return () => {
-      if (myLocationOverlayRef.current) {
-        myLocationOverlayRef.current.setMap(null);
-      }
+      myLocationOverlayRef.current?.setMap(null);
     };
   }, []);
 
@@ -556,7 +684,7 @@ const KakaoMap = ({
     return (
       <StateContainer aria-busy="true" aria-label="캠퍼스 지도를 불러오는 중">
         <SkeletonMapGrid />
-        <SkeletonPill>지도를 불러오는 중</SkeletonPill>
+        <SkeletonPill>지도를 불러오는 중…</SkeletonPill>
       </StateContainer>
     );
   }
@@ -565,7 +693,7 @@ const KakaoMap = ({
     return (
       <StateContainer role="alert">
         <ErrorTitle>지도를 불러오지 못했어요</ErrorTitle>
-        <ErrorDescription>네트워크 연결을 확인한 뒤 다시 시도해주세요.</ErrorDescription>
+        <ErrorDescription>네트워크 연결을 확인한 뒤 다시 시도해주세요</ErrorDescription>
         <RetryButton type="button" onClick={retry}>
           다시 시도하기
         </RetryButton>
@@ -583,6 +711,12 @@ const KakaoMap = ({
           selectedLabelContainer,
         )}
 
+      {hoveredEntry &&
+        ReactDOM.createPortal(
+          <HoverPinLabel>{hoveredEntry.title}</HoverPinLabel>,
+          hoverLabelContainer,
+        )}
+
       {myLocation &&
         ReactDOM.createPortal(
           <MyLocationMarker>
@@ -591,7 +725,7 @@ const KakaoMap = ({
                 transform: `rotate(${heading || 0}deg)`,
                 opacity: isTracking && heading !== null ? 1 : 0,
                 visibility: isTracking && heading !== null ? "visible" : "hidden",
-                transition: "opacity 0.2s",
+                transition: "opacity 200ms ease-out",
               }}
             />
             <PulseDot />
@@ -600,35 +734,102 @@ const KakaoMap = ({
           myLocationContainer,
         )}
 
-      <FloatingControls $bottomOffset={bottomControlOffset}>
-        <SkyviewButton
-          type="button"
-          onClick={handleToggleMapType}
-          $active={isSkyview}
-          aria-pressed={isSkyview}
-          aria-label={isSkyview ? "일반 지도로 보기" : "스카이뷰로 보기"}
-        >
-          <Layers size={16} />
-          <span>{isSkyview ? "지도" : "스카이뷰"}</span>
-        </SkyviewButton>
+      {isDesktop ? (
+        <>
+          <DesktopTopRightControls>
+            {!isPickingLocation && onStartAddPlace && (
+              <AddPlacePill type="button" onClick={onStartAddPlace}>
+                <Plus size={16} aria-hidden="true" />
+                <span>장소 등록</span>
+              </AddPlacePill>
+            )}
+            <SkyviewButton
+              type="button"
+              onClick={onToggleSkyview}
+              $active={isSkyview}
+              aria-pressed={isSkyview}
+              aria-label={isSkyview ? "일반 지도로 보기" : "스카이뷰로 보기"}
+            >
+              <Layers size={16} aria-hidden="true" />
+              <span>{isSkyview ? "지도" : "스카이뷰"}</span>
+            </SkyviewButton>
+          </DesktopTopRightControls>
 
-        <MyLocationButton
-          type="button"
-          onClick={handleMyLocationClick}
-          $active={isTracking}
-          aria-pressed={isTracking}
-          aria-label="현재 위치로 이동"
-        >
-          <Navigation
-            size={18}
-            fill={isTracking ? "var(--interactive-primary)" : "none"}
-          />
-        </MyLocationButton>
-      </FloatingControls>
+          <DesktopBottomRightControls>
+            <ZoomControlGroup role="group" aria-label="지도 확대 축소">
+              <ZoomButton
+                type="button"
+                onClick={() => handleZoom(-1)}
+                aria-label="지도 확대"
+              >
+                <Plus size={18} aria-hidden="true" />
+              </ZoomButton>
+              <ZoomDivider aria-hidden="true" />
+              <ZoomButton
+                type="button"
+                onClick={() => handleZoom(1)}
+                aria-label="지도 축소"
+              >
+                <Minus size={18} aria-hidden="true" />
+              </ZoomButton>
+            </ZoomControlGroup>
+
+            <MyLocationButton
+              type="button"
+              onClick={() => void handleMyLocationClick()}
+              $active={isTracking}
+              aria-pressed={isTracking}
+              aria-label="현재 위치로 이동"
+            >
+              <Navigation
+                size={18}
+                aria-hidden="true"
+                fill={isTracking ? "var(--interactive-primary)" : "none"}
+              />
+            </MyLocationButton>
+          </DesktopBottomRightControls>
+        </>
+      ) : (
+        <MobileControlsBar style={{ y: mobileControlsY }}>
+          <div>
+            {!isPickingLocation && onStartAddPlace && (
+              <AddPlacePill type="button" onClick={onStartAddPlace}>
+                <Plus size={16} aria-hidden="true" />
+                <span>장소 등록</span>
+              </AddPlacePill>
+            )}
+          </div>
+          <MobileRightStack>
+            <SkyviewButton
+              type="button"
+              onClick={onToggleSkyview}
+              $active={isSkyview}
+              aria-pressed={isSkyview}
+              aria-label={isSkyview ? "일반 지도로 보기" : "스카이뷰로 보기"}
+            >
+              <Layers size={16} aria-hidden="true" />
+              <span>{isSkyview ? "지도" : "스카이뷰"}</span>
+            </SkyviewButton>
+            <MyLocationButton
+              type="button"
+              onClick={() => void handleMyLocationClick()}
+              $active={isTracking}
+              aria-pressed={isTracking}
+              aria-label="현재 위치로 이동"
+            >
+              <Navigation
+                size={18}
+                aria-hidden="true"
+                fill={isTracking ? "var(--interactive-primary)" : "none"}
+              />
+            </MyLocationButton>
+          </MobileRightStack>
+        </MobileControlsBar>
+      )}
 
       {showHeadingHint && (
-        <HeadingHint $bottomOffset={bottomControlOffset}>
-          방향이 어긋나면 휴대폰을 8자 모양으로 천천히 움직여 보정해보세요.
+        <HeadingHint $isDesktop={isDesktop}>
+          방향이 어긋나면 휴대폰을 8자 모양으로 천천히 움직여 보정해보세요
         </HeadingHint>
       )}
     </Container>
@@ -638,9 +839,8 @@ const KakaoMap = ({
 export default KakaoMap;
 
 const shimmer = keyframes`
-  0% { opacity: 0.65; }
+  0%, 100% { opacity: 0.65; }
   50% { opacity: 1; }
-  100% { opacity: 0.65; }
 `;
 
 const Container = styled.div`
@@ -705,16 +905,20 @@ const RetryButton = styled.button`
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
 
   &:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
     background: var(--interactive-primary-pressed);
   }
 
   &:focus-visible {
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
@@ -725,27 +929,100 @@ const SelectedPinLabel = styled.div`
   border: 1px solid var(--border-default);
   color: var(--text-primary);
   font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(25, 31, 40, 0.16);
+`;
+
+const HoverPinLabel = styled.div`
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--gray-900);
+  color: var(--text-inverse);
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.3;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 4px 12px rgba(25, 31, 40, 0.14);
+  box-shadow: 0 4px 12px rgba(25, 31, 40, 0.18);
 `;
 
-const FloatingControls = styled.div<{ $bottomOffset: string }>`
+const DesktopTopRightControls = styled.div`
   position: absolute;
+  top: 16px;
   right: 16px;
-  bottom: ${({ $bottomOffset }) => $bottomOffset};
-  z-index: 15;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const DesktopBottomRightControls = styled.div`
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+`;
+
+const MobileControlsBar = styled(motion.div)`
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  z-index: 25;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+  will-change: transform;
+
+  button {
+    pointer-events: auto;
+  }
+`;
+
+const MobileRightStack = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 8px;
-  transition: bottom 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+`;
 
-  @media ${DESKTOP_MEDIA} {
-    bottom: 20px;
-    right: 20px;
+const AddPlacePill = styled.button`
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(25, 31, 40, 0.12);
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--bg-subtle);
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -768,7 +1045,14 @@ const SkyviewButton = styled.button<{ $active: boolean }>`
   font-weight: 600;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(25, 31, 40, 0.12);
-  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition: transform 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: ${({ $active }) =>
+        $active ? "var(--interactive-primary-pressed)" : "var(--bg-subtle)"};
+    }
+  }
 
   &:active {
     transform: scale(0.97);
@@ -778,6 +1062,58 @@ const SkyviewButton = styled.button<{ $active: boolean }>`
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const ZoomControlGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  box-shadow: 0 4px 12px rgba(25, 31, 40, 0.12);
+  overflow: hidden;
+`;
+
+const ZoomButton = styled.button`
+  width: 44px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--bg-subtle);
+    }
+  }
+
+  &:active {
+    background: var(--bg-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const ZoomDivider = styled.div`
+  height: 1px;
+  background: var(--border-default);
 `;
 
 const MyLocationButton = styled.button<{ $active: boolean }>`
@@ -794,7 +1130,13 @@ const MyLocationButton = styled.button<{ $active: boolean }>`
   justify-content: center;
   cursor: pointer;
   box-shadow: 0 4px 12px rgba(25, 31, 40, 0.12);
-  transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition: transform 140ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--bg-subtle);
+    }
+  }
 
   &:active {
     transform: scale(0.96);
@@ -805,14 +1147,18 @@ const MyLocationButton = styled.button<{ $active: boolean }>`
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
-const HeadingHint = styled.div<{ $bottomOffset: string }>`
+const HeadingHint = styled.div<{ $isDesktop: boolean }>`
   position: absolute;
   right: 16px;
-  bottom: calc(${({ $bottomOffset }) => $bottomOffset} + 104px);
-  z-index: 15;
-  max-width: 220px;
+  top: ${({ $isDesktop }) => ($isDesktop ? "72px" : "calc(var(--header-height, 76px) + 104px)")};
+  z-index: 26;
+  max-width: 240px;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--gray-900);
@@ -823,7 +1169,6 @@ const HeadingHint = styled.div<{ $bottomOffset: string }>`
 
   @media ${DESKTOP_MEDIA} {
     right: 20px;
-    bottom: 124px;
   }
 `;
 

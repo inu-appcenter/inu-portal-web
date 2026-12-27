@@ -1,19 +1,30 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import styled from "styled-components";
-import { Drawer } from "vaul";
+import { ChevronUp } from "lucide-react";
+import type { MotionValue } from "motion/react";
 
-import { SAFE_AREA } from "@/styles/safeArea";
-import { BOTTOM_SHEET_HEIGHT, TabType } from "../constants/mapConfig";
+import MapSheetShell, { type MapSheetSnap } from "@/components/common/map/MapSheetShell";
+import {
+  CAMPUS_SHEET_CONFIG,
+  hasPlaceHeroImage,
+  MAP_TABS,
+  TabType,
+} from "../constants/mapConfig";
 import { CampusFilterType, CampusPlaceEntry } from "../utils/campusSearch";
 import MapSearchHeader from "./MapSearchHeader";
-import PlaceDetailView from "./PlaceDetailView";
+import PlaceDetailView, {
+  PlaceDetailFloatingBackButton,
+  PlaceDetailFloatingCta,
+} from "./PlaceDetailView";
 import PlaceList from "./PlaceList";
 
 interface PlaceListPanelProps {
-  isOpen: boolean;
   isDesktop: boolean;
+  desktopCollapsed: boolean;
+  onToggleDesktopCollapse: () => void;
   entries: CampusPlaceEntry[];
   allEntries?: CampusPlaceEntry[];
+  isLoading?: boolean;
   selectedTab: TabType;
   onSelectTab: (tab: TabType) => void;
   campusFilter: CampusFilterType;
@@ -24,21 +35,38 @@ interface PlaceListPanelProps {
   onSearchFocus?: () => void;
   selectedEntry: CampusPlaceEntry | null;
   onSelectEntry: (entry: CampusPlaceEntry, source: "List") => void;
+  onHoverEntry?: (entryId: string | null) => void;
   onBackToList: () => void;
-  onCloseDetail: () => void;
   onPreviewImage: (imageUrl: string, title: string) => void;
   onEditPlace?: (entry: CampusPlaceEntry) => void;
   onOpenRevisions?: (entry: CampusPlaceEntry) => void;
   onReportPlace?: (entry: CampusPlaceEntry) => void;
-  snap: string | number | null;
-  setSnap: (snap: string | number | null) => void;
+  snap: MapSheetSnap;
+  setSnap: (snap: MapSheetSnap) => void;
+  sheetVisibleHeightMv?: MotionValue<number>;
+}
+
+function getCountSummaryLabel(
+  selectedTab: TabType,
+  campusFilter: CampusFilterType,
+  count: number,
+): string {
+  const isCampusScoped = selectedTab === "학교" || selectedTab === "AED";
+  const scopeLabel = isCampusScoped
+    ? campusFilter === "전체"
+      ? "전체 캠퍼스"
+      : campusFilter
+    : (MAP_TABS.find((t) => t.id === selectedTab)?.label ?? selectedTab);
+  return `${scopeLabel} · ${count}곳`;
 }
 
 const PlaceListPanel = ({
-  isOpen,
   isDesktop,
+  desktopCollapsed,
+  onToggleDesktopCollapse,
   entries,
   allEntries,
+  isLoading = false,
   selectedTab,
   onSelectTab,
   campusFilter,
@@ -49,39 +77,88 @@ const PlaceListPanel = ({
   onSearchFocus,
   selectedEntry,
   onSelectEntry,
+  onHoverEntry,
   onBackToList,
-  onCloseDetail,
   onPreviewImage,
   onEditPlace,
   onOpenRevisions,
   onReportPlace,
   snap,
   setSnap,
+  sheetVisibleHeightMv,
 }: PlaceListPanelProps) => {
-  const activeSnap =
-    typeof snap === "number" ? snap : BOTTOM_SHEET_HEIGHT.DEFAULT;
+  const scrollRef = useRef<HTMLDivElement | null>(null);
   const listScrollTopRef = useRef(0);
+  const handleScrollNodeChange = useCallback((node: HTMLDivElement | null) => {
+    scrollRef.current = node;
+  }, []);
+  const isDetailMode = Boolean(selectedEntry);
+  const hasHero = selectedEntry
+    ? hasPlaceHeroImage(selectedEntry.tab, selectedEntry.place, selectedEntry.imageUrls)
+    : false;
 
   useEffect(() => {
     listScrollTopRef.current = 0;
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
   }, [selectedTab, campusFilter]);
 
-  const panelContent = (
-    <PanelSurface $isDesktop={isDesktop}>
-      <PlaceListPanelWrapper $isDesktop={isDesktop} $activeSnap={activeSnap}>
-        {!isDesktop && (
-          <DragHeader>
-            <HandleWrapper>
-              <HandleBar />
-            </HandleWrapper>
-          </DragHeader>
-        )}
+  // 상세 진입 시 맨 위로, 목록 복귀 시 직전 스크롤 위치로 복원
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    if (isDetailMode) {
+      el.scrollTop = 0;
+    } else {
+      el.scrollTop = listScrollTopRef.current;
+    }
+  }, [isDetailMode, selectedEntry?.id]);
 
-        {isDesktop && (
-          <>
-            <DesktopPanelHeader>
-              <DesktopPanelTitle>캠퍼스맵</DesktopPanelTitle>
-            </DesktopPanelHeader>
+  const countLabel = getCountSummaryLabel(selectedTab, campusFilter, entries.length);
+
+  const peekContent = selectedEntry ? (
+    <PeekRow>
+      <PeekTextGroup>
+        <PeekTitle>{selectedEntry.title}</PeekTitle>
+        <PeekSubtitle>{selectedEntry.subtitle}</PeekSubtitle>
+      </PeekTextGroup>
+      <PeekAction>
+        <span>상세 보기</span>
+        <ChevronUp size={15} aria-hidden="true" />
+      </PeekAction>
+    </PeekRow>
+  ) : (
+    <PeekRow>
+      <PeekTitle>{isLoading ? "장소 불러오는 중…" : countLabel}</PeekTitle>
+      <PeekAction>
+        <span>목록 보기</span>
+        <ChevronUp size={15} aria-hidden="true" />
+      </PeekAction>
+    </PeekRow>
+  );
+
+  return (
+    <MapSheetShell
+      isDesktop={isDesktop}
+      snap={snap}
+      onSnapChange={setSnap}
+      desktopCollapsed={desktopCollapsed}
+      onToggleDesktopCollapse={onToggleDesktopCollapse}
+      desktopWidth={`${CAMPUS_SHEET_CONFIG.DESKTOP_WIDTH_PX}px`}
+      peekHeightPx={CAMPUS_SHEET_CONFIG.PEEK_HEIGHT_PX}
+      defaultRatio={CAMPUS_SHEET_CONFIG.DEFAULT_RATIO}
+      topClearancePx={CAMPUS_SHEET_CONFIG.TOP_CLEARANCE_PX}
+      sheetVisibleHeightMv={sheetVisibleHeightMv}
+      peekContent={peekContent}
+      mobileHeaderContent={
+        !isDetailMode ? (
+          <MobileCountBar>{isLoading ? "장소 불러오는 중…" : countLabel}</MobileCountBar>
+        ) : undefined
+      }
+      desktopHeaderContent={
+        !isDetailMode ? (
+          <DesktopSearchHeaderWrap>
             <MapSearchHeader
               isDesktop
               selectedTab={selectedTab}
@@ -94,183 +171,125 @@ const PlaceListPanel = ({
               onSearchFocus={onSearchFocus}
               allEntries={allEntries}
             />
-          </>
-        )}
-
-        <ListViewport
-          $isDesktop={isDesktop}
-          data-vaul-no-drag={isDesktop ? undefined : ""}
-        >
-          {selectedEntry ? (
-            <PlaceDetailView
-              key={selectedEntry.id}
-              entry={selectedEntry}
-              onBackToList={onBackToList}
-              onClose={onCloseDetail}
-              onPreviewImage={onPreviewImage}
-              onEditPlace={onEditPlace}
-              onOpenRevisions={onOpenRevisions}
-              onReportPlace={onReportPlace}
-            />
-          ) : (
-            <PlaceList
-              entries={entries}
-              selectedEntryId={null}
-              onSelectEntry={onSelectEntry}
-              getInitialScrollTop={() => listScrollTopRef.current}
-              onScrollPositionChange={(scrollTop) => {
-                listScrollTopRef.current = scrollTop;
-              }}
-            />
-          )}
-        </ListViewport>
-      </PlaceListPanelWrapper>
-    </PanelSurface>
-  );
-
-  if (isDesktop) {
-    return <DesktopPanelShell>{panelContent}</DesktopPanelShell>;
-  }
-
-  return (
-    <Drawer.Root
-      open={isOpen}
-      dismissible={false}
-      modal={false}
-      repositionInputs={false}
-      snapPoints={[
-        BOTTOM_SHEET_HEIGHT.MIN,
-        BOTTOM_SHEET_HEIGHT.DEFAULT,
-        BOTTOM_SHEET_HEIGHT.MAX,
-      ]}
-      activeSnapPoint={snap}
-      setActiveSnapPoint={setSnap}
+            <DesktopCountText>
+              {isLoading ? "장소 불러오는 중…" : countLabel}
+            </DesktopCountText>
+          </DesktopSearchHeaderWrap>
+        ) : undefined
+      }
+      fullBleedTop={isDetailMode && hasHero && (isDesktop || snap !== "min")}
+      floatingTopOverlay={
+        isDetailMode ? (
+          <PlaceDetailFloatingBackButton onClick={onBackToList} />
+        ) : undefined
+      }
+      floatingBottomOverlay={
+        selectedEntry ? (
+          <PlaceDetailFloatingCta
+            entry={selectedEntry}
+            isDesktop={isDesktop}
+            onEditPlace={onEditPlace}
+          />
+        ) : undefined
+      }
+      onScrollNodeChange={handleScrollNodeChange}
+      onBodyScroll={(scrollTop) => {
+        if (!isDetailMode) {
+          listScrollTopRef.current = scrollTop;
+        }
+      }}
+      bodyBottomPaddingPx={isDetailMode ? 88 : 16}
     >
-      <Drawer.Portal>
-        <DrawerContent
-          onOpenAutoFocus={(e) => e.preventDefault()}
-          onCloseAutoFocus={(e) => e.preventDefault()}
-        >
-          {panelContent}
-        </DrawerContent>
-      </Drawer.Portal>
-    </Drawer.Root>
+      {selectedEntry ? (
+        <PlaceDetailView
+          key={selectedEntry.id}
+          entry={selectedEntry}
+          onPreviewImage={onPreviewImage}
+          onEditPlace={onEditPlace}
+          onOpenRevisions={onOpenRevisions}
+          onReportPlace={onReportPlace}
+        />
+      ) : (
+        <PlaceList
+          entries={entries}
+          selectedEntryId={null}
+          isLoading={isLoading}
+          onSelectEntry={onSelectEntry}
+          onHoverEntry={isDesktop ? onHoverEntry : undefined}
+        />
+      )}
+    </MapSheetShell>
   );
 };
 
 export default PlaceListPanel;
 
-const DesktopPanelShell = styled.aside`
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-`;
-
-const PanelSurface = styled.div<{ $isDesktop: boolean }>`
-  background: var(--bg-base);
+const DesktopSearchHeaderWrap = styled.div`
+  padding: 16px 20px 8px;
   display: flex;
   flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-
-  ${({ $isDesktop }) =>
-    $isDesktop
-      ? `
-        border-radius: 28px;
-        border: 1px solid var(--border-default);
-      `
-      : `
-        border-top-left-radius: 24px;
-        border-top-right-radius: 24px;
-        box-shadow: 0 -6px 24px rgba(25, 31, 40, 0.08);
-      `}
+  gap: 10px;
+  border-bottom: 1px solid var(--border-default);
 `;
 
-const DrawerContent = styled(Drawer.Content)`
-  height: 100dvh;
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  outline: none;
-  z-index: 40;
-  margin-left: auto;
-  margin-right: auto;
-`;
-
-const DragHeader = styled.div`
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-`;
-
-const HandleWrapper = styled.div`
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  height: 24px;
-  flex-shrink: 0;
-`;
-
-const HandleBar = styled.div`
-  width: 40px;
-  height: 4px;
-  background: var(--gray-200);
-  border-radius: 999px;
-`;
-
-const PlaceListPanelWrapper = styled.div<{
-  $isDesktop: boolean;
-  $activeSnap: number;
-}>`
-  width: 100%;
-  padding: ${({ $isDesktop }) =>
-    $isDesktop
-      ? "24px 20px 20px"
-      : `0 20px calc(16px + ${SAFE_AREA.BOTTOM})`};
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-
-  ${({ $isDesktop, $activeSnap }) =>
-    $isDesktop
-      ? `
-        flex: 1;
-        height: 100%;
-      `
-      : `
-        flex: 0 0 auto;
-        height: calc(${$activeSnap * 100}dvh);
-        transition: height 0.3s cubic-bezier(0.32, 0.72, 0, 1);
-
-        @media (prefers-reduced-motion: reduce) {
-          transition: none;
-        }
-      `}
-`;
-
-const DesktopPanelHeader = styled.div`
-  display: flex;
-  align-items: center;
-  margin-bottom: 14px;
-  flex-shrink: 0;
-`;
-
-const DesktopPanelTitle = styled.h2`
+const DesktopCountText = styled.p`
   margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
 `;
 
-const ListViewport = styled.div<{ $isDesktop: boolean }>`
+const MobileCountBar = styled.div`
+  width: 100%;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
+  text-align: left;
+`;
+
+const PeekRow = styled.div`
+  width: 100%;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+`;
+
+const PeekTextGroup = styled.div`
+  min-width: 0;
   flex: 1;
-  min-height: 0;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
+  gap: 2px;
+`;
+
+const PeekTitle = styled.span`
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const PeekSubtitle = styled.span`
+  font-size: 12px;
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const PeekAction = styled.span`
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-tertiary);
 `;

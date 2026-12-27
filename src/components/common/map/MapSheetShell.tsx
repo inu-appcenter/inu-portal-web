@@ -9,7 +9,6 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
-  type RefObject,
 } from "react";
 import styled from "styled-components";
 import {
@@ -59,8 +58,8 @@ interface MapSheetShellProps {
   floatingBottomOverlay?: ReactNode;
   /** 와이드 히어로가 시트 상단 라운드에 빈틈없이 맞닿는 경우 true */
   fullBleedTop?: boolean;
-  /** 내부 스크롤 컨테이너 ref(제스처·스크롤 중재 및 목록 스크롤 복원용) */
-  scrollRef?: RefObject<HTMLDivElement | null>;
+  /** 내부 스크롤 DOM 노드 연결 콜백(제스처·스크롤 중재 및 목록 스크롤 복원용) */
+  onScrollNodeChange?: (node: HTMLDivElement | null) => void;
   onBodyScroll?: (scrollTop: number) => void;
   /** 플로팅 CTA 등 하단에 겹치는 고정 요소 높이(px) */
   bodyBottomPaddingPx?: number;
@@ -76,6 +75,16 @@ const SHEET_SPRING = {
 };
 
 type GestureMode = "undecided" | "drag" | "scroll" | "horizontal";
+
+function readSafeAreaTopPx(): number {
+  if (typeof window === "undefined") return 0;
+  const raw = window
+    .getComputedStyle(document.documentElement)
+    .getPropertyValue("--native-safe-area-inset-top")
+    .trim();
+  const parsed = parseFloat(raw);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
 
 /**
  * PC 좌측 플로팅 시트(접기/펼치기 탭 포함) + 모바일 3단 스냅 바텀시트 공용 셸.
@@ -100,7 +109,7 @@ const MapSheetShell = ({
   floatingTopOverlay,
   floatingBottomOverlay,
   fullBleedTop = false,
-  scrollRef,
+  onScrollNodeChange,
   onBodyScroll,
   bodyBottomPaddingPx = 0,
   children,
@@ -109,6 +118,7 @@ const MapSheetShell = ({
   const [viewportHeight, setViewportHeight] = useState(() =>
     typeof window !== "undefined" ? window.innerHeight : 844,
   );
+  const [safeTopPx, setSafeTopPx] = useState(() => readSafeAreaTopPx());
 
   const internalScrollRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -126,16 +136,17 @@ const MapSheetShell = ({
   const setCombinedScrollRef = useCallback(
     (node: HTMLDivElement | null) => {
       internalScrollRef.current = node;
-      if (scrollRef) {
-        (scrollRef as { current: HTMLDivElement | null }).current = node;
-      }
+      onScrollNodeChange?.(node);
     },
-    [scrollRef],
+    [onScrollNodeChange],
   );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const handleResize = () => setViewportHeight(window.innerHeight);
+    const handleResize = () => {
+      setViewportHeight(window.innerHeight);
+      setSafeTopPx(readSafeAreaTopPx());
+    };
     window.addEventListener("resize", handleResize);
     window.addEventListener("orientationchange", handleResize);
     return () => {
@@ -149,13 +160,15 @@ const MapSheetShell = ({
       computeSheetSnapMetrics(viewportHeight, {
         peekHeightPx,
         defaultRatio,
-        topClearancePx,
+        topClearancePx: topClearancePx + safeTopPx,
       }),
-    [viewportHeight, peekHeightPx, defaultRatio, topClearancePx],
+    [viewportHeight, peekHeightPx, defaultRatio, topClearancePx, safeTopPx],
   );
 
   const metricsRef = useRef(metrics);
-  metricsRef.current = metrics;
+  useEffect(() => {
+    metricsRef.current = metrics;
+  }, [metrics]);
 
   const sheetY = useMotionValue(getSnapOffsetY(snap, metrics));
 
@@ -163,7 +176,7 @@ const MapSheetShell = ({
   useLayoutEffect(() => {
     if (isDesktop || !sheetVisibleHeightMv) return;
     const sync = (currentY: number) => {
-      sheetVisibleHeightMv.set(computeControlsLiftPx(currentY, metricsRef.current));
+      sheetVisibleHeightMv.set(computeControlsLiftPx(currentY, metrics));
     };
     sync(sheetY.get());
     const unsubscribe = sheetY.on("change", sync);

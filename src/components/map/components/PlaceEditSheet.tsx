@@ -5,6 +5,7 @@ import {
   useUpdateCampusPlaceMutation,
   useUploadCampusPlaceImageMutation,
 } from "@/hooks/useCampusPlaces";
+import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
 import type { CampusPlaceEntry } from "../utils/campusSearch";
 import PlaceFormFields from "./PlaceFormFields";
 import {
@@ -49,6 +50,8 @@ const PlaceEditSheet = ({
 
   const updateMutation = useUpdateCampusPlaceMutation(placeId);
   const uploadImageMutation = useUploadCampusPlaceImageMutation();
+
+  useSheetBackHandler(true, onClose);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

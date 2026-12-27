@@ -51,6 +51,14 @@ export function getPlaceImage(tab: TabType, place: Place): string | null {
   }
 }
 
+export function hasPlaceHeroImage(
+  tab: TabType,
+  place: Place,
+  imageUrls?: string[],
+): boolean {
+  return Boolean(imageUrls?.[0] || getPlaceImage(tab, place));
+}
+
 export const MAP_TAB_CONFIG: Record<
   TabType,
   {
