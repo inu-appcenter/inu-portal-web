@@ -1,7 +1,10 @@
 import styled from "styled-components";
 import Icon from "@/components/common/Icon";
 import { formatTimeAgo } from "@/utils/date";
-import { resolveProfileImageUrl } from "@/utils/userInfo";
+import {
+  OFFICIAL_AI_PROFILE_IMAGE_ID,
+  resolveProfileImageUrl,
+} from "@/utils/userInfo";
 
 interface PostTitleProps {
   id: number;
@@ -25,8 +28,13 @@ export default function PostTitle({
   writer,
   fireId = 1,
 }: PostTitleProps) {
-  const isAnonymous = fireId === -1 || writer === "익명";
-  const profileImgUrl = resolveProfileImageUrl(fireId, isAnonymous);
+  const isOfficialAi =
+    fireId === OFFICIAL_AI_PROFILE_IMAGE_ID || writer === "횃불이 AI";
+  const isAnonymous = !isOfficialAi && (fireId === -1 || writer === "익명");
+  const profileImgUrl = resolveProfileImageUrl(
+    isOfficialAi ? OFFICIAL_AI_PROFILE_IMAGE_ID : fireId,
+    isAnonymous,
+  );
 
   return (
     <HeaderContainer>
@@ -34,9 +42,12 @@ export default function PostTitle({
 
       <AuthorRowContainer>
         <AuthorInfoLeft>
-          <AvatarImg src={profileImgUrl} alt={writer || "작성자"} />
+          <AvatarImg src={profileImgUrl} alt={writer || "작성자"} $isOfficialAi={isOfficialAi} />
           <AuthorDetailColumn>
-            <AuthorName>{writer || "익명"}</AuthorName>
+            <AuthorNameRow>
+              <AuthorName $isOfficialAi={isOfficialAi}>{writer || "익명"}</AuthorName>
+              {isOfficialAi && <AiSummaryBadge>AI 요약</AiSummaryBadge>}
+            </AuthorNameRow>
             <DateText>{formatTimeAgo(createDate)}</DateText>
           </AuthorDetailColumn>
         </AuthorInfoLeft>
@@ -83,11 +94,16 @@ const AuthorInfoLeft = styled.div`
   gap: 8px;
 `;
 
-const AvatarImg = styled.img`
+const AvatarImg = styled.img<{ $isOfficialAi?: boolean }>`
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  object-fit: cover;
+  object-fit: ${({ $isOfficialAi }) => ($isOfficialAi ? "contain" : "cover")};
+  background: ${({ $isOfficialAi }) =>
+    $isOfficialAi
+      ? "linear-gradient(270deg, var(--bg-brand) 0%, var(--blue-50) 67.31%, var(--border-warn-subtle) 100%)"
+      : "transparent"};
+  padding: ${({ $isOfficialAi }) => ($isOfficialAi ? "2px" : "0")};
 `;
 
 const AuthorDetailColumn = styled.div`
@@ -96,12 +112,35 @@ const AuthorDetailColumn = styled.div`
   justify-content: center;
 `;
 
-const AuthorName = styled.div`
+const AuthorNameRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+`;
+
+const AuthorName = styled.div<{ $isOfficialAi?: boolean }>`
   font-family: Pretendard, sans-serif;
   font-size: 14px;
-  font-weight: 400;
+  font-weight: ${({ $isOfficialAi }) => ($isOfficialAi ? 600 : 400)};
   line-height: 1.6;
-  color: var(--text-secondary);
+  color: ${({ $isOfficialAi }) =>
+    $isOfficialAi ? "var(--text-primary)" : "var(--text-secondary)"};
+`;
+
+const AiSummaryBadge = styled.span`
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: var(--radius-full, 999px);
+  color: var(--text-primary);
+  background: linear-gradient(
+    270deg,
+    var(--bg-brand) 0%,
+    var(--blue-50) 67.31%,
+    var(--border-warn-subtle) 100%
+  );
+  border: 1px solid var(--border-default);
 `;
 
 const DateText = styled.div`

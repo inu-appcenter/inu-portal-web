@@ -389,6 +389,15 @@ export const triggerCommunityBotReply = async (
   return response.data;
 };
 
+export const triggerAiCuration = async (
+  dryRun: boolean = false,
+): Promise<ApiResponse<Record<string, unknown>>> => {
+  const response = await tokenInstance.post<
+    ApiResponse<Record<string, unknown>>
+  >(`/api/admin/community-bots/trigger-ai-curate?dryRun=${dryRun}`);
+  return response.data;
+};
+
 export const updateCommunityBot = async (
   botId: number,
   payload: CommunityBotPayload,
