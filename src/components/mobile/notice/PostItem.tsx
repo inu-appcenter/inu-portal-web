@@ -89,16 +89,13 @@ const PostItem = ({
   }
 
   return (
-    <NoticeItemWrapper onClick={onClick} $interactive={!!onClick} $isOfficialAi={isOfficialAi}>
+    <NoticeItemWrapper onClick={onClick} $interactive={!!onClick}>
       {onClick && <Ripple />}
       <InnerContent>
         <MainSection>
           <TextContainer>
             {category && <Category>{category}</Category>}
-            <TitleRow>
-              {isOfficialAi && <AiBadge>AI 요약</AiBadge>}
-              <Title isEllipsis={isEllipsis}>{title || ""}</Title>
-            </TitleRow>
+            <Title isEllipsis={isEllipsis}>{title || ""}</Title>
             {content && (
               <ContentLine isEllipsis={isEllipsis}>{content}</ContentLine>
             )}
@@ -134,10 +131,14 @@ const PostItem = ({
                     <div className="dot">·</div>
                   )}
                   {showWriter && writer && (
-                    <div className={isOfficialAi ? "writer ai-writer" : "writer"}>
-                      {isOfficialAi && <AiMiniLogo src={torchAiLogo} alt="" />}
-                      {writer}
-                    </div>
+                    isOfficialAi ? (
+                      <AiWriterChip>
+                        <AiChipLogo src={torchAiLogo} alt="" />
+                        <span>{writer}</span>
+                      </AiWriterChip>
+                    ) : (
+                      <div className="writer">{writer}</div>
+                    )
                   )}
                 </MetaGroup>
                 {(views !== undefined || menuSlot) && (
@@ -192,7 +193,7 @@ const TextContainer = styled.div`
   min-width: 0;
 `;
 
-const NoticeItemWrapper = styled.div<{ $interactive?: boolean; $isOfficialAi?: boolean }>`
+const NoticeItemWrapper = styled.div<{ $interactive?: boolean }>`
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -201,13 +202,6 @@ const NoticeItemWrapper = styled.div<{ $interactive?: boolean; $isOfficialAi?: b
   min-height: 108px;
   position: relative;
   overflow: visible;
-  background: ${({ $isOfficialAi }) =>
-    $isOfficialAi
-      ? "linear-gradient(270deg, var(--bg-brand) 0%, var(--blue-50) 67.31%, var(--border-warn-subtle) 100%)"
-      : "transparent"};
-  border-radius: ${({ $isOfficialAi }) => ($isOfficialAi ? "12px" : "0")};
-  border: ${({ $isOfficialAi }) =>
-    $isOfficialAi ? "1px solid rgba(64, 113, 185, 0.25)" : "none"};
 
   ${({ $interactive }) =>
     $interactive
@@ -227,30 +221,32 @@ const Category = styled.div`
   display: none;
 `;
 
-const TitleRow = styled.div`
-  display: flex;
+const AiWriterChip = styled.span`
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-width: 0;
-`;
-
-const AiBadge = styled.span`
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  padding: 4px 7px;
+  gap: 5px;
+  padding: 3px 10px 3px 7px;
   border-radius: var(--radius-full, 999px);
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.88);
   border: 1px solid var(--border-default);
+  background: linear-gradient(
+    270deg,
+    var(--bg-brand) 0%,
+    var(--blue-50) 67.31%,
+    var(--border-warn-subtle) 100%
+  );
+  color: var(--text-primary);
+  font-family: Pretendard, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
 `;
 
-const AiMiniLogo = styled.img`
-  width: 14px;
-  height: 14px;
+const AiChipLogo = styled.img`
+  width: 18px;
+  height: 18px;
   object-fit: contain;
   flex-shrink: 0;
+  transform: scale(1.28);
 `;
 
 const Title = styled.div<{ isEllipsis: boolean }>`
@@ -300,14 +296,6 @@ const InfoLine = styled.div`
     font-style: normal;
     font-weight: 400;
     line-height: 160%;
-  }
-
-  .ai-writer {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    color: var(--text-primary);
-    font-weight: 600;
   }
 
   .dot {

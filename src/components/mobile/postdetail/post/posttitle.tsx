@@ -42,12 +42,11 @@ export default function PostTitle({
 
       <AuthorRowContainer>
         <AuthorInfoLeft>
-          <AvatarImg src={profileImgUrl} alt={writer || "작성자"} $isOfficialAi={isOfficialAi} />
+          <AvatarCircle $isOfficialAi={isOfficialAi}>
+            <AvatarImg src={profileImgUrl} alt={writer || "작성자"} $isOfficialAi={isOfficialAi} />
+          </AvatarCircle>
           <AuthorDetailColumn>
-            <AuthorNameRow>
-              <AuthorName $isOfficialAi={isOfficialAi}>{writer || "익명"}</AuthorName>
-              {isOfficialAi && <AiSummaryBadge>AI 요약</AiSummaryBadge>}
-            </AuthorNameRow>
+            <AuthorName $isOfficialAi={isOfficialAi}>{writer || "익명"}</AuthorName>
             <DateText>{formatTimeAgo(createDate)}</DateText>
           </AuthorDetailColumn>
         </AuthorInfoLeft>
@@ -94,28 +93,35 @@ const AuthorInfoLeft = styled.div`
   gap: 8px;
 `;
 
-const AvatarImg = styled.img<{ $isOfficialAi?: boolean }>`
+const AvatarCircle = styled.div<{ $isOfficialAi?: boolean }>`
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  object-fit: ${({ $isOfficialAi }) => ($isOfficialAi ? "contain" : "cover")};
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   background: ${({ $isOfficialAi }) =>
     $isOfficialAi
       ? "linear-gradient(270deg, var(--bg-brand) 0%, var(--blue-50) 67.31%, var(--border-warn-subtle) 100%)"
       : "transparent"};
-  padding: ${({ $isOfficialAi }) => ($isOfficialAi ? "2px" : "0")};
+  border: ${({ $isOfficialAi }) =>
+    $isOfficialAi ? "1px solid var(--border-default)" : "none"};
+  box-sizing: border-box;
+`;
+
+const AvatarImg = styled.img<{ $isOfficialAi?: boolean }>`
+  width: 100%;
+  height: 100%;
+  object-fit: ${({ $isOfficialAi }) => ($isOfficialAi ? "contain" : "cover")};
+  transform: ${({ $isOfficialAi }) => ($isOfficialAi ? "scale(1.28)" : "none")};
 `;
 
 const AuthorDetailColumn = styled.div`
   display: flex;
   flex-direction: column;
   justify-content: center;
-`;
-
-const AuthorNameRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 6px;
 `;
 
 const AuthorName = styled.div<{ $isOfficialAi?: boolean }>`
@@ -125,22 +131,6 @@ const AuthorName = styled.div<{ $isOfficialAi?: boolean }>`
   line-height: 1.6;
   color: ${({ $isOfficialAi }) =>
     $isOfficialAi ? "var(--text-primary)" : "var(--text-secondary)"};
-`;
-
-const AiSummaryBadge = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1;
-  padding: 4px 8px;
-  border-radius: var(--radius-full, 999px);
-  color: var(--text-primary);
-  background: linear-gradient(
-    270deg,
-    var(--bg-brand) 0%,
-    var(--blue-50) 67.31%,
-    var(--border-warn-subtle) 100%
-  );
-  border: 1px solid var(--border-default);
 `;
 
 const DateText = styled.div`
