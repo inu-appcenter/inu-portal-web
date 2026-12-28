@@ -559,6 +559,39 @@ describe("필수 교양 매칭 (강의 카탈로그 기반)", () => {
     expect(findCourse(evaluation, "대학영어회화1")?.status).toBe("MISSING");
   });
 
+  it.each([
+    ["대학영어회화Ⅰ", "대학영어회화Ⅱ"],
+    ["대학영어회화 I", "대학영어회화 II"],
+    ["대학영어회화I", "대학영어회화II"],
+    ["대학영어회화(I)", "대학영어회화(II)"],
+  ])("로마 숫자로 적은 회화(%s·%s)도 이수로 본다", (first, second) => {
+    const evaluation = evaluateGraduation(
+      korean2016.rule,
+      [subject(second, 1), subject(first, 1)],
+      "KOREAN",
+    );
+
+    expect(findCourse(evaluation, "대학영어회화1")?.matchedNames).toEqual([
+      first,
+    ]);
+    expect(findCourse(evaluation, "대학영어회화1")?.status).toBe("DONE");
+    expect(findCourse(evaluation, "대학영어회화2")?.matchedNames).toEqual([
+      second,
+    ]);
+    expect(findCourse(evaluation, "대학영어회화2")?.status).toBe("DONE");
+  });
+
+  it("로마 숫자 회화 하나로 나머지 회화 요건까지 채우지 않는다", () => {
+    const evaluation = evaluateGraduation(
+      korean2016.rule,
+      [subject("대학영어회화Ⅱ", 1)],
+      "KOREAN",
+    );
+
+    expect(findCourse(evaluation, "대학영어회화2")?.status).toBe("DONE");
+    expect(findCourse(evaluation, "대학영어회화1")?.status).toBe("MISSING");
+  });
+
   it("학점이 여러 과목에 나뉜 요건은 실제 개설 과목을 합쳐 센다", () => {
     // "대학수학" 6학점 요건 ↔ 실제 개설은 대학수학(1)·(2) 각 3학점
     const physics = resolveGraduationRule("PHYSICS", 2023)!;
