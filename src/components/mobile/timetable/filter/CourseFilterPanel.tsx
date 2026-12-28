@@ -7,9 +7,9 @@ import TimetableGrid, {
   ClassItem,
 } from "@/components/mobile/timetable/TimetableGrid";
 import Ripple from "@/components/common/Ripple";
+import { useSchoolDepartmentsQuery } from "@/hooks/useCampusPlaces";
 import {
   CATEGORIES,
-  COLLEGE_DEPARTMENTS,
   CREDIT_OPTIONS,
   DEFAULT_FILTERS,
   GRADE_OPTIONS,
@@ -21,6 +21,7 @@ import {
   SUB_MAJORS,
   TYPE_OPTIONS,
   buildCategoryChips,
+  buildCollegeDepartments,
   formatSlotsToTimeStr,
   getDefaultPinnedMajors,
   migratePinnedMajors,
@@ -69,6 +70,12 @@ const CourseFilterPanel = ({
 }: CourseFilterPanelProps) => {
   const [showClasses, setShowClasses] = useState(true);
 
+  const { data: schoolDepartments } = useSchoolDepartmentsQuery();
+  const collegeDepartments = useMemo(
+    () => buildCollegeDepartments(schoolDepartments),
+    [schoolDepartments],
+  );
+
   // 즐겨찾기(별표) 학과는 필터 값이 아니라 사용자 개인 설정이라 이 컴포넌트가 직접 소유한다.
   const hasStoredPinnedMajorsRef = useRef(false);
   const [pinnedMajors, setPinnedMajors] = useState<string[]>(() => {
@@ -87,17 +94,19 @@ const CourseFilterPanel = ({
   useEffect(() => {
     if (!userDepartment.trim()) return;
     setPinnedMajors((prev) => {
-      const fallbackDefault = getDefaultPinnedMajors("");
-      const isUnchangedFallback =
-        JSON.stringify(prev) === JSON.stringify(fallbackDefault);
+      // 서버 목록을 받기 전에 예비 목록으로 만든 기본값도 바꾸지 않은 기본값으로 본다.
+      const isUnchangedFallback = [
+        getDefaultPinnedMajors(""),
+        getDefaultPinnedMajors(userDepartment),
+      ].some((value) => JSON.stringify(prev) === JSON.stringify(value));
 
-      // 저장값이 없거나 과거의 고정 기본값 그대로일 때만 로그인 사용자의
+      // 저장값이 없거나 기본값 그대로일 때만 로그인 사용자의
       // 소속 단과대·학과를 기본 즐겨찾기로 설정한다. 사용자가 직접 변경한
       // 즐겨찾기 목록은 덮어쓰지 않는다.
       if (hasStoredPinnedMajorsRef.current && !isUnchangedFallback) return prev;
-      return getDefaultPinnedMajors(userDepartment);
+      return getDefaultPinnedMajors(userDepartment, collegeDepartments);
     });
-  }, [userDepartment]);
+  }, [userDepartment, collegeDepartments]);
 
   useEffect(() => {
     try {
@@ -120,15 +129,15 @@ const CourseFilterPanel = ({
     });
 
   const collegeList = useMemo(
-    () => sortByPinned(SUB_MAJORS["전공"] || []),
+    () => sortByPinned(Object.keys(collegeDepartments)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pinnedMajors],
+    [pinnedMajors, collegeDepartments],
   );
 
   const deptList = useMemo(
-    () => (majorLevel2 ? sortByPinned(COLLEGE_DEPARTMENTS[majorLevel2] || []) : []),
+    () => (majorLevel2 ? sortByPinned(collegeDepartments[majorLevel2] || []) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [majorLevel2, pinnedMajors],
+    [majorLevel2, pinnedMajors, collegeDepartments],
   );
 
   const categoryChips = useMemo(() => buildCategoryChips(filters), [filters]);

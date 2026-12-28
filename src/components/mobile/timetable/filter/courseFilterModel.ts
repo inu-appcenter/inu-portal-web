@@ -225,7 +225,9 @@ export type GradeOption = 1 | 2 | 3 | 4 | "전학년";
 export const GRADE_OPTIONS: readonly GradeOption[] = [1, 2, 3, 4, "전학년"];
 export const CREDIT_OPTIONS = [1, 2, 3, 4] as const;
 
-// 단과대별 매핑. 소속은 학교 홈페이지, 이름은 서버 Department·College enum 기준이다.
+// 단과대별 매핑. 화면은 서버의 displayCollegeName으로 만든 목록(buildCollegeDepartments)을 쓰고,
+// 이 목록은 조회 전이나 실패했을 때의 예비값이자 정렬 순서의 기준이다.
+// 소속은 학교 홈페이지, 이름은 서버 Department·College enum 기준이다.
 // 이름은 서버로 그대로 전송되므로 홈페이지 표기로 바꾸지 않는다.
 // 학과가 개편되면 `npm run departments:sync`로 홈페이지와 대조한다.
 export const COLLEGE_DEPARTMENTS: Record<string, string[]> = {
@@ -322,6 +324,44 @@ export const DISPLAY_ONLY_COLLEGES: readonly string[] = [
   "법학부",
 ];
 
+/** 기준 목록에 있는 이름은 그 순서대로, 없는 이름은 뒤에 둔다. */
+const sortByReference = (names: string[], reference: readonly string[]) => {
+  const rank = (name: string) => {
+    const index = reference.indexOf(name);
+    return index === -1 ? reference.length : index;
+  };
+  return [...names].sort((a, b) => rank(a) - rank(b));
+};
+
+/**
+ * 서버 학과 목록을 표시용 단과대별로 묶는다.
+ * 목록이 없거나 displayCollegeName을 내려 주지 않는 서버면 COLLEGE_DEPARTMENTS를 쓴다.
+ */
+export const buildCollegeDepartments = (
+  departments?: readonly { name: string; displayCollegeName?: string | null }[],
+): Record<string, string[]> => {
+  const grouped = new Map<string, string[]>();
+  departments?.forEach(({ name, displayCollegeName }) => {
+    if (!displayCollegeName) return;
+    const names = grouped.get(displayCollegeName) ?? [];
+    if (!names.includes(name)) names.push(name);
+    grouped.set(displayCollegeName, names);
+  });
+  if (grouped.size === 0) return COLLEGE_DEPARTMENTS;
+
+  return Object.fromEntries(
+    sortByReference([...grouped.keys()], Object.keys(COLLEGE_DEPARTMENTS)).map(
+      (college) => [
+        college,
+        sortByReference(
+          grouped.get(college) ?? [],
+          COLLEGE_DEPARTMENTS[college] ?? [],
+        ),
+      ],
+    ),
+  );
+};
+
 // 연계전공 목록 (서버 deptName 기준)
 export const LINKED_MAJORS = [
   "광전자공학전공(연계)",
@@ -348,8 +388,8 @@ export const MAJOR_CATEGORIES = [
   { id: "major_9", name: "단과대구분없음", hasChevron: false },
 ];
 
+/** 전공을 뺀 대분류의 하위 목록. 전공은 buildCollegeDepartments로 만든다. */
 export const SUB_MAJORS: Record<string, string[]> = {
-  전공: Object.keys(COLLEGE_DEPARTMENTS),
   // 서버 이수구분(isuName) 값 그대로. 구 교육과정 명칭인 "균형교양"/"일반교양"을 보내면
   // 서버가 정확일치로 걸러 항상 0건이 나온다.
   교양: ["기초교양", "핵심교양", "심화교양"],
@@ -360,15 +400,18 @@ export const PINNED_MAJORS_STORAGE_KEY = "pinned_majors";
 
 const DEFAULT_PINNED_MAJOR = "정보기술대학";
 
-export const getDefaultPinnedMajors = (userDepartment: string): string[] => {
+export const getDefaultPinnedMajors = (
+  userDepartment: string,
+  collegeDepartments: Record<string, string[]> = COLLEGE_DEPARTMENTS,
+): string[] => {
   const department = userDepartment.trim();
   if (!department) return [DEFAULT_PINNED_MAJOR];
 
-  if (COLLEGE_DEPARTMENTS[department]) {
+  if (collegeDepartments[department]) {
     return [department];
   }
 
-  const college = Object.entries(COLLEGE_DEPARTMENTS).find(([, departments]) =>
+  const college = Object.entries(collegeDepartments).find(([, departments]) =>
     departments.includes(department),
   )?.[0];
 

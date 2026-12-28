@@ -2,6 +2,8 @@
 //
 //   npm run departments:sync     홈페이지에서 새로 뽑아 스냅샷을 갱신하고 대조
 //   npm run verify:departments   저장된 스냅샷으로만 대조(네트워크 없음)
+//   npm run verify:departments -- --api=https://서버주소
+//                                서버가 내려 주는 표시용 단과대(displayCollegeName)도 함께 대조
 //
 // 학과가 개편되면 departments:sync를 돌려 결과를 보고 코드를 직접 고친다. 자동으로 고치지 않는다.
 //  - 소속은 홈페이지가 기준, 이름은 서버 Department·College enum이 기준이다.
@@ -64,6 +66,25 @@ const crawl = async () => {
       `상세 페이지 탭을 읽지 못했습니다: ${withoutTabs.map((item) => item.name).join(", ")}`,
     );
   return { snapshot: { source: LIST_URL, extractedAt: today(), colleges }, notes };
+};
+
+/** 서버 /api/departments의 표시용 단과대. 홈페이지와 그대로 같아야 한다. */
+const loadApiTarget = async (origin) => {
+  const url = new URL("/api/departments", origin).href;
+  const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+  if (!response.ok) throw new Error(`${url} 응답 ${response.status}`);
+  const { data } = await response.json();
+  const entries = data
+    .filter((item) => item.displayCollegeName)
+    .map((item) => ({ name: item.name, college: item.displayCollegeName }));
+  if (entries.length === 0)
+    throw new Error(`${url} 응답에 displayCollegeName이 없습니다.`);
+  return {
+    name: "서버 API displayCollegeName",
+    entries,
+    complete: true,
+    allowHomepageOnly: true,
+  };
 };
 
 const readSource = (file) => readFileSync(path.join(ROOT, file), "utf8");
@@ -213,6 +234,9 @@ const printPendingChanges = (snapshot, targets) => {
 const main = async () => {
   const offline = process.argv.includes("--offline");
   const verbose = process.argv.includes("--verbose");
+  const apiOrigin = process.argv
+    .find((arg) => arg.startsWith("--api="))
+    ?.slice("--api=".length);
 
   let snapshot;
   let notes = [];
@@ -237,6 +261,7 @@ const main = async () => {
   if (!server) console.log("서버 저장소가 없어 서버 enum은 대조하지 않았습니다.");
 
   const { targets, sentNames } = loadTargets(server);
+  if (apiOrigin) targets.push(await loadApiTarget(apiOrigin));
   const results = targets.map((target) => compareTarget(snapshot, target));
   results.forEach((result) => printResult(result, verbose));
   printPendingChanges(snapshot, targets);

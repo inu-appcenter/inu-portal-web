@@ -5,6 +5,7 @@ import {
   DEFAULT_FILTERS,
   DISPLAY_ONLY_COLLEGES,
   LINKED_MAJORS,
+  buildCollegeDepartments,
   getDefaultPinnedMajors,
   migratePinnedMajors,
 } from "../courseFilterModel";
@@ -167,5 +168,48 @@ describe("학과 대조 하네스", () => {
     expect(() => assertPlausible(parseCollegeList("<html></html>"))).toThrow();
     expect(() => assertPlausible(snapshot.colleges.slice(0, 5))).toThrow();
     expect(() => assertPlausible(snapshot.colleges)).not.toThrow();
+  });
+});
+
+describe("서버 목록으로 만드는 단과대", () => {
+  test("표시용 단과대로 묶고 기존 순서를 지킨다", () => {
+    const result = buildCollegeDepartments([
+      { name: "IBE전공", displayCollegeName: "동북아국제통상물류학부" },
+      { name: "세무회계학과", displayCollegeName: "경영대학" },
+      { name: "경영학부", displayCollegeName: "경영대학" },
+      { name: "인공지능학과", displayCollegeName: "인공지능대학" },
+      { name: "반도체융합전공", displayCollegeName: null },
+      { name: "HUSS(교류대학)", displayCollegeName: null },
+    ]);
+    expect(Object.entries(result)).toEqual([
+      ["경영대학", ["경영학부", "세무회계학과"]],
+      ["동북아국제통상물류학부", ["IBE전공"]],
+      ["인공지능대학", ["인공지능학과"]],
+    ]);
+  });
+
+  test("목록이 없거나 필드가 없는 서버면 예비 목록을 쓴다", () => {
+    [undefined, [], [{ name: "경영학부" }]].forEach((departments) =>
+      expect(buildCollegeDepartments(departments)).toBe(COLLEGE_DEPARTMENTS),
+    );
+  });
+
+  test("기본 고정은 서버 목록의 소속을 따른다", () => {
+    const colleges = buildCollegeDepartments([
+      { name: "컴퓨터공학부", displayCollegeName: "인공지능대학" },
+    ]);
+    expect(getDefaultPinnedMajors("컴퓨터공학부", colleges)).toEqual([
+      "인공지능대학",
+      "컴퓨터공학부",
+    ]);
+  });
+
+  test("서버에만 있는 새 학과도 deptName으로 보낸다", () => {
+    const filters = mapFilterToOfferingFilters({
+      ...DEFAULT_FILTERS,
+      major: "인공지능학과",
+    });
+    expect(filters.deptName).toBe("인공지능학과");
+    expect(filters.collegeName).toBeUndefined();
   });
 });

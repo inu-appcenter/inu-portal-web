@@ -68,6 +68,8 @@ export interface PublicSchoolDepartmentDto {
   code: string;
   name: string;
   noticeAvailable: boolean;
+  /** 화면 표시용 단과대(홈페이지 기준). 연계전공·교양은 null, 이 필드가 없는 서버는 undefined. */
+  displayCollegeName?: string | null;
 }
 
 export interface CampusPlaceDto {
