@@ -1,15 +1,67 @@
 import { useState } from "react";
 import styled from "styled-components";
-import { ChevronLeft, ExternalLink, Maximize2, X } from "lucide-react";
+import { ChevronLeft, ExternalLink, Maximize2 } from "lucide-react";
 
+import HorizontalScrollStrip from "@/components/common/map/HorizontalScrollStrip";
 import defaultImage from "@/resources/assets/photos/map/default-place.png";
+import { DESKTOP_MEDIA } from "@/styles/responsive";
+import { SAFE_AREA } from "@/styles/safeArea";
 import { getPlaceImage } from "../constants/mapConfig";
 import { CampusPlaceEntry, getKakaoMapDirectionsUrl } from "../utils/campusSearch";
 
+interface PlaceDetailFloatingBackButtonProps {
+  onClick: () => void;
+}
+
+export const PlaceDetailFloatingBackButton = ({
+  onClick,
+}: PlaceDetailFloatingBackButtonProps) => (
+  <FloatingBackCircle
+    type="button"
+    onClick={onClick}
+    aria-label="목록으로 돌아가기"
+  >
+    <ChevronLeft size={20} aria-hidden="true" />
+  </FloatingBackCircle>
+);
+
+interface PlaceDetailFloatingCtaProps {
+  entry: CampusPlaceEntry;
+  isDesktop: boolean;
+  onEditPlace?: (entry: CampusPlaceEntry) => void;
+}
+
+export const PlaceDetailFloatingCta = ({
+  entry,
+  isDesktop,
+  onEditPlace,
+}: PlaceDetailFloatingCtaProps) => {
+  const directionsUrl = getKakaoMapDirectionsUrl(entry.place, entry.title);
+  const canEdit = entry.placeId != null && Boolean(onEditPlace);
+
+  return (
+    <FloatingCtaGradient $isDesktop={isDesktop}>
+      <FloatingCtaRow>
+        {canEdit && (
+          <EditCtaButton type="button" onClick={() => onEditPlace?.(entry)}>
+            정보 수정
+          </EditCtaButton>
+        )}
+        <DirectionsLink
+          href={directionsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span>{canEdit ? "카카오맵 길찾기" : "카카오맵으로 길찾기"}</span>
+          <ExternalLink size={16} aria-hidden="true" />
+        </DirectionsLink>
+      </FloatingCtaRow>
+    </FloatingCtaGradient>
+  );
+};
+
 interface PlaceDetailViewProps {
   entry: CampusPlaceEntry;
-  onBackToList: () => void;
-  onClose: () => void;
   onPreviewImage: (imageUrl: string, title: string) => void;
   onEditPlace?: (entry: CampusPlaceEntry) => void;
   onOpenRevisions?: (entry: CampusPlaceEntry) => void;
@@ -46,8 +98,6 @@ function formatBedCount(value: number | string | "미확인" | undefined): {
 
 const PlaceDetailView = ({
   entry,
-  onBackToList,
-  onClose,
   onPreviewImage,
   onEditPlace,
   onOpenRevisions,
@@ -64,9 +114,17 @@ const PlaceDetailView = ({
       : imageSrc
     : null;
 
-  const directionsUrl = getKakaoMapDirectionsUrl(place, title);
+  const isBuildingTab = tab === "학교" || tab === "AED";
   const departments = place.schoolPlaceInfo ?? [];
   const restInfo = place.restareaInfo;
+  const floors = isBuildingTab ? (entry.floors ?? []) : [];
+  const aedLocations = isBuildingTab ? (entry.aedLocations ?? []) : [];
+  const officialPhone = entry.officialPhone?.trim() || null;
+  const dialNumber = officialPhone ? officialPhone.replace(/[^0-9+]/g, "") : "";
+  const canDialPhone = /[0-9]/.test(dialNumber);
+  const [selectedFloor, setSelectedFloor] = useState<string>("");
+  const activeFloor =
+    floors.find((f) => f.floor === selectedFloor) ?? floors[0] ?? null;
 
   const restSpecs = restInfo
     ? [
@@ -78,8 +136,9 @@ const PlaceDetailView = ({
     : [];
 
   const hasDetailContent =
-    (tab === "학교" && departments.length > 0) ||
+    (isBuildingTab && (departments.length > 0 || floors.length > 0 || aedLocations.length > 0)) ||
     (tab === "휴게실" && restSpecs.length > 0) ||
+    Boolean(officialPhone) ||
     place.note.trim().length > 0;
 
   const showCategoryBadge = Boolean(place.category && place.category !== subtitle);
@@ -90,51 +149,42 @@ const PlaceDetailView = ({
 
   return (
     <DetailContainer>
-      <TopBar>
-        <BackButton type="button" onClick={onBackToList}>
-          <ChevronLeft size={18} />
-          <span>목록으로</span>
-        </BackButton>
-        <CloseButton type="button" onClick={onClose} aria-label="상세 닫기">
-          <X size={18} />
-        </CloseButton>
-      </TopBar>
+      {resolvedImageSrc && (
+        <HeroButton
+          type="button"
+          onClick={() => onPreviewImage(resolvedImageSrc, title)}
+          aria-label={`${title} 이미지 크게 보기`}
+        >
+          <HeroImage
+            src={resolvedImageSrc}
+            alt={title}
+            width={380}
+            height={184}
+            onError={() => {
+              if (imageSrc) {
+                setFailedImageSrc(imageSrc);
+              }
+            }}
+          />
+          <ExpandBadge aria-hidden="true">
+            <Maximize2 size={13} />
+          </ExpandBadge>
+        </HeroButton>
+      )}
 
-      <ScrollBody>
-        <HeaderBlock>
-          {resolvedImageSrc && (
-            <ThumbnailButton
-              type="button"
-              onClick={() => onPreviewImage(resolvedImageSrc, title)}
-              aria-label={`${title} 이미지 크게 보기`}
-            >
-              <Thumbnail
-                src={resolvedImageSrc}
-                alt={title}
-                onError={() => {
-                  if (imageSrc) {
-                    setFailedImageSrc(imageSrc);
-                  }
-                }}
-              />
-              <ExpandBadge aria-hidden="true">
-                <Maximize2 size={12} />
-              </ExpandBadge>
-            </ThumbnailButton>
+      <ContentBody $hasHero={Boolean(resolvedImageSrc)}>
+        <HeaderTextGroup>
+          <Title>{title}</Title>
+          <Subtitle>{subtitle}</Subtitle>
+          {showBadges && (
+            <BadgeRow>
+              {showCategoryBadge && <MetaBadge>{place.category}</MetaBadge>}
+              {showLocationBadge && <MetaBadge>{place.location}</MetaBadge>}
+            </BadgeRow>
           )}
-          <HeaderTextGroup>
-            <Title>{title}</Title>
-            <Subtitle>{subtitle}</Subtitle>
-            {showBadges && (
-              <BadgeRow>
-                {showCategoryBadge && <MetaBadge>{place.category}</MetaBadge>}
-                {showLocationBadge && <MetaBadge>{place.location}</MetaBadge>}
-              </BadgeRow>
-            )}
-          </HeaderTextGroup>
-        </HeaderBlock>
+        </HeaderTextGroup>
 
-        {tab === "학교" && departments.length > 0 && (
+        {isBuildingTab && departments.length > 0 && (
           <Section>
             <SectionTitle>학과</SectionTitle>
             <DepartmentGrid>
@@ -153,7 +203,7 @@ const PlaceDetailView = ({
                       rel="noopener noreferrer"
                     >
                       <span>{dept.name}</span>
-                      <ExternalLink size={12} />
+                      <ExternalLink size={12} aria-hidden="true" />
                     </DepartmentLinkChip>
                   );
                 }
@@ -182,6 +232,65 @@ const PlaceDetailView = ({
           </Section>
         )}
 
+        {officialPhone && (
+          <Section>
+            <SectionTitle>대표 전화</SectionTitle>
+            {canDialPhone ? (
+              <PhoneLink href={`tel:${dialNumber}`}>{officialPhone}</PhoneLink>
+            ) : (
+              <NoteText>{officialPhone}</NoteText>
+            )}
+          </Section>
+        )}
+
+        {isBuildingTab && aedLocations.length > 0 && (
+          <Section>
+            <SectionTitle>자동심장충격기</SectionTitle>
+            <BadgeRow>
+              {aedLocations.map((location, index) => (
+                <MetaBadge key={`${location}-${index}`}>{location}</MetaBadge>
+              ))}
+            </BadgeRow>
+          </Section>
+        )}
+
+        {isBuildingTab && floors.length > 0 && activeFloor && (
+          <Section>
+            <SectionTitle>층별 안내</SectionTitle>
+            <HorizontalScrollStrip
+              role="tablist"
+              ariaLabel="층 선택"
+              refreshKey={`${entry.id}-${floors.length}`}
+              stepPx={140}
+              gap={6}
+            >
+              {floors.map((floor) => {
+                const isActive = floor.floor === activeFloor.floor;
+                return (
+                  <FloorTabButton
+                    key={floor.floor}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    $active={isActive}
+                    onClick={() => setSelectedFloor(floor.floor)}
+                  >
+                    {floor.floor}
+                  </FloorTabButton>
+                );
+              })}
+            </HorizontalScrollStrip>
+            <RoomList role="tabpanel" aria-label={`${activeFloor.floor} 호실 목록`}>
+              {activeFloor.rooms.map((room, index) => (
+                <RoomRow key={`${activeFloor.floor}-${room.room}-${room.name}-${index}`}>
+                  <RoomNumber>{room.room || "-"}</RoomNumber>
+                  <RoomName>{room.name || "시설"}</RoomName>
+                </RoomRow>
+              ))}
+            </RoomList>
+          </Section>
+        )}
+
         {place.note.trim().length > 0 && (
           <Section>
             <SectionTitle>안내</SectionTitle>
@@ -193,7 +302,7 @@ const PlaceDetailView = ({
           <EmptyGuideBox>
             <EmptyGuideTitle>아직 등록된 안내가 없어요</EmptyGuideTitle>
             <EmptyGuideDesc>
-              출입문 위치나 이용 팁 등 알고 있는 정보를 채워주세요.
+              출입문 위치나 이용 팁 등 알고 있는 정보를 채워주세요
             </EmptyGuideDesc>
             <EmptyGuideAction type="button" onClick={() => onEditPlace(entry)}>
               안내 추가하기
@@ -223,136 +332,103 @@ const PlaceDetailView = ({
             </WikiFooterLinks>
           </WikiFooter>
         )}
-      </ScrollBody>
-
-      <CtaBar>
-        {entry.placeId != null && onEditPlace && (
-          <EditCtaButton type="button" onClick={() => onEditPlace(entry)}>
-            정보 수정
-          </EditCtaButton>
-        )}
-        <DirectionsLink
-          href={directionsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span>
-            {entry.placeId != null && onEditPlace
-              ? "카카오맵 길찾기"
-              : "카카오맵으로 길찾기"}
-          </span>
-          <ExternalLink size={16} />
-        </DirectionsLink>
-      </CtaBar>
+      </ContentBody>
     </DetailContainer>
   );
 };
 
 export default PlaceDetailView;
 
-const DetailContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-`;
-
-const TopBar = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 8px;
-  flex-shrink: 0;
-`;
-
-const BackButton = styled.button`
-  min-height: 40px;
-  padding: 0 8px 0 2px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 600;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  cursor: pointer;
-
-  &:active {
-    background: var(--bg-subtle);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
-  }
-`;
-
-const CloseButton = styled.button`
-  width: 40px;
-  height: 40px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text-tertiary);
+const FloatingBackCircle = styled.button`
+  position: relative;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(25, 31, 40, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text-primary);
+  box-shadow: 0 2px 10px rgba(25, 31, 40, 0.16);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
+
+  /* 보이는 크기 36px, 터치 영역 44px */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--bg-base);
+    }
+  }
 
   &:active {
-    background: var(--bg-subtle);
+    transform: scale(0.95);
   }
 
   &:focus-visible {
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
-const ScrollBody = styled.div`
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+const FloatingCtaGradient = styled.div<{ $isDesktop: boolean }>`
+  padding: ${({ $isDesktop }) =>
+    $isDesktop
+      ? "28px 20px 16px"
+      : `28px 20px calc(16px + ${SAFE_AREA.BOTTOM})`};
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.92) 42%,
+    var(--bg-base) 100%
+  );
+`;
+
+const FloatingCtaRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const DetailContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 4px 0 16px;
+  width: 100%;
 `;
 
-const HeaderBlock = styled.div`
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-`;
-
-const ThumbnailButton = styled.button`
+const HeroButton = styled.button`
   position: relative;
-  width: 72px;
-  height: 72px;
+  width: 100%;
+  height: 176px;
   padding: 0;
   border: none;
-  border-radius: 12px;
-  overflow: hidden;
-  flex-shrink: 0;
   background: var(--bg-subtle);
   cursor: pointer;
-  transition: transform 0.15s ease;
+  overflow: hidden;
+  display: block;
 
-  &:active {
-    transform: scale(0.97);
+  @media ${DESKTOP_MEDIA} {
+    height: 184px;
   }
 
   &:focus-visible {
     outline: 2px solid var(--interactive-primary);
-    outline-offset: 2px;
+    outline-offset: -2px;
   }
 `;
 
-const Thumbnail = styled.img`
+const HeroImage = styled.img`
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -361,12 +437,12 @@ const Thumbnail = styled.img`
 
 const ExpandBadge = styled.span`
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: 22px;
-  height: 22px;
+  right: 12px;
+  bottom: 12px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
-  background: rgba(25, 31, 40, 0.68);
+  background: rgba(25, 31, 40, 0.64);
   color: var(--text-inverse);
   display: inline-flex;
   align-items: center;
@@ -374,9 +450,15 @@ const ExpandBadge = styled.span`
   pointer-events: none;
 `;
 
+const ContentBody = styled.div<{ $hasHero: boolean }>`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: ${({ $hasHero }) => ($hasHero ? "20px 20px 16px" : "60px 20px 16px")};
+`;
+
 const HeaderTextGroup = styled.div`
   min-width: 0;
-  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -384,9 +466,10 @@ const HeaderTextGroup = styled.div`
 
 const Title = styled.h3`
   margin: 0;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
   line-height: 1.35;
+  letter-spacing: -0.02em;
   color: var(--text-primary);
   word-break: keep-all;
 `;
@@ -406,7 +489,7 @@ const BadgeRow = styled.div`
 `;
 
 const MetaBadge = styled.span`
-  padding: 4px 8px;
+  padding: 4px 10px;
   border-radius: 8px;
   background: var(--bg-muted);
   color: var(--text-secondary);
@@ -452,8 +535,14 @@ const DepartmentLinkChip = styled.a`
   text-decoration: none;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  transition: background-color 0.12s ease;
+  gap: 4px;
+  transition: background-color 120ms ease-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--bg-muted);
+    }
+  }
 
   &:active {
     background: var(--bg-muted);
@@ -462,6 +551,10 @@ const DepartmentLinkChip = styled.a`
   &:focus-visible {
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
@@ -503,42 +596,44 @@ const NoteText = styled.p`
   color: var(--text-secondary);
 `;
 
-const CtaBar = styled.div`
-  flex-shrink: 0;
-  padding-top: 8px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-`;
-
 const EditCtaButton = styled.button`
-  height: 48px;
+  height: 46px;
   padding: 0 18px;
   border: none;
   border-radius: 14px;
-  background: var(--bg-subtle);
+  background: var(--bg-muted);
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 600;
   flex-shrink: 0;
   cursor: pointer;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--border-default);
+    }
+  }
 
   &:active {
-    transform: scale(0.98);
-    background: var(--bg-muted);
+    transform: scale(0.97);
+    background: var(--border-default);
   }
 
   &:focus-visible {
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 `;
 
 const DirectionsLink = styled.a`
   flex: 1;
   min-width: 0;
-  height: 48px;
+  height: 46px;
   border-radius: 14px;
   background: var(--interactive-primary);
   color: var(--text-on-brand);
@@ -549,16 +644,26 @@ const DirectionsLink = styled.a`
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: transform 0.15s ease, background-color 0.15s ease;
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--interactive-primary-pressed);
+    }
+  }
 
   &:active {
-    transform: scale(0.98);
+    transform: scale(0.97);
     background: var(--interactive-primary-pressed);
   }
 
   &:focus-visible {
     outline: 2px solid var(--interactive-primary);
     outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 `;
 
@@ -587,7 +692,7 @@ const EmptyGuideDesc = styled.p`
 
 const EmptyGuideAction = styled.button`
   margin-top: 4px;
-  min-height: 32px;
+  min-height: 34px;
   padding: 0 12px;
   border: 1px solid var(--border-default);
   border-radius: 8px;
@@ -600,10 +705,14 @@ const EmptyGuideAction = styled.button`
   &:active {
     background: var(--bg-muted);
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const WikiFooter = styled.div`
-  margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid var(--border-default);
   display: flex;
@@ -636,9 +745,101 @@ const WikiFooterLink = styled.button`
   &:active {
     color: var(--text-primary);
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
 `;
 
 const FooterDot = styled.span`
   font-size: 12px;
   color: var(--text-disabled);
+`;
+
+const PhoneLink = styled.a`
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  width: fit-content;
+
+  &:active {
+    background: var(--bg-muted);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+`;
+
+const FloorTabButton = styled.button<{ $active: boolean }>`
+  flex: 0 0 auto;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ $active }) => ($active ? "var(--interactive-primary)" : "var(--border-default)")};
+  background: ${({ $active }) =>
+    $active ? "var(--interactive-primary)" : "var(--bg-base)"};
+  color: ${({ $active }) =>
+    $active ? "var(--text-on-brand)" : "var(--text-secondary)"};
+  font-size: 13px;
+  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const RoomList = styled.div`
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  background: var(--bg-subtle);
+  overflow: hidden;
+`;
+
+const RoomRow = styled.div`
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-default);
+  align-items: baseline;
+
+  &:last-child {
+    border-bottom: none;
+  }
+`;
+
+const RoomNumber = styled.span`
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+`;
+
+const RoomName = styled.span`
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-primary);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 `;

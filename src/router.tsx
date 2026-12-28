@@ -128,6 +128,8 @@ const SchedulePollJoinPage = lazyWithRetry(() => import("@/pages/mobile/schedule
 const SchedulePollListPage = lazyWithRetry(() => import("@/pages/mobile/schedulePoll/SchedulePollListPage"));
 const MobileAdminCampusMapPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminCampusMapPage"));
 const MobileAdminDataVerifyPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminDataVerifyPage"));
+const MobileAdminCommunityBotPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminCommunityBotPage"));
+const MobileAdminBoardPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminBoardPage"));
 
 export const router = createBrowserRouter([
   {
@@ -464,6 +466,14 @@ export const router = createBrowserRouter([
             path: ROUTES.ADMIN.DATA_VERIFY,
             element: <MobileAdminDataVerifyPage />,
           },
+          {
+            path: ROUTES.ADMIN.COMMUNITY_BOTS,
+            element: <MobileAdminCommunityBotPage />,
+          },
+          {
+            path: ROUTES.ADMIN.BOARDS,
+            element: <MobileAdminBoardPage />,
+          },
 
         ],
       },
@@ -471,9 +481,18 @@ export const router = createBrowserRouter([
       // 3. 서브 페이지 (풀스크린 뷰포트 고정 - 지도 등)
       // ----------------------------------------------------------------
       {
+        element: (
+          <SubLayout
+            showNav={false}
+            fillsViewportOnDesktop={true}
+            fullBleedDesktop={true}
+          />
+        ),
+        children: [{ path: ROUTES.BOARD.CAMPUS, element: <MobileCampusPage /> }],
+      },
+      {
         element: <SubLayout showNav={false} fillsViewportOnDesktop={true} />,
         children: [
-          { path: ROUTES.BOARD.CAMPUS, element: <MobileCampusPage /> },
           { path: ROUTES.BUS.INFO, element: <MobileBusInfoPage /> },
           { path: ROUTES.BUS.INFO_MAP, element: <MobileBusMapPage /> },
         ],
@@ -547,6 +566,26 @@ if (typeof window !== "undefined") {
     ) {
       appBridge.goHome(path);
       return Promise.resolve();
+    }
+
+    // DEV 런타임 가드: 비-메인탭 경로로 location.state를 넘기면 브라우저에서도 바로 드러나게 경고한다.
+    // 앱(멀티 웹뷰)에서는 appBridge.navigateTo(URL) 전환 시 state가 유실된다.
+    if (
+      import.meta.env.DEV &&
+      !isMainTabPath(path) &&
+      !isTabNavigation &&
+      !isHashOrSearchOnly &&
+      opts?.state &&
+      typeof opts.state === "object"
+    ) {
+      const nonTabStateKeys = Object.keys(opts.state).filter(
+        (key) => key !== "isTabNavigation",
+      );
+      if (nonTabStateKeys.length > 0) {
+        console.error(
+          `[MultiWebView Navigation Guard] 비-메인탭 경로("${path}") 이동에 location.state(${nonTabStateKeys.join(", ")})가 전달되었습니다. 앱(멀티 웹뷰)에서는 appBridge.navigateTo(URL) 전환 시 state가 유실되므로 URL 쿼리 파라미터 또는 ID 기반 재조회를 사용하세요.`,
+        );
+      }
     }
 
     // 3. 신규 멀티 웹뷰 환경이고 메인 탭이 아니며, 탭 이동 옵션도 없는 경우 -> 새 웹뷰 액티비티로 오픈

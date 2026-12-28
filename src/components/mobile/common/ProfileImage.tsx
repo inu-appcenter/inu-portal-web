@@ -2,8 +2,8 @@ import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import styled from "styled-components";
 import {
-  DEFAULT_PROFILE_IMAGE_ID,
-  normalizeProfileImageId,
+  ANONYMOUS_PROFILE_IMAGE_ID,
+  resolveProfileImageUrl,
 } from "@/utils/userInfo";
 
 interface ProfileImageProps {
@@ -16,7 +16,8 @@ export default function ProfileImage({
   clickable = true,
 }: ProfileImageProps) {
   const navigate = useNavigate();
-  const safeFireId = normalizeProfileImageId(fireId, DEFAULT_PROFILE_IMAGE_ID);
+  const isAnonymous = fireId === ANONYMOUS_PROFILE_IMAGE_ID;
+  const isClickable = clickable && !isAnonymous;
 
   const handleClick = () => {
     navigate(ROUTES.MYPAGE.ROOT);
@@ -24,10 +25,10 @@ export default function ProfileImage({
 
   return (
     <ProfileImg
-      src={`https://portal.inuappcenter.kr/images/profile/${safeFireId}`}
-      alt={`Profile Image`}
-      onClick={clickable ? handleClick : undefined}
-      $clickable={clickable}
+      src={resolveProfileImageUrl(fireId, isAnonymous)}
+      alt={isAnonymous ? "익명 프로필" : "Profile Image"}
+      onClick={isClickable ? handleClick : undefined}
+      $clickable={isClickable}
     />
   );
 }

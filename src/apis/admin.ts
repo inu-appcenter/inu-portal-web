@@ -1,8 +1,18 @@
 import tokenInstance from "./tokenInstance.ts";
 import { ApiResponse, Pagination } from "../types/common.ts";
 import {
+  AdminBoardCategory,
+  AdminCategoryBotPolicyPayload,
   AdminStatsData,
+  AiCurationLogItem,
   ApiLogData,
+  BotTriggerResult,
+  CommunityBotActivity,
+  CommunityBotFlags,
+  CommunityBotPayload,
+  CommunityBotPolicy,
+  CommunityBotPolicyOverview,
+  CommunityBotProfile,
   FcmAdminLogData,
   FcmSendRequest,
   MemberLogData,
@@ -337,6 +347,221 @@ export const reindexSearchDomain = async (
     console.error(`도메인(${domain}) 재색인 요청 실패:`, error);
     throw new Error(`${domain} 도메인 재색인에 실패했습니다.`);
   }
+};
+
+export const getCommunityBots = async (): Promise<
+  ApiResponse<CommunityBotProfile[]>
+> => {
+  const response = await tokenInstance.get<ApiResponse<CommunityBotProfile[]>>(
+    "/api/admin/community-bots",
+  );
+  return response.data;
+};
+
+export const createCommunityBot = async (
+  payload: CommunityBotPayload,
+): Promise<ApiResponse<CommunityBotProfile>> => {
+  const response = await tokenInstance.post<ApiResponse<CommunityBotProfile>>(
+    "/api/admin/community-bots",
+    payload,
+  );
+  return response.data;
+};
+
+export const seedDefaultCommunityBots = async (): Promise<
+  ApiResponse<CommunityBotProfile[]>
+> => {
+  const response = await tokenInstance.post<ApiResponse<CommunityBotProfile[]>>(
+    "/api/admin/community-bots/seed-defaults",
+  );
+  return response.data;
+};
+
+export const triggerCommunityBotPost = async (
+  dryRun: boolean = false,
+): Promise<ApiResponse<Record<string, unknown>>> => {
+  const response = await tokenInstance.post<
+    ApiResponse<Record<string, unknown>>
+  >(`/api/admin/community-bots/trigger-post?dryRun=${dryRun}`);
+  return response.data;
+};
+
+export const triggerCommunityBotReply = async (
+  dryRun: boolean = false,
+): Promise<ApiResponse<Record<string, unknown>>> => {
+  const response = await tokenInstance.post<
+    ApiResponse<Record<string, unknown>>
+  >(`/api/admin/community-bots/trigger-reply?dryRun=${dryRun}`);
+  return response.data;
+};
+
+export const triggerAiCuration = async (
+  dryRun: boolean = false,
+): Promise<ApiResponse<Record<string, unknown>>> => {
+  const response = await tokenInstance.post<
+    ApiResponse<Record<string, unknown>>
+  >(`/api/admin/community-bots/trigger-ai-curate?dryRun=${dryRun}`);
+  return response.data;
+};
+
+export const updateCommunityBot = async (
+  botId: number,
+  payload: CommunityBotPayload,
+): Promise<ApiResponse<CommunityBotProfile>> => {
+  const response = await tokenInstance.put<ApiResponse<CommunityBotProfile>>(
+    `/api/admin/community-bots/${botId}`,
+    payload,
+  );
+  return response.data;
+};
+
+export const toggleCommunityBot = async (
+  botId: number,
+): Promise<ApiResponse<CommunityBotProfile>> => {
+  const response = await tokenInstance.patch<ApiResponse<CommunityBotProfile>>(
+    `/api/admin/community-bots/${botId}/toggle`,
+  );
+  return response.data;
+};
+
+export const getCommunityBotActivity = async (
+  botId: number,
+): Promise<ApiResponse<CommunityBotActivity>> => {
+  const response = await tokenInstance.get<ApiResponse<CommunityBotActivity>>(
+    `/api/admin/community-bots/${botId}/activity`,
+  );
+  return response.data;
+};
+
+export const deleteCommunityBotPost = async (
+  postId: number,
+): Promise<ApiResponse<number>> => {
+  const response = await tokenInstance.delete<ApiResponse<number>>(
+    `/api/admin/community-bots/posts/${postId}`,
+  );
+  return response.data;
+};
+
+export const deleteCommunityBotReply = async (
+  replyId: number,
+): Promise<ApiResponse<number>> => {
+  const response = await tokenInstance.delete<ApiResponse<number>>(
+    `/api/admin/community-bots/replies/${replyId}`,
+  );
+  return response.data;
+};
+
+export const getAdminCategories = async (): Promise<
+  ApiResponse<AdminBoardCategory[]>
+> => {
+  const response = await tokenInstance.get<ApiResponse<AdminBoardCategory[]>>(
+    "/api/admin/categories",
+  );
+  return response.data;
+};
+
+export const createAdminCategory = async (
+  name: string,
+  options?: AdminCategoryBotPolicyPayload,
+): Promise<ApiResponse<AdminBoardCategory>> => {
+  const response = await tokenInstance.post<ApiResponse<AdminBoardCategory>>(
+    "/api/admin/categories",
+    { name, ...options },
+  );
+  return response.data;
+};
+
+export const renameAdminCategory = async (
+  id: number,
+  name: string,
+  options?: AdminCategoryBotPolicyPayload,
+): Promise<ApiResponse<AdminBoardCategory>> => {
+  const response = await tokenInstance.patch<ApiResponse<AdminBoardCategory>>(
+    `/api/admin/categories/${id}`,
+    { name, ...options },
+  );
+  return response.data;
+};
+
+export const updateAdminCategoryBotPolicy = async (
+  id: number,
+  payload: AdminCategoryBotPolicyPayload,
+): Promise<ApiResponse<AdminBoardCategory>> => {
+  const response = await tokenInstance.patch<ApiResponse<AdminBoardCategory>>(
+    `/api/admin/categories/${id}/bot-policy`,
+    payload,
+  );
+  return response.data;
+};
+
+export const deleteAdminCategory = async (
+  id: number,
+  migrateTo?: string,
+): Promise<ApiResponse<null>> => {
+  const response = await tokenInstance.delete<ApiResponse<null>>(
+    `/api/admin/categories/${id}`,
+    {
+      params: migrateTo ? { migrateTo } : undefined,
+    },
+  );
+  return response.data;
+};
+
+export const getCommunityBotPolicy = async (): Promise<
+  ApiResponse<CommunityBotPolicyOverview>
+> => {
+  const response = await tokenInstance.get<
+    ApiResponse<CommunityBotPolicyOverview>
+  >("/api/admin/community-bots/policy");
+  return response.data;
+};
+
+export const updateCommunityBotPolicy = async (
+  payload: CommunityBotPolicy,
+): Promise<ApiResponse<CommunityBotPolicy>> => {
+  const response = await tokenInstance.put<ApiResponse<CommunityBotPolicy>>(
+    "/api/admin/community-bots/policy",
+    payload,
+  );
+  return response.data;
+};
+
+export const updateCommunityBotFlags = async (
+  payload: Partial<CommunityBotFlags>,
+): Promise<ApiResponse<CommunityBotFlags>> => {
+  const response = await tokenInstance.patch<ApiResponse<CommunityBotFlags>>(
+    "/api/admin/community-bots/flags",
+    payload,
+  );
+  return response.data;
+};
+
+export const getAiCurationLogs = async (
+  limit: number = 30,
+): Promise<ApiResponse<AiCurationLogItem[]>> => {
+  const response = await tokenInstance.get<ApiResponse<AiCurationLogItem[]>>(
+    "/api/admin/community-bots/ai-logs",
+    { params: { limit } },
+  );
+  return response.data;
+};
+
+export const triggerCommunityBotPostPreview = async (): Promise<
+  ApiResponse<BotTriggerResult>
+> => {
+  const response = await tokenInstance.post<ApiResponse<BotTriggerResult>>(
+    "/api/admin/community-bots/trigger-post?dryRun=true",
+  );
+  return response.data;
+};
+
+export const triggerAiCurationPreview = async (): Promise<
+  ApiResponse<BotTriggerResult>
+> => {
+  const response = await tokenInstance.post<ApiResponse<BotTriggerResult>>(
+    "/api/admin/community-bots/trigger-ai-curate?dryRun=true",
+  );
+  return response.data;
 };
 
 

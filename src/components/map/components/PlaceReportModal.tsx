@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { X } from "lucide-react";
 
 import { useReportCampusPlaceMutation } from "@/hooks/useCampusPlaces";
+import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
 import type { CampusPlaceEntry } from "../utils/campusSearch";
 import {
   FieldGroup,
@@ -37,6 +38,8 @@ const PlaceReportModal = ({ entry, onClose, onSuccess }: PlaceReportModalProps) 
   const [reason, setReason] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const reportMutation = useReportCampusPlaceMutation(placeId);
+
+  useSheetBackHandler(true, onClose);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

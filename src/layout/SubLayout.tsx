@@ -17,6 +17,7 @@ interface SubLayoutProps {
   showHeader?: boolean;
   showNav?: boolean;
   fillsViewportOnDesktop?: boolean;
+  fullBleedDesktop?: boolean;
   backgroundColor?: string;
 }
 
@@ -48,6 +49,7 @@ export default function SubLayout({
   showHeader = true,
   showNav = false,
   fillsViewportOnDesktop = false,
+  fullBleedDesktop = false,
   backgroundColor,
 }: SubLayoutProps) {
   const location = useLocation();
@@ -91,7 +93,10 @@ export default function SubLayout({
     >
       <ContentShell $fillsViewportOnDesktop={fillsViewportOnDesktop}>
         {showHeader && (
-          <HeaderFloating $fillsViewportOnDesktop={fillsViewportOnDesktop}>
+          <HeaderFloating
+            $fillsViewportOnDesktop={fillsViewportOnDesktop}
+            $fullBleedDesktop={fullBleedDesktop}
+          >
             <MobileHeader
               ref={headerRef}
               contained
@@ -104,6 +109,7 @@ export default function SubLayout({
           $pt={immersive ? 0 : headerHeight + 12}
           $pb={immersive ? 0 : navHeight}
           $fillsViewportOnDesktop={fillsViewportOnDesktop}
+          $fullBleedDesktop={fullBleedDesktop}
         >
           <Suspense fallback={<RouteLoadingSpinner minHeight="50vh" />}>
             {outlet}
@@ -159,37 +165,62 @@ const ContentArea = styled.div<{
   $pt: number;
   $pb: number;
   $fillsViewportOnDesktop: boolean;
+  $fullBleedDesktop: boolean;
 }>`
   padding-top: ${(props) => props.$pt}px;
   padding-bottom: ${(props) => props.$pb}px;
   box-sizing: border-box;
 
   @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
-    margin: 0 auto;
-    padding-left: ${DESKTOP_GUTTER};
-    padding-right: ${DESKTOP_GUTTER};
-    ${({ $fillsViewportOnDesktop }) =>
-      $fillsViewportOnDesktop
+    ${({ $fillsViewportOnDesktop, $fullBleedDesktop }) =>
+      $fillsViewportOnDesktop && $fullBleedDesktop
         ? `
+          width: 100%;
+          max-width: none;
+          margin: 0;
+          padding: 0;
           flex: 1;
           min-height: 0;
           display: flex;
           flex-direction: column;
           overflow: hidden;
-          padding-top: 0;
-          padding-bottom: 20px;
 
           & > * {
             flex: 1;
             min-height: 0;
           }
         `
-        : ""}
+        : `
+          width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+          margin: 0 auto;
+          padding-left: ${DESKTOP_GUTTER};
+          padding-right: ${DESKTOP_GUTTER};
+          ${
+            $fillsViewportOnDesktop
+              ? `
+                flex: 1;
+                min-height: 0;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+                padding-top: 0;
+                padding-bottom: 20px;
+
+                & > * {
+                  flex: 1;
+                  min-height: 0;
+                }
+              `
+              : ""
+          }
+        `}
   }
 `;
 
-const HeaderFloating = styled.div<{ $fillsViewportOnDesktop: boolean }>`
+const HeaderFloating = styled.div<{
+  $fillsViewportOnDesktop: boolean;
+  $fullBleedDesktop: boolean;
+}>`
   position: fixed;
   top: 0;
   left: 50%;
@@ -199,26 +230,38 @@ const HeaderFloating = styled.div<{ $fillsViewportOnDesktop: boolean }>`
   pointer-events: none;
 
   @media ${DESKTOP_MEDIA} {
-    ${({ $fillsViewportOnDesktop }) =>
-      $fillsViewportOnDesktop
+    ${({ $fillsViewportOnDesktop, $fullBleedDesktop }) =>
+      $fillsViewportOnDesktop && $fullBleedDesktop
         ? `
-          position: relative;
-          top: auto;
-          left: auto;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: auto;
           transform: none;
-          width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
-          max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
-          margin: 0 auto;
-          padding: 0 ${DESKTOP_GUTTER};
+          width: 100%;
+          max-width: none;
+          padding: 0;
           box-sizing: border-box;
-          flex-shrink: 0;
         `
-        : `
-          width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
-          max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
-          padding: 0 ${DESKTOP_GUTTER};
-          box-sizing: border-box;
-        `}
+        : $fillsViewportOnDesktop
+          ? `
+            position: relative;
+            top: auto;
+            left: auto;
+            transform: none;
+            width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+            max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+            margin: 0 auto;
+            padding: 0 ${DESKTOP_GUTTER};
+            box-sizing: border-box;
+            flex-shrink: 0;
+          `
+          : `
+            width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+            max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+            padding: 0 ${DESKTOP_GUTTER};
+            box-sizing: border-box;
+          `}
   }
 `;
 

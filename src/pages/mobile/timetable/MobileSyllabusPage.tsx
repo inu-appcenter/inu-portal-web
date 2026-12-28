@@ -12,9 +12,12 @@ import { DESKTOP_MEDIA } from "@/styles/responsive";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import { useCourseOfferings } from "@/hooks/useCourseOfferings";
 import { useCourses } from "@/hooks/useCourses";
+import { useSemesters } from "@/hooks/useSemesters";
 import { useSyllabus } from "@/hooks/useSyllabus";
+import { pickCurrentSemester } from "@/utils/semester";
 import useUserStore from "@/stores/useUserStore";
 import type { SyllabusContent } from "@/types/syllabus";
+import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { parseSyllabusOfferingId } from "@/utils/syllabus";
 
 // 진행률 표(수업방식비율/기자재활용비율/성적평가비율) 세그먼트에 순서대로 돌려쓰는 색상.
@@ -159,7 +162,31 @@ const MobileSyllabusPage = () => {
   );
   const objectiveLines = useMemo(() => splitLines(content?.수업목표), [content]);
 
-  const { courseOfferings } = useCourseOfferings();
+  const { semesters } = useSemesters();
+  const defaultSemester = useMemo(
+    () => pickCurrentSemester(semesters),
+    [semesters],
+  );
+  const offeringFilters = useMemo(
+    () =>
+      courseName && courseName !== "-" ? { keyword: courseName } : undefined,
+    [courseName],
+  );
+  const { courseOfferings } = useCourseOfferings(
+    defaultSemester?.year,
+    defaultSemester?.term,
+    offeringFilters,
+    {
+      enabled:
+        isLoggedIn &&
+        Boolean(
+          defaultSemester?.year &&
+            defaultSemester?.term &&
+            courseName &&
+            courseName !== "-",
+        ),
+    },
+  );
   const currentOffering = useMemo(
     () => courseOfferings.find((o) => o.id === courseOfferingId),
     [courseOfferings, courseOfferingId],
@@ -184,12 +211,15 @@ const MobileSyllabusPage = () => {
       return;
     }
     if (targetCourseId) {
-      navigate(ROUTES.COURSE.REVIEW(targetCourseId), {
-        state: {
+      navigate(
+        buildCourseReviewListUrl(targetCourseId, {
           courseName,
           professorName: professor !== "-" ? professor : undefined,
-        },
-      });
+          year: currentOffering?.year ?? content?.년도 ?? undefined,
+          term: currentOffering?.term ?? content?.학기 ?? undefined,
+          courseOfferingId,
+        }),
+      );
       return;
     }
     if (professor && professor !== "-") {

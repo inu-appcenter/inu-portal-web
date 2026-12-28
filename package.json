@@ -20,6 +20,7 @@
     "verify:routes": "node scripts/check-notification-routes.mjs",
     "verify:departments": "node scripts/departments/check.mjs --offline",
     "departments:sync": "node scripts/departments/check.mjs",
+    "verify:navigation": "node scripts/verify-webview-navigation.mjs",
     "test": "npx vitest run",
     "preview": "vite preview"
   },

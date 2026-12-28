@@ -17,6 +17,22 @@ export interface ParsedCourseReviewWriteParams {
   courseOfferingId?: number;
 }
 
+export interface CourseReviewListParams {
+  courseName?: string;
+  professorName?: string;
+  year?: number;
+  term?: number | Term | string;
+  courseOfferingId?: number;
+}
+
+export interface ParsedCourseReviewListParams {
+  courseName: string;
+  professorName: string;
+  year?: number;
+  term?: number;
+  courseOfferingId?: number;
+}
+
 function sanitizeProfessor(value: unknown): string {
   if (typeof value !== "string") return "";
   const trimmed = value.trim();
@@ -41,6 +57,25 @@ export function normalizeCourseReviewTerm(term: unknown): number | undefined {
   if (term === 2 || term === "2" || term === "SECOND") return 2;
   if (term === 3 || term === "3" || term === "SUMMER") return 3;
   if (term === 4 || term === "4" || term === "WINTER") return 4;
+  if (typeof term === "string") {
+    const trimmed = term.trim();
+    if (trimmed === "1학기") return 1;
+    if (trimmed === "2학기") return 2;
+    if (
+      trimmed === "여름학기" ||
+      trimmed === "하계" ||
+      trimmed === "하계계절학기"
+    ) {
+      return 3;
+    }
+    if (
+      trimmed === "겨울학기" ||
+      trimmed === "동계" ||
+      trimmed === "동계계절학기"
+    ) {
+      return 4;
+    }
+  }
   return undefined;
 }
 
@@ -123,6 +158,91 @@ export function parseCourseReviewWriteParams(
   return {
     courseTitle,
     professor,
+    year,
+    term,
+    courseOfferingId,
+  };
+}
+
+export function buildCourseReviewListUrl(
+  courseId: number | string,
+  params?: CourseReviewListParams,
+): string {
+  const basePath = ROUTES.COURSE.REVIEW(courseId);
+  if (!params) return basePath;
+
+  const search = new URLSearchParams();
+
+  const professor = sanitizeProfessor(params.professorName);
+  if (professor) {
+    search.set("professor", professor);
+  }
+
+  const courseName =
+    typeof params.courseName === "string" ? params.courseName.trim() : "";
+  if (courseName) {
+    search.set("courseName", courseName);
+  }
+
+  const year = parsePositiveInt(params.year);
+  if (year !== undefined) {
+    search.set("year", String(year));
+  }
+
+  const term = normalizeCourseReviewTerm(params.term);
+  if (term !== undefined) {
+    search.set("term", String(term));
+  }
+
+  const courseOfferingId = parsePositiveInt(params.courseOfferingId);
+  if (courseOfferingId !== undefined) {
+    search.set("courseOfferingId", String(courseOfferingId));
+  }
+
+  const queryString = search.toString();
+  return queryString ? `${basePath}?${queryString}` : basePath;
+}
+
+export function parseCourseReviewListParams(
+  searchParams: URLSearchParams,
+  locationState?: unknown,
+): ParsedCourseReviewListParams {
+  const state =
+    locationState && typeof locationState === "object"
+      ? (locationState as Record<string, unknown>)
+      : undefined;
+
+  const queryName =
+    searchParams.get("courseName")?.trim() ||
+    searchParams.get("courseTitle")?.trim();
+  const stateName =
+    typeof state?.courseName === "string"
+      ? state.courseName.trim()
+      : typeof state?.courseTitle === "string"
+        ? state.courseTitle.trim()
+        : "";
+  const courseName = queryName || stateName || "";
+
+  const professorName =
+    sanitizeProfessor(searchParams.get("professor")) ||
+    sanitizeProfessor(searchParams.get("professorName")) ||
+    sanitizeProfessor(state?.professorName) ||
+    sanitizeProfessor(state?.professor);
+
+  const year =
+    parsePositiveInt(searchParams.get("year")) ?? parsePositiveInt(state?.year);
+
+  const term =
+    normalizeCourseReviewTerm(searchParams.get("term")) ??
+    normalizeCourseReviewTerm(state?.term);
+
+  const courseOfferingId =
+    parsePositiveInt(searchParams.get("courseOfferingId")) ??
+    parsePositiveInt(state?.courseOfferingId);
+
+  return {
+    courseName,
+    professorName,
     year,
     term,
     courseOfferingId,

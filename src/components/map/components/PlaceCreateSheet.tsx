@@ -7,6 +7,7 @@ import {
   useCreateCampusPlaceMutation,
   useUploadCampusPlaceImageMutation,
 } from "@/hooks/useCampusPlaces";
+import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
 import PlaceFormFields from "./PlaceFormFields";
 import {
   buildAttributesFromForm,
@@ -54,6 +55,8 @@ const PlaceCreateSheet = ({
 
   const createMutation = useCreateCampusPlaceMutation();
   const uploadImageMutation = useUploadCampusPlaceImageMutation();
+
+  useSheetBackHandler(true, onClose);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

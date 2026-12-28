@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -6,9 +7,48 @@ import { CategoryPosts } from "@/types/posts";
 import Box from "@/components/common/Box";
 import Skeleton from "@/components/common/Skeleton";
 import { ROUTES } from "@/constants/routes";
+import {
+  COMMUNITY_LAST_SEEN_KEY,
+  COMMUNITY_SEEN_EVENT,
+  getCommunityLastSeenMap,
+  hasNewCategoryPost,
+  markCategoryPostSeen,
+} from "@/utils/communitySeenStorage";
 
 export default function CommunityWidget() {
   const navigate = useNavigate();
+  const [seenMap, setSeenMap] = useState<Record<string, number>>(() =>
+    getCommunityLastSeenMap(),
+  );
+
+  useEffect(() => {
+    const syncSeenMap = () => {
+      setSeenMap(getCommunityLastSeenMap());
+    };
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === COMMUNITY_LAST_SEEN_KEY) {
+        syncSeenMap();
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        syncSeenMap();
+      }
+    };
+
+    window.addEventListener(COMMUNITY_SEEN_EVENT, syncSeenMap);
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("focus", syncSeenMap);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener(COMMUNITY_SEEN_EVENT, syncSeenMap);
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("focus", syncSeenMap);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
   const { data: categoryPosts = [], isLoading } = useQuery({
     queryKey: ["posts", "community"],
     queryFn: async () => {
@@ -40,8 +80,15 @@ export default function CommunityWidget() {
           categoryPosts.map((item, index) => {
             const latestPost =
               item.posts && item.posts.length > 0 ? item.posts[0] : null;
+            const hasNewPost = hasNewCategoryPost(
+              latestPost,
+              seenMap[item.category],
+            );
 
             const handleClick = () => {
+              if (latestPost) {
+                markCategoryPostSeen(item.category, latestPost.id);
+              }
               navigate(`${ROUTES.BOARD.TIPS}?category=${encodeURIComponent(item.category)}`);
             };
 
@@ -53,6 +100,9 @@ export default function CommunityWidget() {
                   <PostTitle $hasPost={!!latestPost}>
                     {latestPost ? latestPost.title : "게시글이 없습니다."}
                   </PostTitle>
+                  {hasNewPost && (
+                    <NewPostDot role="status" aria-label="새 글 있음" />
+                  )}
                 </ItemRow>
                 {index < categoryPosts.length - 1 && <ItemDivider />}
               </div>
@@ -112,7 +162,16 @@ const PostTitle = styled.span<{ $hasPost: boolean }>`
   text-overflow: ellipsis;
   white-space: nowrap;
   flex: 1;
+  min-width: 0;
   text-align: left;
+`;
+
+const NewPostDot = styled.span`
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--text-brand);
+  flex-shrink: 0;
 `;
 
 const ItemDivider = styled.div`

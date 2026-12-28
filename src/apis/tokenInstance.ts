@@ -30,6 +30,12 @@ const clearAuth = () => {
   safeLocalStorage.removeItem("fcmToken");
 };
 
+const isAuthRejectionError = (err: unknown): boolean => {
+  if (!axios.isAxiosError(err)) return false;
+  const status = err.response?.status;
+  return status === 401 || status === 403;
+};
+
 const notifyExpiredOnce = () => {
   if (hasNotifiedExpiry) return;
   hasNotifiedExpiry = true;
@@ -168,9 +174,12 @@ tokenInstance.interceptors.response.use(
 
         return tokenInstance(originalRequest); // 기존 요청 재시도
       } catch (refreshError) {
-        // 리프레시 토큰 재발급 실패 시
-        notifyExpiredOnce();
-        clearAuth();
+        // 서버가 명시적으로 401/403을 응답한 경우에만 로그아웃 처리한다.
+        // 배포 중 502/503/네트워크 오류에서는 기존 토큰을 유지한다.
+        if (isAuthRejectionError(refreshError)) {
+          notifyExpiredOnce();
+          clearAuth();
+        }
 
         (
           refreshError as AxiosError & { isRefreshError?: boolean }

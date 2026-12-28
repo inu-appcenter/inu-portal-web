@@ -7,6 +7,7 @@ import {
   useCampusPlaceRevisionsQuery,
   useRollbackCampusPlaceMutation,
 } from "@/hooks/useCampusPlaces";
+import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
 import type { CampusPlaceEntry } from "../utils/campusSearch";
 import { formatRevisionDiffValue } from "../utils/placeForm";
 import {
@@ -63,6 +64,8 @@ const PlaceRevisionSheet = ({
 
   const revisionsQuery = useCampusPlaceRevisionsQuery(placeId, true);
   const rollbackMutation = useRollbackCampusPlaceMutation(placeId);
+
+  useSheetBackHandler(true, onClose);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {

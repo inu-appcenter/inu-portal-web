@@ -9,6 +9,7 @@ import { deleteReply } from "@/apis/replies";
 import useUserStore from "@/stores/useUserStore";
 import Icon from "@/components/common/Icon";
 import { formatTimeAgo } from "@/utils/date";
+import { resolveProfileImageUrl } from "@/utils/userInfo";
 import useHiddenContentStore from "@/stores/useHiddenContentStore";
 import { isWithdrawnNickname } from "@/utils/withdrawnMember";
 
@@ -171,7 +172,7 @@ export default function CommentListMobile({
           <React.Fragment key={reply.id}>
             <CommentItemRow>
               <Avatar
-                src={`https://portal.inuappcenter.kr/images/profile/${reply.isAnonymous ? 1 : reply.fireId || 1}`}
+                src={resolveProfileImageUrl(reply.fireId, reply.isAnonymous)}
                 alt={reply.writer || "프로필"}
               />
               <CommentContentBody>
@@ -204,7 +205,10 @@ export default function CommentListMobile({
             {reply.reReplies?.map((reReply) => (
               <ReCommentItemRow key={reReply.id}>
                 <SubAvatar
-                  src={`https://portal.inuappcenter.kr/images/profile/${reReply.isAnonymous ? 1 : reReply.fireId || 1}`}
+                  src={resolveProfileImageUrl(
+                    reReply.fireId,
+                    reReply.isAnonymous,
+                  )}
                   alt={reReply.writer || "프로필"}
                 />
                 <CommentContentBody>

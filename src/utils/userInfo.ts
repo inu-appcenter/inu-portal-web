@@ -1,6 +1,24 @@
 import { UserInfo, UserInfoInput } from "@/types/members";
+import anonymousProfileImg from "@/resources/assets/illustrations/common/anonymous-profile.svg";
+import { torchAiLogo } from "@/resources/assets/illustrations/ai";
 
 export const DEFAULT_PROFILE_IMAGE_ID = 1;
+export const ANONYMOUS_PROFILE_IMAGE_ID = -1;
+export const OFFICIAL_AI_PROFILE_IMAGE_ID = -2;
+
+export const resolveProfileImageUrl = (
+  fireId?: number | null,
+  isAnonymous?: boolean,
+): string => {
+  if (fireId === OFFICIAL_AI_PROFILE_IMAGE_ID) {
+    return torchAiLogo;
+  }
+  if (isAnonymous === true || fireId === ANONYMOUS_PROFILE_IMAGE_ID) {
+    return anonymousProfileImg;
+  }
+  const safeId = normalizeProfileImageId(fireId, DEFAULT_PROFILE_IMAGE_ID);
+  return `https://portal.inuappcenter.kr/images/profile/${safeId}`;
+};
 
 export const normalizeOptionalText = (
   value: string | null | undefined,

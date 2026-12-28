@@ -7,6 +7,7 @@
 - `npm run dev` — Vite dev server
 - `npm run build` — `tsc && vite build`
 - `npm run lint` — ESLint (max-warnings 0)
+- `npm run verify:navigation` — 멀티 웹뷰 `location.state` 전달 및 `useCourseOfferings` 누락 정적 검사
 
 ## 공유 브릿지 — git 서브모듈 (npm 패키지 아님)
 
@@ -36,3 +37,14 @@
    - 전역 레이아웃(`RootLayout`)에 스크롤 엣지 페이드 효과(`BottomScrollEdgeFade`, `z-index: 45`)가 동작하고 있습니다.
    - 하단 고정 CTA 컨테이너(`BottomActionWrapper`, `FixedBottomCTA` 등)는 반드시 **`z-index: 100`** 이상을 주어야 하단 그라디언트에 덮이지 않습니다.
    - 또한 `src/components/common/BottomScrollEdgeFade.tsx`의 `isBottomEdgeFadeExcluded` 함수에 해당 페이지 경로를 제외 항목으로 등록하여 불필요한 하단 페이드 오버레이가 생기지 않도록 하세요.
+
+## 멀티 웹뷰 라우팅 & 개설강좌 조회 불변 원칙
+
+1. **비-메인탭 이동 시 `location.state`로 필수 데이터 전달 금지**
+   - 앱(멀티 웹뷰) 환경에서는 `src/router.tsx`가 메인 탭이 아닌 경로 이동을 가로채 `appBridge.navigateTo(fullPath)`로 새 네이티브 웹뷰를 엽니다. 브릿지에는 URL만 전달되므로 `location.state`는 항상 유실됩니다.
+   - `isTabNavigation: true` 외의 데이터(교수명, 과목명, 학기, ID 등)는 반드시 URL 쿼리 파라미터(`buildCourseReviewListUrl`, `buildCourseReviewWriteUrl`, `buildSyllabusPath` 등)로 전달하고, 목적지 페이지에서 `useSearchParams()`로 읽으세요.
+   - 라우팅 코드를 수정한 뒤에는 반드시 `npm run verify:navigation`을 실행해 위반이 없는지 확인하세요.
+
+2. **`useCourseOfferings` 호출 시 `year`·`term` 필수 전달 및 단건 조회 시 `keyword` 필터 사용**
+   - `useCourseOfferings`는 `year`와 `term` 중 하나라도 `undefined`이면 쿼리가 비활성화되어 빈 배열(`[]`)만 반환합니다.
+   - 페이지당 50건 페이징 API이므로 특정 강의의 개설강좌(교수명, ID 등)를 찾을 때는 반드시 `{ keyword: courseTitle }` 필터를 함께 전달하세요.

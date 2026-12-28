@@ -4,6 +4,7 @@ import { SAFE_AREA } from "@/styles/safeArea";
 import { ClassItem } from "./TimetableGrid";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { buildSyllabusPath } from "@/utils/syllabus";
 import Icon from "@/components/common/Icon";
 import { useState, useEffect, useRef, useMemo } from "react";
@@ -183,23 +184,16 @@ export default function ClassDetailBottomSheet({
     }
     if (targetCourseId) {
       onOpenChange(false);
-      const termNum =
-        offering?.term === "SECOND"
-          ? 2
-          : offering?.term === "FIRST"
-            ? 1
-            : undefined;
-
-      navigate(ROUTES.COURSE.REVIEW(targetCourseId), {
-        state: {
+      navigate(
+        buildCourseReviewListUrl(targetCourseId, {
           courseName: liveClass.name,
           professorName:
             professorName && professorName !== "-" ? professorName : undefined,
-          year: offering?.year,
-          term: termNum,
+          year: offering?.year ?? activeTimetable?.year,
+          term: offering?.term ?? activeTimetable?.term,
           courseOfferingId: offering?.id || liveClass.courseOfferingId,
-        },
-      });
+        }),
+      );
       return;
     }
     if (professorName && professorName !== "-") {

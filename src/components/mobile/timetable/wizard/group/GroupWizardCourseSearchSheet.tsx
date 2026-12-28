@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
+import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { buildSyllabusPath } from "@/utils/syllabus";
 import { showToast } from "@/stores/useToastStore";
 import styled from "styled-components";
@@ -65,6 +66,8 @@ const SYLLABUS_UNAVAILABLE_MESSAGE =
 const openLectureReview = (
   row: CourseRow,
   navigate: (path: string, options?: any) => void,
+  year?: number,
+  term?: number | string,
 ) => {
   const token = useUserStore.getState().tokenInfo.accessToken;
   if (!token) {
@@ -74,12 +77,15 @@ const openLectureReview = (
   }
 
   if (row.courseId) {
-    navigate(ROUTES.COURSE.REVIEW(row.courseId), {
-      state: {
+    navigate(
+      buildCourseReviewListUrl(row.courseId, {
         courseName: row.title,
-        professorName: row.professor?.trim() !== "-" ? row.professor.trim() : undefined,
-      },
-    });
+        professorName: row.professor,
+        year,
+        term,
+        courseOfferingId: row.offeringId,
+      }),
+    );
     return;
   }
 
@@ -468,7 +474,12 @@ const GroupWizardCourseSearchSheet = () => {
                               <SecondaryActionButton
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  openLectureReview(row, navigate);
+                                  openLectureReview(
+                                    row,
+                                    navigate,
+                                    semester?.year,
+                                    semester?.term,
+                                  );
                                 }}
                               >
                                 <MessagesSquare size={20} />

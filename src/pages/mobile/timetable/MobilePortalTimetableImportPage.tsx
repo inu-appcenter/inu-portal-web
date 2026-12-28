@@ -44,7 +44,10 @@ import {
 } from "@/utils/semester";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { ROUTES } from "@/constants/routes";
-import { buildCourseReviewWriteUrl } from "@/utils/courseReviewRoute";
+import {
+  buildCourseReviewListUrl,
+  buildCourseReviewWriteUrl,
+} from "@/utils/courseReviewRoute";
 import { savePortalGradesToCalculatorStorage } from "@/utils/portalGradeSync";
 import { useHeader } from "@/context/HeaderContext";
 import TitleContentArea from "@/components/desktop/common/TitleContentArea";
@@ -888,13 +891,19 @@ export default function MobilePortalTimetableImportPage() {
                     (c) => c.isSelected && c.offering?.courseId
                   );
                   if (firstCourse?.offering?.courseId) {
-                    navigate(ROUTES.COURSE.REVIEW(firstCourse.offering.courseId), {
-                      state: {
-                        courseId: firstCourse.offering.courseId,
-                        courseTitle: firstCourse.offering.courseTitle || firstCourse.rawItem?.courseName,
-                        professor: firstCourse.offering.professor || undefined,
-                      },
-                    });
+                    const firstGroup = semesterGroups[0];
+                    navigate(
+                      buildCourseReviewListUrl(firstCourse.offering.courseId, {
+                        courseName:
+                          firstCourse.offering.courseTitle ||
+                          firstCourse.rawItem?.courseName,
+                        professorName:
+                          firstCourse.offering.professor || undefined,
+                        year: firstCourse.offering.year ?? firstGroup?.year,
+                        term: firstCourse.offering.term ?? firstGroup?.term,
+                        courseOfferingId: firstCourse.offering.id,
+                      }),
+                    );
                   } else {
                     navigate(ROUTES.TIMETABLE.ROOT);
                   }

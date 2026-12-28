@@ -27,6 +27,8 @@ export function isBottomEdgeFadeExcluded(pathname: string): boolean {
   if (pathname.includes("/dormitory/card")) return true;
   // 6. 강의평 목록 및 작성 (하단 고정 CTA 버튼 전용 영역)
   if (pathname.includes("/reviews")) return true;
+  // 7. 캠퍼스맵 (풀스크린 지도 및 3단 바텀시트)
+  if (pathname.includes("/campus")) return true;
   return false;
 }
 

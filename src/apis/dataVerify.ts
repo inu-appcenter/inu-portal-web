@@ -29,6 +29,10 @@ export interface DataProposalItem {
   proposedValue: Record<string, unknown> | null;
   evidence: DataProposalEvidence;
   reason: string;
+  uncertaintyNote: string | null;
+  deepVerified: boolean;
+  deepTraceSteps: number;
+  deepTrace: string[];
   confidence: DataProposalConfidence;
   status: DataProposalStatus;
   reviewedById: number | null;
@@ -48,16 +52,40 @@ export interface DataProposalPage {
   last: boolean;
 }
 
+export type DataVerifyStrategy = "CORPUS_SOURCE" | "ENTITY_DRIVEN";
+
 export interface DataVerificationTargetItem {
   id: number;
   domain: string;
   targetKey: string;
   mode: DataVerifyMode;
+  strategy?: DataVerifyStrategy | null;
+  rotationCursor?: number | null;
+  batchSize?: number | null;
   sourcePathPattern: string;
+  sourceSpecsJson?: string | null;
+  maxPages?: number | null;
+  deepVerifyEnabled?: boolean | null;
+  deepVerifyMaxItems?: number | null;
   lastContentHash: string | null;
   lastVerifiedAt: string | null;
+  lastRunStatus?: string | null;
+  lastRunAt?: string | null;
+  lastErrorDetail?: string | null;
   intervalDays: number;
   enabled: boolean;
+}
+
+export interface UpdateDataVerifyTargetRequest {
+  strategy?: DataVerifyStrategy;
+  rotationCursor?: number;
+  batchSize?: number;
+  sourceSpecsJson?: string;
+  maxPages?: number;
+  intervalDays?: number;
+  enabled?: boolean;
+  deepVerifyEnabled?: boolean;
+  deepVerifyMaxItems?: number;
 }
 
 export interface DataProposalDiffEntry {
@@ -82,12 +110,25 @@ export interface TriggerDataVerifyRequest {
   force?: boolean;
 }
 
+export interface OfficialCampusMapSyncResult {
+  fetchedCount: number;
+  createdCount: number;
+  updatedCount: number;
+  unchangedCount: number;
+  imageProposalCount: number;
+  skippedNonBuildingCount: number;
+  failedCount: number;
+  executedAt?: string | null;
+}
+
 const FIELD_LABELS: Record<string, string> = {
   category: "카테고리",
   name: "이름",
   locationLabel: "위치",
   roomNumber: "호실",
   phone: "전화번호",
+  imageUrls: "건물 사진",
+  floors: "층별 호실",
   buildingHint: "건물 힌트",
   latitude: "위도",
   longitude: "경도",
@@ -121,12 +162,14 @@ const VALUE_LABELS: Record<string, Record<string, string>> = {
   recommendation: {
     APPLY_PROPOSED: "반영 권장",
     KEEP_CURRENT: "기존 유지 권장",
+    NEEDS_REVIEW: "수동 확인 필요",
     MANUAL_REVIEW: "수동 확인 필요",
     ARCHIVE: "숨김 권장",
   },
   campus: {
     SONGDO: "송도캠퍼스",
     MICHUHOL: "미추홀캠퍼스",
+    JEMULPO: "제물포캠퍼스",
   },
 };
 
@@ -216,6 +259,12 @@ export function normalizeDataProposal(raw: unknown): DataProposalItem {
       quoteVerified: ev.quoteVerified === true,
     },
     reason: asString(r.reason),
+    uncertaintyNote: asNullableString(r.uncertaintyNote),
+    deepVerified: r.deepVerified === true,
+    deepTraceSteps: asNullableNumber(r.deepTraceSteps) ?? 0,
+    deepTrace: Array.isArray(r.deepTrace)
+      ? r.deepTrace.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+      : [],
     confidence: parseConfidence(r.confidence),
     status: parseStatus(r.status),
     reviewedById: asNullableNumber(r.reviewedById),
@@ -266,10 +315,13 @@ export function computeProposalDiff(
 export async function getDataProposals(params: {
   domain?: string;
   status?: DataProposalStatus;
+  quoteVerified?: boolean;
+  deepVerified?: boolean;
+  confidence?: DataProposalConfidence;
   page?: number;
   size?: number;
 }): Promise<DataProposalPage> {
-  const queryParams: Record<string, string | number> = {
+  const queryParams: Record<string, string | number | boolean> = {
     page: params.page ?? 0,
     size: params.size ?? 20,
   };
@@ -278,6 +330,15 @@ export async function getDataProposals(params: {
   }
   if (params.status) {
     queryParams.status = params.status;
+  }
+  if (params.quoteVerified !== undefined) {
+    queryParams.quoteVerified = params.quoteVerified;
+  }
+  if (params.deepVerified !== undefined) {
+    queryParams.deepVerified = params.deepVerified;
+  }
+  if (params.confidence) {
+    queryParams.confidence = params.confidence;
   }
 
   const response = await tokenInstance.get<
@@ -345,6 +406,16 @@ export async function seedCampusMapVerifyTarget(): Promise<DataVerificationTarge
   return response.data.data;
 }
 
+export async function updateDataVerifyTarget(
+  targetKey: string,
+  body: UpdateDataVerifyTargetRequest,
+): Promise<DataVerificationTargetItem> {
+  const response = await tokenInstance.patch<
+    ApiResponse<DataVerificationTargetItem>
+  >(`/api/admin/data-verify/targets/${encodeURIComponent(targetKey)}`, body);
+  return response.data.data;
+}
+
 export async function triggerDataVerify(
   body: TriggerDataVerifyRequest,
 ): Promise<{ targetKey?: string; jobId?: string }> {
@@ -352,4 +423,21 @@ export async function triggerDataVerify(
     ApiResponse<{ targetKey?: string; jobId?: string }>
   >("/api/admin/data-verify/trigger", body);
   return response.data?.data ?? {};
+}
+
+export async function syncOfficialCampusMap(): Promise<OfficialCampusMapSyncResult> {
+  const response = await tokenInstance.post<
+    ApiResponse<OfficialCampusMapSyncResult>
+  >("/api/admin/data-verify/campus-map/sync-official");
+  return (
+    response.data?.data ?? {
+      fetchedCount: 0,
+      createdCount: 0,
+      updatedCount: 0,
+      unchangedCount: 0,
+      imageProposalCount: 0,
+      skippedNonBuildingCount: 0,
+      failedCount: 0,
+    }
+  );
 }
