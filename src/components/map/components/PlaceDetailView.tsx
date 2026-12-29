@@ -454,7 +454,11 @@ const ContentBody = styled.div<{ $hasHero: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 20px;
-  padding: ${({ $hasHero }) => ($hasHero ? "20px 20px 16px" : "60px 20px 16px")};
+  padding: ${({ $hasHero }) => ($hasHero ? "20px 20px 16px" : "12px 20px 16px")};
+
+  @media ${DESKTOP_MEDIA} {
+    padding: ${({ $hasHero }) => ($hasHero ? "20px 20px 16px" : "56px 20px 16px")};
+  }
 `;
 
 const HeaderTextGroup = styled.div`
