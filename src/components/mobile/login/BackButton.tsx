@@ -18,6 +18,8 @@ export default function BackButton({
 
   return (
     <Button
+      type="button"
+      aria-label={props["aria-label"] ?? "뒤로 가기"}
       $isScrolled={$isScrolled}
       onClick={
         onClick

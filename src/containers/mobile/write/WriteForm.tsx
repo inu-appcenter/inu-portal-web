@@ -43,12 +43,15 @@ export default function WriteForm({ category, setCategory }: Props) {
         const response = await getPostDetail(postId);
         if (!response.data.hasAuthority) {
           alert("수정 권한이 없습니다.");
-          navigate(`/write`);
+          navigate(ROUTES.BOARD.TIPS_WRITE, { replace: true });
+          return;
         }
         setTitle(response.data.title);
         setContent(response.data.content);
         setCategory(response.data.category);
-        setAnonymous(response.data.writer === "횃불이");
+        setAnonymous(
+          response.data.writer === "익명" || response.data.writer === "횃불이",
+        );
 
         const fetchedImages: File[] = [];
         for (let imageId = 0; imageId < response.data.imageCount; imageId++) {

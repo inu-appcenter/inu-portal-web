@@ -79,7 +79,7 @@ export default function MobileAdminDataVerifyPage() {
 
 const PageWrapper = styled.div`
   min-height: 100%;
-  padding: 16px ${MOBILE_PAGE_GUTTER} calc(40px + env(safe-area-inset-bottom, 0px));
+  padding: 16px ${MOBILE_PAGE_GUTTER} calc(40px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   display: flex;
   flex-direction: column;
   gap: 16px;

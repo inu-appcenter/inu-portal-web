@@ -243,7 +243,7 @@ export default function ScrapContents({ folders, folder }: ScrapContentsProps) {
       if (folder.id === 0) {
         await putScrap(postToDelete);
       } else {
-        await deleteFoldersPosts(postToDelete, [folder.id]);
+        await deleteFoldersPosts(folder.id, [postToDelete]);
       }
       fetchInitialData(query);
       setPostToDelete(null);

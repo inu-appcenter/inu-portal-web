@@ -194,5 +194,9 @@ export const secureStorage = {
     memoryCache.delete(key);
     safeLocalStorage.removeItem(key);
   },
+
+  clearMemoryCache(): void {
+    memoryCache.clear();
+  },
 };
 

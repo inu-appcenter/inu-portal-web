@@ -454,7 +454,7 @@ const Footer = styled.div`
   max-width: 480px;
   margin: 0 auto;
   box-sizing: border-box;
-  padding: 8px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 16px calc(16px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   display: flex;
   flex-direction: column;
   gap: 12px;

@@ -77,7 +77,7 @@ export const putLost = async (
   formData.append("request", jsonBlob);
   images.forEach((image) => formData.append("images", image));
 
-  const response = await tokenInstance.post<ApiResponse<number>>(
+  const response = await tokenInstance.put<ApiResponse<number>>(
     `/api/lost/${lostId}`,
     formData,
     {

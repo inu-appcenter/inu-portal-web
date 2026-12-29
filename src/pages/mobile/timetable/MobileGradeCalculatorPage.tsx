@@ -492,6 +492,7 @@ export default function MobileGradeCalculatorPage() {
     );
     setSavedSemestersData(semestersData);
     setSavedTargetCredits(targetCredits);
+    setSavedGraduationProfile(graduationProfile);
   };
 
   // 과목명이 비어 있으면 서버가 요구하는 필수값(title)을 못 채우니 저장 전에 걸러낸다.

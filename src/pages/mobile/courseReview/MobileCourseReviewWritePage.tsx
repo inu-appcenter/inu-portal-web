@@ -732,11 +732,11 @@ const PageWrapper = styled.div`
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  padding: 0 ${MOBILE_PAGE_GUTTER} calc(140px + env(safe-area-inset-bottom, 0px));
+  padding: 0 ${MOBILE_PAGE_GUTTER} calc(140px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   gap: 16px;
 
   @media ${DESKTOP_MEDIA} {
-    padding: 0 0 calc(140px + env(safe-area-inset-bottom, 0px));
+    padding: 0 0 calc(140px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   }
 `;
 
@@ -975,7 +975,7 @@ const FloatingTipMessage = styled.div<{ $warning?: boolean }>`
 const FloatingButtonContainer = styled.div`
   width: 100%;
   max-width: 440px;
-  padding: 0 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 0 20px calc(16px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   box-sizing: border-box;
   pointer-events: auto;
   background: transparent;
@@ -1021,7 +1021,7 @@ const NoticeBanner = styled.div`
 const SemesterSheetContent = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 20px calc(24px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   gap: 16px;
   max-height: 60vh;
   overflow-y: auto;
@@ -1091,7 +1091,7 @@ const AlreadyWrittenBadge = styled.span`
 const ConfirmSheetContent = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 20px calc(24px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   gap: 12px;
 `;
 

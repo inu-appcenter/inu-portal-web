@@ -77,7 +77,7 @@ const PlaceList = ({
               <BuildingCodeBadge $selected={isSelected}>
                 {entry.place.location}
               </BuildingCodeBadge>
-            ) : (
+            ) : iconSrc ? (
               <CategoryIcon
                 src={iconSrc}
                 alt=""
@@ -85,7 +85,7 @@ const PlaceList = ({
                 width={24}
                 height={24}
               />
-            )}
+            ) : null}
 
             <TextGroup>
               <PlaceTitle>

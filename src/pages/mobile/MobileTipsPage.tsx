@@ -50,7 +50,7 @@ const CategoryPostList = ({ category, isActive }: CategoryPostListProps) => {
     },
     initialPageParam: undefined as number | undefined,
     getNextPageParam: (lastPage) => {
-      if (!lastPage || lastPage.length < 10) return undefined;
+      if (!lastPage || lastPage.length < 8) return undefined;
       return lastPage[lastPage.length - 1]?.id;
     },
     staleTime: 1000 * 60 * 5,

@@ -24,6 +24,7 @@ import { mixpanelTrack } from "@/utils/mixpanel";
 import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import { clearTermsAgreement } from "@/components/common/TermsAgreement";
+import { isAdminUser } from "@/types/admin";
 import {
   APPCENTER_URL,
   SUPPORT_FORM_URL,
@@ -40,7 +41,7 @@ export default function MobileSettingsPage() {
   const [isBlockedUsersOpen, setIsBlockedUsersOpen] = useState(false);
   const navigate = useNavigate();
   const isLoggedIn = userInfo.id !== 0;
-  const isAdmin = userInfo.role === "admin";
+  const isAdmin = isAdminUser(userInfo.role);
 
   useHeader({
     title: "설정",

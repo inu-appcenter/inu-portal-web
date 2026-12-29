@@ -574,7 +574,7 @@ const Page = styled.div`
   flex-direction: column;
   gap: 16px;
   padding: 16px;
-  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(32px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   max-width: 960px;
   margin: 0 auto;
 `;

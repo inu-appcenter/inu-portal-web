@@ -16,7 +16,7 @@ import { useEffect } from "react";
 import { postApiLogs } from "@/apis/members";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
 import { typography } from "@/styles/typography";
-import { BookOpen, GraduationCap, Maximize2, Radar, Sparkles } from "lucide-react";
+import { BookOpen, CalendarDays, GraduationCap, Home, Maximize2, Radar, Sparkles, UserCheck } from "lucide-react";
 import useAIChatStore from "@/stores/useAIChatStore";
 import { supportsMultiWebView } from "@/utils/appBridgeAdapter";
 import React from "react";
@@ -47,9 +47,9 @@ const AppItem = ({ iconSrc, iconElement, title, description, onClick }: AppItemP
       <InnerContent>
         {iconElement ? (
           <IconWrapper>{iconElement}</IconWrapper>
-        ) : (
-          <Icon src={iconSrc || "/default-icon.png"} alt="" />
-        )}
+        ) : iconSrc ? (
+          <Icon src={iconSrc} alt="" />
+        ) : null}
         <ContentArea>
           <span className="title">{title}</span>
           <span className="description">{description}</span>
@@ -180,6 +180,7 @@ const LabsPage = () => {
             <Box>
               <ItemListContainer>
                 <AppItem
+                  iconElement={<UserCheck size={22} color="var(--text-brand)" />}
                   title="내 기본 학적 정보 가져오기"
                   description="인천대학교 포털 사이트에서 내 기본 학적 정보를 가져와요."
                   onClick={() => {
@@ -198,6 +199,7 @@ const LabsPage = () => {
                 />
                 <Divider margin="0" />
                 <AppItem
+                  iconElement={<CalendarDays size={22} color="var(--border-success)" />}
                   title="포털 시간표 및 성적 종합 가져오기"
                   description="포털 개인학적조회에서 수강 시간표, 학기·과목별 성적, 이수학점, 장학금을 한 번에 가져와요."
                   onClick={() => {
@@ -216,6 +218,7 @@ const LabsPage = () => {
                 />
                 <Divider margin="0" />
                 <AppItem
+                  iconElement={<Home size={22} color="var(--interactive-primary)" />}
                   title="생활원 사생정보 조회"
                   description="포털 생활원 시스템에서 배정 호실, 침대, 입·퇴사일, 상벌점 내역 및 식수 현황을 가져와요."
                   onClick={() => {

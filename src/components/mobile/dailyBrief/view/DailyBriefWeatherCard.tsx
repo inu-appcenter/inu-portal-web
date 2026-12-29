@@ -40,13 +40,13 @@ export default function DailyBriefWeatherCard() {
     window.open(NAVER_WEATHER_URL, "_blank", "noopener,noreferrer");
   };
 
-  const rawTemp = weatherData?.temperature?.replace(/[^0-9.-]/g, "") || "21";
-  const skyText = weatherData?.sky || "맑음";
-  const pm10Grade = weatherData?.pm10Grade || "보통";
+  const rawTemp = weatherData?.temperature?.replace(/[^0-9.-]/g, "") || "";
+  const skyText = weatherData?.sky || "";
+  const pm10Grade = weatherData?.pm10Grade || "";
   const pm10Value = weatherData?.pm10Value
     ? `${weatherData.pm10Value}㎍/㎥`
     : "";
-  const pm25Grade = weatherData?.pm25Grade || "좋음";
+  const pm25Grade = weatherData?.pm25Grade || "";
   const pm25Value = weatherData?.pm25Value
     ? `${weatherData.pm25Value}㎍/㎥`
     : "";
@@ -82,6 +82,42 @@ export default function DailyBriefWeatherCard() {
     () => getGradientForWeather(skyText, isNight),
     [skyText, isNight],
   );
+
+  if (!weatherData) {
+    return (
+      <SectionWrapper>
+        <ContextIntro>송도 캠퍼스 날씨를 확인해 보세요.</ContextIntro>
+        <WeatherCardWrapper
+          $gradient={cardGradient}
+          onClick={handleCardClick}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              handleCardClick();
+            }
+          }}
+        >
+          <AmbientBgImage src={WEATHER_BACKGROUND} alt="" />
+          <ContentLayer>
+            <CardHeader>
+              <HeaderLeft>
+                <CardTitle>캠퍼스 날씨</CardTitle>
+                <LocationBadge>연수구 송도동</LocationBadge>
+              </HeaderLeft>
+              <LinkIconBadge aria-label="네이버 날씨 새창 열기">
+                <Icon name="link-external" size={15} color="var(--text-inverse)" />
+              </LinkIconBadge>
+            </CardHeader>
+            <WeatherSubDesc>
+              현재 날씨 정보를 불러오지 못했어요. 눌러서 네이버 날씨에서 확인하세요.
+            </WeatherSubDesc>
+          </ContentLayer>
+        </WeatherCardWrapper>
+      </SectionWrapper>
+    );
+  }
 
   return (
     <SectionWrapper>
