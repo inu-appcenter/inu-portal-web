@@ -444,7 +444,7 @@ export default MobileAdminBoardPage;
 
 const Page = styled.div`
   min-height: 100dvh;
-  padding: 20px 20px calc(32px + env(safe-area-inset-bottom, 0px));
+  padding: 20px 20px calc(32px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   display: flex;
   flex-direction: column;
   gap: 20px;

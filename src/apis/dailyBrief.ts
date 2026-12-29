@@ -98,9 +98,18 @@ export const getLocalDailyBriefCardSettings = (): import("@/types/dailyBrief").D
     const oldOrder = safeLocalStorage.getItem("inu_daily_brief_custom_order");
     const oldVis = safeLocalStorage.getItem("inu_daily_brief_card_visibility");
 
+    const safeParse = <T,>(raw: string | null, fallback: T): T => {
+      if (!raw) return fallback;
+      try {
+        return JSON.parse(raw) as T;
+      } catch {
+        return fallback;
+      }
+    };
+
     const base: import("@/types/dailyBrief").DailyBriefCardSettings = {
       mode: oldMode === "custom" ? "custom" : "auto",
-      order: oldOrder ? JSON.parse(oldOrder) : [
+      order: safeParse(oldOrder, [
         "timetable",
         "library",
         "cafeteria",
@@ -109,8 +118,8 @@ export const getLocalDailyBriefCardSettings = (): import("@/types/dailyBrief").D
         "notice",
         "lms",
         "fortune",
-      ],
-      visibility: oldVis ? JSON.parse(oldVis) : {
+      ]),
+      visibility: safeParse(oldVis, {
         timetable: true,
         library: true,
         cafeteria: true,
@@ -119,7 +128,7 @@ export const getLocalDailyBriefCardSettings = (): import("@/types/dailyBrief").D
         notice: true,
         lms: true,
         fortune: true,
-      },
+      }),
       details: {
         library: { selectedRooms: ["제1열람실", "제2열람실", "제3열람실", "힐링존"] },
         cafeteria: { preferredCafeteria: "학생식당" },

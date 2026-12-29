@@ -317,7 +317,7 @@ const ModalContainer = styled.div`
   background-color: var(--bg-surface, #ffffff);
   border-top-left-radius: 24px;
   border-top-right-radius: 24px;
-  padding: 24px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 24px 20px calc(24px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   box-sizing: border-box;
   animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 

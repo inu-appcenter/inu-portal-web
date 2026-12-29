@@ -17,7 +17,7 @@ export default function CourseReviewCard({
   onReportClick,
 }: CourseReviewCardProps) {
   const [isExpanded, setIsExpanded] = useState(false);
-  const isLongContent = review.content.length > 140;
+  const isLongContent = (review.content?.length ?? 0) > 140;
 
   return (
     <CardContainer>

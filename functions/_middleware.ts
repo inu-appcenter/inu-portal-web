@@ -75,10 +75,10 @@ const OG_ROUTES: OgRoute[] = [
     description: "INTIP 커뮤니티에서 공유된 게시글이에요.",
     image: "/og/post-share.png",
   },
-  // 공지사항 — ROUTES.BOARD.NOTICE, DEPT_NOTICE, ROUTES.DETAIL.COUNCIL_NOTICE
+  // 공지사항 — ROUTES.BOARD.NOTICE, NOTICE_DETAIL, DEPT_NOTICE, ROUTES.DETAIL.COUNCIL_NOTICE
   {
     match: (url) =>
-      /^\/home\/notice\/?$/.test(url.pathname) ||
+      /^\/home\/notice(?:\/[^/]+)?\/?$/.test(url.pathname) ||
       /^\/home\/deptnotice\/?$/.test(url.pathname) ||
       /^\/councilnoticedetail\/?$/.test(url.pathname),
     title: "공지사항 - INTIP",

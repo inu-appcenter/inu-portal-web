@@ -78,6 +78,13 @@ const fetchYoutubeVideos = async (sort: NoticeSort): Promise<VideoData[]> => {
   return formattedVideos.slice(0, 3);
 };
 
+const decodeHtmlEntities = (value: string): string => {
+  if (typeof document === "undefined") return value;
+  const textarea = document.createElement("textarea");
+  textarea.innerHTML = value;
+  return textarea.value;
+};
+
 const YoutubeListWidget = () => {
   const [sort, setSort] = useState<NoticeSort>("date");
 
@@ -90,6 +97,7 @@ const YoutubeListWidget = () => {
     data: videos = [],
     isLoading,
     isError,
+    refetch,
   } = useQuery({
     queryKey: ["youtubeVideos", sort],
     queryFn: () => fetchYoutubeVideos(sort),
@@ -114,7 +122,7 @@ const YoutubeListWidget = () => {
         <SortDropBox sort={sort} setSort={handleSortChange} />
       </SortHeader>
 
-      {isLoading || isError ? (
+      {isLoading ? (
         <ListContainer>
           {[...Array(3)].map((_, i) => (
             <div key={i}>
@@ -136,6 +144,15 @@ const YoutubeListWidget = () => {
             </div>
           ))}
         </ListContainer>
+      ) : isError ? (
+        <ListContainer>
+          <ErrorStateBox>
+            <span>영상을 불러오지 못했어요.</span>
+            <button type="button" onClick={() => void refetch()}>
+              다시 시도
+            </button>
+          </ErrorStateBox>
+        </ListContainer>
       ) : (
         <ListContainer>
           {videos.map((video, i) => (
@@ -143,11 +160,9 @@ const YoutubeListWidget = () => {
               <VideoItemWrapper onClick={() => handleVideoClick(video.title, video.id)}>
                 <Ripple />
                 <InnerContent>
-                  <Thumbnail src={video.thumbnailUrl} alt={video.title} />
+                  <Thumbnail src={video.thumbnailUrl} alt={decodeHtmlEntities(video.title)} />
                   <InfoWrapper>
-                    <VideoTitle
-                      dangerouslySetInnerHTML={{ __html: video.title }}
-                    />
+                    <VideoTitle>{decodeHtmlEntities(video.title)}</VideoTitle>
                     <MetaInfo>
                       <InfoText>
                         조회수 {formatViewCount(video.viewCount)}
@@ -179,6 +194,28 @@ const ListContainer = styled.div`
   display: flex;
   flex-direction: column;
   width: 100%;
+`;
+
+const ErrorStateBox = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 28px 16px;
+  font-size: 13px;
+  color: var(--text-secondary);
+
+  button {
+    border: 1px solid var(--border-default);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
 `;
 
 const InnerContent = styled.div`
