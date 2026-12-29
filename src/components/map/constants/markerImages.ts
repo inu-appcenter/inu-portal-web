@@ -16,10 +16,12 @@ export const imageSources = [
 
 // 특정 호관의 이미지를 가져오는 함수
 export function getBuildingIcon(buildingName: string): string {
-  if (buildingName === undefined) {
+  if (!buildingName) {
     return imageSources[0];
   }
-  return BUILDING_PINS[buildingName as keyof typeof BUILDING_PINS];
+  return (
+    BUILDING_PINS[buildingName as keyof typeof BUILDING_PINS] ?? imageSources[0]
+  );
 }
 
 export const getRestIcon = (restCategory: string): string => {
