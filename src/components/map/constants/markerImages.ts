@@ -7,20 +7,24 @@ import {
   tumblerWasher as TumblerWasherIcon,
   womanRestroom as womanRest,
 } from "@/resources/assets/illustrations/map/markers";
-import { BUILDING_PINS } from "@/resources/assets/illustrations/map/pins";
+import {
+  BUILDING_PINS,
+  DEFAULT_BUILDING_PIN,
+} from "@/resources/assets/illustrations/map/pins";
 
 export const imageSources = [
-  "https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/marker_red.png",
+  DEFAULT_BUILDING_PIN,
   "https://t1.daumcdn.net/localimg/localimages/07/mapapidoc/markerStar.png",
 ];
 
 // 특정 호관의 이미지를 가져오는 함수
 export function getBuildingIcon(buildingName: string): string {
   if (!buildingName) {
-    return imageSources[0];
+    return DEFAULT_BUILDING_PIN;
   }
   return (
-    BUILDING_PINS[buildingName as keyof typeof BUILDING_PINS] ?? imageSources[0]
+    BUILDING_PINS[buildingName as keyof typeof BUILDING_PINS] ??
+    DEFAULT_BUILDING_PIN
   );
 }
 
@@ -32,7 +36,7 @@ export const getRestIcon = (restCategory: string): string => {
   } else if (restCategory === "남녀공용 휴게실") {
     return publicRest;
   } else {
-    return imageSources[0];
+    return DEFAULT_BUILDING_PIN;
   }
 };
 
@@ -44,6 +48,6 @@ export function getRestaurantIcon(restaurantCategory: string): string {
   } else if (restaurantCategory === "편의점") {
     return ConvenienceStoreIcon;
   } else {
-    return imageSources[0];
+    return DEFAULT_BUILDING_PIN;
   }
 }
