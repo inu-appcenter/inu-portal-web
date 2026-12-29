@@ -27,13 +27,13 @@ const AIChatFloatingButton = ({
   });
 
   useEffect(() => {
-    if (isOpen || isAgentOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
+    if (!isOpen && !isAgentOpen) {
+      return;
     }
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "auto";
+      document.body.style.overflow = prevOverflow;
     };
   }, [isOpen, isAgentOpen]);
 

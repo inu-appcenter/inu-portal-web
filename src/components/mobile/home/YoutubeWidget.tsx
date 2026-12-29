@@ -23,6 +23,9 @@ const CHANNEL_ID = "UCqOO8FqoVW6Y87jLnqhdflA";
 const UPLOADS_PLAYLIST_ID = "UUqOO8FqoVW6Y87jLnqhdflA";
 
 const fetchYoutubeVideos = async (sort: NoticeSort): Promise<VideoData[]> => {
+  if (!API_KEY) {
+    throw new Error("유튜브 API 키가 설정되지 않았습니다.");
+  }
   let videoIds = "";
 
   if (sort === "date") {

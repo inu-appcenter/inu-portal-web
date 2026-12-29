@@ -213,8 +213,7 @@ export default function MobileUnifiedSearchPage() {
           <FloatingSearchBar
             value={inputValue}
             onChange={setInputValue}
-            onSubmit={() => handleSearchSubmit()}
-            onSearch={(kw) => handleSearchSubmit(kw)}
+            onSubmit={(kw) => handleSearchSubmit(kw)}
             placeholder="공지, 게시글, 일정, 교수님, 강의 검색"
             autoFocus={!queryParam}
             isActive={true}

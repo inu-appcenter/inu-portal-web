@@ -7,7 +7,7 @@ import ChatReportModal, {
 } from "@/components/mobile/moderation/ChatReportModal";
 import useHiddenContentStore from "@/stores/useHiddenContentStore";
 import { getChatRoomMemberProfile } from "@/apis/chat";
-import { blockUser } from "@/apis/blocks";
+import { blockChatMember, blockUser } from "@/apis/blocks";
 
 /**
  * 채팅 메시지에 신고/차단/숨기기를 붙이는 훅.
@@ -75,19 +75,28 @@ export default function useChatModeration(): ChatModeration {
 
     setIsBlocking(true);
     try {
-      // 메시지에는 방 단위 식별자(senderChatRoomMemberId)만 실려 온다.
-      // 차단은 회원 단위라 프로필 조회로 memberId를 먼저 얻어야 한다.
-      const profile = await getChatRoomMemberProfile(
-        blockTarget.roomId,
-        blockTarget.senderChatRoomMemberId,
-      );
-      const memberId = profile.data?.memberId;
-      if (!memberId) {
-        alert("차단 대상을 확인할 수 없습니다. 잠시 후 다시 시도해주세요.");
-        return;
+      // 익명 채팅방은 프로필 API가 memberId를 내려주지 않으므로
+      // chatRoomMemberId 기반 차단을 우선 호출하고, 구버전 서버(404/405/501)에서는 기존 경로로 폴백한다.
+      try {
+        await blockChatMember(blockTarget.senderChatRoomMemberId);
+      } catch (blockErr) {
+        const status = (blockErr as { response?: { status?: number } })?.response
+          ?.status;
+        if (status === 404 || status === 405 || status === 501) {
+          const profile = await getChatRoomMemberProfile(
+            blockTarget.roomId,
+            blockTarget.senderChatRoomMemberId,
+          );
+          const memberId = profile.data?.memberId;
+          if (!memberId) {
+            alert("차단 대상을 확인할 수 없습니다. 잠시 후 다시 시도해주세요.");
+            return;
+          }
+          await blockUser(memberId);
+        } else {
+          throw blockErr;
+        }
       }
-
-      await blockUser(memberId);
       hideMessage(blockTarget.messageId);
       queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });

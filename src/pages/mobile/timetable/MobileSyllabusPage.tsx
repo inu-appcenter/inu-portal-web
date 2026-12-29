@@ -14,6 +14,8 @@ import { useCourseOfferings } from "@/hooks/useCourseOfferings";
 import { useCourses } from "@/hooks/useCourses";
 import { useSemesters } from "@/hooks/useSemesters";
 import { useSyllabus } from "@/hooks/useSyllabus";
+import { useCreateTimeTableCourseItem, useTimeTables } from "@/hooks/useTimeTables";
+import { useToastStore } from "@/stores/useToastStore";
 import { pickCurrentSemester } from "@/utils/semester";
 import useUserStore from "@/stores/useUserStore";
 import type { SyllabusContent } from "@/types/syllabus";
@@ -93,6 +95,9 @@ const MobileSyllabusPage = () => {
   const [searchParams] = useSearchParams();
   const { tokenInfo } = useUserStore();
   const isLoggedIn = Boolean(tokenInfo.accessToken);
+  const showToast = useToastStore((s) => s.showToast);
+  const { data: timetables = [] } = useTimeTables(undefined, undefined, { enabled: isLoggedIn });
+  const createCourseItemMutation = useCreateTimeTableCourseItem();
   const state = (location.state ?? {}) as SyllabusLocationState;
   const paramId = searchParams.get("id") || searchParams.get("courseOfferingId");
   const courseOfferingId = parseSyllabusOfferingId(
@@ -230,9 +235,33 @@ const MobileSyllabusPage = () => {
     alert("해당 강의의 강의평 정보를 찾을 수 없어요.");
   };
 
-  const handleAddToTimetable = () => {
-    alert(`"${courseName}" 과목이 시간표에 추가되었습니다.`);
-    navigate(ROUTES.TIMETABLE.EDIT, { replace: true });
+  const handleAddToTimetable = async () => {
+    if (!isLoggedIn) {
+      alert("로그인이 필요한 기능입니다.");
+      navigate(ROUTES.LOGIN);
+      return;
+    }
+    if (courseOfferingId === undefined || createCourseItemMutation.isPending) {
+      return;
+    }
+    const targetTimetable =
+      timetables.find((t) => t.isPrimary) ?? timetables[0];
+    if (!targetTimetable) {
+      alert("먼저 시간표를 만든 뒤 강의를 추가해 주세요.");
+      navigate(ROUTES.TIMETABLE.LIST);
+      return;
+    }
+    try {
+      await createCourseItemMutation.mutateAsync({
+        timeTableId: targetTimetable.id,
+        body: { courseOfferingId },
+      });
+      showToast(`"${courseName}" 과목을 시간표에 추가했어요.`);
+      navigate(`${ROUTES.TIMETABLE.ROOT}?id=${targetTimetable.id}`, { replace: true });
+    } catch (error) {
+      const msg = (error as { response?: { data?: { msg?: string } } })?.response?.data?.msg;
+      alert(msg || "시간표에 강의를 추가하지 못했어요. 시간 중복 여부를 확인해 주세요.");
+    }
   };
 
   if (courseOfferingId === undefined) {
@@ -687,8 +716,13 @@ const MobileSyllabusPage = () => {
         >
           강의평
         </CapsuleButton>
-        <CapsuleButton variant="primary" fullWidth onClick={handleAddToTimetable}>
-          시간표에 추가
+        <CapsuleButton
+          variant="primary"
+          fullWidth
+          disabled={createCourseItemMutation.isPending}
+          onClick={() => void handleAddToTimetable()}
+        >
+          {createCourseItemMutation.isPending ? "추가 중..." : "시간표에 추가"}
         </CapsuleButton>
       </BottomCTAContainer>
     </PageWrapper>
