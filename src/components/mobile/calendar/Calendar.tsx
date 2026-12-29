@@ -201,11 +201,18 @@ export default function Calendar({
         const allResults = await Promise.all(fetchPromises);
         if (isCancelled) return;
 
-        // ID 기준 중복 제거
-        const eventMap = new Map<string | number, ScheduleEvent>();
+        // 학교/학과 일정 간 id 충돌 방지를 위해 복합 키로 중복 제거 및 주차 간 행 유지
+        const getEventIdentityKey = (ev: {
+          id: string | number;
+          type?: ScheduleType;
+        }) => `${ev.type ?? "school"}-${ev.id}`;
+        const getEventKey = (ev: ScheduleEvent) =>
+          `${getEventIdentityKey(ev)}-${ev.start}-${ev.end}`;
+        const eventMap = new Map<string, ScheduleEvent>();
         allResults.flat().forEach((ev) => {
-          if (!eventMap.has(ev.id)) {
-            eventMap.set(ev.id, ev);
+          const key = getEventKey(ev);
+          if (!eventMap.has(key)) {
+            eventMap.set(key, ev);
           }
         });
 
@@ -276,7 +283,8 @@ export default function Calendar({
 
           eventsInWeek.forEach((ev) => {
             let row = 0;
-            const prevAssignedRow = eventRowMap.get(ev.id);
+            const evKey = getEventIdentityKey(ev);
+            const prevAssignedRow = eventRowMap.get(evKey);
 
             if (prevAssignedRow !== undefined) {
               let canUsePrevRow = true;
@@ -302,7 +310,7 @@ export default function Calendar({
               occupiedRows[row][c] = true;
             }
 
-            eventRowMap.set(ev.id, row);
+            eventRowMap.set(evKey, row);
             parsedEvents.push({
               weekIndex,
               start: ev.start,
