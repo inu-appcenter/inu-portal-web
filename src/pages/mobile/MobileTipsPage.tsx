@@ -54,6 +54,7 @@ const CategoryPostList = ({ category, isActive }: CategoryPostListProps) => {
   const navigate = useNavigate();
   // App Store 가이드라인 1.2(UGC) — 커뮤니티 피드에서 신고/작성자 차단/즉시 숨김.
   const moderation = usePostModeration();
+  const { filterHidden } = moderation;
   // 가로 스와이퍼 인접 슬라이드와 교차하지 않도록 좌우 마진은 0px로 제한한다.
   const { ref: loadMoreRef, inView } = useInView({
     rootMargin: "0px 0px 240px 0px",
@@ -85,8 +86,8 @@ const CategoryPostList = ({ category, isActive }: CategoryPostListProps) => {
 
   const posts = useMemo(() => {
     // 신고/차단/숨김 처리한 글은 서버 검토를 기다리지 않고 피드에서 바로 뺀다.
-    return moderation.filterHidden(flattenAndDedupePosts(data?.pages));
-  }, [data?.pages, moderation.filterHidden]);
+    return filterHidden(flattenAndDedupePosts(data?.pages));
+  }, [data?.pages, filterHidden]);
 
   useEffect(() => {
     if (
