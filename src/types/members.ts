@@ -31,6 +31,9 @@ export interface UserInfoInput {
   realNameEditCount?: number | null;
   canEditRealName?: boolean | null;
   examNo?: string | null;
+  signupSource?: SignupSource | null;
+  intipJoinedAt?: string | null;
+  isIntipMember?: boolean | null;
 }
 
 export interface UserInfo {
@@ -55,7 +58,12 @@ export interface UserInfo {
   realNameEditCount: number;
   canEditRealName: boolean;
   examNo?: string;
+  signupSource?: SignupSource;
+  intipJoinedAt?: string;
+  isIntipMember?: boolean;
 }
+
+export type SignupSource = "INTIP" | "SUGANG";
 
 export type MemberType = "STUDENT" | "FACULTY" | "FRESHMAN";
 

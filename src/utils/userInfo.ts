@@ -69,5 +69,11 @@ export const normalizeUserInfo = (userInfo?: UserInfoInput | null): UserInfo => 
         ? userInfo.canEditRealName
         : true,
     examNo: normalizeOptionalText(userInfo?.examNo),
+    signupSource: userInfo?.signupSource === "SUGANG" ? "SUGANG" : "INTIP",
+    intipJoinedAt: userInfo?.intipJoinedAt ?? undefined,
+    isIntipMember:
+      typeof userInfo?.isIntipMember === "boolean"
+        ? userInfo.isIntipMember
+        : true,
   };
 };
