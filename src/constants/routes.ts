@@ -4,6 +4,7 @@ export const ROUTES = {
 
   LOGIN: "/login",
   ONBOARDING: "/onboarding",
+  APP_DOWNLOAD: "/app-download",
 
   HOME: "/home",
   MOBILE_HOME: "/m/home",

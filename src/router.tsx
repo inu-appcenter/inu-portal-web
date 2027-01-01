@@ -24,6 +24,7 @@ const MobileSavePage = TAB_COMPONENTS.save;
 
 // Lazy-loaded Sub Pages
 const OnboardingPage = lazyWithRetry(() => import("@/pages/mobile/OnboardingPage"));
+const AppDownloadPage = lazyWithRetry(() => import("@/pages/mobile/AppDownloadPage"));
 const AgentSsoBridgePage = lazyWithRetry(() => import("@/pages/auth/AgentSsoBridgePage"));
 const AiPage = lazyWithRetry(() => import("@/pages/desktop/AiPage"));
 const AiBrandPage = lazyWithRetry(() => import("@/pages/mobile/Ai/AiBrandPage"));
@@ -189,6 +190,7 @@ export const router = createBrowserRouter([
           // 로그인 및 온보딩
           { path: ROUTES.LOGIN, element: <MobileLoginPage /> },
           { path: ROUTES.ONBOARDING, element: <OnboardingPage /> },
+          { path: ROUTES.APP_DOWNLOAD, element: <AppDownloadPage /> },
           { path: "/auth/agent-bridge", element: <AgentSsoBridgePage /> },
 
           //시간표

@@ -10,12 +10,9 @@
  * DOM·React에 의존하지 않는 순수 함수로 두어 UA 문자열만으로 단위 테스트한다.
  */
 import type { AppEnvironmentStatus } from "./getMobilePlatform";
+import { APP_STORE_APP_ID, APP_STORE_URL } from "./appStoreLinks";
 
-/** App Store 앱 ID. Smart App Banner 메타(`index.html`)와 같은 값이어야 한다. */
-export const APP_STORE_APP_ID = "6740070975";
-
-/** 배너의 '열기' 버튼이 여는 스토어 페이지. */
-export const APP_STORE_URL = `https://apps.apple.com/kr/app/id${APP_STORE_APP_ID}`;
+export { APP_STORE_APP_ID, APP_STORE_URL };
 
 /** 배너 높이(px). 헤더/콘텐츠를 밀어내는 계산에도 그대로 쓰인다. */
 export const INSTALL_BANNER_HEIGHT = 60;
