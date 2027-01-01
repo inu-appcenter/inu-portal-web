@@ -161,11 +161,17 @@ export default function DeadlineReminderSettingsCard() {
 
   const updateSettings = async (
     patch: Partial<DeadlineReminderSettings>,
-    toastOnSuccess?: string,
+    opts?: { toastOnSuccess?: string; exactAlarmAllowed?: boolean },
   ) => {
     if (isSaving) return;
     const prev = status;
-    setStatus({ ...prev, ...patch });
+    setStatus({
+      ...prev,
+      ...patch,
+      ...(opts?.exactAlarmAllowed !== undefined
+        ? { exactAlarmAllowed: opts.exactAlarmAllowed }
+        : {}),
+    });
     setIsSaving(true);
     try {
       const res = await saveDeadlineReminderSettingsInApp(patch);
@@ -173,12 +179,12 @@ export default function DeadlineReminderSettingsCard() {
         setStatus(
           adaptDeadlineReminderStatus({
             ...res.data,
-            exactAlarmAllowed: prev.exactAlarmAllowed,
+            exactAlarmAllowed: opts?.exactAlarmAllowed ?? prev.exactAlarmAllowed,
             scheduledCount: prev.scheduledCount,
             lastRefreshedAt: prev.lastRefreshedAt,
           }),
         );
-        if (toastOnSuccess) showToast(toastOnSuccess);
+        if (opts?.toastOnSuccess) showToast(opts.toastOnSuccess);
       } else {
         setStatus(prev);
         if (res.errorMessage?.includes("EXACT_ALARM_PERMISSION_REQUIRED")) {
@@ -195,12 +201,8 @@ export default function DeadlineReminderSettingsCard() {
     }
   };
 
-  const handleToggleMaster = () => {
+  const handleToggleMaster = async () => {
     const nextEnabled = !status.enabled;
-    if (nextEnabled && status.exactAlarmAllowed === false) {
-      setIsPermissionModalOpen(true);
-      return;
-    }
     const patch: Partial<DeadlineReminderSettings> = {
       enabled: nextEnabled,
       optInStatus: nextEnabled ? "accepted" : "dismissed",
@@ -208,6 +210,23 @@ export default function DeadlineReminderSettingsCard() {
     if (nextEnabled && !status.lmsEnabled && !status.libraryRoomEnabled) {
       patch.lmsEnabled = true;
       patch.libraryRoomEnabled = true;
+    }
+    if (nextEnabled && status.exactAlarmAllowed === false) {
+      // Android WebView에서 OS 설정 복귀 시 visibilitychange/focus가 누락될 수 있으므로 모달 전에 최신 권한을 다시 확인한다.
+      try {
+        const latest = await getDeadlineReminderSettingsFromApp();
+        if (latest.success && latest.data?.exactAlarmAllowed === true) {
+          void updateSettings(patch, {
+            exactAlarmAllowed: true,
+            toastOnSuccess: "마감 알림을 켰어요.",
+          });
+          return;
+        }
+      } catch {
+        // 재조회 실패 시 기존 흐름대로 권한 안내 모달 표시
+      }
+      setIsPermissionModalOpen(true);
+      return;
     }
     void updateSettings(patch);
   };
@@ -217,7 +236,7 @@ export default function DeadlineReminderSettingsCard() {
     if (!nextLms && !status.libraryRoomEnabled) {
       void updateSettings(
         { enabled: false, lmsEnabled: false },
-        "모든 마감 알림을 껐어요.",
+        { toastOnSuccess: "모든 마감 알림을 껐어요." },
       );
       return;
     }
@@ -229,7 +248,7 @@ export default function DeadlineReminderSettingsCard() {
     if (!nextRoom && !status.lmsEnabled) {
       void updateSettings(
         { enabled: false, libraryRoomEnabled: false },
-        "모든 마감 알림을 껐어요.",
+        { toastOnSuccess: "모든 마감 알림을 껐어요." },
       );
       return;
     }
@@ -320,6 +339,31 @@ export default function DeadlineReminderSettingsCard() {
   };
 
   const handleOpenExactAlarm = async (enableOnReturn: boolean) => {
+    try {
+      const latest = await getDeadlineReminderSettingsFromApp();
+      if (latest.success && latest.data?.exactAlarmAllowed === true) {
+        setIsPermissionModalOpen(false);
+        const adapted = adaptDeadlineReminderStatus(latest.data);
+        if (enableOnReturn) {
+          void updateSettings(
+            {
+              enabled: true,
+              optInStatus: "accepted",
+              ...(adapted.lmsEnabled || adapted.libraryRoomEnabled
+                ? {}
+                : { lmsEnabled: true, libraryRoomEnabled: true }),
+            },
+            { exactAlarmAllowed: true, toastOnSuccess: "마감 알림을 켰어요." },
+          );
+        } else {
+          setStatus(adapted);
+          showToast("정확한 알람 권한이 이미 허용돼 있어요.");
+        }
+        return;
+      }
+    } catch {
+      // 재조회 실패 시 기존처럼 설정 화면 열기 진행
+    }
     if (enableOnReturn) {
       pendingEnableRef.current = true;
     }

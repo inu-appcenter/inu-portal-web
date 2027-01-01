@@ -94,12 +94,15 @@ export default function DeadlineReminderOptInSheet({
 
   const handleAccept = async () => {
     if (isSaving) return;
-    if (exactAlarmAllowed === false) {
-      setStep("exactAlarm");
-      return;
-    }
     setIsSaving(true);
     try {
+      if (exactAlarmAllowed === false) {
+        const latest = await getDeadlineReminderSettingsFromApp().catch(() => null);
+        if (!latest?.success || latest.data?.exactAlarmAllowed !== true) {
+          setStep("exactAlarm");
+          return;
+        }
+      }
       const res = await saveDeadlineReminderSettingsInApp({
         enabled: true,
         optInStatus: "accepted",
@@ -126,6 +129,19 @@ export default function DeadlineReminderOptInSheet({
     if (isSaving) return;
     setIsSaving(true);
     try {
+      const latest = await getDeadlineReminderSettingsFromApp().catch(() => null);
+      if (latest?.success && latest.data?.exactAlarmAllowed === true) {
+        const saved = await saveDeadlineReminderSettingsInApp({
+          enabled: true,
+          optInStatus: "accepted",
+        });
+        if (saved.success) {
+          showToast("마감 알림을 켰어요.");
+          onResolved?.(true);
+          onClose();
+          return;
+        }
+      }
       await openExactAlarmSettingsInApp();
     } catch {
       showToast("알람 권한 설정을 열지 못했어요.");
