@@ -709,63 +709,78 @@ const MobileChatListPage = memo(function MobileChatListPage() {
             <TitleContentArea
               title="오픈채팅방 둘러보기"
               style={{ marginTop: "24px" }}
-            >
-              <Box>
-                <ListWrapper>
-                  {isOpenRoomsLoading ? (
-                    <ListWrapper>
-                      {[1, 2, 3].map((i, idx) => (
-                        <React.Fragment key={i}>
+            />
+            <Box>
+              <ListWrapper>
+                {isOpenRoomsLoading ? (
+                  <ListWrapper>
+                    {[1, 2, 3].map((i, idx) => (
+                      <React.Fragment key={i}>
+                        <div
+                          style={{
+                            width: "100%",
+                            padding: "0 16px 0 0",
+                            display: "flex",
+                            gap: "4px",
+                            alignItems: "center",
+                            boxSizing: "border-box",
+                          }}
+                        >
                           <div
                             style={{
-                              width: "100%",
-                              padding: "12px 20px",
+                              width: "74px",
+                              height: "72px",
                               display: "flex",
-                              gap: "12px",
                               alignItems: "center",
-                              boxSizing: "border-box",
+                              justifyContent: "center",
+                              flexShrink: 0,
                             }}
                           >
-                            <Skeleton width="48px" height="48px" circle />
-                            <div
-                              style={{
-                                flex: 1,
-                                display: "flex",
-                                flexDirection: "column",
-                                gap: "8px",
-                              }}
-                            >
-                              <Skeleton width="60%" height="18px" />
-                              <Skeleton width="40%" height="14px" />
-                            </div>
+                            <Skeleton
+                              width="48px"
+                              height="48px"
+                              circle={false}
+                            />
                           </div>
-                          {idx < 2 && <Divider margin="0" />}
-                        </React.Fragment>
-                      ))}
-                    </ListWrapper>
-                  ) : openRoomsDiscoveryRes?.data &&
-                    openRoomsDiscoveryRes.data.content.length > 0 ? (
-                    openRoomsDiscoveryRes.data.content.map((room, index) => (
-                      <div key={room.roomId} style={{ width: "100%" }}>
-                        <OpenChatRoomListItem
-                          room={room}
-                          onClick={() => {
-                            setSelectedRoomForPreview(room);
-                            setIsPreviewModalOpen(true);
-                          }}
-                        />
-                        {index <
-                          openRoomsDiscoveryRes.data.content.length - 1 && (
-                          <Divider margin="0" />
-                        )}
-                      </div>
-                    ))
-                  ) : (
-                    <EmptyState>개설된 오픈채팅방이 없습니다.</EmptyState>
-                  )}
-                </ListWrapper>
-              </Box>
-            </TitleContentArea>
+                          <div
+                            style={{
+                              flex: 1,
+                              display: "flex",
+                              flexDirection: "column",
+                              gap: "8px",
+                              padding: "12px 0",
+                            }}
+                          >
+                            <Skeleton width="40%" height="18px" />
+                            <Skeleton width="60%" height="14px" />
+                          </div>
+                        </div>
+                        {idx < 2 && <Divider margin="0" />}
+                      </React.Fragment>
+                    ))}
+                  </ListWrapper>
+                ) : openRoomsDiscoveryRes?.data &&
+                  openRoomsDiscoveryRes.data.content.length > 0 ? (
+                  openRoomsDiscoveryRes.data.content.map((room, index) => (
+                    <div key={room.roomId} style={{ width: "100%" }}>
+                      <OpenChatRoomListItem
+                        room={room}
+                        onClick={() => {
+                          setSelectedRoomForPreview(room);
+                          setIsPreviewModalOpen(true);
+                        }}
+                      />
+                      {index <
+                        openRoomsDiscoveryRes.data.content.length - 1 && (
+                        <Divider margin="0" />
+                      )}
+                    </div>
+                  ))
+                ) : (
+                  <EmptyState>개설된 오픈채팅방이 없습니다.</EmptyState>
+                )}
+              </ListWrapper>
+            </Box>
           </Slide>
         </SwiperSlide>
 

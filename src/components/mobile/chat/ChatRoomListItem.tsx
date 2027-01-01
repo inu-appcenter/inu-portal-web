@@ -179,7 +179,8 @@ const InnerContent = styled.div`
 const ItemWrapper = styled.div`
   display: flex;
   box-sizing: border-box;
-  padding: 0 12px 0 0;
+  padding: 0 16px 0 0;
+  min-height: 72px;
   cursor: pointer;
   width: 100%;
   position: relative;
@@ -364,22 +365,24 @@ const ParticipantCountBadge = styled.div`
 `;
 
 const IdentityTag = styled.span`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--text-secondary);
   background: var(--bg-muted);
-  padding: 1px 5px;
-  border-radius: 5px;
+  padding: 2px 6px;
+  border-radius: 6px;
   flex-shrink: 0;
 `;
 
 const OpenTag = styled.span`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--interactive-primary);
   background: rgb(240, 238, 255);
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
   flex-shrink: 0;
 `;
 
