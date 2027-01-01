@@ -264,7 +264,7 @@ const Header = styled.div`
   flex-shrink: 0;
 `;
 
-const Title = styled.h2`
+const Title = styled(Dialog.Title)`
   font-size: 20px;
   font-weight: 700;
   color: var(--text-primary);

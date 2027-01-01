@@ -1,13 +1,19 @@
 import { useMemo } from "react";
 import styled from "styled-components";
 import { BellOff } from "lucide-react";
-import { MyChatRoomResponseDto } from "@/types/chat";
+import { ChatIdentityMode, MyChatRoomResponseDto } from "@/types/chat";
 import {
   normalizeProfileImageId,
   DEFAULT_PROFILE_IMAGE_ID,
 } from "@/utils/userInfo";
 import { formatTimeAgo } from "@/utils/date";
 import Ripple from "@/components/common/Ripple";
+
+const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
+  ANONYMOUS: "익명",
+  NICKNAME: "닉네임",
+  REAL_NAME: "실명",
+};
 
 interface ChatRoomListItemProps {
   room: MyChatRoomResponseDto;
@@ -120,6 +126,9 @@ export default function ChatRoomListItem({
               <div className="title">
                 {room.friendAlias ? `${room.friendAlias} (${room.title})` : room.title}
               </div>
+              {room.type === "OPEN" && room.identityMode && (
+                <IdentityTag>{IDENTITY_MODE_LABEL[room.identityMode]}</IdentityTag>
+              )}
               {room.currentParticipants > 1 && (
                 <ParticipantCountBadge>
                   <span className="count">{room.currentParticipants}</span>
@@ -344,6 +353,16 @@ const ParticipantCountBadge = styled.div`
     line-height: 1.4;
     color: var(--text-tertiary);
   }
+`;
+
+const IdentityTag = styled.span`
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-muted);
+  padding: 1px 5px;
+  border-radius: 5px;
+  flex-shrink: 0;
 `;
 
 const OpenTag = styled.span`
