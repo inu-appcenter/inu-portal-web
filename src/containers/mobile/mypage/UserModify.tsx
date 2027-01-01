@@ -342,7 +342,10 @@ export default function UserModify() {
         <SectionTop>
           <div>
             <h3>학과(주전공)</h3>
-            <p>추후 부/복수전공 선택 기능이 추가될 예정이에요.</p>
+            <p>
+              학과를 바꾸면 이전 학과·단과대 톡방에서 자동으로 나가고, 새 소속
+              톡방에 참여돼요.
+            </p>
           </div>
         </SectionTop>
 
