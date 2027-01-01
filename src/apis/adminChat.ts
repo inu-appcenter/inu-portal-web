@@ -165,3 +165,19 @@ export const closeAdminOfficialChatRoom = async (
   );
   return response.data;
 };
+
+export interface SendAdminChatRoomMessageRequest {
+  content: string;
+  pinAsNotice?: boolean;
+}
+
+export const sendAdminChatRoomMessage = async (
+  roomId: number | string,
+  payload: SendAdminChatRoomMessageRequest,
+): Promise<ApiResponse<unknown>> => {
+  const response = await tokenInstance.post<ApiResponse<unknown>>(
+    `/api/admin/chat-rooms/${roomId}/messages`,
+    payload,
+  );
+  return response.data;
+};
