@@ -25,12 +25,17 @@ import { mixpanelTrack } from "@/utils/mixpanel";
  * 친구 요청 보내기
  */
 export const requestFriend = async (
-  target: string | { targetMemberId?: number; nickname?: string },
+  target:
+    | string
+    | { chatRoomMemberId?: number; targetMemberId?: number; nickname?: string },
 ): Promise<ApiResponse<void>> => {
   const payload: FriendRequestDto =
     typeof target === "string"
       ? { nickname: target }
       : {
+          ...(target.chatRoomMemberId !== undefined
+            ? { chatRoomMemberId: target.chatRoomMemberId }
+            : {}),
           ...(target.targetMemberId !== undefined
             ? { targetMemberId: target.targetMemberId }
             : {}),

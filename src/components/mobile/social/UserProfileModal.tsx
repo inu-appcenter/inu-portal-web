@@ -326,6 +326,7 @@ interface UserProfileModalProps {
     participantCount: number;
     isOwner: boolean;
     isOfficial?: boolean;
+    isAnonymous?: boolean;
   };
   isFavorite?: boolean;
   onToggleFavorite?: (friendId: number) => void;
@@ -502,7 +503,11 @@ export default function UserProfileModal({
   }, [isError, isOpen, isDeletingOrBlocking, error, onOpenChange]);
 
   const requestMutation = useMutation({
-    mutationFn: (nickname: string) => requestFriend(nickname),
+    mutationFn: (
+      target:
+        | string
+        | { chatRoomMemberId?: number; targetMemberId?: number; nickname?: string },
+    ) => requestFriend(target),
     onSuccess: () => {
       alert("친구 요청을 보냈습니다.");
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
@@ -574,7 +579,14 @@ export default function UserProfileModal({
 
     switch (profile.friendStatus) {
       case "NONE":
-        requestMutation.mutate(profile.nickname);
+        if (isChatContext && chatRoomMemberId) {
+          requestMutation.mutate({
+            chatRoomMemberId,
+            nickname: profile.nickname,
+          });
+        } else {
+          requestMutation.mutate(profile.nickname);
+        }
         break;
       case "PENDING":
         if (confirm("친구 요청을 취소할까요?")) {
@@ -700,6 +712,7 @@ export default function UserProfileModal({
   };
 
   const isMe = isSelfProfile || userInfo?.nickname === profile?.nickname;
+  const isAnonymousChat = Boolean(roomContext?.isAnonymous);
   const isTargetAdmin = Boolean(
     (profile as { admin?: boolean; isAdmin?: boolean } | undefined)?.admin ??
       (profile as { isAdmin?: boolean } | undefined)?.isAdmin,
@@ -868,8 +881,8 @@ export default function UserProfileModal({
                       </HorizontalButtonGroup>
                     ) : (
                       <VerticalButtonGroup>
-                        {/* 1층: 친구 수락/거절 또는 친구 요청/대기중 버튼 */}
-                        {profile.friendStatus === "RECEIVED" && (
+                        {/* 1층: 친구 수락/거절 또는 친구 요청/대기중 버튼 (익명방에서는 숨김) */}
+                        {!isAnonymousChat && profile.friendStatus === "RECEIVED" && (
                           <ButtonGroup>
                             <ActionButton
                               onClick={handleReject}
@@ -888,7 +901,7 @@ export default function UserProfileModal({
                           </ButtonGroup>
                         )}
 
-                        {profile.friendStatus === "NONE" && (
+                        {!isAnonymousChat && profile.friendStatus === "NONE" && (
                           <ActionButton
                             onClick={handleAction}
                             $variant="primary"
@@ -899,7 +912,7 @@ export default function UserProfileModal({
                           </ActionButton>
                         )}
 
-                        {profile.friendStatus === "PENDING" && (
+                        {!isAnonymousChat && profile.friendStatus === "PENDING" && (
                           <ActionButton
                             onClick={handleAction}
                             $variant="secondary"

@@ -26,11 +26,6 @@ const IDENTITY_MODE_OPTIONS: {
     label: "닉네임",
     description: "설정한 닉네임으로 대화해요.",
   },
-  {
-    value: "REAL_NAME",
-    label: "실명",
-    description: "포털 실명으로 대화해요.",
-  },
 ];
 
 const contentShow = keyframes`
