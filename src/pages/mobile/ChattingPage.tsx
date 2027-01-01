@@ -1794,9 +1794,9 @@ const Bubble = styled.div<{ $isMe?: boolean; $hasTail?: boolean }>`
     return "20px";
   }};
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 400;
-  line-height: 1.6;
+  line-height: 1.45;
   max-width: calc(100vw - 112px);
   box-sizing: border-box;
   word-break: break-word;
@@ -1868,7 +1868,7 @@ const ImageThumbnail = styled.img`
 `;
 
 const Time = styled.span`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: var(--text-disabled);
   white-space: nowrap;
@@ -2413,7 +2413,7 @@ const TimeArea = styled.div`
 `;
 
 const UnreadCount = styled.span`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 400;
   color: var(--text-brand);
 `;
