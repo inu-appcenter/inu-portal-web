@@ -5,13 +5,19 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, Crown } from "lucide-react";
 import Icon from "@/components/common/Icon";
 import Modal from "@/components/common/Modal";
-import Switch from "@/components/common/Switch";
+import ChatNotificationModeSheet from "@/components/mobile/chat/ChatNotificationModeSheet";
+import {
+  getChatNotificationModeMeta,
+  resolveGlobalChatMode,
+  resolveRoomChatMode,
+  type ChatNotificationMode,
+} from "@/utils/chatNotificationMode";
 import { useNavigate } from "react-router-dom";
 import {
   getChatRoomMembers,
   leaveChatRoom,
   closeChatRoom,
-  patchRoomPushSetting,
+  patchRoomNotificationMode,
 } from "@/apis/chat";
 import useUserStore from "@/stores/useUserStore";
 import UserProfileModal from "@/components/mobile/social/UserProfileModal";
@@ -123,18 +129,27 @@ export default function MemberListDrawer({
     },
   });
 
-  const togglePushMutation = useMutation({
-    mutationFn: () => patchRoomPushSetting(roomId),
+  const [isModeSheetOpen, setIsModeSheetOpen] = useState(false);
+
+  const updateModeMutation = useMutation({
+    mutationFn: (mode: ChatNotificationMode) =>
+      patchRoomNotificationMode(roomId, mode),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       if (refreshRoom) {
         refreshRoom();
       }
+      setIsModeSheetOpen(false);
     },
     onError: (error: any) => {
       alert(error.response?.data?.msg || "알림 설정 변경에 실패했습니다.");
     },
   });
+
+  const currentRoomMode = resolveRoomChatMode(roomInfo ?? undefined);
+  const currentGlobalMode = resolveGlobalChatMode(userInfo);
+  const currentRoomModeLabel =
+    getChatNotificationModeMeta(currentRoomMode).shortLabel;
 
   const handleLeave = () => setIsLeaveModalOpen(true);
 
@@ -330,18 +345,14 @@ export default function MemberListDrawer({
 
             {/* 4. 알림 및 나가기/신고 카드 */}
             <Card>
-              <ActionRow
-                style={{ cursor: "default" }}
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest("button")) return;
-                  togglePushMutation.mutate();
-                }}
-              >
+              <ActionRow onClick={() => setIsModeSheetOpen(true)}>
                 <span>채팅방 알림</span>
-                <Switch
-                  checked={roomInfo?.pushEnabled ?? false}
-                  onCheckedChange={() => togglePushMutation.mutate()}
-                />
+                <ActionTrailing>
+                  <ActionStatusText $muted={currentRoomMode === "OFF"}>
+                    {currentRoomModeLabel}
+                  </ActionStatusText>
+                  <ChevronRight size={16} color="var(--text-tertiary)" />
+                </ActionTrailing>
               </ActionRow>
 
               <ActionRow
@@ -391,6 +402,21 @@ export default function MemberListDrawer({
             roomId={roomId}
             initialData={roomInfo}
             onUpdated={refreshRoom}
+          />
+          <ChatNotificationModeSheet
+            open={isModeSheetOpen}
+            onOpenChange={setIsModeSheetOpen}
+            title="채팅방 알림 설정"
+            value={currentRoomMode}
+            globalMode={currentGlobalMode}
+            disabled={updateModeMutation.isPending}
+            onSelect={(mode) => {
+              if (mode === currentRoomMode) {
+                setIsModeSheetOpen(false);
+                return;
+              }
+              updateModeMutation.mutate(mode);
+            }}
           />
         </StyledContent>
         <Modal
@@ -805,5 +831,20 @@ const ActionRow = styled.div<{ $danger?: boolean }>`
   &:not(:last-child) {
     border-bottom: 1px solid var(--bg-base);
   }
+`;
+
+const ActionTrailing = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+`;
+
+const ActionStatusText = styled.span<{ $muted?: boolean }>`
+  font-size: 13px;
+  font-weight: 500;
+  color: ${({ $muted }) =>
+    $muted ? "var(--text-tertiary)" : "var(--text-brand)"};
+  white-space: nowrap;
 `;
 

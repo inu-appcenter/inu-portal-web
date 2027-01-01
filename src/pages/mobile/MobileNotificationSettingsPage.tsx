@@ -3,7 +3,13 @@ import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import useUserStore from "@/stores/useUserStore";
-import { getMembers, patchChatPushSetting } from "@/apis/members";
+import { getMembers, patchGlobalChatNotificationMode } from "@/apis/members";
+import {
+  getChatNotificationModeMeta,
+  resolveGlobalChatMode,
+  type ChatNotificationMode,
+} from "@/utils/chatNotificationMode";
+import ChatNotificationModeSheet from "@/components/mobile/chat/ChatNotificationModeSheet";
 import { getDailyBriefSettings } from "@/apis/dailyBrief";
 import { getAgentReminders } from "@/apis/agentReminder";
 import { getKeywords, getKeywordsNotice } from "@/apis/notices";
@@ -21,7 +27,6 @@ import { openIntipAppOrStore } from "@/utils/appLauncher";
 import Box from "@/components/common/Box";
 import TitleContentArea from "@/components/desktop/common/TitleContentArea";
 import Divider from "@/components/common/Divider";
-import Switch from "@/components/common/Switch";
 import Icon from "@/components/common/Icon";
 import Modal from "@/components/common/Modal";
 import OsNotificationPermissionBanner from "@/components/mobile/reminders/OsNotificationPermissionBanner";
@@ -60,13 +65,15 @@ export default function MobileNotificationSettingsPage() {
   const isApp = isMobileAppEnvironment();
   const { userInfo, setUserInfo } = useUserStore();
   const [isUpdating, setIsUpdating] = useState(false);
-  const [chatPushEnabled, setChatPushEnabled] = useState(!!userInfo.chatPushEnabled);
+  const [chatNotificationMode, setChatNotificationMode] =
+    useState<ChatNotificationMode>(() => resolveGlobalChatMode(userInfo));
+  const [isChatModeSheetOpen, setIsChatModeSheetOpen] = useState(false);
   const [isAppOnlyModalOpen, setIsAppOnlyModalOpen] = useState(false);
   const [statuses, setStatuses] = useState<NotificationStatuses>(INITIAL_STATUSES);
 
   useEffect(() => {
-    setChatPushEnabled(!!userInfo.chatPushEnabled);
-  }, [userInfo.chatPushEnabled]);
+    setChatNotificationMode(resolveGlobalChatMode(userInfo));
+  }, [userInfo]);
 
   useHeader({
     title: "알림 설정",
@@ -236,27 +243,40 @@ export default function MobileNotificationSettingsPage() {
     };
   }, [setUserInfo, loadStatuses]);
 
-  const handleChatToggle = async () => {
+  const handleChatModeSelect = async (nextMode: ChatNotificationMode) => {
     if (isUpdating) return;
+    if (nextMode === chatNotificationMode) {
+      setIsChatModeSheetOpen(false);
+      return;
+    }
 
-    const targetStatus = !chatPushEnabled;
-    setChatPushEnabled(targetStatus);
+    const prevMode = chatNotificationMode;
+    setChatNotificationMode(nextMode);
     setIsUpdating(true);
 
     try {
-      await patchChatPushSetting();
+      await patchGlobalChatNotificationMode(nextMode);
       const userRes = await getMembers();
-      const finalStatus = !!userRes.data.chatPushEnabled;
-      setChatPushEnabled(finalStatus);
+      const finalMode = resolveGlobalChatMode(userRes.data);
+      setChatNotificationMode(finalMode);
       setUserInfo(userRes.data);
-      mixpanelTrack.chatPushToggled(finalStatus, "Notification Settings Page");
+      mixpanelTrack.chatPushToggled(
+        finalMode !== "OFF",
+        "Notification Settings Page",
+      );
+      setIsChatModeSheetOpen(false);
     } catch (error) {
       console.error("채팅 알림 설정 변경 실패:", error);
       alert("알림 설정 변경에 실패했습니다.");
-      setChatPushEnabled(!targetStatus);
+      setChatNotificationMode(prevMode);
     } finally {
       setIsUpdating(false);
     }
+  };
+
+  const chatModeStatus: RowStatus = {
+    label: getChatNotificationModeMeta(chatNotificationMode).shortLabel,
+    tone: chatNotificationMode === "OFF" ? "off" : "on",
   };
 
   const handleSchoolNoticeClick = () => {
@@ -425,7 +445,9 @@ export default function MobileNotificationSettingsPage() {
         >
           <Box style={{ padding: 0, overflow: "hidden" }}>
             <SettingRow
-              onClick={handleChatToggle}
+              onClick={() => {
+                if (!isUpdating) setIsChatModeSheetOpen(true);
+              }}
               style={{
                 opacity: isUpdating ? 0.6 : 1,
                 pointerEvents: isUpdating ? "none" : "auto",
@@ -434,15 +456,10 @@ export default function MobileNotificationSettingsPage() {
               <RowContent>
                 <RowTitle>채팅 알림</RowTitle>
                 <RowDescription>
-                  채팅방별 알림 설정은 각 채팅방 안에서 개별 설정할 수 있어요.
+                  일반 알림, 무음 알림, 받지 않기 중에서 선택할 수 있어요.
                 </RowDescription>
               </RowContent>
-              <SwitchContainer onClick={(e) => e.stopPropagation()}>
-                <Switch
-                  checked={chatPushEnabled}
-                  onCheckedChange={handleChatToggle}
-                />
-              </SwitchContainer>
+              {renderTrailing(chatModeStatus)}
             </SettingRow>
           </Box>
         </TitleContentArea>
@@ -457,6 +474,15 @@ export default function MobileNotificationSettingsPage() {
           알림이 안 오나요? 수신 상태 확인
         </DiagnosticLink>
       </ContentContainer>
+
+      <ChatNotificationModeSheet
+        open={isChatModeSheetOpen}
+        onOpenChange={setIsChatModeSheetOpen}
+        title="채팅 알림 설정"
+        value={chatNotificationMode}
+        onSelect={handleChatModeSelect}
+        disabled={isUpdating}
+      />
 
       <Modal
         isOpen={isAppOnlyModalOpen}
@@ -579,12 +605,6 @@ const RowDescription = styled.div`
   color: var(--text-tertiary);
   line-height: 1.4;
   word-break: keep-all;
-`;
-
-const SwitchContainer = styled.div`
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
 `;
 
 const DiagnosticLink = styled.button`

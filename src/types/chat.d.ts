@@ -1,4 +1,5 @@
 // src/types/chat.d.ts
+import type { ChatNotificationMode } from "@/utils/chatNotificationMode";
 
 /**
  * 채팅방 종류
@@ -116,6 +117,7 @@ export interface ChatRoom {
   isOfficial?: boolean;
   joinClosed?: boolean;
   pushEnabled: boolean;
+  notificationMode?: ChatNotificationMode | null;
   thumbnailUrl: string | null;
   description: string | null;
   friendAlias: string | null;
@@ -142,6 +144,7 @@ export interface MyChatRoomResponseDto {
   currentParticipants: number;
   friendAlias: string | null;
   pushEnabled: boolean;
+  notificationMode?: ChatNotificationMode | null;
   thumbnailUrl: string | null;
 }
 
