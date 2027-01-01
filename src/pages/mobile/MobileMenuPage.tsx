@@ -43,12 +43,14 @@ const CafeteriaListContent = ({
       setIsLoading(true);
       const response = await getCafeterias(cafeteria, date);
       setCafeteriaMenus(response.data);
-      setIsLoading(false);
 
       const dayNames = ["일", "월", "화", "수", "목", "금", "토"];
       mixpanelTrack.cafeteriaViewed(cafeteria, dayNames[date]);
     } catch (error) {
       console.error("학식 메뉴 가져오기 실패", error);
+      setCafeteriaMenus([]);
+    } finally {
+      setIsLoading(false);
     }
   };
 

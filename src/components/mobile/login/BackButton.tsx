@@ -18,6 +18,8 @@ export default function BackButton({
 
   return (
     <Button
+      type="button"
+      aria-label={props["aria-label"] ?? "뒤로 가기"}
       $isScrolled={$isScrolled}
       onClick={
         onClick
@@ -48,7 +50,10 @@ const Button = styled.button<{ $isScrolled?: boolean }>`
   position: relative;
   overflow: hidden;
   outline: none;
-  transition: all 0.2s ease-in-out;
+  transition:
+    background-color 0.2s ease-in-out,
+    color 0.2s ease-in-out,
+    transform 0.16s ease-out;
 
   color: var(--text-primary);
 `;

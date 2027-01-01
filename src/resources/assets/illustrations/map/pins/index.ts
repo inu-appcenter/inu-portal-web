@@ -31,6 +31,7 @@ import Building29 from "./building-29.svg";
 import Building3 from "./building-3.svg";
 import Building30 from "./building-30.svg";
 import Building4 from "./building-4.svg";
+import Building41 from "./building-41.svg";
 import Building5 from "./building-5.svg";
 import Building6 from "./building-6.svg";
 import Building7 from "./building-7.svg";
@@ -38,6 +39,12 @@ import Building8 from "./building-8.svg";
 import Building9 from "./building-9.svg";
 import BuildingA from "./building-a.svg";
 import BuildingB from "./building-b.svg";
+import BuildingDefault from "./building-default.svg";
+import BuildingJemulpo from "./building-jemulpo.svg";
+import BuildingMichuhol from "./building-michuhol.svg";
+import BuildingSongdo from "./building-songdo.svg";
+
+export const DEFAULT_BUILDING_PIN = BuildingDefault;
 
 export const BUILDING_PINS = {
   "1호관": Building1,
@@ -72,6 +79,10 @@ export const BUILDING_PINS = {
   "28호관": Building28,
   "29호관": Building29,
   "30호관": Building30,
+  "41호관": Building41,
+  송도캠퍼스: BuildingSongdo,
+  미추홀캠퍼스: BuildingMichuhol,
+  제물포캠퍼스: BuildingJemulpo,
   미추홀별관A동: BuildingA,
   미추홀별관B동: BuildingB,
 } as const satisfies Record<string, string>;

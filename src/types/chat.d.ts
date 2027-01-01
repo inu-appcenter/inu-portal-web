@@ -10,6 +10,11 @@ export type ChatRoomType = "PERSONAL" | "OPEN";
  */
 export type ChatRoomStatus = "ACTIVE" | "CLOSED";
 
+/**
+ * 채팅방 표시 정체성 모드
+ */
+export type ChatIdentityMode = "ANONYMOUS" | "NICKNAME" | "REAL_NAME";
+
 export type MessageType =
   | "TEXT"
   | "IMAGE"
@@ -37,6 +42,34 @@ export interface TimetableShareExtraData {
   topFreeTimes: TimetableShareTimeSlot[];
 }
 
+export interface ChatReplyPreview {
+  messageId: string;
+  senderNickname: string;
+  content: string;
+}
+
+export interface ChatReactionSummary {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+}
+
+export interface ChatMessageReactionDetail {
+  emoji: string;
+  chatRoomMemberId: number | null;
+  displayName: string;
+  fireId: number | null;
+  isMe: boolean;
+  reactedAt?: string | null;
+}
+
+export interface ChatPinnedNotice {
+  messageId: string;
+  content: string;
+  senderNickname: string;
+  pinnedAt?: string | null;
+}
+
 /**
  * 채팅 메시지
  */
@@ -58,6 +91,8 @@ export interface ChatMessage {
   unreadCount: number;
   messageType?: MessageType;
   extraData?: string | null;
+  replyTo?: ChatReplyPreview | null;
+  reactions?: ChatReactionSummary[];
   createDate: string; // ISO 8601 날짜 문자열
 }
 
@@ -75,12 +110,16 @@ export interface ChatRoom {
   myHash: string;
   messages: ChatMessage[];
   anonymous: boolean;
+  identityMode?: ChatIdentityMode;
   owner: boolean;
-  isOfficial: boolean;
+  official?: boolean;
+  isOfficial?: boolean;
+  joinClosed?: boolean;
   pushEnabled: boolean;
   thumbnailUrl: string | null;
   description: string | null;
   friendAlias: string | null;
+  pinnedNotice?: ChatPinnedNotice | null;
 }
 
 /**
@@ -90,6 +129,7 @@ export interface MyChatRoomResponseDto {
   roomId: number;
   title: string;
   type: ChatRoomType;
+  identityMode?: ChatIdentityMode;
   lastMessage: string;
   lastMessageTime: string; // ISO 8601
   unreadCount: number;
@@ -98,6 +138,7 @@ export interface MyChatRoomResponseDto {
   participantProfileImageNumbers?: number[];
   owner: boolean;
   official: boolean;
+  joinClosed?: boolean;
   currentParticipants: number;
   friendAlias: string | null;
   pushEnabled: boolean;
@@ -117,7 +158,9 @@ export interface OpenChatRoomResponseDto {
   currentParticipants: number;
   createDate: string;
   official: boolean;
+  joinClosed?: boolean;
   anonymous: boolean;
+  identityMode?: ChatIdentityMode;
   joined: boolean;
 }
 
@@ -141,6 +184,7 @@ export interface UpdateChatRoomInfoRequest {
   title?: string;
   maxCapacity?: number;
   description?: string;
+  joinClosed?: boolean;
 }
 
 /**
@@ -158,6 +202,7 @@ export interface CreateChatRoomRequest {
   title: string;
   maxCapacity: number;
   isAnonymous: boolean;
+  identityMode?: ChatIdentityMode;
   type: ChatRoomType;
   description?: string;
 }

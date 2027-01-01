@@ -247,18 +247,23 @@ const ModalSlot = styled.div`
 
 const ButtonContainer = styled.div`
   display: flex;
-  gap: 12px;
+  flex-direction: row;
+  flex-wrap: wrap-reverse;
+  gap: 8px 12px;
   width: 100%;
   box-sizing: border-box;
-  align-items: center;
+  align-items: stretch;
   flex-shrink: 0;
 `;
 
 const ModalButton = styled(CapsuleButton)`
-  flex: 1;
+  flex: 1 0 calc(50% - 6px);
+  max-width: 100%;
+  min-width: max-content;
+  white-space: nowrap;
   font-size: 16px !important;
   font-weight: 700 !important;
   line-height: 24px !important;
   letter-spacing: -0.2px !important;
-  padding: 12px 24px !important;
+  padding: 12px 20px !important;
 `;

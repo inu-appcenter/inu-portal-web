@@ -5,6 +5,7 @@ import { getSignupCohort, getStudentYear, identifyUser } from "@/utils/mixpanel"
 import { bridgeChannel } from "@/utils/bridgeChannel";
 import { broadcastSync } from "@/stores/middleware/broadcastSync";
 import { safeLocalStorage } from "@/utils/safeStorage";
+import { secureStorage } from "@/utils/secureStorage";
 import { queryClient } from "@/lib/queryClient";
 import { getMemberIdFromToken } from "@/utils/token";
 import { useTimetableStore } from "@/stores/useTimetableStore";
@@ -36,8 +37,11 @@ export const PORTAL_CACHE_KEYS = [
 export const clearPortalCaches = () => {
   try {
     PORTAL_CACHE_KEYS.forEach((key) => {
-      safeLocalStorage.removeItem(key);
+      secureStorage.removeItem(key);
     });
+    secureStorage.clearMemoryCache();
+    safeLocalStorage.removeItem("__intipFriendFavorites");
+    safeLocalStorage.removeItem("__intipFriendSortOrder");
   } catch (e) {
     console.warn("[clearPortalCaches] Failed to clear portal cache:", e);
   }

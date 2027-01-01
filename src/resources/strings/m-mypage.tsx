@@ -16,7 +16,7 @@ export type MyPageMenuItem = Omit<MenuItemProps, "onClick">;
 /** 로그인한 사용자에게만 보이는 계정 설정. */
 export const MyPageAccountMenu: MyPageMenuItem[] = [
   { title: "포털 계정 관리", icon: "user-circle", info: "학적 · 이러닝 · 도서관" },
-  { title: "알림 설정", icon: "bell", info: "채팅 · 공지" },
+  { title: "알림 설정", icon: "bell", info: "공지 · 시간표 · 마감 · 채팅" },
   { title: "차단 사용자 관리", icon: "user-close" },
 ];
 
@@ -41,7 +41,7 @@ export const MyPageSupportMenu: MyPageMenuItem[] = [
 
 /** 진단용 메뉴. 관리자에게는 페이지에서 관리자 항목을 덧붙인다. */
 export const MyPageSystemMenu: MyPageMenuItem[] = [
-  { title: "알림 설정 확인", icon: "settings", info: "FCM 토큰 · 전송 상태" },
+  { title: "알림 수신 진단", icon: "settings", info: "FCM 토큰 · 전송 상태" },
 ];
 
 export const MyPageAdminMenu: MyPageMenuItem = {

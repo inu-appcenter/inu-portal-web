@@ -7,6 +7,7 @@ import type {
   RevisionActionType,
 } from "@/apis/campusMap";
 import AdminLayout from "@/components/admin/AdminLayout";
+import DataProposalPanel from "@/components/admin/DataProposalPanel";
 import {
   SkeletonCard,
   SkeletonStack,
@@ -27,7 +28,7 @@ import useUserStore from "@/stores/useUserStore";
 import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { isAdminUser } from "@/types/admin";
 
-type AdminTab = "reports" | "revisions" | "places";
+type AdminTab = "reports" | "revisions" | "places" | "proposals";
 
 const REPORT_STATUS_LABEL: Record<CampusPlaceReportStatus, string> = {
   PENDING: "대기",
@@ -207,6 +208,15 @@ export default function MobileAdminCampusMapPage() {
             onClick={() => setActiveTab("places")}
           >
             장소 관리
+          </TabButton>
+          <TabButton
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "proposals"}
+            $active={activeTab === "proposals"}
+            onClick={() => setActiveTab("proposals")}
+          >
+            검증 제안
           </TabButton>
         </TabBar>
 
@@ -551,6 +561,15 @@ export default function MobileAdminCampusMapPage() {
                 })}
               </CardList>
             )}
+          </SectionContainer>
+        )}
+
+        {activeTab === "proposals" && (
+          <SectionContainer>
+            <DataProposalPanel
+              fixedDomain="CAMPUS_MAP"
+              onNotice={setNoticeMessage}
+            />
           </SectionContainer>
         )}
       </PageWrapper>

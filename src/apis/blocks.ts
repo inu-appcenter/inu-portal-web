@@ -46,6 +46,19 @@ export const blockReplyAuthor = async (
 };
 
 /**
+ * 채팅 참여자 차단 (chatRoomMemberId 기준).
+ * 익명 채팅방 프로필 API가 memberId를 내려주지 않는 정책을 유지한다.
+ */
+export const blockChatMember = async (
+  chatRoomMemberId: number,
+): Promise<ApiResponse<void>> => {
+  const response = await tokenInstance.post<ApiResponse<void>>(
+    `/api/blocks/by-chat-member/${chatRoomMemberId}`,
+  );
+  return response.data;
+};
+
+/**
  * 차단 해제
  */
 export const unblockUser = async (

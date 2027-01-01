@@ -24,6 +24,7 @@ const MobileSavePage = TAB_COMPONENTS.save;
 
 // Lazy-loaded Sub Pages
 const OnboardingPage = lazyWithRetry(() => import("@/pages/mobile/OnboardingPage"));
+const AppDownloadPage = lazyWithRetry(() => import("@/pages/mobile/AppDownloadPage"));
 const AgentSsoBridgePage = lazyWithRetry(() => import("@/pages/auth/AgentSsoBridgePage"));
 const AiPage = lazyWithRetry(() => import("@/pages/desktop/AiPage"));
 const AiBrandPage = lazyWithRetry(() => import("@/pages/mobile/Ai/AiBrandPage"));
@@ -127,6 +128,9 @@ const SchedulePollResultPage = lazyWithRetry(() => import("@/pages/mobile/schedu
 const SchedulePollJoinPage = lazyWithRetry(() => import("@/pages/mobile/schedulePoll/SchedulePollJoinPage"));
 const SchedulePollListPage = lazyWithRetry(() => import("@/pages/mobile/schedulePoll/SchedulePollListPage"));
 const MobileAdminCampusMapPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminCampusMapPage"));
+const MobileAdminDataVerifyPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminDataVerifyPage"));
+const MobileAdminCommunityBotPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminCommunityBotPage"));
+const MobileAdminBoardPage = lazyWithRetry(() => import("@/pages/mobile/Admin/MobileAdminBoardPage"));
 
 export const router = createBrowserRouter([
   {
@@ -186,6 +190,7 @@ export const router = createBrowserRouter([
           // 로그인 및 온보딩
           { path: ROUTES.LOGIN, element: <MobileLoginPage /> },
           { path: ROUTES.ONBOARDING, element: <OnboardingPage /> },
+          { path: ROUTES.APP_DOWNLOAD, element: <AppDownloadPage /> },
           { path: "/auth/agent-bridge", element: <AgentSsoBridgePage /> },
 
           //시간표
@@ -459,6 +464,18 @@ export const router = createBrowserRouter([
             path: ROUTES.ADMIN.CAMPUS_MAP,
             element: <MobileAdminCampusMapPage />,
           },
+          {
+            path: ROUTES.ADMIN.DATA_VERIFY,
+            element: <MobileAdminDataVerifyPage />,
+          },
+          {
+            path: ROUTES.ADMIN.COMMUNITY_BOTS,
+            element: <MobileAdminCommunityBotPage />,
+          },
+          {
+            path: ROUTES.ADMIN.BOARDS,
+            element: <MobileAdminBoardPage />,
+          },
 
         ],
       },
@@ -466,9 +483,18 @@ export const router = createBrowserRouter([
       // 3. 서브 페이지 (풀스크린 뷰포트 고정 - 지도 등)
       // ----------------------------------------------------------------
       {
+        element: (
+          <SubLayout
+            showNav={false}
+            fillsViewportOnDesktop={true}
+            fullBleedDesktop={true}
+          />
+        ),
+        children: [{ path: ROUTES.BOARD.CAMPUS, element: <MobileCampusPage /> }],
+      },
+      {
         element: <SubLayout showNav={false} fillsViewportOnDesktop={true} />,
         children: [
-          { path: ROUTES.BOARD.CAMPUS, element: <MobileCampusPage /> },
           { path: ROUTES.BUS.INFO, element: <MobileBusInfoPage /> },
           { path: ROUTES.BUS.INFO_MAP, element: <MobileBusMapPage /> },
         ],

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
@@ -17,6 +17,7 @@ import {
 import {
   cancelLocalWatchJobInApp,
   checkLmsAccountLinked,
+  getDeadlineReminderSettingsFromApp,
   getLocalWatchJobsFromApp,
   isMobileAppEnvironment,
   registerLocalWatchJobInApp,
@@ -51,6 +52,7 @@ import SegmentedTabs, {
 } from "@/components/common/SegmentedTabs";
 import Skeleton from "@/components/common/Skeleton";
 import WatchManageHeaderButton from "@/components/common/WatchManageHeaderButton";
+import DeadlineReminderOptInSheet from "@/components/mobile/reminders/DeadlineReminderOptInSheet";
 import LmsAccessGate from "@/components/mobile/lms/LmsAccessGate";
 import LmsAssignmentTab from "@/components/mobile/lms/LmsAssignmentTab";
 import LmsCourseDetailSheet from "@/components/mobile/lms/LmsCourseDetailSheet";
@@ -114,6 +116,27 @@ export default function MobileLmsHubPage() {
     title: "",
     description: "",
   });
+
+  const optInCheckedRef = useRef(false);
+  const [optInSheet, setOptInSheet] = useState<{
+    isOpen: boolean;
+    exactAlarmAllowed?: boolean;
+  }>({ isOpen: false });
+
+  useEffect(() => {
+    if (!inApp || gateState !== "ready" || isInitialLoading) return;
+    if (optInCheckedRef.current) return;
+    optInCheckedRef.current = true;
+    void (async () => {
+      const res = await getDeadlineReminderSettingsFromApp().catch(() => null);
+      if (res?.success && res.data?.optInStatus === "unasked") {
+        setOptInSheet({
+          isOpen: true,
+          exactAlarmAllowed: res.data.exactAlarmAllowed,
+        });
+      }
+    })();
+  }, [inApp, gateState, isInitialLoading]);
 
   // 강좌 주차별 상세 바텀시트 상태
   const [selectedCourse, setSelectedCourse] = useState<LmsCourse | null>(null);
@@ -796,6 +819,12 @@ export default function MobileLmsHubPage() {
           variant: "brand",
           onClick: () => setAlertModal((prev) => ({ ...prev, isOpen: false })),
         }}
+      />
+
+      <DeadlineReminderOptInSheet
+        isOpen={optInSheet.isOpen}
+        exactAlarmAllowed={optInSheet.exactAlarmAllowed}
+        onClose={() => setOptInSheet((prev) => ({ ...prev, isOpen: false }))}
       />
     </Container>
   );

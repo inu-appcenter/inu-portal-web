@@ -15,7 +15,7 @@ export default function MobileFcmStatusPage() {
   const [fcmLog, setFcmLog] = useState<FcmLog | null>(null);
 
   useHeader({
-    title: "알림 설정 확인",
+    title: "알림 수신 진단",
     subHeader: null,
     hasback: true,
   });

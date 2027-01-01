@@ -114,7 +114,13 @@ export const useChat = (roomId: string) => {
             hasGap ? incoming : mergeMessages(prev, incoming),
           );
         } while (pendingSyncRef.current);
-      } catch (err) {
+      } catch (err: any) {
+        if (err?.response?.status === 403) {
+          // 퇴장·강퇴·방 폐쇄 직후 도착한 브로드캐스트로 인한 재동기화는 정상 종료 처리
+          closeStompClientImmediately(clientRef.current);
+          setIsStompConnected(false);
+          return;
+        }
         console.error("메시지 동기화 실패:", err);
       } finally {
         lastSyncAtRef.current = Date.now();
@@ -351,6 +357,7 @@ export const useChat = (roomId: string) => {
     onProgress?: (progressEvent: any) => void,
     messageType?: string,
     extraData?: string,
+    replyToMessageId?: string | null,
   ): boolean => {
     if (imageFiles.length > 0 && roomInfo?.id) {
       sendImageMessage(
@@ -359,6 +366,7 @@ export const useChat = (roomId: string) => {
         isAnonymous,
         imageFiles,
         onProgress,
+        replyToMessageId,
       )
         .then((response) => {
           console.log("이미지 메시지 전송 완료:", response);
@@ -380,6 +388,7 @@ export const useChat = (roomId: string) => {
               isAnonymous,
               messageType,
               extraData,
+              replyToMessageId,
             );
           } else {
             console.error("STOMP 재연결 대기 시간 초과로 메시지 전송 실패");
@@ -395,6 +404,7 @@ export const useChat = (roomId: string) => {
         isAnonymous,
         messageType,
         extraData,
+        replyToMessageId,
       );
     }
   };

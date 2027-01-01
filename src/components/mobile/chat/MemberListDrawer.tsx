@@ -2,7 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import styled, { keyframes } from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Crown } from "lucide-react";
+import { ChevronRight, Crown } from "lucide-react";
 import Icon from "@/components/common/Icon";
 import Modal from "@/components/common/Modal";
 import Switch from "@/components/common/Switch";
@@ -15,6 +15,8 @@ import {
 } from "@/apis/chat";
 import useUserStore from "@/stores/useUserStore";
 import UserProfileModal from "@/components/mobile/social/UserProfileModal";
+import EditChatModal from "@/components/mobile/chat/EditChatModal";
+import ChatRoomInfoModal from "@/components/mobile/chat/ChatRoomInfoModal";
 import { isWithdrawnNickname } from "@/utils/withdrawnMember";
 import { useState } from "react";
 import { ChatRoom, ChatRoomMemberResponseDto } from "@/types/chat";
@@ -81,6 +83,8 @@ export default function MemberListDrawer({
   >(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isRoomInfoModalOpen, setIsRoomInfoModalOpen] = useState(false);
 
   const { data: membersRes, isLoading } = useQuery({
     queryKey: ["chatMembers", roomId],
@@ -94,6 +98,7 @@ export default function MemberListDrawer({
     onSuccess: () => {
       alert("채팅방에서 나갔습니다.");
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
       queryClient.invalidateQueries({ queryKey: ["unreadTotalCount"] });
       onOpenChange(false);
       navigate("/chat/list", { replace: true });
@@ -108,6 +113,7 @@ export default function MemberListDrawer({
     onSuccess: () => {
       alert("채팅방이 폐쇄되었습니다.");
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
       queryClient.invalidateQueries({ queryKey: ["unreadTotalCount"] });
       onOpenChange(false);
       navigate("/chat/list", { replace: true });
@@ -157,15 +163,36 @@ export default function MemberListDrawer({
           {/* Panel Header */}
           <PanelHeader>
             <TitleCol>
-              <RoomTitle>{roomTitle}</RoomTitle>
-              {onEditTitle && (
-                <HeaderIconButton
-                  onClick={onEditTitle}
-                  title="채팅방 이름 변경"
-                  aria-label="채팅방 이름 변경"
+              {roomInfo?.type === "OPEN" ? (
+                <RoomTitleButton
+                  type="button"
+                  onClick={() => setIsRoomInfoModalOpen(true)}
+                  aria-label="채팅방 정보 보기"
                 >
-                  <Icon name="edit-pencil-01" size={20} color="var(--gray-500)" />
-                </HeaderIconButton>
+                  <RoomTitle>{roomTitle}</RoomTitle>
+                  <ChevronRight
+                    size={18}
+                    color="var(--text-tertiary)"
+                    style={{ flexShrink: 0 }}
+                  />
+                </RoomTitleButton>
+              ) : (
+                <>
+                  <RoomTitle>{roomTitle}</RoomTitle>
+                  {onEditTitle && (
+                    <HeaderIconButton
+                      onClick={onEditTitle}
+                      title="채팅방 이름 변경"
+                      aria-label="채팅방 이름 변경"
+                    >
+                      <Icon
+                        name="edit-pencil-01"
+                        size={20}
+                        color="var(--gray-500)"
+                      />
+                    </HeaderIconButton>
+                  )}
+                </>
               )}
             </TitleCol>
             <HeaderIconButton
@@ -350,6 +377,21 @@ export default function MemberListDrawer({
               isOwner: roomInfo?.owner || isAdmin,
             }}
           />
+          <ChatRoomInfoModal
+            isOpen={isRoomInfoModalOpen}
+            onOpenChange={setIsRoomInfoModalOpen}
+            roomInfo={roomInfo}
+            participantCount={members.length}
+            canEdit={Boolean((roomInfo?.owner || isAdmin) && roomInfo?.type === "OPEN")}
+            onEditClick={() => setIsEditModalOpen(true)}
+          />
+          <EditChatModal
+            isOpen={isEditModalOpen}
+            onOpenChange={setIsEditModalOpen}
+            roomId={roomId}
+            initialData={roomInfo}
+            onUpdated={refreshRoom}
+          />
         </StyledContent>
         <Modal
           isOpen={isLeaveModalOpen}
@@ -360,6 +402,25 @@ export default function MemberListDrawer({
               채팅방에서 나가시겠습니까?
               <br />
               나간 후에는 이전 대화 내용을 볼 수 없습니다.
+              {roomInfo?.type === "OPEN" &&
+                ((roomInfo?.official ?? roomInfo?.isOfficial) ? (
+                  <>
+                    <br />
+                    나가면 자동으로 다시 초대되지 않아요. 나중에 다시 들어오고
+                    싶으면 오픈채팅방 둘러보기에서 언제든 들어올 수 있어요.
+                  </>
+                ) : members.length <= 1 ? (
+                  <>
+                    <br />
+                    마지막 참여자가 나가면 채팅방이 자동으로 닫혀요.
+                  </>
+                ) : roomInfo?.owner ? (
+                  <>
+                    <br />
+                    방장이 나가면 가장 먼저 참여한 사람에게 방장이 자동으로
+                    넘어가요.
+                  </>
+                ) : null)}
             </>
           }
           secondaryButton={{
@@ -443,6 +504,23 @@ const TitleCol = styled.div`
   gap: 4px;
   min-width: 0;
   flex: 1;
+`;
+
+const RoomTitleButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+
+  &:active {
+    opacity: 0.7;
+  }
 `;
 
 const RoomTitle = styled.h2`

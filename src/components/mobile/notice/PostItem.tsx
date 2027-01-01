@@ -4,6 +4,7 @@ import Skeleton from "@/components/common/Skeleton";
 import Icon from "@/components/common/Icon";
 import Ripple from "@/components/common/Ripple";
 import { formatTimeAgo } from "@/utils/date";
+import { torchAiLogo } from "@/resources/assets/illustrations/ai";
 export type TextVariant = "tertiary" | "error" | "brand";
 
 interface NoticeItemProps {
@@ -57,6 +58,7 @@ const PostItem = ({
     !!menuSlot;
 
   const formattedDate = date ? formatTimeAgo(date) : "";
+  const isOfficialAi = writer === "횃불이 AI";
 
   const resolvedImageUrl = imageUrl
     ? new URL(
@@ -129,7 +131,14 @@ const PostItem = ({
                     <div className="dot">·</div>
                   )}
                   {showWriter && writer && (
-                    <div className="writer">{writer}</div>
+                    isOfficialAi ? (
+                      <AiWriterChip>
+                        <AiChipLogo src={torchAiLogo} alt="" />
+                        <span>{writer}</span>
+                      </AiWriterChip>
+                    ) : (
+                      <div className="writer">{writer}</div>
+                    )
                   )}
                 </MetaGroup>
                 {(views !== undefined || menuSlot) && (
@@ -193,7 +202,6 @@ const NoticeItemWrapper = styled.div<{ $interactive?: boolean }>`
   min-height: 108px;
   position: relative;
   overflow: visible;
-  background: transparent;
 
   ${({ $interactive }) =>
     $interactive
@@ -211,6 +219,34 @@ const NoticeItemWrapper = styled.div<{ $interactive?: boolean }>`
 
 const Category = styled.div`
   display: none;
+`;
+
+const AiWriterChip = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 7px;
+  border-radius: var(--radius-full, 999px);
+  border: 1px solid var(--border-default);
+  background: linear-gradient(
+    270deg,
+    var(--bg-brand) 0%,
+    var(--blue-50) 67.31%,
+    var(--border-warn-subtle) 100%
+  );
+  color: var(--text-primary);
+  font-family: Pretendard, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+`;
+
+const AiChipLogo = styled.img`
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  flex-shrink: 0;
+  transform: scale(1.28);
 `;
 
 const Title = styled.div<{ isEllipsis: boolean }>`

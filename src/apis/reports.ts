@@ -29,11 +29,25 @@ export const postReplyReport = async (
   comment: string,
 ): Promise<ApiResponse<number>> => {
   const detail = comment.trim();
-  return postReports(
-    postId,
-    reason,
-    `[댓글 신고 replyId=${replyId}]${detail ? ` ${detail}` : ""}`,
-  );
+  try {
+    const response = await tokenInstance.post<ApiResponse<number>>(
+      `/api/reports/replies/${replyId}`,
+      { reason, comment: detail },
+    );
+    return response.data;
+  } catch (error) {
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+    // 서버 댓글 전용 엔드포인트 미배포 환경(404/405/501)에서는 기존 경로로 폴백
+    if (status === 404 || status === 405 || status === 501) {
+      return postReports(
+        postId,
+        reason,
+        `[댓글 신고 replyId=${replyId}]${detail ? ` ${detail}` : ""}`,
+      );
+    }
+    throw error;
+  }
 };
 
 /**

@@ -4,6 +4,7 @@ export const ROUTES = {
 
   LOGIN: "/login",
   ONBOARDING: "/onboarding",
+  APP_DOWNLOAD: "/app-download",
 
   HOME: "/home",
   MOBILE_HOME: "/m/home",
@@ -202,6 +203,9 @@ export const ROUTES = {
     SUGGESTION_DETAIL: (id: number | string) => `/admin/suggestions/${id}`,
     SUGGESTION_DETAIL_PATTERN: "/admin/suggestions/:id",
     CAMPUS_MAP: "/admin/campus-map",
+    DATA_VERIFY: "/admin/data-verify",
+    COMMUNITY_BOTS: "/admin/community-bots",
+    BOARDS: "/admin/boards",
   },
 
 } as const;

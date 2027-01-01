@@ -37,11 +37,11 @@ function resolveDormitoryTheme(dormType?: string, dormBuilding?: string): Dormit
   if (!combined || combined === "-") {
     return {
       name: "-",
-      borderColor: "rgba(148, 163, 184, 0.28)",
-      badgeBg: "#64748b",
-      badgeText: "#ffffff",
-      boxBg: "#f8fafc",
-      boxBorder: "rgba(148, 163, 184, 0.2)",
+      borderColor: "var(--border-default)",
+      badgeBg: "var(--text-tertiary)",
+      badgeText: "var(--text-inverse)",
+      boxBg: "var(--bg-subtle)",
+      boxBorder: "var(--border-subtle)",
     };
   }
 
@@ -52,8 +52,8 @@ function resolveDormitoryTheme(dormType?: string, dormBuilding?: string): Dormit
       borderColor: "rgba(21, 128, 61, 0.28)",
       badgeBg: "var(--green-500)",
       badgeText: "var(--text-inverse)",
-      boxBg: "rgb(240, 253, 244)",
-      boxBorder: "rgba(22, 163, 74, 0.2)",
+      boxBg: "rgba(22, 163, 74, 0.08)",
+      boxBorder: "rgba(22, 163, 74, 0.22)",
     };
   }
 
@@ -64,8 +64,8 @@ function resolveDormitoryTheme(dormType?: string, dormBuilding?: string): Dormit
       borderColor: "rgba(67, 56, 202, 0.28)",
       badgeBg: "rgb(67, 56, 202)",
       badgeText: "var(--text-inverse)",
-      boxBg: "rgb(238, 242, 255)",
-      boxBorder: "rgba(79, 70, 229, 0.2)",
+      boxBg: "rgba(79, 70, 229, 0.08)",
+      boxBorder: "rgba(79, 70, 229, 0.22)",
     };
   }
 

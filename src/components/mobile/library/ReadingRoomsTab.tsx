@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import styled from "styled-components";
 import { RefreshCw } from "lucide-react";
 import type { LibrarySeat, LibrarySeatRoom } from "@/apis/library";
@@ -7,11 +8,9 @@ import SearchFilterBar, {
 } from "@/components/common/SearchFilterBar";
 import Skeleton from "@/components/common/Skeleton";
 import { typography } from "@/styles/typography";
-import {
-  findActiveRoomWatch,
-  type UnifiedWatchJob,
-} from "@/utils/watchJobs";
+import { findActiveRoomWatch, type UnifiedWatchJob } from "@/utils/watchJobs";
 import FavoriteSeatGrid from "./FavoriteSeatGrid";
+import { searchSeatsByCode } from "./seatMap/seatMapLayout";
 import {
   CardGrid,
   EmptyBox,
@@ -46,6 +45,8 @@ interface ReadingRoomsTabProps {
   onFilterChange: (f: SeatFilterType) => void;
   onRefresh: () => void;
   onOpenSeatPicker: (room: LibrarySeatRoom) => void;
+  /** 좌석 번호 검색 결과를 누르면 그 열람실 배치도를 그 좌석으로 연다 */
+  onOpenSeatInRoom: (room: LibrarySeatRoom, seatCode: string) => void;
   onToggleRoomSniper: (room: LibrarySeatRoom) => void;
   onAssignSeat: (seat: LibrarySeat) => void;
   onToggleSeatSniper: (seat: LibrarySeat) => void;
@@ -65,12 +66,25 @@ export default function ReadingRoomsTab({
   onFilterChange,
   onRefresh,
   onOpenSeatPicker,
+  onOpenSeatInRoom,
   onToggleRoomSniper,
   onAssignSeat,
   onToggleSeatSniper,
   onRemoveFavoriteSeat,
 }: ReadingRoomsTabProps) {
   const hasActiveFilter = Boolean(searchQuery.trim()) || filter !== "all";
+
+  // 열람실 이름 대신 좌석 번호를 친 경우: 층·열람실과 상관없이 그 번호의 좌석을 찾는다
+  const seatHits = useMemo(() => {
+    const roomById = new Map(rooms.map((room) => [room.id, room]));
+    return searchSeatsByCode(
+      searchQuery,
+      rooms.map((room) => room.id),
+    ).flatMap((hit) => {
+      const room = roomById.get(hit.roomId);
+      return room ? [{ room, code: hit.code }] : [];
+    });
+  }, [rooms, searchQuery]);
 
   return (
     <Section>
@@ -99,13 +113,33 @@ export default function ReadingRoomsTab({
       <SearchFilterBar
         searchQuery={searchQuery}
         onSearchChange={onSearchChange}
-        placeholder="열람실 이름 검색"
-        searchAriaLabel="열람실 검색"
+        placeholder="열람실 이름이나 좌석 번호 검색"
+        searchAriaLabel="열람실·좌석 검색"
         filterOptions={SEAT_FILTER_OPTIONS}
         activeFilter={filter}
         onFilterChange={onFilterChange}
         filterAriaLabel="열람실 필터"
       />
+
+      {seatHits.length > 0 && (
+        <SeatHitSection aria-label="좌석 번호 검색 결과">
+          <SubTitle>좌석 번호로 찾기</SubTitle>
+          <SeatHitList>
+            {seatHits.map(({ room, code }) => (
+              <li key={`${room.id}-${code}`}>
+                <SeatHitButton
+                  type="button"
+                  onClick={() => onOpenSeatInRoom(room, code)}
+                >
+                  <SeatHitCode>{code}</SeatHitCode>
+                  <SeatHitRoom>{room.name}</SeatHitRoom>
+                  <SeatHitAction>배치도에서 보기</SeatHitAction>
+                </SeatHitButton>
+              </li>
+            ))}
+          </SeatHitList>
+        </SeatHitSection>
+      )}
 
       {isLoading ? (
         <CardGrid>
@@ -141,21 +175,23 @@ export default function ReadingRoomsTab({
           <EmptyDesc>잠시 후 새로고침해 주세요.</EmptyDesc>
         </EmptyBox>
       ) : filteredRooms.length === 0 ? (
-        <EmptyBox>
-          <EmptyTitle>일치하는 열람실이 없어요</EmptyTitle>
-          <EmptyDesc>검색어나 필터 조건을 바꿔 보세요.</EmptyDesc>
-          {hasActiveFilter && (
-            <ResetFilterBtn
-              type="button"
-              onClick={() => {
-                onSearchChange("");
-                onFilterChange("all");
-              }}
-            >
-              필터 초기화
-            </ResetFilterBtn>
-          )}
-        </EmptyBox>
+        seatHits.length > 0 ? null : (
+          <EmptyBox>
+            <EmptyTitle>일치하는 열람실이 없어요</EmptyTitle>
+            <EmptyDesc>검색어나 필터 조건을 바꿔 보세요.</EmptyDesc>
+            {hasActiveFilter && (
+              <ResetFilterBtn
+                type="button"
+                onClick={() => {
+                  onSearchChange("");
+                  onFilterChange("all");
+                }}
+              >
+                필터 초기화
+              </ResetFilterBtn>
+            )}
+          </EmptyBox>
+        )
       ) : (
         <CardGrid>
           {filteredRooms.map((room) => {
@@ -222,6 +258,66 @@ export default function ReadingRoomsTab({
     </Section>
   );
 }
+
+const SeatHitSection = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+`;
+
+const SeatHitList = styled.ul`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+`;
+
+const SeatHitButton = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-base);
+  text-align: left;
+  cursor: pointer;
+
+  &:active {
+    background: var(--bg-subtle);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--interactive-primary);
+    outline-offset: 2px;
+  }
+`;
+
+const SeatHitCode = styled.span`
+  ${typography.title4}
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+`;
+
+const SeatHitRoom = styled.span`
+  flex: 1;
+  min-width: 0;
+  ${typography.body2}
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const SeatHitAction = styled.span`
+  ${typography.caption1}
+  font-weight: 600;
+  color: var(--text-brand);
+  flex-shrink: 0;
+`;
 
 const FavSection = styled.div`
   display: flex;

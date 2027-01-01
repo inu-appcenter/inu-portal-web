@@ -17,9 +17,10 @@ import ChatPreviewWidget from "@/components/common/ChatPreviewWidget";
 import useUserStore from "@/stores/useUserStore";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
+import { safeLocalStorage } from "@/utils/safeStorage";
 
 function getStoredAccessToken() {
-  const storedTokenInfo = localStorage.getItem("tokenInfo");
+  const storedTokenInfo = safeLocalStorage.getItem("tokenInfo");
 
   if (!storedTokenInfo) {
     return "";
@@ -76,8 +77,9 @@ const AppItem = ({ iconSrc, type, onClick }: AppItemProps) => {
 export default function Festival2026Page() {
   const location = useLocation();
   const navigate = useNavigate();
-  const params = new URLSearchParams(location.search);
-  const selectedCategory = params.get("category") || "홈";
+  const params = useMemo(() => new URLSearchParams(location.search), [location.search]);
+  const categoryParam = params.get("category");
+  const selectedCategory = categoryParam || "홈";
 
   const { enabled: isFestivalEnabled, isFetched } = useFeatureFlag(
     FEATURE_FLAG_KEYS.FESTIVAL,
@@ -94,12 +96,12 @@ export default function Festival2026Page() {
   }, []);
 
   useEffect(() => {
-    if (!params.get("category")) {
+    if (!categoryParam) {
       navigate("?category=홈", { replace: true });
     } else {
-      mixpanelTrack.festivalCategorySwitched(params.get("category") || "홈");
+      mixpanelTrack.festivalCategorySwitched(categoryParam);
     }
-  }, [navigate, params]);
+  }, [navigate, categoryParam]);
 
   const subHeader = useMemo(
     () => (
@@ -118,8 +120,10 @@ export default function Festival2026Page() {
   });
 
   const handleItemClick = (type: string) => {
+    const info = FESTIVAL_INFO[type as FestivalInfoType];
+    if (!info) return;
     mixpanelTrack.featureClicked(
-      FESTIVAL_INFO[type as FestivalInfoType].title,
+      info.title,
       `[축제] - ${selectedCategory} 탭`,
     );
     navigate(`${ROUTES.FESTIVAL2026_DETAIL}?type=${type}`);

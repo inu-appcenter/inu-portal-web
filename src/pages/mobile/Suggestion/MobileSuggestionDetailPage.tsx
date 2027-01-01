@@ -37,8 +37,8 @@ export default function MobileSuggestionDetailPage({
 }: {
   admin?: boolean;
 }) {
-  const userAllowed = useSuggestionAuthGuard();
-  const adminAllowed = useSuggestionAdminGuard();
+  const userAllowed = useSuggestionAuthGuard(!admin);
+  const adminAllowed = useSuggestionAdminGuard(admin);
   const allowed = admin ? adminAllowed : userAllowed;
 
   const { id } = useParams();

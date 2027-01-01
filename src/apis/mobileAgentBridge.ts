@@ -827,6 +827,123 @@ export async function cancelLmsDeadlineOngoingBridge(): Promise<AgentActionResul
   return sendBridgeAction('cancelLmsDeadlineOngoing');
 }
 
+export type DeadlineReminderOptInStatus = 'unasked' | 'accepted' | 'dismissed';
+export type LmsReminderKind = 'ASSIGNMENT' | 'QUIZ' | 'VOD';
+
+const DEFAULT_LMS_REMINDER_KINDS: LmsReminderKind[] = ['ASSIGNMENT', 'QUIZ', 'VOD'];
+
+export interface DeadlineReminderSettings {
+  enabled: boolean;
+  lmsEnabled: boolean;
+  lmsEnabledKinds: LmsReminderKind[];
+  lmsOffsetsMinutes: number[];
+  libraryRoomEnabled: boolean;
+  libraryRoomLeadMinutes: number;
+  optInStatus: DeadlineReminderOptInStatus;
+}
+
+export type DeadlineReminderStatus = DeadlineReminderSettings & {
+  exactAlarmAllowed?: boolean;
+  scheduledCount?: number;
+  lastRefreshedAt?: number | null;
+};
+
+/**
+ * 구버전·신버전 앱 응답을 모두 수용해 안전한 설정 상태 객체로 정규화한다.
+ */
+export function adaptDeadlineReminderStatus(
+  raw: Partial<DeadlineReminderStatus> | null | undefined
+): DeadlineReminderStatus {
+  const validKinds = new Set<LmsReminderKind>(DEFAULT_LMS_REMINDER_KINDS);
+  const kinds = Array.isArray(raw?.lmsEnabledKinds)
+    ? Array.from(new Set(raw.lmsEnabledKinds.filter((k): k is LmsReminderKind => validKinds.has(k))))
+    : [...DEFAULT_LMS_REMINDER_KINDS];
+  const offsets = Array.isArray(raw?.lmsOffsetsMinutes)
+    ? Array.from(new Set(raw.lmsOffsetsMinutes.map(Number)))
+        .filter((n) => Number.isFinite(n) && n >= 5 && n <= 7 * 24 * 60)
+        .sort((a, b) => b - a)
+        .slice(0, 4)
+    : [1440, 60];
+  const lead = Number(raw?.libraryRoomLeadMinutes);
+  const enabled = typeof raw?.enabled === 'boolean' ? raw.enabled : false;
+  const optInStatus: DeadlineReminderOptInStatus =
+    raw?.optInStatus === 'unasked' || raw?.optInStatus === 'accepted' || raw?.optInStatus === 'dismissed'
+      ? raw.optInStatus
+      : enabled
+        ? 'accepted'
+        : 'unasked';
+
+  return {
+    enabled,
+    lmsEnabled: typeof raw?.lmsEnabled === 'boolean' ? raw.lmsEnabled : true,
+    lmsEnabledKinds: kinds,
+    lmsOffsetsMinutes: offsets,
+    libraryRoomEnabled: typeof raw?.libraryRoomEnabled === 'boolean' ? raw.libraryRoomEnabled : true,
+    libraryRoomLeadMinutes: Number.isFinite(lead) && lead >= 1 && lead <= 180 ? lead : 10,
+    optInStatus,
+    exactAlarmAllowed: typeof raw?.exactAlarmAllowed === 'boolean' ? raw.exactAlarmAllowed : undefined,
+    scheduledCount: typeof raw?.scheduledCount === 'number' ? raw.scheduledCount : undefined,
+    lastRefreshedAt:
+      typeof raw?.lastRefreshedAt === 'number' && raw.lastRefreshedAt > 0
+        ? raw.lastRefreshedAt
+        : raw?.lastRefreshedAt === null
+          ? null
+          : undefined,
+  };
+}
+
+/**
+ * 마감 리마인더 로컬 알림 설정 및 Android 정확한 알람 권한 여부 조회
+ */
+export async function getDeadlineReminderSettingsFromApp(): Promise<AgentActionResult<DeadlineReminderStatus>> {
+  return sendBridgeAction<DeadlineReminderStatus>('getDeadlineReminderSettings');
+}
+
+/**
+ * 마감 리마인더 로컬 알림 설정 저장
+ */
+export async function saveDeadlineReminderSettingsInApp(
+  patch: Partial<DeadlineReminderSettings>
+): Promise<AgentActionResult<DeadlineReminderSettings>> {
+  return sendBridgeAction<DeadlineReminderSettings>('saveDeadlineReminderSettings', patch);
+}
+
+/**
+ * Android "알람 및 리마인더" 정확한 알람 권한 설정 화면 열기
+ */
+export async function openExactAlarmSettingsInApp(): Promise<AgentActionResult> {
+  return sendBridgeAction('openExactAlarmSettings');
+}
+
+/**
+ * 마감 리마인더 원본 데이터 강제/일반 새로고침
+ */
+export async function refreshDeadlineRemindersInApp(force?: boolean): Promise<AgentActionResult> {
+  return sendBridgeAction('refreshDeadlineReminders', { force: Boolean(force) });
+}
+
+export interface OsNotificationPermissionStatus {
+  granted: boolean;
+  status: 'granted' | 'denied' | 'not_determined';
+  platform?: string;
+}
+
+/**
+ * 현재 기기(OS)의 앱 알림 권한 상태 조회 (팝업을 띄우지 않음)
+ */
+export async function getOsNotificationPermissionFromApp(): Promise<
+  AgentActionResult<OsNotificationPermissionStatus>
+> {
+  return sendBridgeAction<OsNotificationPermissionStatus>('getOsNotificationPermission');
+}
+
+/**
+ * 기기(OS)의 앱 알림 설정 화면 열기
+ */
+export async function openOsNotificationSettingsInApp(): Promise<AgentActionResult> {
+  return sendBridgeAction('openOsNotificationSettings');
+}
+
 /**
  * AI 에이전트 질문 전송 시 앱 환경 여부와 포털 연동 상태를 수집한다.
  */

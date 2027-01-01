@@ -29,6 +29,7 @@ const CATEGORY_OPTIONS: readonly { value: ServerCampusPlaceCategory; label: stri
 const CAMPUS_OPTIONS: readonly { value: string; label: string }[] = [
   { value: "SONGDO", label: "송도캠퍼스" },
   { value: "MICHUHOL", label: "미추홀캠퍼스" },
+  { value: "JEMULPO", label: "제물포캠퍼스" },
   { value: "", label: "구분 없음" },
 ];
 

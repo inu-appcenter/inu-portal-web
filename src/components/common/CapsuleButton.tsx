@@ -128,6 +128,8 @@ const StyledButton = styled.button<{
 
   font-family: inherit;
   text-align: center;
+  word-break: keep-all;
+  overflow-wrap: break-word;
   /* 버튼은 제목(heading-1, 20px)이 아니라 레이블 크기로: 16px, 줄높이 1.4 → 높이 약 48px.
      min-height는 두지 않는다(height를 낮게 덮어쓰는 화면이 있음: TodayTimetableWidget 36px) */
   font-size: var(--heading-2-font-size);

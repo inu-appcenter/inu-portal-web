@@ -5,8 +5,12 @@ import {
   GetChatRoomResponse,
   GetPreviousChatMessagesResponse,
   ChatMessage,
+  ChatMessageReactionDetail,
+  ChatPinnedNotice,
+  ChatReactionSummary,
   GetPublicChatMessagesResponse,
   ChatRoomType,
+  ChatIdentityMode,
   MyChatRoomResponseDto,
   UnreadTotalCountResponseDto,
   ChatRoomMemberResponseDto,
@@ -25,8 +29,12 @@ export const createChatRoom = async (
   type: ChatRoomType,
   description?: string,
   thumbnail?: File,
+  identityMode?: ChatIdentityMode,
 ): Promise<CreateChatRoomResponse> => {
   const formData = new FormData();
+  const resolvedAnonymous = identityMode
+    ? identityMode === "ANONYMOUS"
+    : isAnonymous;
   formData.append(
     "roomDto",
     new Blob(
@@ -34,7 +42,8 @@ export const createChatRoom = async (
         JSON.stringify({
           title,
           maxCapacity,
-          isAnonymous,
+          isAnonymous: resolvedAnonymous,
+          ...(identityMode ? { identityMode } : {}),
           type,
           description,
         }),
@@ -106,8 +115,40 @@ export const getOpenChatRooms = async (
   const response = await tokenInstance.get<
     ApiResponse<PageResponse<OpenChatRoomResponseDto>>
   >(`/api/chat-rooms/open?page=${page}`);
-  console.log(response);
   return response.data;
+};
+
+// 비로그인 오픈채팅방 맛보기 조회 (구버전 서버 401/403 시 빈 목록으로 안전 폴백)
+export const getPublicOpenChatRooms = async (
+  page: number = 0,
+  size: number = 5,
+): Promise<ApiResponse<PageResponse<OpenChatRoomResponseDto>>> => {
+  try {
+    const response = await axiosInstance.get<
+      ApiResponse<PageResponse<OpenChatRoomResponseDto>>
+    >("/api/chat-rooms/open", { params: { page, size } });
+    return response.data;
+  } catch (error: any) {
+    const status = error?.response?.status;
+    if (status === 401 || status === 403) {
+      return {
+        result: [],
+        data: {
+          content: [],
+          totalPages: 0,
+          totalElements: 0,
+          size,
+          number: page,
+          numberOfElements: 0,
+          first: true,
+          last: true,
+          empty: true,
+        },
+        msg: "",
+      };
+    }
+    throw error;
+  }
 };
 
 // 안 읽은 메시지 총합 조회
@@ -156,6 +197,7 @@ export const sendImageMessage = async (
   isAnonymous: boolean,
   imageFiles: File[],
   onProgress?: (progressEvent: any) => void,
+  replyToMessageId?: string | null,
 ): Promise<ChatMessage> => {
   const formData = new FormData();
   formData.append(
@@ -167,6 +209,7 @@ export const sendImageMessage = async (
           content,
           isAnonymous,
           imageCount: imageFiles.length,
+          ...(replyToMessageId ? { replyToMessageId } : {}),
         }),
       ],
       { type: "application/json" },
@@ -244,7 +287,12 @@ export const patchRoomPushSetting = async (
  */
 export const updateChatRoomInfo = async (
   roomId: number | string,
-  info: { title?: string; maxCapacity?: number; description?: string },
+  info: {
+    title?: string;
+    maxCapacity?: number;
+    description?: string;
+    joinClosed?: boolean;
+  },
   thumbnail?: File,
 ): Promise<ApiResponse<void>> => {
   const formData = new FormData();
@@ -325,5 +373,59 @@ export const createDirectPersonalChatRoom = async (
     member_count: 1,
     from_room: true,
   });
+  return response.data;
+};
+
+/**
+ * 채팅방 공지 등록
+ */
+export const pinChatRoomNotice = async (
+  roomId: number | string,
+  messageId: string,
+): Promise<ApiResponse<ChatPinnedNotice>> => {
+  const response = await tokenInstance.put<ApiResponse<ChatPinnedNotice>>(
+    `/api/chat-rooms/${roomId}/notice`,
+    { messageId },
+  );
+  return response.data;
+};
+
+/**
+ * 채팅방 공지 해제
+ */
+export const clearChatRoomNotice = async (
+  roomId: number | string,
+): Promise<ApiResponse<void>> => {
+  const response = await tokenInstance.delete<ApiResponse<void>>(
+    `/api/chat-rooms/${roomId}/notice`,
+  );
+  return response.data;
+};
+
+/**
+ * 채팅 메시지 이모지 리액션 토글 (1인당 여러 이모지 중복 선택 가능)
+ */
+export const toggleChatMessageReaction = async (
+  roomId: number | string,
+  messageId: string,
+  emoji: string,
+): Promise<ApiResponse<ChatReactionSummary[]>> => {
+  const response = await tokenInstance.post<ApiResponse<ChatReactionSummary[]>>(
+    `/api/chat-rooms/${roomId}/messages/${messageId}/reactions`,
+    { emoji },
+  );
+  return response.data;
+};
+
+/**
+ * 채팅 메시지 리액션 참여자 상세 조회
+ */
+export const getChatMessageReactions = async (
+  roomId: number | string,
+  messageId: string,
+): Promise<ApiResponse<ChatMessageReactionDetail[]>> => {
+  const response = await tokenInstance.get<
+    ApiResponse<ChatMessageReactionDetail[]>
+  >(`/api/chat-rooms/${roomId}/messages/${messageId}/reactions`);
   return response.data;
 };

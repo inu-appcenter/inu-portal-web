@@ -556,10 +556,10 @@ const PageWrapper = styled.div`
   flex-direction: column;
   box-sizing: border-box;
   width: 100%;
-  padding: 0 ${MOBILE_PAGE_GUTTER} calc(110px + env(safe-area-inset-bottom, 0px));
+  padding: 0 ${MOBILE_PAGE_GUTTER} calc(110px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
 
   @media ${DESKTOP_MEDIA} {
-    padding: 0 0 calc(110px + env(safe-area-inset-bottom, 0px));
+    padding: 0 0 calc(110px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   }
 `;
 
@@ -787,7 +787,7 @@ const BottomActionWrapper = styled.div`
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 0 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  padding: 0 20px calc(16px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   box-sizing: border-box;
   pointer-events: none;
   z-index: 100;
@@ -806,7 +806,7 @@ const FloatingButtonContainer = styled.div`
 const ReportSheetContent = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 8px 20px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 20px calc(24px + var(--native-safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)));
   gap: 12px;
   box-sizing: border-box;
 `;

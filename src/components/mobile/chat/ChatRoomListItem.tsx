@@ -1,13 +1,20 @@
 import { useMemo } from "react";
 import styled from "styled-components";
 import { BellOff } from "lucide-react";
-import { MyChatRoomResponseDto } from "@/types/chat";
+import { ChatIdentityMode, MyChatRoomResponseDto } from "@/types/chat";
 import {
   normalizeProfileImageId,
   DEFAULT_PROFILE_IMAGE_ID,
 } from "@/utils/userInfo";
 import { formatTimeAgo } from "@/utils/date";
 import Ripple from "@/components/common/Ripple";
+import OpenChatThumbnail from "@/components/mobile/chat/OpenChatThumbnail";
+
+const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
+  ANONYMOUS: "익명",
+  NICKNAME: "닉네임",
+  REAL_NAME: "실명",
+};
 
 interface ChatRoomListItemProps {
   room: MyChatRoomResponseDto;
@@ -45,7 +52,14 @@ export default function ChatRoomListItem({
       <Ripple />
       <InnerContent>
         <ProfileContainer>
-          {isGroupChat ? (
+          {room.type === "OPEN" ? (
+            <OpenChatThumbnail
+              roomId={room.roomId}
+              thumbnailUrl={room.thumbnailUrl}
+              size={48}
+              borderRadius={14}
+            />
+          ) : isGroupChat ? (
             <AvatarStackArea>
               {isThreeParticipants
                 ? [0, 1, 2].map((idx) => {
@@ -120,6 +134,12 @@ export default function ChatRoomListItem({
               <div className="title">
                 {room.friendAlias ? `${room.friendAlias} (${room.title})` : room.title}
               </div>
+              {room.type === "OPEN" && room.identityMode && (
+                <IdentityTag>{IDENTITY_MODE_LABEL[room.identityMode]}</IdentityTag>
+              )}
+              {room.type === "OPEN" && room.joinClosed && (
+                <ClosedTag>마감</ClosedTag>
+              )}
               {room.currentParticipants > 1 && (
                 <ParticipantCountBadge>
                   <span className="count">{room.currentParticipants}</span>
@@ -162,7 +182,8 @@ const InnerContent = styled.div`
 const ItemWrapper = styled.div`
   display: flex;
   box-sizing: border-box;
-  padding: 0 12px 0 0;
+  padding: 0 16px 0 0;
+  min-height: 72px;
   cursor: pointer;
   width: 100%;
   position: relative;
@@ -346,13 +367,30 @@ const ParticipantCountBadge = styled.div`
   }
 `;
 
-const OpenTag = styled.span`
-  font-size: 10px;
+const IdentityTag = styled.span`
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  background: var(--bg-muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
+`;
+
+const ClosedTag = styled(IdentityTag)`
+  color: var(--text-tertiary);
+  background: var(--bg-disabled);
+`;
+
+const OpenTag = styled.span`
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
   color: var(--interactive-primary);
   background: rgb(240, 238, 255);
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
   flex-shrink: 0;
 `;
 

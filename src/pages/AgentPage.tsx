@@ -57,15 +57,24 @@ export default function AgentPage() {
       const matchesRoom = !roomId || parsed?.roomId === roomId;
       if (fresh && matchesRoom) {
         localStorage.removeItem(HANDOFF_STORAGE_KEY);
-        iframeRef.current?.contentWindow?.postMessage(
-          {
-            type: "INTIP_HANDOFF_ROOM",
-            roomId: parsed.roomId,
-            room: parsed.room,
-            draft: parsed.draft,
-          },
-          "*",
-        );
+        const targetOrigin = (() => {
+          try {
+            return new URL(resolvedAgentUrl).origin;
+          } catch {
+            return null;
+          }
+        })();
+        if (targetOrigin) {
+          iframeRef.current?.contentWindow?.postMessage(
+            {
+              type: "INTIP_HANDOFF_ROOM",
+              roomId: parsed.roomId,
+              room: parsed.room,
+              draft: parsed.draft,
+            },
+            targetOrigin,
+          );
+        }
       }
     } catch {
       // 무시

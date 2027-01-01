@@ -41,9 +41,13 @@ export default function AiGenerate() {
 
   const translate = async (koreanText: string): Promise<string> => {
     const apiKey = import.meta.env.VITE_API_KEY;
+    if (!apiKey) {
+      alert("번역 기능을 사용할 수 없어요. 영어로 직접 입력해주세요.");
+      return koreanText;
+    }
 
     const text = koreanText;
-    const targetLanguage = "en"; // 한국어로 번역
+    const targetLanguage = "en";
 
     const url = `https://translation.googleapis.com/language/translate/v2?key=${apiKey}`;
 
@@ -63,15 +67,14 @@ export default function AiGenerate() {
 
       const data = await response.json();
       const translatedText = data.data.translations[0].translatedText;
-      console.log("Translated Text:", translatedText);
 
       alert(translatedText + "(으)로 번역되어 횃불이 이미지가 생성됩니다.");
 
-      return translatedText; // 번역 결과 반환
+      return translatedText;
     } catch (error) {
       console.error("Error:", error);
       alert("번역하는 중 오류가 발생했어요! 영어로 직접 입력해주세요.");
-      return ""; // 오류 발생 시 빈 문자열 반환
+      return "";
     }
   };
 

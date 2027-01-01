@@ -38,6 +38,7 @@ import {
   cancelLibrarySeatSessionBridge,
   cancelLocalWatchJobInApp,
   checkLibraryAccountLinked,
+  getDeadlineReminderSettingsFromApp,
   getLocalWatchJobsFromApp,
   isMobileAppEnvironment,
   type LocalWatchJob,
@@ -52,6 +53,7 @@ import SegmentedTabs, {
   type SegmentedTabOption,
 } from "@/components/common/SegmentedTabs";
 import WatchManageHeaderButton from "@/components/common/WatchManageHeaderButton";
+import DeadlineReminderOptInSheet from "@/components/mobile/reminders/DeadlineReminderOptInSheet";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { showToast } from "@/utils/toast";
@@ -88,6 +90,7 @@ import StudyRoomsTab, {
 } from "@/components/mobile/library/StudyRoomsTab";
 import MyLibraryTab from "@/components/mobile/library/MyLibraryTab";
 import SeatPickerSheet from "@/components/mobile/library/SeatPickerSheet";
+import { getLibraryRoomLayout } from "@/components/mobile/library/seatMap/seatMapLayout";
 import StudyBookingSheet from "@/components/mobile/library/StudyBookingSheet";
 
 type LibraryTabKey = "seats" | "study" | "my";
@@ -126,6 +129,26 @@ export default function MobileLibraryHubPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingMy, setIsLoadingMy] = useState<boolean>(false);
   const [isLinked, setIsLinked] = useState<boolean | null>(null);
+  const optInCheckedRef = useRef(false);
+  const [optInSheet, setOptInSheet] = useState<{
+    isOpen: boolean;
+    exactAlarmAllowed?: boolean;
+  }>({ isOpen: false });
+
+  useEffect(() => {
+    if (!isAppEnv || isLinked !== true) return;
+    if (optInCheckedRef.current) return;
+    optInCheckedRef.current = true;
+    void (async () => {
+      const res = await getDeadlineReminderSettingsFromApp().catch(() => null);
+      if (res?.success && res.data?.optInStatus === "unasked") {
+        setOptInSheet({
+          isOpen: true,
+          exactAlarmAllowed: res.data.exactAlarmAllowed,
+        });
+      }
+    })();
+  }, [isAppEnv, isLinked]);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
 
   // 안내 모달 상태
@@ -163,6 +186,8 @@ export default function MobileLibraryHubPage() {
     useState<LibrarySeatRoom | null>(null);
   const [roomSeats, setRoomSeats] = useState<LibrarySeat[]>([]);
   const [isLoadingSeats, setIsLoadingSeats] = useState<boolean>(false);
+  /** 좌석 번호 검색·내 자리 보기로 열 때 배치도에서 확대할 좌석 */
+  const [focusSeatCode, setFocusSeatCode] = useState<string | null>(null);
 
   // 스터디룸 예약 바텀시트 상태
   const [selectedStudyRoom, setSelectedStudyRoom] =
@@ -324,7 +349,12 @@ export default function MobileLibraryHubPage() {
   );
 
   const promptCancelWatchJob = useCallback(
-    (job: UnifiedWatchJob, title: string, description: string, successMessage: string) => {
+    (
+      job: UnifiedWatchJob,
+      title: string,
+      description: string,
+      successMessage: string,
+    ) => {
       setConfirmModal({
         isOpen: true,
         title,
@@ -385,6 +415,7 @@ export default function MobileLibraryHubPage() {
           startLibrarySeatSessionBridge({
             seatNo: curSeat.seatName,
             roomName: curSeat.roomName,
+            startTime: curSeat.beginTime,
             endTime: curSeat.endTime,
             seatId: curSeat.seatId,
             roomId: curSeat.roomId,
@@ -475,7 +506,9 @@ export default function MobileLibraryHubPage() {
   // 좌석 배치도 열기
   const handleOpenSeatPicker = async (
     room: LibrarySeatRoom,
+    seatCodeToFocus: string | null = null,
   ): Promise<LibrarySeat[] | null> => {
+    setFocusSeatCode(seatCodeToFocus);
     setIsLoadingSeats(true);
     try {
       const res = await withPortalConsent(() => getRoomSeats(room.id));
@@ -502,7 +535,10 @@ export default function MobileLibraryHubPage() {
       if (msg.includes("연동") || msg.includes("401") || msg.includes("인증")) {
         window.dispatchEvent(new CustomEvent("openLibraryAccountModal"));
       } else {
-        showAlert("좌석 조회 오류", "좌석 목록을 불러오는 중 오류가 발생했어요.");
+        showAlert(
+          "좌석 조회 오류",
+          "좌석 목록을 불러오는 중 오류가 발생했어요.",
+        );
       }
     } finally {
       setIsLoadingSeats(false);
@@ -529,7 +565,10 @@ export default function MobileLibraryHubPage() {
             await loadMyData();
             setActiveTab("my");
           } else {
-            showAlert("좌석 배정 실패", res.message || "좌석 배정에 실패했어요.");
+            showAlert(
+              "좌석 배정 실패",
+              res.message || "좌석 배정에 실패했어요.",
+            );
           }
         } catch (e: unknown) {
           console.error(e);
@@ -642,7 +681,9 @@ export default function MobileLibraryHubPage() {
           return;
         }
         await loadWatchJobs();
-        mixpanelTrack.contentCreated("library", "seat_watch", { scope: "room" });
+        mixpanelTrack.contentCreated("library", "seat_watch", {
+          scope: "room",
+        });
         notifyWithManageAction(
           watchRegisteredMessage(room.name, res.data?.keepAliveMode),
         );
@@ -902,10 +943,7 @@ export default function MobileLibraryHubPage() {
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : "";
-      showAlert(
-        "동반이용자 조회 오류",
-        msg || "동반이용자 조회에 실패했어요.",
-      );
+      showAlert("동반이용자 조회 오류", msg || "동반이용자 조회에 실패했어요.");
     } finally {
       setIsSearchingCompanion(false);
     }
@@ -1050,10 +1088,7 @@ export default function MobileLibraryHubPage() {
           await loadMyData();
         } catch (e: unknown) {
           const msg = e instanceof Error ? e.message : "";
-          showAlert(
-            "처리 오류",
-            msg || "반납/취소 처리 중 오류가 발생했어요.",
-          );
+          showAlert("처리 오류", msg || "반납/취소 처리 중 오류가 발생했어요.");
         } finally {
           setPendingAction(null);
         }
@@ -1167,6 +1202,17 @@ export default function MobileLibraryHubPage() {
       setPendingAction(null);
     }
   };
+
+  // 이용 중인 좌석의 열람실. 배치도에 그 좌석이 있을 때만 "내 자리 보기"를 보여준다.
+  const mySeatRoom = useMemo(() => {
+    if (!mySeat) return null;
+    const room =
+      rooms.find((r) => r.id === mySeat.roomId) ??
+      rooms.find((r) => r.name === mySeat.roomName);
+    if (!room) return null;
+    const layout = getLibraryRoomLayout(room.id);
+    return layout?.seats.some((s) => s.code === mySeat.seatName) ? room : null;
+  }, [mySeat, rooms]);
 
   const filteredRooms = useMemo(
     () =>
@@ -1295,6 +1341,9 @@ export default function MobileLibraryHubPage() {
           onFilterChange={setSeatFilter}
           onRefresh={() => void loadData()}
           onOpenSeatPicker={(room) => void handleOpenSeatPicker(room)}
+          onOpenSeatInRoom={(room, code) =>
+            void handleOpenSeatPicker(room, code)
+          }
           onToggleRoomSniper={(room) => void handleToggleRoomSniper(room)}
           onAssignSeat={handleAssignSeat}
           onToggleSeatSniper={(seat) =>
@@ -1340,6 +1389,11 @@ export default function MobileLibraryHubPage() {
           onReturnSeat={handleReturnSeat}
           onToggleFavoriteSeat={() => void handleToggleFavoriteSeat()}
           onToggleSeatReminder={() => void handleToggleSeatReminder()}
+          onShowMySeatOnMap={
+            mySeat && mySeatRoom
+              ? () => void handleOpenSeatPicker(mySeatRoom, mySeat.seatName)
+              : undefined
+          }
           onCheckinStudyReservation={(id) =>
             void handleCheckinStudyReservation(id)
           }
@@ -1359,7 +1413,16 @@ export default function MobileLibraryHubPage() {
         activeWatchJobs={activeWatchJobs}
         isLoading={isLoadingSeats}
         pendingAction={pendingAction}
-        onClose={() => setSelectedSeatRoom(null)}
+        onClose={() => {
+          setSelectedSeatRoom(null);
+          setFocusSeatCode(null);
+        }}
+        focusSeatCode={focusSeatCode}
+        mySeatCode={
+          mySeat && selectedSeatRoom && selectedSeatRoom.id === mySeatRoom?.id
+            ? mySeat.seatName
+            : null
+        }
         onAssignSeat={handleAssignSeat}
         onToggleSniper={(seat) => void handleToggleSpecificSeatSniper(seat)}
         onToggleFavoriteSeat={(seat, isFav) =>
@@ -1447,6 +1510,12 @@ export default function MobileLibraryHubPage() {
               }
             : undefined
         }
+      />
+
+      <DeadlineReminderOptInSheet
+        isOpen={optInSheet.isOpen}
+        exactAlarmAllowed={optInSheet.exactAlarmAllowed}
+        onClose={() => setOptInSheet((prev) => ({ ...prev, isOpen: false }))}
       />
     </PageContainer>
   );
