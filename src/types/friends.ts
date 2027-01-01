@@ -4,6 +4,7 @@
  * 친구 요청 DTO
  */
 export interface FriendRequestDto {
+  targetMemberId?: number;
   studentId?: string;
   nickname?: string;
 }
@@ -33,6 +34,7 @@ export interface FriendResponseDto {
 export interface FriendInviteCodeResponseDto {
   code: string;
   url: string;
+  expiresAt?: string | null;
 }
 
 /**
@@ -43,8 +45,10 @@ export interface FriendInviteCodeResponseDto {
  */
 export interface FriendInvitePreviewResponseDto {
   nickname: string;
+  realName?: string;
   studentId: string;
   fireId: number;
+  department?: string | null;
 }
 
 /**
@@ -71,7 +75,9 @@ export interface MemberLocationRequestDto {
 export interface NearbyMemberResponseDto {
   memberId: number;
   nickname: string;
+  realName?: string;
   studentId: string;
+  department?: string | null;
   fireId: number;
   distanceMeters: number;
 }

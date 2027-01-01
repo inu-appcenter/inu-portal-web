@@ -7,6 +7,7 @@ import {
   ChatMessage,
   GetPublicChatMessagesResponse,
   ChatRoomType,
+  ChatIdentityMode,
   MyChatRoomResponseDto,
   UnreadTotalCountResponseDto,
   ChatRoomMemberResponseDto,
@@ -25,8 +26,12 @@ export const createChatRoom = async (
   type: ChatRoomType,
   description?: string,
   thumbnail?: File,
+  identityMode?: ChatIdentityMode,
 ): Promise<CreateChatRoomResponse> => {
   const formData = new FormData();
+  const resolvedAnonymous = identityMode
+    ? identityMode === "ANONYMOUS"
+    : isAnonymous;
   formData.append(
     "roomDto",
     new Blob(
@@ -34,7 +39,8 @@ export const createChatRoom = async (
         JSON.stringify({
           title,
           maxCapacity,
-          isAnonymous,
+          isAnonymous: resolvedAnonymous,
+          ...(identityMode ? { identityMode } : {}),
           type,
           description,
         }),
