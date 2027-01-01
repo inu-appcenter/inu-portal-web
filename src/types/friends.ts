@@ -4,6 +4,7 @@
  * 친구 요청 DTO
  */
 export interface FriendRequestDto {
+  chatRoomMemberId?: number;
   targetMemberId?: number;
   studentId?: string;
   nickname?: string;

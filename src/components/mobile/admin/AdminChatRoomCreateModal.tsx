@@ -31,9 +31,9 @@ interface AdminChatRoomCreateModalProps {
 }
 
 const IDENTITY_OPTIONS: { value: ChatIdentityMode; label: string }[] = [
-  { value: "REAL_NAME", label: "실명" },
   { value: "NICKNAME", label: "닉네임" },
   { value: "ANONYMOUS", label: "익명" },
+  { value: "REAL_NAME", label: "실명" },
 ];
 
 export default function AdminChatRoomCreateModal({
@@ -55,7 +55,7 @@ export default function AdminChatRoomCreateModal({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [identityMode, setIdentityMode] =
-    useState<ChatIdentityMode>("REAL_NAME");
+    useState<ChatIdentityMode>("NICKNAME");
   const [maxCapacity, setMaxCapacity] = useState(5000);
   const [autoJoinEnabled, setAutoJoinEnabled] = useState(true);
   const [discoverable, setDiscoverable] = useState(false);

@@ -1272,6 +1272,9 @@ export default function ChattingPage() {
                 chatType: roomInfo.type,
                 isOwner: roomInfo.owner,
                 isOfficial: Boolean(roomInfo.official ?? roomInfo.isOfficial),
+                isAnonymous: Boolean(
+                  roomInfo.anonymous || roomInfo.identityMode === "ANONYMOUS",
+                ),
                 participantCount: roomInfo.currentParticipants,
               }
             : undefined
