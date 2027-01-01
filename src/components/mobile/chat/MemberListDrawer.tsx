@@ -56,12 +56,17 @@ interface MemberListDrawerProps {
   onReportRoom?: () => void;
 }
 
-const formatStudentInfo = (studentId: string | null | undefined) => {
-  if (!studentId) return "익명";
-  if (/^\d{8,}$/.test(studentId)) {
+const formatStudentInfo = (
+  studentId: string | null | undefined,
+  isOfficialAdmin: boolean,
+  isAnonymousRoom: boolean,
+) => {
+  if (isOfficialAdmin) return "운영자";
+  if (isAnonymousRoom) return "익명";
+  if (studentId && /^(19|20)\d{2}/.test(studentId)) {
     return `${studentId.slice(2, 4)}학번`;
   }
-  return studentId;
+  return "";
 };
 
 export default function MemberListDrawer({
@@ -164,6 +169,10 @@ export default function MemberListDrawer({
   };
 
   const roomTitle = roomInfo?.friendAlias || roomInfo?.title || "채팅방";
+  const isOfficialRoom = Boolean(roomInfo?.official ?? roomInfo?.isOfficial);
+  const isAnonymousRoom = Boolean(
+    roomInfo?.anonymous || roomInfo?.identityMode === "ANONYMOUS",
+  );
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
@@ -244,22 +253,42 @@ export default function MemberListDrawer({
                   <LoadingText>멤버를 불러오는 중...</LoadingText>
                 ) : (
                   members.map((member, index) => {
-                    const safeFireId = normalizeProfileImageId(
-                      member.fireId,
-                      DEFAULT_PROFILE_IMAGE_ID,
-                    );
+                    const isMe = Boolean(member.me ?? member.isMe);
+                    const isOwner = Boolean(member.owner ?? member.isOwner);
+                    const isOfficialAdmin =
+                      isOfficialRoom &&
+                      Boolean(
+                        member.admin ??
+                          member.isAdmin ??
+                          /^운영자\d+$/.test(member.nickname),
+                      );
+                    const safeFireId = isOfficialAdmin
+                      ? DEFAULT_PROFILE_IMAGE_ID
+                      : normalizeProfileImageId(
+                          member.fireId,
+                          DEFAULT_PROFILE_IMAGE_ID,
+                        );
                     const profileUrl = `https://portal.inuappcenter.kr/images/profile/${safeFireId}`;
                     const displayName =
                       (member.friendAlias || member.nickname) +
-                      (member.isMe ? " (나)" : "");
+                      (isMe ? " (나)" : "");
+                    const subLabel = formatStudentInfo(
+                      member.studentId,
+                      isOfficialAdmin,
+                      isAnonymousRoom,
+                    );
 
                     return (
                       <MemberItem
                         key={`${member.nickname}-${index}`}
                         onClick={() => {
-                          // 탈퇴한 사용자는 프로필이 없다.
-                          if (isWithdrawnNickname(member.nickname)) return;
-                          if (member.isMe) {
+                          // 탈퇴한 사용자나 공식 채팅방 운영자는 프로필을 열지 않는다.
+                          if (
+                            isWithdrawnNickname(member.nickname) ||
+                            isOfficialAdmin
+                          )
+                            return;
+                          if (isMe) {
                             setSelectedChatRoomMemberId(null);
                             setIsProfileModalOpen(true);
                           } else if (member.chatRoomMemberId) {
@@ -271,7 +300,7 @@ export default function MemberListDrawer({
                         }}
                       >
                         <AvatarWrapper>
-                          {member.isOwner && (
+                          {isOwner && !isOfficialAdmin && (
                             <CrownBadge>
                               <Crown size={14} color="rgb(255, 184, 0)" fill="rgb(255, 184, 0)" />
                             </CrownBadge>
@@ -287,9 +316,9 @@ export default function MemberListDrawer({
                         </AvatarWrapper>
                         <MemberInfo>
                           <MemberName>{displayName}</MemberName>
-                          <MemberDetails>
-                            {formatStudentInfo(member.studentId)}
-                          </MemberDetails>
+                          {subLabel && (
+                            <MemberDetails>{subLabel}</MemberDetails>
+                          )}
                         </MemberInfo>
                       </MemberItem>
                     );
@@ -386,6 +415,7 @@ export default function MemberListDrawer({
               chatType: roomInfo?.type || "PERSONAL",
               participantCount: members.length,
               isOwner: roomInfo?.owner || isAdmin,
+              isOfficial: isOfficialRoom,
             }}
           />
           <ChatRoomInfoModal
