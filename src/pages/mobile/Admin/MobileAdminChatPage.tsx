@@ -7,6 +7,7 @@ import AdminLayout from "@/components/admin/AdminLayout";
 import Box from "@/components/common/Box";
 import Modal from "@/components/common/Modal";
 import AdminChatRoomCreateModal from "@/components/mobile/admin/AdminChatRoomCreateModal";
+import AdminChatRoomMessageModal from "@/components/mobile/admin/AdminChatRoomMessageModal";
 import AdminChatRoomPresetModal from "@/components/mobile/admin/AdminChatRoomPresetModal";
 import { MOBILE_PAGE_GUTTER, DESKTOP_MEDIA } from "@/styles/responsive";
 import { ChatIdentityMode } from "@/types/chat";
@@ -69,6 +70,8 @@ const MobileAdminChatPage = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isPresetOpen, setIsPresetOpen] = useState(false);
+  const [messageTarget, setMessageTarget] =
+    useState<AdminOfficialChatRoomDto | null>(null);
   const [closeTarget, setCloseTarget] =
     useState<AdminOfficialChatRoomDto | null>(null);
   const [busyRoomId, setBusyRoomId] = useState<number | null>(null);
@@ -346,12 +349,21 @@ const MobileAdminChatPage = () => {
                     </RoomInfo>
                     <RowActions>
                       {!isClosed && (
-                        <OpenBtn
-                          type="button"
-                          onClick={() => navigate(`/chat/${room.roomId}`)}
-                        >
-                          방 열기
-                        </OpenBtn>
+                        <>
+                          <OpenBtn
+                            type="button"
+                            onClick={() => navigate(`/chat/${room.roomId}`)}
+                          >
+                            방 열기
+                          </OpenBtn>
+                          <SmallBtn
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => setMessageTarget(room)}
+                          >
+                            운영자 메시지
+                          </SmallBtn>
+                        </>
                       )}
                       <SmallBtn
                         type="button"
@@ -400,6 +412,22 @@ const MobileAdminChatPage = () => {
         onCompleted={async (msg) => {
           showNotice("info", msg);
           await refreshRooms();
+        }}
+      />
+
+      <AdminChatRoomMessageModal
+        isOpen={Boolean(messageTarget)}
+        roomId={messageTarget?.roomId ?? null}
+        roomTitle={messageTarget?.title ?? ""}
+        onClose={() => setMessageTarget(null)}
+        onSent={(pinned) => {
+          if (!messageTarget) return;
+          showNotice(
+            "info",
+            pinned
+              ? `"${messageTarget.title}" 방에 INTIP 운영자 메시지를 보내고 공지로 고정했어요.`
+              : `"${messageTarget.title}" 방에 INTIP 운영자 메시지를 보냈어요.`,
+          );
         }}
       />
 

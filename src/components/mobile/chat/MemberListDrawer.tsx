@@ -23,6 +23,7 @@ import useUserStore from "@/stores/useUserStore";
 import UserProfileModal from "@/components/mobile/social/UserProfileModal";
 import EditChatModal from "@/components/mobile/chat/EditChatModal";
 import ChatRoomInfoModal from "@/components/mobile/chat/ChatRoomInfoModal";
+import AdminChatRoomMessageModal from "@/components/mobile/admin/AdminChatRoomMessageModal";
 import { isWithdrawnNickname } from "@/utils/withdrawnMember";
 import { useState } from "react";
 import { ChatRoom, ChatRoomMemberResponseDto } from "@/types/chat";
@@ -98,6 +99,7 @@ export default function MemberListDrawer({
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isRoomInfoModalOpen, setIsRoomInfoModalOpen] = useState(false);
+  const [isAdminMessageModalOpen, setIsAdminMessageModalOpen] = useState(false);
 
   const { data: membersRes, isLoading } = useQuery({
     queryKey: ["chatMembers", roomId],
@@ -172,6 +174,8 @@ export default function MemberListDrawer({
 
   const roomTitle = roomInfo?.friendAlias || roomInfo?.title || "채팅방";
   const isOfficialRoom = Boolean(roomInfo?.official ?? roomInfo?.isOfficial);
+  const isOfficialPersonalRoom =
+    isOfficialRoom && roomInfo?.type === "PERSONAL";
   const isAnonymousRoom = Boolean(
     roomInfo?.anonymous || roomInfo?.identityMode === "ANONYMOUS",
   );
@@ -258,7 +262,7 @@ export default function MemberListDrawer({
                     const isMe = Boolean(member.me ?? member.isMe);
                     const isOwner = Boolean(member.owner ?? member.isOwner);
                     const isOfficialAdmin =
-                      isOfficialRoom &&
+                      isOfficialPersonalRoom &&
                       Boolean(
                         member.admin ??
                           member.isAdmin ??
@@ -406,9 +410,20 @@ export default function MemberListDrawer({
               </ActionRow>
 
               {(roomInfo?.owner || isAdmin) && roomInfo?.type === "OPEN" && (
-                <ActionRow $danger onClick={handleClose}>
-                  <span>채팅방 폐쇄하기</span>
-                </ActionRow>
+                <>
+                  {isAdmin &&
+                    isOfficialRoom &&
+                    roomInfo?.status !== "CLOSED" && (
+                      <ActionRow
+                        onClick={() => setIsAdminMessageModalOpen(true)}
+                      >
+                        <span>운영자 메시지 보내기</span>
+                      </ActionRow>
+                    )}
+                  <ActionRow $danger onClick={handleClose}>
+                    <span>채팅방 폐쇄하기</span>
+                  </ActionRow>
+                </>
               )}
             </Card>
           </PanelBody>
@@ -425,6 +440,17 @@ export default function MemberListDrawer({
               isOwner: roomInfo?.owner || isAdmin,
               isOfficial: isOfficialRoom,
               isAnonymous: isAnonymousRoom,
+            }}
+          />
+
+          <AdminChatRoomMessageModal
+            isOpen={isAdminMessageModalOpen}
+            roomId={roomId}
+            roomTitle={roomTitle}
+            onClose={() => setIsAdminMessageModalOpen(false)}
+            onSent={() => {
+              refreshRoom?.();
+              onOpenChange(false);
             }}
           />
           <ChatRoomInfoModal
