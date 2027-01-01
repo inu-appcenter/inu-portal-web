@@ -32,6 +32,7 @@ import EmptyState from "@/components/common/EmptyState";
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
 import TitleContentArea from "@/components/desktop/common/TitleContentArea";
 import OpenChatPreviewModal from "@/components/mobile/chat/OpenChatPreviewModal";
+import ChatLoggedOutView from "@/components/mobile/chat/ChatLoggedOutView";
 import { OpenChatRoomResponseDto } from "@/types/chat";
 import Skeleton from "@/components/common/Skeleton";
 import CapsuleButton from "@/components/common/CapsuleButton";
@@ -352,13 +353,13 @@ const MobileChatListPage = memo(function MobileChatListPage() {
   }, [isSelectionMode, selectedIds.length]);
 
   useHeader({
-    title: headerTitle,
-    subHeader: isSelectionMode ? null : subHeader,
-    floatingSubHeader: true,
-    hasback: isSelectionMode,
-    onBack: isSelectionMode ? handleExitSelectionMode : undefined,
-    menuItems: menuItems,
-    rightArea: headerRight,
+    title: isLoggedIn ? headerTitle : "채팅",
+    subHeader: !isLoggedIn || isSelectionMode ? undefined : subHeader,
+    floatingSubHeader: isLoggedIn,
+    hasback: isLoggedIn && isSelectionMode,
+    onBack: isLoggedIn && isSelectionMode ? handleExitSelectionMode : undefined,
+    menuItems: isLoggedIn ? menuItems : undefined,
+    rightArea: isLoggedIn ? headerRight : undefined,
     rightAreaNotCircle: true,
   });
 
@@ -477,6 +478,29 @@ const MobileChatListPage = memo(function MobileChatListPage() {
     if (selectedCategory === "친구") return "친구 추가";
     return "오픈채팅 만들기";
   }, [selectedCategory]);
+
+  if (!isLoggedIn) {
+    return (
+      <>
+        <ChatLoggedOutView
+          onLoginClick={() =>
+            navigate(
+              `${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.CHAT.LIST)}`,
+            )
+          }
+          onRoomClick={(room) => {
+            setSelectedRoomForPreview(room);
+            setIsPreviewModalOpen(true);
+          }}
+        />
+        <OpenChatPreviewModal
+          isOpen={isPreviewModalOpen}
+          onOpenChange={setIsPreviewModalOpen}
+          room={selectedRoomForPreview}
+        />
+      </>
+    );
+  }
 
   return (
     <Viewport>
