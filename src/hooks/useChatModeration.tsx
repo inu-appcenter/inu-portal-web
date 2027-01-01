@@ -40,7 +40,16 @@ export interface ChatModeration {
   sheets: ReactNode;
 }
 
-export default function useChatModeration(): ChatModeration {
+export interface ChatModerationOptions {
+  canNotice?: boolean;
+  onReaction?: (target: ChatModerationTarget, emoji: string) => void;
+  onReply?: (target: ChatModerationTarget) => void;
+  onNotice?: (target: ChatModerationTarget) => void;
+}
+
+export default function useChatModeration(
+  options?: ChatModerationOptions,
+): ChatModeration {
   const queryClient = useQueryClient();
   const [sheetTarget, setSheetTarget] = useState<ChatModerationTarget | null>(
     null,
@@ -125,6 +134,22 @@ export default function useChatModeration(): ChatModeration {
           senderNickname={sheetTarget?.senderNickname ?? ""}
           isMine={sheetTarget?.isMine ?? false}
           content={sheetTarget?.content ?? ""}
+          canNotice={Boolean(options?.canNotice)}
+          onReaction={
+            options?.onReaction && sheetTarget
+              ? (emoji) => options.onReaction?.(sheetTarget, emoji)
+              : undefined
+          }
+          onReply={
+            options?.onReply && sheetTarget
+              ? () => options.onReply?.(sheetTarget)
+              : undefined
+          }
+          onNotice={
+            options?.onNotice && sheetTarget
+              ? () => options.onNotice?.(sheetTarget)
+              : undefined
+          }
           onHide={() => {
             if (sheetTarget) hideMessage(sheetTarget.messageId);
           }}
@@ -170,7 +195,7 @@ export default function useChatModeration(): ChatModeration {
         />
       </>
     ),
-    [sheetTarget, reportTarget, blockTarget, isBlocking, hideMessage, handleBlock],
+    [sheetTarget, reportTarget, blockTarget, isBlocking, hideMessage, handleBlock, options],
   );
 
   return { filterHidden, openFor, openRoomReport, sheets };

@@ -42,6 +42,25 @@ export interface TimetableShareExtraData {
   topFreeTimes: TimetableShareTimeSlot[];
 }
 
+export interface ChatReplyPreview {
+  messageId: string;
+  senderNickname: string;
+  content: string;
+}
+
+export interface ChatReactionSummary {
+  emoji: string;
+  count: number;
+  reactedByMe: boolean;
+}
+
+export interface ChatPinnedNotice {
+  messageId: string;
+  content: string;
+  senderNickname: string;
+  pinnedAt?: string | null;
+}
+
 /**
  * 채팅 메시지
  */
@@ -63,6 +82,8 @@ export interface ChatMessage {
   unreadCount: number;
   messageType?: MessageType;
   extraData?: string | null;
+  replyTo?: ChatReplyPreview | null;
+  reactions?: ChatReactionSummary[];
   createDate: string; // ISO 8601 날짜 문자열
 }
 
@@ -89,6 +110,7 @@ export interface ChatRoom {
   thumbnailUrl: string | null;
   description: string | null;
   friendAlias: string | null;
+  pinnedNotice?: ChatPinnedNotice | null;
 }
 
 /**

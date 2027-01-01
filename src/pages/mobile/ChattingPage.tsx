@@ -4,7 +4,7 @@ import { useParams, useNavigate, useSearchParams } from "react-router-dom"; // u
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useChat } from "@/hooks/useChat";
 import { compareMessageIds } from "@/hooks/chat/messageSync";
-import { Loader2, ArrowDown } from "lucide-react";
+import { Loader2, ArrowDown, X } from "lucide-react";
 import Icon from "@/components/common/Icon";
 import { useHeader } from "@/context/HeaderContext";
 import { useVisualViewport } from "@/hooks/useVisualViewport";
@@ -18,8 +18,9 @@ import { usePollEntryEnabled } from "@/hooks/usePollAuth";
 import ChatItemBot from "@/components/mobile/chat/ChatItemBot";
 import ChatSlashCommandPopup from "@/components/mobile/chat/ChatSlashCommandPopup";
 import ChatPlusMenu from "@/components/mobile/chat/ChatPlusMenu";
+import ChatNoticeBanner from "@/components/mobile/chat/ChatNoticeBanner";
 import { torchAiLogo as TorchAiLogo } from "@/resources/assets/illustrations/ai";
-import { ChatMessage } from "@/types/chat";
+import { ChatMessage, ChatReactionSummary } from "@/types/chat";
 import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
 import {
   buildProfanityAlertMessage,
@@ -36,7 +37,13 @@ import { isWithdrawnNickname } from "@/utils/withdrawnMember";
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
-import { updateChatRoomTitle, getChatRoomMembers } from "@/apis/chat";
+import {
+  updateChatRoomTitle,
+  getChatRoomMembers,
+  pinChatRoomNotice,
+  clearChatRoomNotice,
+  toggleChatMessageReaction,
+} from "@/apis/chat";
 import useUserStore from "@/stores/useUserStore";
 import { ROUTES } from "@/constants/routes";
 import Modal from "@/components/common/Modal";
@@ -158,9 +165,125 @@ export default function ChattingPage() {
     refreshRoom,
   } = useChat(roomId ?? "");
 
-  // 채팅 메시지 신고/차단/숨기기 (App Store 가이드라인 1.2 — UGC).
-  // 메시지를 길게 누르면 시트가 열린다.
-  const chatModeration = useChatModeration();
+  const [replyTarget, setReplyTarget] = useState<{
+    messageId: string;
+    senderNickname: string;
+    content: string;
+  } | null>(null);
+  const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(
+    null,
+  );
+
+  const isAdminUser = Boolean(
+    userInfo?.role?.includes("ADMIN") || userInfo?.role?.includes("ROLE_ADMIN"),
+  );
+  const canManageNotice = Boolean(
+    roomInfo &&
+      (roomInfo.type === "PERSONAL" || roomInfo.owner || isAdminUser),
+  );
+
+  const handleToggleReaction = React.useCallback(
+    async (messageId: string, emoji: string) => {
+      if (!roomId || !messageId) return;
+      // 낙관적 업데이트: 1인당 여러 이모지 중복 선택 허용 (해당 이모지만 토글)
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.messageId !== messageId) return m;
+          const current = m.reactions ? [...m.reactions] : [];
+          const idx = current.findIndex((r) => r.emoji === emoji);
+          let next: ChatReactionSummary[];
+          if (idx === -1) {
+            next = [...current, { emoji, count: 1, reactedByMe: true }];
+          } else if (current[idx].reactedByMe) {
+            const newCount = current[idx].count - 1;
+            next =
+              newCount <= 0
+                ? current.filter((_, i) => i !== idx)
+                : current.map((r, i) =>
+                    i === idx ? { ...r, count: newCount, reactedByMe: false } : r,
+                  );
+          } else {
+            next = current.map((r, i) =>
+              i === idx ? { ...r, count: r.count + 1, reactedByMe: true } : r,
+            );
+          }
+          return { ...m, reactions: next };
+        }),
+      );
+      try {
+        const res = await toggleChatMessageReaction(roomId, messageId, emoji);
+        const serverReactions = res?.data;
+        if (Array.isArray(serverReactions)) {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.messageId === messageId ? { ...m, reactions: serverReactions } : m,
+            ),
+          );
+        }
+      } catch (err) {
+        console.error("리액션 처리 실패:", err);
+        refreshRoom();
+      }
+    },
+    [roomId, setMessages, refreshRoom],
+  );
+
+  const handlePinNotice = React.useCallback(
+    async (messageId: string) => {
+      if (!roomId || !messageId) return;
+      try {
+        await pinChatRoomNotice(roomId, messageId);
+        refreshRoom();
+      } catch (err: any) {
+        alert(err?.response?.data?.msg || "공지 등록에 실패했어요.");
+      }
+    },
+    [roomId, refreshRoom],
+  );
+
+  const handleClearNotice = React.useCallback(async () => {
+    if (!roomId) return;
+    try {
+      await clearChatRoomNotice(roomId);
+      refreshRoom();
+    } catch (err: any) {
+      alert(err?.response?.data?.msg || "공지 해제에 실패했어요.");
+    }
+  }, [roomId, refreshRoom]);
+
+  const handleScrollToMessage = React.useCallback((targetMessageId: string) => {
+    const el = document.querySelector<HTMLElement>(
+      `[data-message-id="${targetMessageId}"]`,
+    );
+    if (!el) {
+      alert("이전 대화에 있어 바로 이동할 수 없어요.");
+      return;
+    }
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedMessageId(targetMessageId);
+    setTimeout(() => {
+      setHighlightedMessageId((cur) => (cur === targetMessageId ? null : cur));
+    }, 1200);
+  }, []);
+
+  // 채팅 메시지 신고/차단/숨기기 + 답장/공지/이모지 리액션
+  const chatModeration = useChatModeration({
+    canNotice: canManageNotice,
+    onReaction: (target, emoji) => {
+      void handleToggleReaction(target.messageId, emoji);
+    },
+    onReply: (target) => {
+      setReplyTarget({
+        messageId: target.messageId,
+        senderNickname: target.senderNickname,
+        content: target.content?.trim() || "사진",
+      });
+      setTimeout(() => inputRef.current?.focus(), 50);
+    },
+    onNotice: (target) => {
+      void handlePinNotice(target.messageId);
+    },
+  });
 
   const handleMessageLongPress = React.useCallback(
     (message: ChatMessage, isMine: boolean) => {
@@ -620,8 +743,17 @@ export default function ChattingPage() {
       setIsChatbuliMode(false);
       setIsSlashPopupOpen(false);
     } else {
-      sendMessage(trimmed, roomInfo.anonymous);
+      sendMessage(
+        trimmed,
+        roomInfo.anonymous,
+        [],
+        undefined,
+        undefined,
+        undefined,
+        replyTarget?.messageId ?? null,
+      );
       setInputValue("");
+      setReplyTarget(null);
     }
 
     if (inputRef.current) inputRef.current.style.height = "auto";
@@ -820,6 +952,12 @@ export default function ChattingPage() {
 
   return (
     <ChatPageWrapper>
+      <ChatNoticeBanner
+        roomId={roomId ?? ""}
+        notice={roomInfo?.pinnedNotice}
+        canManageNotice={canManageNotice}
+        onClearNotice={() => void handleClearNotice()}
+      />
       <ChattingWrapper ref={scrollRef}>
         {/* [우아한 프리뷰 우선 배치] column-reverse 특성 상 맨 위에 선언해야 시각적 최하단(최신)에 배치됩니다. */}
         {uploadingImages.map((upload) => (
@@ -922,6 +1060,9 @@ export default function ChattingPage() {
                   members={members}
                   onLongPress={() => handleMessageLongPress(msg, true)}
                   hasTail={showName}
+                  isHighlighted={highlightedMessageId === msg.messageId}
+                  onReplyClick={handleScrollToMessage}
+                  onReactionClick={handleToggleReaction}
                 />
               ) : (
                 <ChatItemOtherPerson
@@ -933,6 +1074,9 @@ export default function ChattingPage() {
                   members={members}
                   onLongPress={() => handleMessageLongPress(msg, false)}
                   onSenderClick={handleOpenProfileFromImage}
+                  isHighlighted={highlightedMessageId === msg.messageId}
+                  onReplyClick={handleScrollToMessage}
+                  onReactionClick={handleToggleReaction}
                 />
               )}
               {showDateLine && (
@@ -962,6 +1106,22 @@ export default function ChattingPage() {
       <BottomGradient />
 
       <FloatingInputContainer>
+        {replyTarget && (
+          <ReplyPreviewBar>
+            <ReplyPreviewText>
+              <strong>{replyTarget.senderNickname}님에게 답장</strong>
+              <span>{replyTarget.content}</span>
+            </ReplyPreviewText>
+            <ReplyCancelButton
+              type="button"
+              onClick={() => setReplyTarget(null)}
+              aria-label="답장 취소"
+            >
+              <X size={16} color="var(--text-tertiary)" />
+            </ReplyCancelButton>
+          </ReplyPreviewBar>
+        )}
+
         {isChatbuliMode && (
           <ChatbuliGuideBanner>
             <span className="guide-icon">💡</span>
@@ -1702,6 +1862,9 @@ const ChatItemOtherPerson = ({
   members,
   onLongPress,
   onSenderClick,
+  isHighlighted = false,
+  onReplyClick,
+  onReactionClick,
 }: {
   message: ChatMessage;
   onImageClick: (
@@ -1716,6 +1879,9 @@ const ChatItemOtherPerson = ({
   members: ChatRoomMemberResponseDto[];
   onLongPress: () => void;
   onSenderClick: (chatRoomMemberId: number) => void;
+  isHighlighted?: boolean;
+  onReplyClick?: (messageId: string) => void;
+  onReactionClick?: (messageId: string, emoji: string) => void;
 }) => {
   const longPress = useLongPress(onLongPress);
   const matched = members.find(
@@ -1758,7 +1924,14 @@ const ChatItemOtherPerson = ({
     (message.extraData && message.extraData.includes("topFreeTimes"));
 
   return (
-    <MessageContainer>
+    <MessageContainer
+      data-message-id={message.messageId}
+      style={
+        isHighlighted
+          ? { background: "rgba(37, 99, 235, 0.08)", borderRadius: "12px" }
+          : undefined
+      }
+    >
       {showName ? (
         <ProfileImage
           src={resolvedProfileImageUrl}
@@ -1818,6 +1991,19 @@ const ChatItemOtherPerson = ({
                 )}
                 {message.content && (
                   <Bubble $isMe={false} $hasTail={showName}>
+                    {message.replyTo && (
+                      <ReplyQuote
+                        type="button"
+                        $isMe={false}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onReplyClick?.(message.replyTo!.messageId);
+                        }}
+                      >
+                        <strong>{message.replyTo.senderNickname}</strong>
+                        <span>{message.replyTo.content || "사진"}</span>
+                      </ReplyQuote>
+                    )}
                     {message.messageType === "BOT_QUESTION" && (
                       <BotQuestionTag>
                         <img src={TorchAiLogo} alt="챗불이" width={17} height={17} />
@@ -1828,6 +2014,24 @@ const ChatItemOtherPerson = ({
                   </Bubble>
                 )}
               </>
+            )}
+            {message.reactions && message.reactions.length > 0 && (
+              <ReactionRow $align="flex-start">
+                {message.reactions.map((r) => (
+                  <ReactionChip
+                    key={r.emoji}
+                    type="button"
+                    $active={r.reactedByMe}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onReactionClick?.(message.messageId, r.emoji);
+                    }}
+                  >
+                    <span>{r.emoji}</span>
+                    <span>{r.count}</span>
+                  </ReactionChip>
+                ))}
+              </ReactionRow>
             )}
           </div>
           {(message.unreadCount > 0 || showTime) && (
@@ -1851,6 +2055,9 @@ const ChatItemMy = ({
   members,
   onLongPress,
   hasTail = true,
+  isHighlighted = false,
+  onReplyClick,
+  onReactionClick,
 }: {
   message: ChatMessage;
   onImageClick: (
@@ -1863,6 +2070,9 @@ const ChatItemMy = ({
   members: ChatRoomMemberResponseDto[];
   onLongPress: () => void;
   hasTail?: boolean;
+  isHighlighted?: boolean;
+  onReplyClick?: (messageId: string) => void;
+  onReactionClick?: (messageId: string, emoji: string) => void;
 }) => {
   const longPress = useLongPress(onLongPress);
   const getDisplayName = () => {
@@ -1892,7 +2102,14 @@ const ChatItemMy = ({
     (message.extraData && message.extraData.includes("topFreeTimes"));
 
   return (
-    <MyMessageContainer>
+    <MyMessageContainer
+      data-message-id={message.messageId}
+      style={
+        isHighlighted
+          ? { background: "rgba(37, 99, 235, 0.08)", borderRadius: "12px" }
+          : undefined
+      }
+    >
       <MyMessageContent>
         <MessageBubble {...longPress}>
           {(message.unreadCount > 0 || showTime) && (
@@ -1937,6 +2154,19 @@ const ChatItemMy = ({
                 )}
                 {message.content && (
                   <Bubble $isMe={true} $hasTail={hasTail}>
+                    {message.replyTo && (
+                      <ReplyQuote
+                        type="button"
+                        $isMe={true}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onReplyClick?.(message.replyTo!.messageId);
+                        }}
+                      >
+                        <strong>{message.replyTo.senderNickname}</strong>
+                        <span>{message.replyTo.content || "사진"}</span>
+                      </ReplyQuote>
+                    )}
                     {message.messageType === "BOT_QUESTION" && (
                       <BotQuestionTag>
                         <img src={TorchAiLogo} alt="챗불이" width={17} height={17} />
@@ -1948,12 +2178,139 @@ const ChatItemMy = ({
                 )}
               </>
             )}
+            {message.reactions && message.reactions.length > 0 && (
+              <ReactionRow $align="flex-end">
+                {message.reactions.map((r) => (
+                  <ReactionChip
+                    key={r.emoji}
+                    type="button"
+                    $active={r.reactedByMe}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onReactionClick?.(message.messageId, r.emoji);
+                    }}
+                  >
+                    <span>{r.emoji}</span>
+                    <span>{r.count}</span>
+                  </ReactionChip>
+                ))}
+              </ReactionRow>
+            )}
           </div>
         </MessageBubble>
       </MyMessageContent>
     </MyMessageContainer>
   );
 };
+
+const ReplyPreviewBar = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  box-sizing: border-box;
+`;
+
+const ReplyPreviewText = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+
+  strong {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--interactive-primary);
+  }
+
+  span {
+    font-size: 12px;
+    color: var(--text-tertiary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+const ReplyCancelButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+`;
+
+const ReplyQuote = styled.button<{ $isMe: boolean }>`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  margin: 0 0 6px;
+  padding: 0 0 5px 8px;
+  border: none;
+  border-left: 2px solid
+    ${({ $isMe }) =>
+      $isMe ? "rgba(255, 255, 255, 0.55)" : "var(--border-default)"};
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+
+  strong {
+    font-size: 11px;
+    font-weight: 600;
+    color: ${({ $isMe }) =>
+      $isMe ? "rgba(255, 255, 255, 0.9)" : "var(--text-secondary)"};
+  }
+
+  span {
+    font-size: 12px;
+    color: ${({ $isMe }) =>
+      $isMe ? "rgba(255, 255, 255, 0.78)" : "var(--text-tertiary)"};
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+`;
+
+const ReactionRow = styled.div<{ $align: "flex-start" | "flex-end" }>`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: ${({ $align }) => $align};
+  gap: 4px;
+  margin-top: 4px;
+`;
+
+const ReactionChip = styled.button<{ $active: boolean }>`
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid
+    ${({ $active }) =>
+      $active ? "var(--interactive-primary)" : "var(--border-default)"};
+  background: ${({ $active }) =>
+    $active ? "rgba(37, 99, 235, 0.1)" : "var(--bg-base)"};
+  color: ${({ $active }) =>
+    $active ? "var(--interactive-primary)" : "var(--text-secondary)"};
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+`;
 
 const TimeArea = styled.div`
   display: flex;
