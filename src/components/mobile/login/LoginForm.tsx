@@ -21,6 +21,7 @@ import { getMemberIdFromToken } from "@/utils/token";
 import { safeLocalStorage } from "@/utils/safeStorage";
 import { loginMascotFace } from "@/resources/assets/illustrations/login";
 import FreshmanAuthModal from "@/components/mobile/login/FreshmanAuthModal";
+import FreshmanAppInstallPrompt from "@/components/mobile/login/FreshmanAppInstallPrompt";
 import { getAcademicYear } from "@/utils/academicYear";
 
 function getRedirectPath(search: string) {
@@ -38,6 +39,7 @@ export default function LoginForm() {
   const [studentId, setStudentId] = useState("");
   const [password, setPassword] = useState("");
   const [isFreshmanModalOpen, setIsFreshmanModalOpen] = useState(false);
+  const [isInstallPromptOpen, setIsInstallPromptOpen] = useState(false);
   const { setTokenInfo } = useUserStore();
   const navigate = useNavigate();
   const location = useLocation();
@@ -46,6 +48,20 @@ export default function LoginForm() {
   useEffect(() => {
     mountedAtRef.current = Date.now();
   }, []);
+
+  // 앱이 설치된 기기에서 QR(`/app-download?from=freshman`)로 넘어온 경우 신입생 시트를 자동 오픈한다.
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get("freshman") !== "1") return;
+    if (!isMobileAppEnvironment()) return;
+
+    setIsFreshmanModalOpen(true);
+    params.delete("freshman");
+    const nextSearch = params.toString();
+    navigate(nextSearch ? `${ROUTES.LOGIN}?${nextSearch}` : ROUTES.LOGIN, {
+      replace: true,
+    });
+  }, [location.search, navigate]);
 
   const isActive = studentId.trim() !== "" && password.trim() !== "";
 
@@ -191,7 +207,13 @@ export default function LoginForm() {
 
         <FreshmanLinkButton
           type="button"
-          onClick={() => setIsFreshmanModalOpen(true)}
+          onClick={() => {
+            if (isMobileAppEnvironment()) {
+              setIsFreshmanModalOpen(true);
+            } else {
+              setIsInstallPromptOpen(true);
+            }
+          }}
         >
           {`${getAcademicYear()}학년도 신입생이신가요?`}
         </FreshmanLinkButton>
@@ -203,6 +225,10 @@ export default function LoginForm() {
       <FreshmanAuthModal
         isOpen={isFreshmanModalOpen}
         onClose={() => setIsFreshmanModalOpen(false)}
+      />
+      <FreshmanAppInstallPrompt
+        isOpen={isInstallPromptOpen}
+        onClose={() => setIsInstallPromptOpen(false)}
       />
     </FormWrapper>
   );

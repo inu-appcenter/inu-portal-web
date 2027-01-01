@@ -1,12 +1,10 @@
 import styled from "styled-components";
 import { isAndroidOfficial } from "@/utils/appBridgeAdapter";
+import { APP_STORE_URL, PLAY_STORE_URL } from "@/utils/appStoreLinks";
 
 interface AppUpdateModalProps {
   onUpdate?: () => void;
 }
-
-const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=inu.appcenter.intip_android";
-const APP_STORE_URL = "https://apps.apple.com/app/id6740070975?l=ko";
 
 export default function AppUpdateModal({ onUpdate }: AppUpdateModalProps) {
   const handleUpdate = () => {
