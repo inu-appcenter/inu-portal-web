@@ -98,6 +98,7 @@ export default function MemberListDrawer({
     onSuccess: () => {
       alert("채팅방에서 나갔습니다.");
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
       queryClient.invalidateQueries({ queryKey: ["unreadTotalCount"] });
       onOpenChange(false);
       navigate("/chat/list", { replace: true });
@@ -112,6 +113,7 @@ export default function MemberListDrawer({
     onSuccess: () => {
       alert("채팅방이 폐쇄되었습니다.");
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
       queryClient.invalidateQueries({ queryKey: ["unreadTotalCount"] });
       onOpenChange(false);
       navigate("/chat/list", { replace: true });
@@ -401,8 +403,13 @@ export default function MemberListDrawer({
               <br />
               나간 후에는 이전 대화 내용을 볼 수 없습니다.
               {roomInfo?.type === "OPEN" &&
-                !(roomInfo?.official ?? roomInfo?.isOfficial) &&
-                (members.length <= 1 ? (
+                ((roomInfo?.official ?? roomInfo?.isOfficial) ? (
+                  <>
+                    <br />
+                    나가면 자동으로 다시 초대되지 않아요. 나중에 다시 들어오고
+                    싶으면 오픈채팅방 둘러보기에서 언제든 들어올 수 있어요.
+                  </>
+                ) : members.length <= 1 ? (
                   <>
                     <br />
                     마지막 참여자가 나가면 채팅방이 자동으로 닫혀요.
