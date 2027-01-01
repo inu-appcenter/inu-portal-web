@@ -41,8 +41,8 @@ import { useFriendCompareExposure } from "@/hooks/useFriendCompareExposure";
 
 const MobileChatListPage = memo(function MobileChatListPage() {
   const navigate = useNavigate();
-  const { userInfo } = useUserStore();
-  const isLoggedIn = userInfo.id !== 0;
+  const { userInfo, tokenInfo } = useUserStore();
+  const isLoggedIn = Boolean(tokenInfo.accessToken) || userInfo.id !== 0;
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const selectedCategory = params.get("category") || "개인";
@@ -546,7 +546,7 @@ const MobileChatListPage = memo(function MobileChatListPage() {
                 </NotificationWarningBanner>
               }
             />
-            {isLoggedIn && !userInfo.chatPushEnabled && (
+            {isLoggedIn && userInfo.id !== 0 && !userInfo.chatPushEnabled && (
               <TitleContentArea
                 description={
                   <NotificationWarningBanner>
