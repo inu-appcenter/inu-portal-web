@@ -50,10 +50,12 @@ export default function ChatLoggedOutView({
                 [1, 2, 3].map((item, idx) => (
                   <React.Fragment key={item}>
                     <SkeletonRow>
-                      <Skeleton width="56px" height="56px" circle={false} />
+                      <SkeletonAvatarSlot>
+                        <Skeleton width="48px" height="48px" circle={false} />
+                      </SkeletonAvatarSlot>
                       <SkeletonText>
-                        <Skeleton width="60%" height="18px" />
-                        <Skeleton width="42%" height="14px" />
+                        <Skeleton width="45%" height="18px" />
+                        <Skeleton width="35%" height="14px" />
                       </SkeletonText>
                     </SkeletonRow>
                     {idx < 2 && <Divider margin="0" />}
@@ -162,10 +164,19 @@ const ListWrapper = styled.div`
 const SkeletonRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 4px;
   width: 100%;
-  padding: 12px 20px;
+  padding: 0 16px 0 0;
   box-sizing: border-box;
+`;
+
+const SkeletonAvatarSlot = styled.div`
+  width: 74px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 `;
 
 const SkeletonText = styled.div`
@@ -173,4 +184,5 @@ const SkeletonText = styled.div`
   display: flex;
   flex-direction: column;
   gap: 8px;
+  padding: 12px 0;
 `;

@@ -99,7 +99,15 @@ export default function RootLayout() {
     }
 
     if (location.pathname === ROUTES.LOGIN) {
-      navigate(ROUTES.HOME);
+      const redirect = new URLSearchParams(location.search).get("redirect");
+      const safeRedirect =
+        redirect &&
+        redirect.startsWith("/") &&
+        !redirect.startsWith("//") &&
+        redirect !== ROUTES.LOGIN
+          ? redirect
+          : ROUTES.HOME;
+      navigate(safeRedirect, { replace: true });
       return;
     }
 

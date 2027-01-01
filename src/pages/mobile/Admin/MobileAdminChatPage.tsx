@@ -72,7 +72,12 @@ const MobileAdminChatPage = () => {
     useState<ChatIdentityMode>("REAL_NAME");
   const [isBusy, setIsBusy] = useState(false);
 
-  const { data: roomsRes, isLoading: isRoomsLoading } = useQuery({
+  const {
+    data: roomsRes,
+    isLoading: isRoomsLoading,
+    isError: isRoomsError,
+    refetch: refetchRooms,
+  } = useQuery({
     queryKey: ["adminOfficialChatRooms"],
     queryFn: getAdminOfficialChatRooms,
   });
@@ -397,6 +402,13 @@ const MobileAdminChatPage = () => {
         <Box>
           {isRoomsLoading ? (
             <EmptyText>불러오는 중이에요...</EmptyText>
+          ) : isRoomsError ? (
+            <EmptyText>
+              채팅방 목록을 불러오지 못했어요.{" "}
+              <SmallButton type="button" onClick={() => void refetchRooms()}>
+                다시 시도
+              </SmallButton>
+            </EmptyText>
           ) : rooms.length === 0 ? (
             <EmptyText>등록된 공식·이벤트 채팅방이 없어요.</EmptyText>
           ) : (
@@ -481,6 +493,8 @@ const Form = styled.div`
   flex-direction: column;
   gap: 14px;
   padding: 8px;
+  width: 100%;
+  box-sizing: border-box;
 `;
 
 const InlineRow = styled.div`
@@ -503,23 +517,45 @@ const Label = styled.label`
 `;
 
 const Input = styled.input`
-  padding: 10px 12px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
   border-radius: 10px;
   border: 1px solid var(--border-default);
   background: var(--bg-base);
   color: var(--text-primary);
   font-size: 14px;
+  line-height: 1.4;
   outline: none;
 `;
 
 const Select = styled.select`
-  padding: 10px 12px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  height: 42px;
+  padding: 0 32px 0 12px;
   border-radius: 10px;
   border: 1px solid var(--border-default);
-  background: var(--bg-base);
+  background-color: var(--bg-base);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 16px 16px;
+  appearance: none;
+  -webkit-appearance: none;
   color: var(--text-primary);
   font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
   outline: none;
+  cursor: pointer;
+
+  &::picker-icon {
+    display: none;
+  }
 `;
 
 const ToggleRow = styled.div`
@@ -539,8 +575,12 @@ const ToggleLabel = styled.label`
 
 const ButtonGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
+
+  @media (max-width: 520px) {
+    grid-template-columns: 1fr;
+  }
 `;
 
 const PrimaryButton = styled.button`
@@ -578,7 +618,8 @@ const SecondaryButton = styled.button`
 const RoomList = styled.div`
   display: flex;
   flex-direction: column;
-  divide-y: 1px solid var(--border-default);
+  width: 100%;
+  box-sizing: border-box;
 `;
 
 const RoomRow = styled.div`

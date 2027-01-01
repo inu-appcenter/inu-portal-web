@@ -82,7 +82,8 @@ export interface ChatRoom {
   anonymous: boolean;
   identityMode?: ChatIdentityMode;
   owner: boolean;
-  isOfficial: boolean;
+  official?: boolean;
+  isOfficial?: boolean;
   pushEnabled: boolean;
   thumbnailUrl: string | null;
   description: string | null;

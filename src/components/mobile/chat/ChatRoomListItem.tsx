@@ -8,6 +8,7 @@ import {
 } from "@/utils/userInfo";
 import { formatTimeAgo } from "@/utils/date";
 import Ripple from "@/components/common/Ripple";
+import OpenChatThumbnail from "@/components/mobile/chat/OpenChatThumbnail";
 
 const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
   ANONYMOUS: "익명",
@@ -51,7 +52,14 @@ export default function ChatRoomListItem({
       <Ripple />
       <InnerContent>
         <ProfileContainer>
-          {isGroupChat ? (
+          {room.type === "OPEN" ? (
+            <OpenChatThumbnail
+              roomId={room.roomId}
+              thumbnailUrl={room.thumbnailUrl}
+              size={48}
+              borderRadius={14}
+            />
+          ) : isGroupChat ? (
             <AvatarStackArea>
               {isThreeParticipants
                 ? [0, 1, 2].map((idx) => {
@@ -171,7 +179,8 @@ const InnerContent = styled.div`
 const ItemWrapper = styled.div`
   display: flex;
   box-sizing: border-box;
-  padding: 0 12px 0 0;
+  padding: 0 16px 0 0;
+  min-height: 72px;
   cursor: pointer;
   width: 100%;
   position: relative;
@@ -356,22 +365,24 @@ const ParticipantCountBadge = styled.div`
 `;
 
 const IdentityTag = styled.span`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--text-secondary);
   background: var(--bg-muted);
-  padding: 1px 5px;
-  border-radius: 5px;
+  padding: 2px 6px;
+  border-radius: 6px;
   flex-shrink: 0;
 `;
 
 const OpenTag = styled.span`
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--interactive-primary);
   background: rgb(240, 238, 255);
-  padding: 1px 4px;
-  border-radius: 4px;
+  padding: 2px 6px;
+  border-radius: 6px;
   flex-shrink: 0;
 `;
 
