@@ -24,6 +24,7 @@ export interface AdminOfficialChatRoomDto {
   currentParticipants: number;
   targetType: AutoJoinTargetType;
   targetValue: string | null;
+  targetAdmissionYear?: string | null;
   autoJoinEnabled: boolean;
   discoverable: boolean;
   startsAt: string | null;
@@ -38,6 +39,7 @@ export interface CreateAdminOfficialChatRoomRequest {
   identityMode: ChatIdentityMode;
   targetType: AutoJoinTargetType;
   targetValue?: string;
+  targetAdmissionYear?: string;
   autoJoinEnabled: boolean;
   discoverable: boolean;
 }
@@ -47,6 +49,30 @@ export interface CreateAdminPresetChatRoomsRequest {
   admissionYear?: number;
   identityMode?: ChatIdentityMode;
   maxCapacity?: number;
+  titleTemplate?: string;
+  descriptionTemplate?: string;
+  selectedTargetValues?: string[];
+  autoJoinEnabled?: boolean;
+  discoverable?: boolean;
+}
+
+export interface PreviewAdminEligibleCountRequest {
+  targetType: AutoJoinTargetType;
+  targetValue?: string;
+  targetAdmissionYear?: string;
+}
+
+export interface PreviewAdminEligibleCountResponse {
+  eligibleCount: number;
+}
+
+export interface AdminChatPresetPreviewItem {
+  targetValue: string;
+  targetLabel: string;
+  title: string;
+  description: string;
+  eligibleCount: number;
+  alreadyExists: boolean;
 }
 
 export interface AdminChatSyncResult {
@@ -92,6 +118,24 @@ export const createAdminPresetChatRooms = async (
     "/api/admin/chat-rooms/presets",
     payload,
   );
+  return response.data;
+};
+
+export const previewAdminChatEligibleCount = async (
+  payload: PreviewAdminEligibleCountRequest,
+): Promise<ApiResponse<PreviewAdminEligibleCountResponse>> => {
+  const response = await tokenInstance.post<
+    ApiResponse<PreviewAdminEligibleCountResponse>
+  >("/api/admin/chat-rooms/preview-eligible-count", payload);
+  return response.data;
+};
+
+export const previewAdminPresetChatRooms = async (
+  payload: CreateAdminPresetChatRoomsRequest,
+): Promise<ApiResponse<AdminChatPresetPreviewItem[]>> => {
+  const response = await tokenInstance.post<
+    ApiResponse<AdminChatPresetPreviewItem[]>
+  >("/api/admin/chat-rooms/presets/preview", payload);
   return response.data;
 };
 
