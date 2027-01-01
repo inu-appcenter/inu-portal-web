@@ -48,3 +48,18 @@
 2. **`useCourseOfferings` 호출 시 `year`·`term` 필수 전달 및 단건 조회 시 `keyword` 필터 사용**
    - `useCourseOfferings`는 `year`와 `term` 중 하나라도 `undefined`이면 쿼리가 비활성화되어 빈 배열(`[]`)만 반환합니다.
    - 페이지당 50건 페이징 API이므로 특정 강의의 개설강좌(교수명, ID 등)를 찾을 때는 반드시 `{ keyword: courseTitle }` 필터를 함께 전달하세요.
+
+## UI 컴포넌트·토큰·시각 검증 불변 원칙
+
+1. **실제 토큰·공통 컴포넌트 우선 사용**
+   - 새 UI 구현 전 `src/styles/variables.css`의 실제 토큰(`--interactive-primary`, `--bg-brand`, `--border-brand`, `--text-brand`, `--border-default`, `--bg-subtle` 등)과 공통 컴포넌트(`BottomSheet`, `CapsuleButton`, `Box`, `Modal`, `Switch`, `Skeleton`)를 먼저 확인하고 재사용한다. 존재하지 않는 CSS 변수(`var(--primary)` 등)나 커스텀 시트/버튼을 임의로 만들지 않는다.
+
+2. **`Box`·`BottomSheet` 레이아웃 계약 준수**
+   - `Box`는 `align-items: flex-start`이므로 내부 직계 자식 행·배너에 반드시 `width: 100%; box-sizing: border-box;`를 주고, 배경색이 있는 자식을 포함할 때는 `Box`에 `overflow: hidden`을 지정한다.
+   - `BottomSheet`가 이미 좌우 `20px` 패딩과 하단 `calc(16px + SAFE_AREA.BOTTOM)`을 처리하므로 내부 컨텐츠에 중복 패딩을 넣지 않는다.
+
+3. **`Modal` 버튼 반응형 가로·세로 전환 규격**
+   - 기본 가로 50:50(`Secondary` 왼쪽 / `Primary` 오른쪽) + 공간 부족 시 세로 자동 전환(`Primary` 위 / `Secondary` 아래)을 위해 `flex-wrap: wrap-reverse`, `flex: 1 0 calc(50% - 6px)`, `min-width: max-content`(`min-width: 0` 금지), `white-space: nowrap`, 표준 좌우 패딩(`20px`)을 유지한다.
+
+4. **브라우저 검증 시 스크린샷 직접 확인**
+   - 브라우저 서브에이전트로 UI를 확인한 뒤에는 텍스트 보고만 믿지 말고 `BROWSER_HOST_FACTS`의 `latest_screenshot`을 `read_file`로 직접 열어 시각적으로 검수한 뒤 보고한다.
