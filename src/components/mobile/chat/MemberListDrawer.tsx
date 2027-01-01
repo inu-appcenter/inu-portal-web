@@ -2,7 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import styled, { keyframes } from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Crown } from "lucide-react";
+import { ChevronRight, Crown } from "lucide-react";
 import Icon from "@/components/common/Icon";
 import Modal from "@/components/common/Modal";
 import Switch from "@/components/common/Switch";
@@ -15,6 +15,8 @@ import {
 } from "@/apis/chat";
 import useUserStore from "@/stores/useUserStore";
 import UserProfileModal from "@/components/mobile/social/UserProfileModal";
+import EditChatModal from "@/components/mobile/chat/EditChatModal";
+import ChatRoomInfoModal from "@/components/mobile/chat/ChatRoomInfoModal";
 import { isWithdrawnNickname } from "@/utils/withdrawnMember";
 import { useState } from "react";
 import { ChatRoom, ChatRoomMemberResponseDto } from "@/types/chat";
@@ -81,6 +83,8 @@ export default function MemberListDrawer({
   >(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isRoomInfoModalOpen, setIsRoomInfoModalOpen] = useState(false);
 
   const { data: membersRes, isLoading } = useQuery({
     queryKey: ["chatMembers", roomId],
@@ -157,15 +161,36 @@ export default function MemberListDrawer({
           {/* Panel Header */}
           <PanelHeader>
             <TitleCol>
-              <RoomTitle>{roomTitle}</RoomTitle>
-              {onEditTitle && (
-                <HeaderIconButton
-                  onClick={onEditTitle}
-                  title="채팅방 이름 변경"
-                  aria-label="채팅방 이름 변경"
+              {roomInfo?.type === "OPEN" ? (
+                <RoomTitleButton
+                  type="button"
+                  onClick={() => setIsRoomInfoModalOpen(true)}
+                  aria-label="채팅방 정보 보기"
                 >
-                  <Icon name="edit-pencil-01" size={20} color="var(--gray-500)" />
-                </HeaderIconButton>
+                  <RoomTitle>{roomTitle}</RoomTitle>
+                  <ChevronRight
+                    size={18}
+                    color="var(--text-tertiary)"
+                    style={{ flexShrink: 0 }}
+                  />
+                </RoomTitleButton>
+              ) : (
+                <>
+                  <RoomTitle>{roomTitle}</RoomTitle>
+                  {onEditTitle && (
+                    <HeaderIconButton
+                      onClick={onEditTitle}
+                      title="채팅방 이름 변경"
+                      aria-label="채팅방 이름 변경"
+                    >
+                      <Icon
+                        name="edit-pencil-01"
+                        size={20}
+                        color="var(--gray-500)"
+                      />
+                    </HeaderIconButton>
+                  )}
+                </>
               )}
             </TitleCol>
             <HeaderIconButton
@@ -350,6 +375,21 @@ export default function MemberListDrawer({
               isOwner: roomInfo?.owner || isAdmin,
             }}
           />
+          <ChatRoomInfoModal
+            isOpen={isRoomInfoModalOpen}
+            onOpenChange={setIsRoomInfoModalOpen}
+            roomInfo={roomInfo}
+            participantCount={members.length}
+            canEdit={Boolean((roomInfo?.owner || isAdmin) && roomInfo?.type === "OPEN")}
+            onEditClick={() => setIsEditModalOpen(true)}
+          />
+          <EditChatModal
+            isOpen={isEditModalOpen}
+            onOpenChange={setIsEditModalOpen}
+            roomId={roomId}
+            initialData={roomInfo}
+            onUpdated={refreshRoom}
+          />
         </StyledContent>
         <Modal
           isOpen={isLeaveModalOpen}
@@ -457,6 +497,23 @@ const TitleCol = styled.div`
   gap: 4px;
   min-width: 0;
   flex: 1;
+`;
+
+const RoomTitleButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+
+  &:active {
+    opacity: 0.7;
+  }
 `;
 
 const RoomTitle = styled.h2`

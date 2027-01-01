@@ -84,6 +84,7 @@ export interface ChatRoom {
   owner: boolean;
   official?: boolean;
   isOfficial?: boolean;
+  joinClosed?: boolean;
   pushEnabled: boolean;
   thumbnailUrl: string | null;
   description: string | null;
@@ -106,6 +107,7 @@ export interface MyChatRoomResponseDto {
   participantProfileImageNumbers?: number[];
   owner: boolean;
   official: boolean;
+  joinClosed?: boolean;
   currentParticipants: number;
   friendAlias: string | null;
   pushEnabled: boolean;
@@ -125,6 +127,7 @@ export interface OpenChatRoomResponseDto {
   currentParticipants: number;
   createDate: string;
   official: boolean;
+  joinClosed?: boolean;
   anonymous: boolean;
   identityMode?: ChatIdentityMode;
   joined: boolean;
@@ -150,6 +153,7 @@ export interface UpdateChatRoomInfoRequest {
   title?: string;
   maxCapacity?: number;
   description?: string;
+  joinClosed?: boolean;
 }
 
 /**

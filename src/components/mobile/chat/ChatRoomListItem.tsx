@@ -137,6 +137,9 @@ export default function ChatRoomListItem({
               {room.type === "OPEN" && room.identityMode && (
                 <IdentityTag>{IDENTITY_MODE_LABEL[room.identityMode]}</IdentityTag>
               )}
+              {room.type === "OPEN" && room.joinClosed && (
+                <ClosedTag>마감</ClosedTag>
+              )}
               {room.currentParticipants > 1 && (
                 <ParticipantCountBadge>
                   <span className="count">{room.currentParticipants}</span>
@@ -373,6 +376,11 @@ const IdentityTag = styled.span`
   padding: 2px 6px;
   border-radius: 6px;
   flex-shrink: 0;
+`;
+
+const ClosedTag = styled(IdentityTag)`
+  color: var(--text-tertiary);
+  background: var(--bg-disabled);
 `;
 
 const OpenTag = styled.span`
