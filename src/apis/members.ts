@@ -1,3 +1,4 @@
+import type { ChatNotificationMode } from "@/utils/chatNotificationMode";
 import axiosInstance from "@/apis/axiosInstance";
 import tokenInstance from "@/apis/tokenInstance";
 import refreshInstance from "@/apis/refreshInstance";
@@ -232,6 +233,19 @@ export const patchChatPushSetting = async (): Promise<
   const response = await tokenInstance.patch<
     ApiResponse<{ chatPushEnabled: boolean }>
   >("/api/members/push-setting/chat");
+  return response.data;
+};
+
+/**
+ * 전체 채팅 알림 모드 변경 (NORMAL / SILENT / OFF)
+ */
+export const patchGlobalChatNotificationMode = async (
+  mode: ChatNotificationMode,
+): Promise<ApiResponse<ChatNotificationMode>> => {
+  const response = await tokenInstance.patch<ApiResponse<ChatNotificationMode>>(
+    "/api/members/push-setting/chat/mode",
+    { mode },
+  );
   return response.data;
 };
 

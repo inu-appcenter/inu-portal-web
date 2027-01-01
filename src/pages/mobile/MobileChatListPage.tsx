@@ -551,7 +551,9 @@ const MobileChatListPage = memo(function MobileChatListPage() {
                 </NotificationWarningBanner>
               }
             />
-            {isLoggedIn && userInfo.id !== 0 && !userInfo.chatPushEnabled && (
+            {isLoggedIn &&
+              userInfo.id !== 0 &&
+              userInfo.chatNotificationMode === "OFF" && (
               <TitleContentArea
                 description={
                   <NotificationWarningBanner>

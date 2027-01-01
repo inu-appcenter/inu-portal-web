@@ -1,3 +1,4 @@
+import type { ChatNotificationMode } from "@/utils/chatNotificationMode";
 import tokenInstance from "./tokenInstance";
 import {
   CreateChatRoomResponse,
@@ -279,6 +280,20 @@ export const patchRoomPushSetting = async (
   const response = await tokenInstance.patch<
     ApiResponse<{ pushEnabled: boolean }>
   >(`/api/chat-rooms/${roomId}/push-setting`);
+  return response.data;
+};
+
+/**
+ * 특정 채팅방 알림 모드 변경 (NORMAL / SILENT / OFF)
+ */
+export const patchRoomNotificationMode = async (
+  roomId: number | string,
+  mode: ChatNotificationMode,
+): Promise<ApiResponse<ChatNotificationMode>> => {
+  const response = await tokenInstance.patch<ApiResponse<ChatNotificationMode>>(
+    `/api/chat-rooms/${roomId}/notification-mode`,
+    { mode },
+  );
   return response.data;
 };
 

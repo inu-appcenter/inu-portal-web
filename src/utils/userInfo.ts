@@ -1,3 +1,4 @@
+import { resolveGlobalChatMode } from "@/utils/chatNotificationMode";
 import { UserInfo, UserInfoInput } from "@/types/members";
 import anonymousProfileImg from "@/resources/assets/illustrations/common/anonymous-profile.svg";
 import { torchAiLogo } from "@/resources/assets/illustrations/ai";
@@ -50,6 +51,7 @@ export const normalizeUserInfo = (userInfo?: UserInfoInput | null): UserInfo => 
     ),
     role: normalizeOptionalText(userInfo?.role),
     chatPushEnabled: !!userInfo?.chatPushEnabled,
+    chatNotificationMode: resolveGlobalChatMode(userInfo ?? undefined),
     nearbyVisibility: !!userInfo?.nearbyVisibility,
     realName: normalizeOptionalText(userInfo?.realName).trim(),
     needsRealName: !!userInfo?.needsRealName,

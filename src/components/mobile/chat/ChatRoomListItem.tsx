@@ -9,6 +9,7 @@ import {
 import { formatTimeAgo } from "@/utils/date";
 import Ripple from "@/components/common/Ripple";
 import OpenChatThumbnail from "@/components/mobile/chat/OpenChatThumbnail";
+import { resolveRoomChatMode } from "@/utils/chatNotificationMode";
 
 const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
   ANONYMOUS: "익명",
@@ -145,8 +146,17 @@ export default function ChatRoomListItem({
                   <span className="count">{room.currentParticipants}</span>
                 </ParticipantCountBadge>
               )}
-              {!room.pushEnabled && (
-                <BellOff size={14} color="var(--gray-500)" style={{ flexShrink: 0 }} />
+              {resolveRoomChatMode(room) !== "NORMAL" && (
+                <BellOff
+                  size={14}
+                  color="var(--gray-500)"
+                  style={{ flexShrink: 0 }}
+                  aria-label={
+                    resolveRoomChatMode(room) === "OFF"
+                      ? "알림 받지 않기"
+                      : "무음 알림"
+                  }
+                />
               )}
               {room.official && <OfficialTag>공식</OfficialTag>}
             </TitleArea>

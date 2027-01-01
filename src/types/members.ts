@@ -1,3 +1,5 @@
+import type { ChatNotificationMode } from "@/utils/chatNotificationMode";
+
 export interface TokenInfo {
   accessToken: string;
   accessTokenExpiredTime: string;
@@ -16,6 +18,7 @@ export interface UserInfoInput {
   fireId?: number | null;
   role?: string | null;
   chatPushEnabled?: boolean | null;
+  chatNotificationMode?: ChatNotificationMode | null;
   nearbyVisibility?: boolean | null;
   /** 실명(PRD v3.4 FR-090). 서버 반영 전에는 내려오지 않는다 */
   realName?: string | null;
@@ -45,6 +48,7 @@ export interface UserInfo {
   fireId: number;
   role: string; // "admin" | ""
   chatPushEnabled: boolean;
+  chatNotificationMode?: ChatNotificationMode;
   nearbyVisibility: boolean;
   /** 실명. 없으면 빈 문자열 */
   realName: string;
