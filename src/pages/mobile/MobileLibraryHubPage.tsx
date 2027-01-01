@@ -38,6 +38,7 @@ import {
   cancelLibrarySeatSessionBridge,
   cancelLocalWatchJobInApp,
   checkLibraryAccountLinked,
+  getDeadlineReminderSettingsFromApp,
   getLocalWatchJobsFromApp,
   isMobileAppEnvironment,
   type LocalWatchJob,
@@ -52,6 +53,7 @@ import SegmentedTabs, {
   type SegmentedTabOption,
 } from "@/components/common/SegmentedTabs";
 import WatchManageHeaderButton from "@/components/common/WatchManageHeaderButton";
+import DeadlineReminderOptInSheet from "@/components/mobile/reminders/DeadlineReminderOptInSheet";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { showToast } from "@/utils/toast";
@@ -127,6 +129,26 @@ export default function MobileLibraryHubPage() {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isLoadingMy, setIsLoadingMy] = useState<boolean>(false);
   const [isLinked, setIsLinked] = useState<boolean | null>(null);
+  const optInCheckedRef = useRef(false);
+  const [optInSheet, setOptInSheet] = useState<{
+    isOpen: boolean;
+    exactAlarmAllowed?: boolean;
+  }>({ isOpen: false });
+
+  useEffect(() => {
+    if (!isAppEnv || isLinked !== true) return;
+    if (optInCheckedRef.current) return;
+    optInCheckedRef.current = true;
+    void (async () => {
+      const res = await getDeadlineReminderSettingsFromApp().catch(() => null);
+      if (res?.success && res.data?.optInStatus === "unasked") {
+        setOptInSheet({
+          isOpen: true,
+          exactAlarmAllowed: res.data.exactAlarmAllowed,
+        });
+      }
+    })();
+  }, [isAppEnv, isLinked]);
   const [pendingAction, setPendingAction] = useState<string | null>(null);
 
   // 안내 모달 상태
@@ -1488,6 +1510,12 @@ export default function MobileLibraryHubPage() {
               }
             : undefined
         }
+      />
+
+      <DeadlineReminderOptInSheet
+        isOpen={optInSheet.isOpen}
+        exactAlarmAllowed={optInSheet.exactAlarmAllowed}
+        onClose={() => setOptInSheet((prev) => ({ ...prev, isOpen: false }))}
       />
     </PageContainer>
   );
