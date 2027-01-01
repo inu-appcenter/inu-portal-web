@@ -10,6 +10,11 @@ export type ChatRoomType = "PERSONAL" | "OPEN";
  */
 export type ChatRoomStatus = "ACTIVE" | "CLOSED";
 
+/**
+ * 채팅방 표시 정체성 모드
+ */
+export type ChatIdentityMode = "ANONYMOUS" | "NICKNAME" | "REAL_NAME";
+
 export type MessageType =
   | "TEXT"
   | "IMAGE"
@@ -75,6 +80,7 @@ export interface ChatRoom {
   myHash: string;
   messages: ChatMessage[];
   anonymous: boolean;
+  identityMode?: ChatIdentityMode;
   owner: boolean;
   isOfficial: boolean;
   pushEnabled: boolean;
@@ -90,6 +96,7 @@ export interface MyChatRoomResponseDto {
   roomId: number;
   title: string;
   type: ChatRoomType;
+  identityMode?: ChatIdentityMode;
   lastMessage: string;
   lastMessageTime: string; // ISO 8601
   unreadCount: number;
@@ -118,6 +125,7 @@ export interface OpenChatRoomResponseDto {
   createDate: string;
   official: boolean;
   anonymous: boolean;
+  identityMode?: ChatIdentityMode;
   joined: boolean;
 }
 
@@ -158,6 +166,7 @@ export interface CreateChatRoomRequest {
   title: string;
   maxCapacity: number;
   isAnonymous: boolean;
+  identityMode?: ChatIdentityMode;
   type: ChatRoomType;
   description?: string;
 }

@@ -1,7 +1,13 @@
 import styled from "styled-components";
 import Icon from "@/components/common/Icon";
-import { OpenChatRoomResponseDto } from "@/types/chat";
+import { ChatIdentityMode, OpenChatRoomResponseDto } from "@/types/chat";
 import Ripple from "@/components/common/Ripple";
+
+const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
+  ANONYMOUS: "익명",
+  NICKNAME: "닉네임",
+  REAL_NAME: "실명",
+};
 
 interface OpenChatRoomListItemProps {
   room: OpenChatRoomResponseDto;
@@ -12,6 +18,8 @@ export default function OpenChatRoomListItem({
   room,
   onClick,
 }: OpenChatRoomListItemProps) {
+  const identityMode: ChatIdentityMode =
+    room.identityMode ?? (room.anonymous ? "ANONYMOUS" : "NICKNAME");
   return (
     <ItemWrapper onClick={() => onClick(room.roomId)}>
       <Ripple />
@@ -32,6 +40,7 @@ export default function OpenChatRoomListItem({
         <ContentArea>
           <TitleArea>
             <Title>{room.title}</Title>
+            <IdentityTag>{IDENTITY_MODE_LABEL[identityMode]}</IdentityTag>
             {room.official && <OfficialTag>공식</OfficialTag>}
           </TitleArea>
           {room.description && <Description>{room.description}</Description>}
@@ -128,6 +137,16 @@ const Title = styled.div`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+`;
+
+const IdentityTag = styled.span`
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-muted);
+  padding: 2px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
 `;
 
 const OfficialTag = styled.span`

@@ -4,16 +4,34 @@ import Box from "@/components/common/Box";
 import BottomButtonGroup from "@/components/common/BottomButtonGroup";
 import { useState } from "react";
 import { createChatRoom } from "@/apis/chat";
+import { ChatIdentityMode } from "@/types/chat";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import Icon from "@/components/common/Icon";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
-
-import {
-  checkedCheckbox,
-  uncheckedCheckbox,
-} from "@/resources/assets/icons/posts";
 import { mixpanelTrack } from "@/utils/mixpanel";
+
+const IDENTITY_MODE_OPTIONS: {
+  value: ChatIdentityMode;
+  label: string;
+  description: string;
+}[] = [
+  {
+    value: "ANONYMOUS",
+    label: "익명",
+    description: "방마다 랜덤 익명 번호로 대화해요.",
+  },
+  {
+    value: "NICKNAME",
+    label: "닉네임",
+    description: "설정한 닉네임으로 대화해요.",
+  },
+  {
+    value: "REAL_NAME",
+    label: "실명",
+    description: "포털 실명으로 대화해요.",
+  },
+];
 
 const contentShow = keyframes`
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
@@ -39,7 +57,8 @@ export default function CreateChatModal({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [maxCapacity, setMaxCapacity] = useState(10);
-  const [isAnonymous, setIsAnonymous] = useState(true);
+  const [identityMode, setIdentityMode] =
+    useState<ChatIdentityMode>("ANONYMOUS");
   const [thumbnail, setThumbnail] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -64,6 +83,7 @@ export default function CreateChatModal({
 
     setIsLoading(true);
     try {
+      const isAnonymous = identityMode === "ANONYMOUS";
       const response: any = await createChatRoom(
         title.trim(),
         maxCapacity,
@@ -71,11 +91,13 @@ export default function CreateChatModal({
         "OPEN", // 오픈 채팅 고정
         description.trim(),
         thumbnail || undefined,
+        identityMode,
       );
       const roomId = response.data?.id || response.id;
       mixpanelTrack.contentCreated("chat", "open_chat_room", {
         max_capacity: maxCapacity,
         is_anonymous: isAnonymous,
+        identity_mode: identityMode,
         has_thumbnail: !!thumbnail,
       });
       onOpenChange(false);
@@ -160,13 +182,29 @@ export default function CreateChatModal({
                 />
               </FormGroup>
 
-              <CheckboxGroup onClick={() => setIsAnonymous(!isAnonymous)}>
-                <img
-                  src={isAnonymous ? checkedCheckbox : uncheckedCheckbox}
-                  alt="익명 체크"
-                />
-                <span>익명 채팅</span>
-              </CheckboxGroup>
+              <FormGroup>
+                <Label>대화 이름 방식</Label>
+                <SegmentGroup role="radiogroup" aria-label="대화 이름 방식">
+                  {IDENTITY_MODE_OPTIONS.map((option) => (
+                    <SegmentButton
+                      key={option.value}
+                      type="button"
+                      role="radio"
+                      aria-checked={identityMode === option.value}
+                      $active={identityMode === option.value}
+                      onClick={() => setIdentityMode(option.value)}
+                    >
+                      {option.label}
+                    </SegmentButton>
+                  ))}
+                </SegmentGroup>
+                <ModeHint>
+                  {
+                    IDENTITY_MODE_OPTIONS.find((o) => o.value === identityMode)
+                      ?.description
+                  }
+                </ModeHint>
+              </FormGroup>
             </FormArea>
 
             <BottomButtonGroup
@@ -226,7 +264,7 @@ const Header = styled.div`
   flex-shrink: 0;
 `;
 
-const Title = styled.h2`
+const Title = styled(Dialog.Title)`
   font-size: 20px;
   font-weight: 700;
   color: var(--text-primary);
@@ -334,17 +372,37 @@ const TextArea = styled.textarea`
   }
 `;
 
-const CheckboxGroup = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--text-primary);
-  cursor: pointer;
-  user-select: none;
+const SegmentGroup = styled.div`
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background-color: var(--bg-muted);
+`;
 
-  img {
-    width: 20px;
-    height: 20px;
+const SegmentButton = styled.button<{ $active: boolean }>`
+  padding: 10px 8px;
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  background-color: ${({ $active }) =>
+    $active ? "var(--bg-base)" : "transparent"};
+  color: ${({ $active }) =>
+    $active ? "var(--text-primary)" : "var(--text-tertiary)"};
+  box-shadow: ${({ $active }) =>
+    $active ? "0 1px 3px rgba(0, 0, 0, 0.08)" : "none"};
+  transition: background-color 150ms ease, color 150ms ease;
+
+  &:active {
+    transform: scale(0.98);
   }
+`;
+
+const ModeHint = styled.p`
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-tertiary);
 `;

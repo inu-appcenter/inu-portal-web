@@ -2,12 +2,19 @@ import * as Dialog from "@radix-ui/react-dialog";
 import styled, { keyframes } from "styled-components";
 import Box from "@/components/common/Box";
 import BottomButtonGroup from "@/components/common/BottomButtonGroup";
-import { OpenChatRoomResponseDto } from "@/types/chat";
+import { ChatIdentityMode, OpenChatRoomResponseDto } from "@/types/chat";
 import { Calendar, Crown } from "lucide-react";
 import Icon from "@/components/common/Icon";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import useUserStore from "@/stores/useUserStore";
+
+const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
+  ANONYMOUS: "익명",
+  NICKNAME: "닉네임",
+  REAL_NAME: "실명",
+};
 
 const contentShow = keyframes`
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
@@ -32,12 +39,22 @@ export default function OpenChatPreviewModal({
 }: OpenChatPreviewModalProps) {
   useSheetBackHandler(isOpen, () => onOpenChange(false), Boolean(room));
   const navigate = useNavigate();
+  const { userInfo } = useUserStore();
+  const isLoggedIn = userInfo.id !== 0;
 
   if (!room) return null;
 
+  const identityMode: ChatIdentityMode =
+    room.identityMode ?? (room.anonymous ? "ANONYMOUS" : "NICKNAME");
+
   const handleJoin = () => {
     onOpenChange(false);
-    navigate(`${ROUTES.CHAT.ROOT}/${room.roomId}`);
+    const targetPath = `${ROUTES.CHAT.ROOT}/${room.roomId}`;
+    if (!isLoggedIn) {
+      navigate(`${ROUTES.LOGIN}?redirect=${encodeURIComponent(targetPath)}`);
+      return;
+    }
+    navigate(targetPath);
   };
 
   return (
@@ -75,6 +92,7 @@ export default function OpenChatPreviewModal({
               </ThumbnailWrapper>
               <TitleSection>
                 <Title>{room.title}</Title>
+                <ModeBadge>{IDENTITY_MODE_LABEL[identityMode]}</ModeBadge>
               </TitleSection>
             </Header>
 
@@ -120,10 +138,20 @@ export default function OpenChatPreviewModal({
                 textColor: "var(--text-primary)",
               }}
               rightButton={{
-                label: room.joined ? "참여 중" : "참여하기",
+                label: !isLoggedIn
+                  ? "로그인하고 참여하기"
+                  : room.joined
+                    ? "참여 중"
+                    : "참여하기",
                 onClick: handleJoin,
-                backgroundColor: room.joined ? "rgba(59, 130, 246, 0.12)" : "var(--interactive-primary)",
-                textColor: room.joined ? "var(--interactive-primary)" : "var(--text-on-brand)",
+                backgroundColor:
+                  isLoggedIn && room.joined
+                    ? "rgba(59, 130, 246, 0.12)"
+                    : "var(--interactive-primary)",
+                textColor:
+                  isLoggedIn && room.joined
+                    ? "var(--interactive-primary)"
+                    : "var(--text-on-brand)",
               }}
               padding="16px 24px 24px"
               height="88px"
@@ -219,7 +247,19 @@ const OfficialBadge = styled.div`
 const TitleSection = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
+`;
+
+const ModeBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
 `;
 
 const Title = styled.h2`

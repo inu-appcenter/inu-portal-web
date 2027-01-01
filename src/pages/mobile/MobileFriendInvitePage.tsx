@@ -143,6 +143,10 @@ export default function MobileFriendInvitePage() {
     owner.fireId,
     DEFAULT_PROFILE_IMAGE_ID,
   );
+  const ownerDisplayName = owner.realName || owner.nickname;
+  const ownerSubtitle = [owner.department, owner.studentId]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <PageWrapper>
@@ -165,8 +169,8 @@ export default function MobileFriendInvitePage() {
           )}
         </ProfileArea>
 
-        <Nickname>{owner.nickname}</Nickname>
-        <ProfileSubtitle>{owner.studentId}</ProfileSubtitle>
+        <Nickname>{ownerDisplayName}</Nickname>
+        {ownerSubtitle && <ProfileSubtitle>{ownerSubtitle}</ProfileSubtitle>}
 
         {isAccepted ? (
           <>
@@ -183,9 +187,9 @@ export default function MobileFriendInvitePage() {
           </>
         ) : (
           <>
-            <Title>{owner.nickname}님이 친구를 신청했어요</Title>
+            <Title>{ownerDisplayName}님이 친구를 신청했어요</Title>
             <Description>
-              수락하면 바로 친구가 돼요.
+              수락하면 서로의 실명과 시간표를 볼 수 있어요.
               {!isLoggedIn && (
                 <>
                   <br />

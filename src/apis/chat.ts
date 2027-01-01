@@ -7,6 +7,7 @@ import {
   ChatMessage,
   GetPublicChatMessagesResponse,
   ChatRoomType,
+  ChatIdentityMode,
   MyChatRoomResponseDto,
   UnreadTotalCountResponseDto,
   ChatRoomMemberResponseDto,
@@ -25,8 +26,12 @@ export const createChatRoom = async (
   type: ChatRoomType,
   description?: string,
   thumbnail?: File,
+  identityMode?: ChatIdentityMode,
 ): Promise<CreateChatRoomResponse> => {
   const formData = new FormData();
+  const resolvedAnonymous = identityMode
+    ? identityMode === "ANONYMOUS"
+    : isAnonymous;
   formData.append(
     "roomDto",
     new Blob(
@@ -34,7 +39,8 @@ export const createChatRoom = async (
         JSON.stringify({
           title,
           maxCapacity,
-          isAnonymous,
+          isAnonymous: resolvedAnonymous,
+          ...(identityMode ? { identityMode } : {}),
           type,
           description,
         }),
@@ -106,8 +112,40 @@ export const getOpenChatRooms = async (
   const response = await tokenInstance.get<
     ApiResponse<PageResponse<OpenChatRoomResponseDto>>
   >(`/api/chat-rooms/open?page=${page}`);
-  console.log(response);
   return response.data;
+};
+
+// 비로그인 오픈채팅방 맛보기 조회 (구버전 서버 401/403 시 빈 목록으로 안전 폴백)
+export const getPublicOpenChatRooms = async (
+  page: number = 0,
+  size: number = 5,
+): Promise<ApiResponse<PageResponse<OpenChatRoomResponseDto>>> => {
+  try {
+    const response = await axiosInstance.get<
+      ApiResponse<PageResponse<OpenChatRoomResponseDto>>
+    >("/api/chat-rooms/open", { params: { page, size } });
+    return response.data;
+  } catch (error: any) {
+    const status = error?.response?.status;
+    if (status === 401 || status === 403) {
+      return {
+        result: [],
+        data: {
+          content: [],
+          totalPages: 0,
+          totalElements: 0,
+          size,
+          number: page,
+          numberOfElements: 0,
+          first: true,
+          last: true,
+          empty: true,
+        },
+        msg: "",
+      };
+    }
+    throw error;
+  }
 };
 
 // 안 읽은 메시지 총합 조회
