@@ -424,6 +424,7 @@ export default function MemberListDrawer({
               participantCount: members.length,
               isOwner: roomInfo?.owner || isAdmin,
               isOfficial: isOfficialRoom,
+              isAnonymous: isAnonymousRoom,
             }}
           />
           <ChatRoomInfoModal

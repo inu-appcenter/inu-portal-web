@@ -20,9 +20,9 @@ interface AdminChatRoomPresetModalProps {
 type Step = "CONFIG" | "PREVIEW" | "DONE";
 
 const IDENTITY_OPTIONS: { value: ChatIdentityMode; label: string }[] = [
-  { value: "REAL_NAME", label: "실명" },
   { value: "NICKNAME", label: "닉네임" },
   { value: "ANONYMOUS", label: "익명" },
+  { value: "REAL_NAME", label: "실명" },
 ];
 
 export default function AdminChatRoomPresetModal({
@@ -39,7 +39,7 @@ export default function AdminChatRoomPresetModal({
   const [useAdmissionYear, setUseAdmissionYear] = useState(true);
   const [admissionYear, setAdmissionYear] = useState(currentYear);
   const [identityMode, setIdentityMode] =
-    useState<ChatIdentityMode>("REAL_NAME");
+    useState<ChatIdentityMode>("NICKNAME");
   const [maxCapacity, setMaxCapacity] = useState(2000);
   const [titleTemplate, setTitleTemplate] = useState("{year} {name} 톡방");
   const [descriptionTemplate, setDescriptionTemplate] = useState(
