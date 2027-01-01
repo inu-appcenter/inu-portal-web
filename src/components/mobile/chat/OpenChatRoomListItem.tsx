@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import Icon from "@/components/common/Icon";
 import { ChatIdentityMode, OpenChatRoomResponseDto } from "@/types/chat";
 import Ripple from "@/components/common/Ripple";
 import OpenChatThumbnail from "@/components/mobile/chat/OpenChatThumbnail";
@@ -40,7 +41,8 @@ export default function OpenChatRoomListItem({
           </TitleArea>
           <MetaRow>
             <ParticipantCount>
-              {room.currentParticipants} / {room.maxCapacity}명
+              <Icon name="users" size={14} color="var(--text-tertiary)" />
+              <span>{room.currentParticipants}명</span>
             </ParticipantCount>
             {room.description && <DescriptionText>{room.description}</DescriptionText>}
           </MetaRow>
@@ -151,6 +153,9 @@ const MetaRow = styled.div`
 `;
 
 const ParticipantCount = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   flex-shrink: 0;
   font-variant-numeric: tabular-nums;
 `;

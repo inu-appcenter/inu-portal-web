@@ -282,7 +282,12 @@ export const patchRoomPushSetting = async (
  */
 export const updateChatRoomInfo = async (
   roomId: number | string,
-  info: { title?: string; maxCapacity?: number; description?: string },
+  info: {
+    title?: string;
+    maxCapacity?: number;
+    description?: string;
+    joinClosed?: boolean;
+  },
   thumbnail?: File,
 ): Promise<ApiResponse<void>> => {
   const formData = new FormData();

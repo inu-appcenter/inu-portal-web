@@ -48,6 +48,8 @@ interface CreateChatModalProps {
   onOpenChange: (open: boolean) => void;
 }
 
+const DEFAULT_OPEN_CHAT_CAPACITY = 500;
+
 export default function CreateChatModal({
   isOpen,
   onOpenChange,
@@ -56,7 +58,6 @@ export default function CreateChatModal({
   const navigate = useNavigate();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [maxCapacity, setMaxCapacity] = useState(10);
   const [identityMode, setIdentityMode] =
     useState<ChatIdentityMode>("ANONYMOUS");
   const [thumbnail, setThumbnail] = useState<File | null>(null);
@@ -86,7 +87,7 @@ export default function CreateChatModal({
       const isAnonymous = identityMode === "ANONYMOUS";
       const response: any = await createChatRoom(
         title.trim(),
-        maxCapacity,
+        DEFAULT_OPEN_CHAT_CAPACITY,
         isAnonymous,
         "OPEN", // 오픈 채팅 고정
         description.trim(),
@@ -95,7 +96,7 @@ export default function CreateChatModal({
       );
       const roomId = response.data?.id || response.id;
       mixpanelTrack.contentCreated("chat", "open_chat_room", {
-        max_capacity: maxCapacity,
+        max_capacity: DEFAULT_OPEN_CHAT_CAPACITY,
         is_anonymous: isAnonymous,
         identity_mode: identityMode,
         has_thumbnail: !!thumbnail,
@@ -164,21 +165,6 @@ export default function CreateChatModal({
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   rows={3}
-                />
-              </FormGroup>
-
-              <FormGroup>
-                <Label>최대 인원 (2~500명)</Label>
-                <Input
-                  type="number"
-                  min={2}
-                  max={500}
-                  value={maxCapacity}
-                  onChange={(e) =>
-                    setMaxCapacity(
-                      Math.min(500, Math.max(2, parseInt(e.target.value) || 2)),
-                    )
-                  }
                 />
               </FormGroup>
 

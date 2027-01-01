@@ -5,7 +5,16 @@ import { useState, useEffect } from "react";
 import { updateChatRoomInfo } from "@/apis/chat";
 import { useQueryClient } from "@tanstack/react-query";
 import Icon from "@/components/common/Icon";
+import Switch from "@/components/common/Switch";
 import { ChatRoom } from "@/types/chat";
+
+function resolveThumbnailPreviewUrl(url?: string | null): string | null {
+  if (!url || !url.trim()) return null;
+  const trimmed = url.trim();
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  const baseUrl = import.meta.env.VITE_API_BASE_URL || "";
+  return `${baseUrl}${trimmed}`.replace(/(?<!:)\/\/+/g, "/");
+}
 
 const contentShow = keyframes`
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
@@ -22,6 +31,7 @@ interface EditChatModalProps {
   onOpenChange: (open: boolean) => void;
   roomId: number | string;
   initialData?: ChatRoom | null;
+  onUpdated?: () => void;
 }
 
 export default function EditChatModal({
@@ -29,29 +39,31 @@ export default function EditChatModal({
   onOpenChange,
   roomId,
   initialData,
+  onUpdated,
 }: EditChatModalProps) {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState(initialData?.title || "");
   const [description, setDescription] = useState(
     initialData?.description || "",
   );
-  const [maxCapacity, setMaxCapacity] = useState(
-    initialData?.maxCapacity || 10,
+  const [joinClosed, setJoinClosed] = useState(
+    Boolean(initialData?.joinClosed),
   );
   const [thumbnail, setThumbnail] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(
-    initialData?.thumbnailUrl || null,
+    resolveThumbnailPreviewUrl(initialData?.thumbnailUrl),
   );
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    if (initialData) {
+    if (isOpen && initialData) {
       setTitle(initialData.title);
       setDescription(initialData.description || "");
-      setMaxCapacity(initialData.maxCapacity);
-      setPreviewUrl(initialData.thumbnailUrl);
+      setJoinClosed(Boolean(initialData.joinClosed));
+      setThumbnail(null);
+      setPreviewUrl(resolveThumbnailPreviewUrl(initialData.thumbnailUrl));
     }
-  }, [initialData]);
+  }, [isOpen, initialData]);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -77,14 +89,17 @@ export default function EditChatModal({
         roomId,
         {
           title: title.trim(),
-          maxCapacity,
           description: description.trim(),
+          maxCapacity: initialData?.maxCapacity || 500,
+          joinClosed,
         },
         thumbnail || undefined,
       );
       alert("채팅방 정보가 수정되었습니다.");
       queryClient.invalidateQueries({ queryKey: ["chatMessages", roomId] });
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
+      queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
+      onUpdated?.();
       onOpenChange(false);
     } catch (error) {
       console.error("채팅방 수정 실패:", error);
@@ -141,18 +156,22 @@ export default function EditChatModal({
             </FormGroup>
 
             <FormGroup>
-              <Label>최대 인원 (2~500명)</Label>
-              <Input
-                type="number"
-                min={2}
-                max={500}
-                value={maxCapacity}
-                onChange={(e) =>
-                  setMaxCapacity(
-                    Math.min(500, Math.max(2, parseInt(e.target.value) || 2)),
-                  )
-                }
-              />
+              <ToggleRow
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest("button")) return;
+                  setJoinClosed((prev) => !prev);
+                }}
+              >
+                <Label style={{ margin: 0 }}>신규 참여 받기</Label>
+                <Switch
+                  checked={!joinClosed}
+                  onCheckedChange={(checked) => setJoinClosed(!checked)}
+                />
+              </ToggleRow>
+              <HelperText>
+                마감하면 둘러보기에서 숨겨지고 새 참여가 막혀요. 기존 참여자는
+                계속 대화할 수 있어요.
+              </HelperText>
             </FormGroup>
           </FormArea>
 
@@ -212,11 +231,26 @@ const Header = styled.div`
   flex-shrink: 0;
 `;
 
-const Title = styled.h2`
+const Title = styled(Dialog.Title)`
   font-size: 20px;
   font-weight: 700;
   color: var(--text-primary);
   margin: 0;
+`;
+
+const ToggleRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0;
+  cursor: pointer;
+`;
+
+const HelperText = styled.p`
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
 `;
 
 const FormArea = styled.div`

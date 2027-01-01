@@ -15,6 +15,7 @@ import {
 } from "@/apis/chat";
 import useUserStore from "@/stores/useUserStore";
 import UserProfileModal from "@/components/mobile/social/UserProfileModal";
+import EditChatModal from "@/components/mobile/chat/EditChatModal";
 import { isWithdrawnNickname } from "@/utils/withdrawnMember";
 import { useState } from "react";
 import { ChatRoom, ChatRoomMemberResponseDto } from "@/types/chat";
@@ -81,6 +82,7 @@ export default function MemberListDrawer({
   >(null);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isLeaveModalOpen, setIsLeaveModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
   const { data: membersRes, isLoading } = useQuery({
     queryKey: ["chatMembers", roomId],
@@ -326,6 +328,12 @@ export default function MemberListDrawer({
                 <span>채팅방 신고하기</span>
               </ActionRow>
 
+              {(roomInfo?.owner || isAdmin) && roomInfo?.type === "OPEN" && (
+                <ActionRow onClick={() => setIsEditModalOpen(true)}>
+                  <span>채팅방 정보 수정</span>
+                </ActionRow>
+              )}
+
               <ActionRow $danger onClick={handleLeave}>
                 <span>채팅방 나가기</span>
               </ActionRow>
@@ -349,6 +357,13 @@ export default function MemberListDrawer({
               participantCount: members.length,
               isOwner: roomInfo?.owner || isAdmin,
             }}
+          />
+          <EditChatModal
+            isOpen={isEditModalOpen}
+            onOpenChange={setIsEditModalOpen}
+            roomId={roomId}
+            initialData={roomInfo}
+            onUpdated={refreshRoom}
           />
         </StyledContent>
         <Modal
