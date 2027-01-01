@@ -1146,12 +1146,27 @@ export default function ChattingPage() {
         )}
 
         {isChatbuliMode && (
-          <ChatbuliGuideBanner>
-            <span className="guide-icon">💡</span>
-            <span className="guide-text">
-              채팅방에서는 이전 대화를 기억하지 않고 <strong>단건 질문</strong>으로 답변해요.
-            </span>
-          </ChatbuliGuideBanner>
+          <ChatbuliModeBar>
+            <img
+              src={TorchAiLogo}
+              alt="챗불이"
+              width={20}
+              height={20}
+              style={{ flexShrink: 0, borderRadius: "50%", objectFit: "contain" }}
+            />
+            <ReplyPreviewText>
+              <strong>챗불이에게 질문</strong>
+              <span>이전 대화 없이 단건으로 답변해요</span>
+            </ReplyPreviewText>
+            <ReplyCancelButton
+              type="button"
+              onClick={handleExitChatbuliMode}
+              onMouseDown={(e) => e.preventDefault()}
+              aria-label="챗불이 모드 해제"
+            >
+              <X size={16} color="var(--text-tertiary)" />
+            </ReplyCancelButton>
+          </ChatbuliModeBar>
         )}
 
         <ChatSlashCommandPopup
@@ -1168,7 +1183,7 @@ export default function ChattingPage() {
           }}
         />
 
-        <FloatingInputBar>
+        <FloatingInputBar $isChatbuli={isChatbuliMode}>
           <input
             ref={fileInputRef}
             id="image-upload"
@@ -1188,24 +1203,7 @@ export default function ChattingPage() {
           </PlusIconButton>
 
           <InputContainer>
-            {isChatbuliMode && (
-              <InputBadge>
-                <img src={TorchAiLogo} alt="챗불이" width={16} height={16} />
-                <span className="badge-text">/챗불이</span>
-                <button
-                  type="button"
-                  className="badge-close"
-                  onClick={handleExitChatbuliMode}
-                  onMouseDown={(e) => e.preventDefault()}
-                  aria-label="챗불이 모드 해제"
-                >
-                  <Icon name="close-md" size={12} />
-                </button>
-              </InputBadge>
-            )}
-
             <Input
-              $isChatbuli={isChatbuliMode}
               placeholder={
                 isChatbuliMode
                   ? "질문할 내용을 입력하세요"
@@ -1419,59 +1417,17 @@ const LoadingWrapper = styled.div`
   }
 `;
 
-const ChatbuliGuideBanner = styled.div`
-  position: absolute;
-  bottom: 100%;
-  left: 16px;
-  margin-bottom: 8px;
-  background: var(--bg-base);
-  border: 1px solid rgb(255, 216, 191);
-  border-radius: 12px;
-  padding: 6px 10px;
-  display: inline-flex;
+const ChatbuliModeBar = styled.div`
+  display: flex;
   align-items: center;
-  gap: 6px;
-  box-shadow: 0 2px 10px rgba(255, 107, 0, 0.08);
-  z-index: 105;
-  animation: bannerFadeIn 0.2s ease-out;
-  pointer-events: none;
-  max-width: calc(100% - 32px);
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
   box-sizing: border-box;
-
-  @media (min-width: 768px) {
-    left: clamp(24px, 8vw, 120px);
-    max-width: 480px;
-  }
-
-  .guide-icon {
-    font-size: 13px;
-    line-height: 1;
-    flex-shrink: 0;
-  }
-
-  .guide-text {
-    font-size: 11.5px;
-    font-weight: 500;
-    color: rgb(122, 62, 20);
-    line-height: 1.35;
-    word-break: keep-all;
-
-    strong {
-      font-weight: 700;
-      color: rgb(217, 72, 15);
-    }
-  }
-
-  @keyframes bannerFadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
 `;
 
 const BottomGradient = styled.div`
@@ -1504,7 +1460,7 @@ const FloatingInputContainer = styled.div`
   }
 `;
 
-const FloatingInputBar = styled.div`
+const FloatingInputBar = styled.div<{ $isChatbuli?: boolean }>`
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -1513,11 +1469,16 @@ const FloatingInputBar = styled.div`
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--border-strong);
+  border: 1px solid
+    ${(props) =>
+      props.$isChatbuli
+        ? "var(--interactive-primary)"
+        : "var(--border-strong)"};
   border-radius: 28px;
   box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.08);
   box-sizing: border-box;
   width: 100%;
+  transition: border-color 0.15s ease;
 `;
 
 const PlusIconButton = styled.button`
@@ -1549,55 +1510,7 @@ const InputContainer = styled.div`
   min-height: 40px;
 `;
 
-const InputBadge = styled.div`
-  position: absolute;
-  left: 6px;
-  top: 8px;
-  height: 24px;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  background: var(--bg-base);
-  border: 1px solid rgb(255, 216, 191);
-  border-radius: 12px;
-  padding: 0 6px;
-  box-shadow: 0 1px 3px rgba(255, 107, 0, 0.12);
-  z-index: 2;
-  user-select: none;
-  pointer-events: auto;
-
-  img {
-    border-radius: 50%;
-    object-fit: contain;
-  }
-
-  .badge-text {
-    font-size: 11px;
-    font-weight: 700;
-    color: rgb(255, 107, 0);
-    line-height: 1;
-    white-space: nowrap;
-  }
-
-  .badge-close {
-    border: none;
-    background: none;
-    padding: 0;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-tertiary);
-    margin-left: 2px;
-
-    &:hover {
-      color: var(--text-primary);
-    }
-  }
-`;
-
-const Input = styled.textarea<{ $isChatbuli?: boolean }>`
+const Input = styled.textarea`
   flex: 1;
   min-width: 0;
   padding: 9px 6px;
@@ -1612,16 +1525,13 @@ const Input = styled.textarea<{ $isChatbuli?: boolean }>`
   resize: none;
   outline: none;
   max-height: 120px;
-  text-indent: ${(props) => (props.$isChatbuli ? "84px" : "0px")};
 
   &::placeholder {
     color: var(--text-disabled);
-    text-indent: ${(props) => (props.$isChatbuli ? "84px" : "0px")};
   }
 
   &::-webkit-input-placeholder {
     color: var(--text-disabled);
-    text-indent: ${(props) => (props.$isChatbuli ? "84px" : "0px")};
   }
 `;
 
