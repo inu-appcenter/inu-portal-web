@@ -34,10 +34,21 @@ export default function MobileFriendQrPage() {
   const { data, isLoading, isError } = useQuery({
     queryKey: ["myInviteCode"],
     queryFn: getMyInviteCode,
-    staleTime: Infinity,
+    staleTime: 1000 * 60 * 5,
   });
 
   const code = data?.data?.code;
+  const expiresAtText = useMemo(() => {
+    const raw = data?.data?.expiresAt;
+    if (!raw) return null;
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return null;
+    const month = parsed.getMonth() + 1;
+    const day = parsed.getDate();
+    const hours = String(parsed.getHours()).padStart(2, "0");
+    const minutes = String(parsed.getMinutes()).padStart(2, "0");
+    return `7일간 유효 · ${month}월 ${day}일 ${hours}:${minutes} 만료`;
+  }, [data?.data?.expiresAt]);
 
   const inviteUrl = useMemo(() => {
     if (!code) return "";
@@ -133,6 +144,7 @@ export default function MobileFriendQrPage() {
         </QrArea>
 
         <QrHint>이 QR을 상대방 카메라로 찍으면 바로 친구가 돼요.</QrHint>
+        {expiresAtText && <ExpiryMeta>{expiresAtText}</ExpiryMeta>}
       </QrCard>
 
       <LinkRow>
@@ -164,13 +176,11 @@ export default function MobileFriendQrPage() {
       <NoticeBox>
         <NoticeTitle>공유하기 전에 확인해주세요</NoticeTitle>
         <NoticeList>
-          <li>링크를 연 사람은 <strong>수락 없이 바로 내 친구</strong>가 돼요.</li>
+          <li>링크를 열면 <strong>수락 없이 바로 친구</strong>가 돼요.</li>
+          <li>만든 지 <strong>7일이 지나면 자동으로 만료</strong>돼요.</li>
           <li>
-            링크에는 닉네임이나 학번이 담기지 않아요. 무작위로 만든 코드예요.
-          </li>
-          <li>
-            링크가 원치 않는 곳에 퍼졌다면 <strong>링크 새로 만들기</strong>로
-            즉시 끊을 수 있어요.
+            원치 않는 곳에 퍼졌다면 <strong>링크 새로 만들기</strong>로 바로
+            끊을 수 있어요.
           </li>
         </NoticeList>
       </NoticeBox>
@@ -260,6 +270,16 @@ const QrHint = styled.p`
   font-size: 13px;
   line-height: 19px;
   color: var(--text-tertiary);
+  text-align: center;
+`;
+
+const ExpiryMeta = styled.p`
+  margin: 6px 0 0;
+  font-family: Pretendard;
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
   text-align: center;
 `;
 

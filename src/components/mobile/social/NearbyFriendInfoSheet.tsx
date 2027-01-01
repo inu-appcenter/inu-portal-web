@@ -195,7 +195,11 @@ export default function NearbyFriendInfoSheet({
   };
 
   const requestMutation = useMutation({
-    mutationFn: (nickname: string) => requestFriend(nickname),
+    mutationFn: (member: NearbyMemberResponseDto) =>
+      requestFriend({
+        targetMemberId: member.memberId,
+        nickname: member.nickname,
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     },
@@ -213,7 +217,7 @@ export default function NearbyFriendInfoSheet({
 
   const confirmRequest = () => {
     if (!confirmTarget) return;
-    requestMutation.mutate(confirmTarget.nickname, {
+    requestMutation.mutate(confirmTarget, {
       onSuccess: () => {
         setRequestedIds((prev) => [...prev, confirmTarget.memberId]);
         setConfirmTarget(null);

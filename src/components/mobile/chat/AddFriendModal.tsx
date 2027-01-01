@@ -91,9 +91,9 @@ export default function AddFriendModal({
 
           <Content>
             <Description>
-              닉네임으로 친구를 검색하고 요청을 보낼 수 있어요.
+              정확한 닉네임으로만 찾을 수 있어요.
               <br />
-              INTIP에 한번이라도 로그인한 적이 있어야 검색할 수 있어요.
+              수락 전에는 상대방의 실명이 보이지 않아요.
             </Description>
 
             <ResultArea>
@@ -103,7 +103,7 @@ export default function AddFriendModal({
                 <div>
                   <SocialUserCard
                     name={searchResult.nickname}
-                    subtitle={searchResult.studentId}
+                    subtitle={searchResult.studentId || ""}
                     fireId={searchResult.fireId}
                   />
                   <SubmitButton
