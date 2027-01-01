@@ -360,6 +360,20 @@ export default function MemberListDrawer({
               채팅방에서 나가시겠습니까?
               <br />
               나간 후에는 이전 대화 내용을 볼 수 없습니다.
+              {roomInfo?.type === "OPEN" &&
+                !(roomInfo?.official ?? roomInfo?.isOfficial) &&
+                (members.length <= 1 ? (
+                  <>
+                    <br />
+                    마지막 참여자가 나가면 채팅방이 자동으로 닫혀요.
+                  </>
+                ) : roomInfo?.owner ? (
+                  <>
+                    <br />
+                    방장이 나가면 가장 먼저 참여한 사람에게 방장이 자동으로
+                    넘어가요.
+                  </>
+                ) : null)}
             </>
           }
           secondaryButton={{
