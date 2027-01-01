@@ -2,6 +2,7 @@ import styled from "styled-components";
 import Icon from "@/components/common/Icon";
 import { ChatIdentityMode, OpenChatRoomResponseDto } from "@/types/chat";
 import Ripple from "@/components/common/Ripple";
+import OpenChatThumbnail from "@/components/mobile/chat/OpenChatThumbnail";
 
 const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
   ANONYMOUS: "익명",
@@ -24,19 +25,12 @@ export default function OpenChatRoomListItem({
     <ItemWrapper onClick={() => onClick(room.roomId)}>
       <Ripple />
       <InnerContent>
-        <ThumbnailArea>
-          {room.thumbnailUrl && (
-            <Thumbnail
-              src={`${import.meta.env.VITE_API_BASE_URL}${room.thumbnailUrl}`.replace(/(?<!:)\/\/+/g, '/')}
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
-            />
-          )}
-          <DefaultIcon className="fallback">
-            <Icon name="users" size={24} color="var(--gray-300)" />
-          </DefaultIcon>
-        </ThumbnailArea>
+        <OpenChatThumbnail
+          roomId={room.roomId}
+          thumbnailUrl={room.thumbnailUrl}
+          size={56}
+          borderRadius={16}
+        />
         <ContentArea>
           <TitleArea>
             <Title>{room.title}</Title>
@@ -82,38 +76,6 @@ const ItemWrapper = styled.div`
       transform: scale(0.97);
     }
   }
-`;
-
-const ThumbnailArea = styled.div`
-  width: 56px;
-  height: 56px;
-  flex-shrink: 0;
-  position: relative;
-`;
-
-const Thumbnail = styled.img`
-  width: 100%;
-  height: 100%;
-  border-radius: 16px;
-  object-fit: cover;
-  background-color: var(--bg-muted);
-  position: relative;
-  z-index: 2;
-  border: 1px solid var(--border-default);
-`;
-
-const DefaultIcon = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: 16px;
-  background-color: var(--bg-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1;
 `;
 
 const ContentArea = styled.div`

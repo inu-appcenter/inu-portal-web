@@ -8,6 +8,7 @@ import {
 } from "@/utils/userInfo";
 import { formatTimeAgo } from "@/utils/date";
 import Ripple from "@/components/common/Ripple";
+import OpenChatThumbnail from "@/components/mobile/chat/OpenChatThumbnail";
 
 const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
   ANONYMOUS: "익명",
@@ -51,7 +52,14 @@ export default function ChatRoomListItem({
       <Ripple />
       <InnerContent>
         <ProfileContainer>
-          {isGroupChat ? (
+          {room.type === "OPEN" ? (
+            <OpenChatThumbnail
+              roomId={room.roomId}
+              thumbnailUrl={room.thumbnailUrl}
+              size={48}
+              borderRadius={14}
+            />
+          ) : isGroupChat ? (
             <AvatarStackArea>
               {isThreeParticipants
                 ? [0, 1, 2].map((idx) => {
