@@ -1287,8 +1287,14 @@ export default function ChattingPage() {
         roomInfo={roomInfo}
         refreshRoom={refreshRoom}
         onEditTitle={handleUpdateTitle}
-        onFindFreeTime={handleFindFreeTime}
-        onFindMeetingTime={handleFindMeetingTime}
+        onFindFreeTime={
+          roomInfo?.type === "PERSONAL" ? handleFindFreeTime : undefined
+        }
+        onFindMeetingTime={
+          roomInfo?.type === "PERSONAL" || isSchedulePollEnabled
+            ? handleFindMeetingTime
+            : undefined
+        }
         onEnterChatbuli={handleEnterChatbuliMode}
         onReportRoom={() =>
           chatModeration.openRoomReport(roomId ?? "", roomInfo?.title ?? "채팅방")
