@@ -85,8 +85,10 @@ export default function MemberListDrawer({
   const navigate = useNavigate();
   const { userInfo } = useUserStore();
   const isAdmin = userInfo?.role?.toLowerCase() === "admin";
+  const showFreeTimeCard = roomInfo?.type === "PERSONAL" && !!onFindFreeTime;
+  const showMeetingTimeCard = !!onFindMeetingTime;
   useFriendCompareExposure("채팅방 서랍 공강 보기", {
-    visible: isOpen && !!onFindFreeTime,
+    visible: isOpen && showFreeTimeCard,
     properties: { room_id: roomId },
   });
   const [selectedChatRoomMemberId, setSelectedChatRoomMemberId] = useState<
@@ -342,35 +344,41 @@ export default function MemberListDrawer({
             </ChatbotCard>
 
             {/* 3. 공강 & 회의 시간 맞추기 카드 */}
-            <FreeTimeContainer>
-              <SyncSubCard
-                $bgColor="rgb(239, 246, 255)"
-                onClick={() => {
-                  onOpenChange(false);
-                  onFindFreeTime?.();
-                }}
-              >
-                <SyncCardTitle>겹치는 공강 보기</SyncCardTitle>
-                <SyncCardAction $textColor="var(--interactive-primary)">
-                  <span>채팅방에 공유하기</span>
-                  <Icon name="chevron-right-md" size={18} color="var(--interactive-primary)" />
-                </SyncCardAction>
-              </SyncSubCard>
+            {(showFreeTimeCard || showMeetingTimeCard) && (
+              <FreeTimeContainer>
+                {showFreeTimeCard && (
+                  <SyncSubCard
+                    $bgColor="rgb(239, 246, 255)"
+                    onClick={() => {
+                      onOpenChange(false);
+                      onFindFreeTime?.();
+                    }}
+                  >
+                    <SyncCardTitle>겹치는 공강 보기</SyncCardTitle>
+                    <SyncCardAction $textColor="var(--interactive-primary)">
+                      <span>채팅방에 공유하기</span>
+                      <Icon name="chevron-right-md" size={18} color="var(--interactive-primary)" />
+                    </SyncCardAction>
+                  </SyncSubCard>
+                )}
 
-              <SyncSubCard
-                $bgColor="rgb(233, 255, 228)"
-                onClick={() => {
-                  onOpenChange(false);
-                  (onFindMeetingTime || onFindFreeTime)?.();
-                }}
-              >
-                <SyncCardTitle>회의 시간 맞추기</SyncCardTitle>
-                <SyncCardAction $textColor="var(--text-success)">
-                  <span>채팅방에 공유하기</span>
-                  <Icon name="chevron-right-md" size={18} color="var(--text-success)" />
-                </SyncCardAction>
-              </SyncSubCard>
-            </FreeTimeContainer>
+                {showMeetingTimeCard && (
+                  <SyncSubCard
+                    $bgColor="rgb(233, 255, 228)"
+                    onClick={() => {
+                      onOpenChange(false);
+                      onFindMeetingTime?.();
+                    }}
+                  >
+                    <SyncCardTitle>회의 시간 맞추기</SyncCardTitle>
+                    <SyncCardAction $textColor="var(--text-success)">
+                      <span>채팅방에 공유하기</span>
+                      <Icon name="chevron-right-md" size={18} color="var(--text-success)" />
+                    </SyncCardAction>
+                  </SyncSubCard>
+                )}
+              </FreeTimeContainer>
+            )}
 
             {/* 4. 알림 및 나가기/신고 카드 */}
             <Card>
