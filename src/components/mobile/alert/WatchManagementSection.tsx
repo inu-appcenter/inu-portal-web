@@ -32,6 +32,7 @@ import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { typography } from "@/styles/typography";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { showToast } from "@/utils/toast";
+import DeadlineReminderSettingsCard from "@/components/mobile/reminders/DeadlineReminderSettingsCard";
 import {
   buildUnifiedWatchJobs,
   type UnifiedWatchJob,
@@ -205,6 +206,8 @@ export default function WatchManagementSection({
 
   return (
     <SectionWrapper>
+      {isAppEnv && <DeadlineReminderSettingsCard />}
+
       {showShortcutHub && (
         <HubSection as="section" aria-label="연관 서비스 바로가기">
           <HubCard
