@@ -54,6 +54,15 @@ export interface ChatReactionSummary {
   reactedByMe: boolean;
 }
 
+export interface ChatMessageReactionDetail {
+  emoji: string;
+  chatRoomMemberId: number | null;
+  displayName: string;
+  fireId: number | null;
+  isMe: boolean;
+  reactedAt?: string | null;
+}
+
 export interface ChatPinnedNotice {
   messageId: string;
   content: string;

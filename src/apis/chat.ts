@@ -5,6 +5,7 @@ import {
   GetChatRoomResponse,
   GetPreviousChatMessagesResponse,
   ChatMessage,
+  ChatMessageReactionDetail,
   ChatPinnedNotice,
   ChatReactionSummary,
   GetPublicChatMessagesResponse,
@@ -413,5 +414,18 @@ export const toggleChatMessageReaction = async (
     `/api/chat-rooms/${roomId}/messages/${messageId}/reactions`,
     { emoji },
   );
+  return response.data;
+};
+
+/**
+ * 채팅 메시지 리액션 참여자 상세 조회
+ */
+export const getChatMessageReactions = async (
+  roomId: number | string,
+  messageId: string,
+): Promise<ApiResponse<ChatMessageReactionDetail[]>> => {
+  const response = await tokenInstance.get<
+    ApiResponse<ChatMessageReactionDetail[]>
+  >(`/api/chat-rooms/${roomId}/messages/${messageId}/reactions`);
   return response.data;
 };

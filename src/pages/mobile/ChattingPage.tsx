@@ -19,6 +19,7 @@ import ChatItemBot from "@/components/mobile/chat/ChatItemBot";
 import ChatSlashCommandPopup from "@/components/mobile/chat/ChatSlashCommandPopup";
 import ChatPlusMenu from "@/components/mobile/chat/ChatPlusMenu";
 import ChatNoticeBanner from "@/components/mobile/chat/ChatNoticeBanner";
+import ChatReactionUsersSheet from "@/components/mobile/chat/ChatReactionUsersSheet";
 import { torchAiLogo as TorchAiLogo } from "@/resources/assets/illustrations/ai";
 import { ChatMessage, ChatReactionSummary } from "@/types/chat";
 import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
@@ -173,6 +174,10 @@ export default function ChattingPage() {
   const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(
     null,
   );
+  const [reactionDetailTarget, setReactionDetailTarget] = useState<{
+    messageId: string;
+    initialEmoji: string;
+  } | null>(null);
 
   const isAdminUser = Boolean(
     userInfo?.role?.includes("ADMIN") || userInfo?.role?.includes("ROLE_ADMIN"),
@@ -1063,6 +1068,9 @@ export default function ChattingPage() {
                   isHighlighted={highlightedMessageId === msg.messageId}
                   onReplyClick={handleScrollToMessage}
                   onReactionClick={handleToggleReaction}
+                  onReactionLongPress={(messageId, emoji) =>
+                    setReactionDetailTarget({ messageId, initialEmoji: emoji })
+                  }
                 />
               ) : (
                 <ChatItemOtherPerson
@@ -1077,6 +1085,9 @@ export default function ChattingPage() {
                   isHighlighted={highlightedMessageId === msg.messageId}
                   onReplyClick={handleScrollToMessage}
                   onReactionClick={handleToggleReaction}
+                  onReactionLongPress={(messageId, emoji) =>
+                    setReactionDetailTarget({ messageId, initialEmoji: emoji })
+                  }
                 />
               )}
               {showDateLine && (
@@ -1269,6 +1280,16 @@ export default function ChattingPage() {
         onReportRoom={() =>
           chatModeration.openRoomReport(roomId ?? "", roomInfo?.title ?? "채팅방")
         }
+      />
+
+      <ChatReactionUsersSheet
+        open={Boolean(reactionDetailTarget)}
+        onOpenChange={(open) => {
+          if (!open) setReactionDetailTarget(null);
+        }}
+        roomId={roomId ?? ""}
+        messageId={reactionDetailTarget?.messageId ?? null}
+        initialEmoji={reactionDetailTarget?.initialEmoji ?? null}
       />
 
       <Modal
@@ -1865,6 +1886,7 @@ const ChatItemOtherPerson = ({
   isHighlighted = false,
   onReplyClick,
   onReactionClick,
+  onReactionLongPress,
 }: {
   message: ChatMessage;
   onImageClick: (
@@ -1882,6 +1904,7 @@ const ChatItemOtherPerson = ({
   isHighlighted?: boolean;
   onReplyClick?: (messageId: string) => void;
   onReactionClick?: (messageId: string, emoji: string) => void;
+  onReactionLongPress?: (messageId: string, emoji: string) => void;
 }) => {
   const longPress = useLongPress(onLongPress);
   const matched = members.find(
@@ -2018,18 +2041,16 @@ const ChatItemOtherPerson = ({
             {message.reactions && message.reactions.length > 0 && (
               <ReactionRow $align="flex-start">
                 {message.reactions.map((r) => (
-                  <ReactionChip
+                  <ReactionChipButton
                     key={r.emoji}
-                    type="button"
-                    $active={r.reactedByMe}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onReactionClick?.(message.messageId, r.emoji);
-                    }}
-                  >
-                    <span>{r.emoji}</span>
-                    <span>{r.count}</span>
-                  </ReactionChip>
+                    emoji={r.emoji}
+                    count={r.count}
+                    active={r.reactedByMe}
+                    onToggle={() => onReactionClick?.(message.messageId, r.emoji)}
+                    onLongPress={() =>
+                      onReactionLongPress?.(message.messageId, r.emoji)
+                    }
+                  />
                 ))}
               </ReactionRow>
             )}
@@ -2058,6 +2079,7 @@ const ChatItemMy = ({
   isHighlighted = false,
   onReplyClick,
   onReactionClick,
+  onReactionLongPress,
 }: {
   message: ChatMessage;
   onImageClick: (
@@ -2073,6 +2095,7 @@ const ChatItemMy = ({
   isHighlighted?: boolean;
   onReplyClick?: (messageId: string) => void;
   onReactionClick?: (messageId: string, emoji: string) => void;
+  onReactionLongPress?: (messageId: string, emoji: string) => void;
 }) => {
   const longPress = useLongPress(onLongPress);
   const getDisplayName = () => {
@@ -2181,18 +2204,16 @@ const ChatItemMy = ({
             {message.reactions && message.reactions.length > 0 && (
               <ReactionRow $align="flex-end">
                 {message.reactions.map((r) => (
-                  <ReactionChip
+                  <ReactionChipButton
                     key={r.emoji}
-                    type="button"
-                    $active={r.reactedByMe}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onReactionClick?.(message.messageId, r.emoji);
-                    }}
-                  >
-                    <span>{r.emoji}</span>
-                    <span>{r.count}</span>
-                  </ReactionChip>
+                    emoji={r.emoji}
+                    count={r.count}
+                    active={r.reactedByMe}
+                    onToggle={() => onReactionClick?.(message.messageId, r.emoji)}
+                    onLongPress={() =>
+                      onReactionLongPress?.(message.messageId, r.emoji)
+                    }
+                  />
                 ))}
               </ReactionRow>
             )}
@@ -2283,6 +2304,75 @@ const ReplyQuote = styled.button<{ $isMe: boolean }>`
     white-space: nowrap;
   }
 `;
+
+const ReactionChipButton = ({
+  emoji,
+  count,
+  active,
+  onToggle,
+  onLongPress,
+}: {
+  emoji: string;
+  count: number;
+  active: boolean;
+  onToggle: () => void;
+  onLongPress: () => void;
+}) => {
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressedRef = useRef(false);
+
+  const clearTimer = React.useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearTimer, [clearTimer]);
+
+  return (
+    <ReactionChip
+      type="button"
+      $active={active}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        longPressedRef.current = false;
+        clearTimer();
+        timerRef.current = setTimeout(() => {
+          longPressedRef.current = true;
+          onLongPress();
+        }, LONG_PRESS_MS);
+      }}
+      onPointerUp={(e) => {
+        e.stopPropagation();
+        clearTimer();
+      }}
+      onPointerLeave={(e) => {
+        e.stopPropagation();
+        clearTimer();
+      }}
+      onPointerCancel={(e) => {
+        e.stopPropagation();
+        clearTimer();
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (longPressedRef.current) {
+          longPressedRef.current = false;
+          return;
+        }
+        onToggle();
+      }}
+    >
+      <span>{emoji}</span>
+      <span>{count}</span>
+    </ReactionChip>
+  );
+};
 
 const ReactionRow = styled.div<{ $align: "flex-start" | "flex-end" }>`
   display: flex;
