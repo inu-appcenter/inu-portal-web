@@ -48,7 +48,6 @@
 2. **`useCourseOfferings` 호출 시 `year`·`term` 필수 전달 및 단건 조회 시 `keyword` 필터 사용**
    - `useCourseOfferings`는 `year`와 `term` 중 하나라도 `undefined`이면 쿼리가 비활성화되어 빈 배열(`[]`)만 반환합니다.
    - 페이지당 50건 페이징 API이므로 특정 강의의 개설강좌(교수명, ID 등)를 찾을 때는 반드시 `{ keyword: courseTitle }` 필터를 함께 전달하세요.
-
 ## UI 컴포넌트·토큰·시각 검증 불변 원칙
 
 1. **실제 토큰·공통 컴포넌트 우선 사용**
