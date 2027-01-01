@@ -5,6 +5,9 @@ import {
   GetChatRoomResponse,
   GetPreviousChatMessagesResponse,
   ChatMessage,
+  ChatMessageReactionDetail,
+  ChatPinnedNotice,
+  ChatReactionSummary,
   GetPublicChatMessagesResponse,
   ChatRoomType,
   ChatIdentityMode,
@@ -194,6 +197,7 @@ export const sendImageMessage = async (
   isAnonymous: boolean,
   imageFiles: File[],
   onProgress?: (progressEvent: any) => void,
+  replyToMessageId?: string | null,
 ): Promise<ChatMessage> => {
   const formData = new FormData();
   formData.append(
@@ -205,6 +209,7 @@ export const sendImageMessage = async (
           content,
           isAnonymous,
           imageCount: imageFiles.length,
+          ...(replyToMessageId ? { replyToMessageId } : {}),
         }),
       ],
       { type: "application/json" },
@@ -368,5 +373,59 @@ export const createDirectPersonalChatRoom = async (
     member_count: 1,
     from_room: true,
   });
+  return response.data;
+};
+
+/**
+ * 채팅방 공지 등록
+ */
+export const pinChatRoomNotice = async (
+  roomId: number | string,
+  messageId: string,
+): Promise<ApiResponse<ChatPinnedNotice>> => {
+  const response = await tokenInstance.put<ApiResponse<ChatPinnedNotice>>(
+    `/api/chat-rooms/${roomId}/notice`,
+    { messageId },
+  );
+  return response.data;
+};
+
+/**
+ * 채팅방 공지 해제
+ */
+export const clearChatRoomNotice = async (
+  roomId: number | string,
+): Promise<ApiResponse<void>> => {
+  const response = await tokenInstance.delete<ApiResponse<void>>(
+    `/api/chat-rooms/${roomId}/notice`,
+  );
+  return response.data;
+};
+
+/**
+ * 채팅 메시지 이모지 리액션 토글 (1인당 여러 이모지 중복 선택 가능)
+ */
+export const toggleChatMessageReaction = async (
+  roomId: number | string,
+  messageId: string,
+  emoji: string,
+): Promise<ApiResponse<ChatReactionSummary[]>> => {
+  const response = await tokenInstance.post<ApiResponse<ChatReactionSummary[]>>(
+    `/api/chat-rooms/${roomId}/messages/${messageId}/reactions`,
+    { emoji },
+  );
+  return response.data;
+};
+
+/**
+ * 채팅 메시지 리액션 참여자 상세 조회
+ */
+export const getChatMessageReactions = async (
+  roomId: number | string,
+  messageId: string,
+): Promise<ApiResponse<ChatMessageReactionDetail[]>> => {
+  const response = await tokenInstance.get<
+    ApiResponse<ChatMessageReactionDetail[]>
+  >(`/api/chat-rooms/${roomId}/messages/${messageId}/reactions`);
   return response.data;
 };

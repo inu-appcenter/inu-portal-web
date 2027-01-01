@@ -553,6 +553,8 @@ const StyledInput = styled.input`
 `;
 
 const DepartmentSelect = styled.select`
+  display: inline-flex;
+  align-items: center;
   width: 100%;
   padding: 15px 44px 15px 16px;
   box-sizing: border-box;
@@ -560,15 +562,27 @@ const DepartmentSelect = styled.select`
   color: var(--text-primary);
   font-size: 15px;
   font-weight: 700;
-  background: var(--bg-subtle);
+  line-height: 1.4;
+  white-space: nowrap;
+  background-color: var(--bg-subtle);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 16px 16px;
+  appearance: none;
+  -webkit-appearance: none;
   border: 1px solid var(--border-brand-subtle);
   cursor: pointer;
+
+  &::picker-icon {
+    display: none;
+  }
 
   &:focus {
     outline: none;
     border-color: var(--interactive-primary);
     box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.12);
-    background: var(--bg-base);
+    background-color: var(--bg-base);
   }
 
   &:disabled {

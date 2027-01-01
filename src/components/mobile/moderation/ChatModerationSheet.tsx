@@ -17,6 +17,10 @@ interface ChatModerationSheetProps {
   /** 내가 보낸 메시지면 신고/차단 대신 숨기기만 노출한다. */
   isMine: boolean;
   content?: string;
+  canNotice?: boolean;
+  onReaction?: (emoji: string) => void;
+  onReply?: () => void;
+  onNotice?: () => void;
   onReport: () => void;
   onBlock: () => void;
   onHide: () => void;
@@ -30,17 +34,23 @@ export default function ChatModerationSheet({
   senderNickname,
   isMine,
   content,
+  canNotice = false,
+  onReaction,
+  onReply,
+  onNotice,
   onReport,
   onBlock,
   onHide,
 }: ChatModerationSheetProps) {
   useSheetBackHandler(open, () => onOpenChange(false), true);
 
-  const handleReaction = (_emoji: string) => {
+  const handleReaction = (emoji: string) => {
+    onReaction?.(emoji);
     onOpenChange(false);
   };
 
   const handleReply = () => {
+    onReply?.();
     onOpenChange(false);
   };
 
@@ -53,6 +63,7 @@ export default function ChatModerationSheet({
   };
 
   const handleNotice = () => {
+    onNotice?.();
     onOpenChange(false);
   };
 
@@ -92,15 +103,19 @@ export default function ChatModerationSheet({
 
           {/* Main Actions */}
           <ActionGroup $hasBorder>
-            <ActionItem type="button" onClick={handleReply}>
-              답장
-            </ActionItem>
+            {onReply && (
+              <ActionItem type="button" onClick={handleReply}>
+                답장
+              </ActionItem>
+            )}
             <ActionItem type="button" onClick={handleCopy}>
               복사
             </ActionItem>
-            <ActionItem type="button" onClick={handleNotice}>
-              공지
-            </ActionItem>
+            {canNotice && onNotice && (
+              <ActionItem type="button" onClick={handleNotice}>
+                공지
+              </ActionItem>
+            )}
           </ActionGroup>
 
           {/* Secondary Actions */}
