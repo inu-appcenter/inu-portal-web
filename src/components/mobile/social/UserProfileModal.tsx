@@ -325,6 +325,7 @@ interface UserProfileModalProps {
     chatType: string;
     participantCount: number;
     isOwner: boolean;
+    isOfficial?: boolean;
   };
   isFavorite?: boolean;
   onToggleFavorite?: (friendId: number) => void;
@@ -699,13 +700,18 @@ export default function UserProfileModal({
   };
 
   const isMe = isSelfProfile || userInfo?.nickname === profile?.nickname;
+  const isTargetAdmin = Boolean(
+    (profile as { admin?: boolean; isAdmin?: boolean } | undefined)?.admin ??
+      (profile as { isAdmin?: boolean } | undefined)?.isAdmin,
+  );
 
   useFriendCompareExposure("프로필 모달", {
-    visible: isOpen && !!profile && !isMe && profile.friendStatus === "ACCEPTED",
+    visible: isOpen && !!profile && !isMe && !isTargetAdmin && profile.friendStatus === "ACCEPTED",
   });
 
   const canManage =
     !isMe &&
+    !isTargetAdmin &&
     (roomContext?.isOwner || isAdmin) &&
     roomContext?.chatType === "OPEN";
 
@@ -728,7 +734,7 @@ export default function UserProfileModal({
             <Header>
               <SheetHandle />
               <HeaderLeft>
-                {!isMe && profile && (
+                {!isMe && !isTargetAdmin && profile && (
                   <>
                     {profile.friendStatus === "ACCEPTED" && (
                       <IconButton
@@ -791,13 +797,23 @@ export default function UserProfileModal({
                       )}
                     </NicknameArea>
                     <SubInfo>
-                      {profile.maskedStudentId && profile.maskedStudentId.length >= 4
-                        ? `${profile.maskedStudentId.slice(2, 4)}학번 · `
-                        : ""}
-                      {isMe ? profile.department : findTitleOrCode(profile.department)}
+                      {isTargetAdmin
+                        ? "INTIP 운영자"
+                        : [
+                            profile.maskedStudentId &&
+                            /^(19|20)\d{2}/.test(profile.maskedStudentId)
+                              ? `${profile.maskedStudentId.slice(2, 4)}학번`
+                              : "",
+                            isMe
+                              ? profile.department
+                              : findTitleOrCode(profile.department),
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
                     </SubInfo>
                   </UserInfoArea>
 
+                  {!isTargetAdmin && (
                   <ActionArea>
                     {isMe ? (
                       <ActionButton
@@ -906,7 +922,7 @@ export default function UserProfileModal({
                         )}
 
                         {/* 3층: 방장 위임 */}
-                        {canManage && roomContext?.isOwner && (
+                        {canManage && roomContext?.isOwner && !roomContext?.isOfficial && (
                           <ActionButton
                             onClick={handleDelegate}
                             $variant="secondary"
@@ -928,6 +944,7 @@ export default function UserProfileModal({
                       </VerticalButtonGroup>
                     )}
                   </ActionArea>
+                  )}
                 </>
               ) : (
                 <LoadingArea>정보를 불러올 수 없습니다.</LoadingArea>

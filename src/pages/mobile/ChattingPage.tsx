@@ -820,9 +820,18 @@ export default function ChattingPage() {
     const target = members.find(
       (m: ChatRoomMemberResponseDto) => m.chatRoomMemberId === chatRoomMemberId,
     );
+    const isOfficialRoom = Boolean(roomInfo?.official ?? roomInfo?.isOfficial);
+    const isTargetOfficialAdmin =
+      isOfficialRoom &&
+      Boolean(
+        target?.admin ??
+          target?.isAdmin ??
+          (target?.nickname ? /^운영자\d+$/.test(target.nickname) : false),
+      );
     if (
       isWithdrawnNickname(target?.nickname) ||
-      isWithdrawnNickname(activeImageMeta?.senderName)
+      isWithdrawnNickname(activeImageMeta?.senderName) ||
+      isTargetOfficialAdmin
     )
       return;
     setSelectedChatRoomMemberId(chatRoomMemberId);
@@ -1080,6 +1089,9 @@ export default function ChattingPage() {
                   showName={showName}
                   showTime={showTime}
                   members={members}
+                  isOfficialRoom={Boolean(
+                    roomInfo?.official ?? roomInfo?.isOfficial,
+                  )}
                   onLongPress={() => handleMessageLongPress(msg, false)}
                   onSenderClick={handleOpenProfileFromImage}
                   isHighlighted={highlightedMessageId === msg.messageId}
@@ -1253,6 +1265,7 @@ export default function ChattingPage() {
                 roomId: roomId ?? "",
                 chatType: roomInfo.type,
                 isOwner: roomInfo.owner,
+                isOfficial: Boolean(roomInfo.official ?? roomInfo.isOfficial),
                 participantCount: roomInfo.currentParticipants,
               }
             : undefined
@@ -1881,6 +1894,7 @@ const ChatItemOtherPerson = ({
   showName,
   showTime,
   members,
+  isOfficialRoom = false,
   onLongPress,
   onSenderClick,
   isHighlighted = false,
@@ -1899,6 +1913,7 @@ const ChatItemOtherPerson = ({
   showName: boolean;
   showTime: boolean;
   members: ChatRoomMemberResponseDto[];
+  isOfficialRoom?: boolean;
   onLongPress: () => void;
   onSenderClick: (chatRoomMemberId: number) => void;
   isHighlighted?: boolean;
@@ -1908,23 +1923,33 @@ const ChatItemOtherPerson = ({
 }) => {
   const longPress = useLongPress(onLongPress);
   const matched = members.find(
-    (m: ChatRoomMemberResponseDto) => m.nickname === message.senderNickname,
+    (m: ChatRoomMemberResponseDto) =>
+      (message.senderChatRoomMemberId &&
+        m.chatRoomMemberId === message.senderChatRoomMemberId) ||
+      m.nickname === message.senderNickname,
   );
   const getDisplayName = () => {
     return (
       matched?.friendAlias || message.senderAlias || message.senderNickname
     );
   };
-  // 탈퇴한 사용자는 프로필이 없다: 기본 이미지로 보이고 눌러도 프로필이 열리지 않는다.
+  // 탈퇴한 사용자나 공식 채팅방 운영자는 기본 이미지로 보이고 눌러도 프로필이 열리지 않는다.
   const isWithdrawnSender = isWithdrawnNickname(message.senderNickname);
-  const safeFireId = isWithdrawnSender
+  const isOfficialAdminSender = Boolean(
+    isOfficialRoom &&
+      (matched?.admin ??
+        matched?.isAdmin ??
+        /^운영자\d+$/.test(message.senderNickname)),
+  );
+  const isNonClickableSender = isWithdrawnSender || isOfficialAdminSender;
+  const safeFireId = isNonClickableSender
     ? DEFAULT_PROFILE_IMAGE_ID
     : normalizeProfileImageId(matched?.fireId, DEFAULT_PROFILE_IMAGE_ID);
   const resolvedProfileImageUrl =
-    (!isWithdrawnSender && userImageUrl) ||
+    (!isNonClickableSender && userImageUrl) ||
     `https://portal.inuappcenter.kr/images/profile/${safeFireId}`;
   const handleSenderClick = () => {
-    if (isWithdrawnSender) return;
+    if (isNonClickableSender) return;
     onSenderClick(message.senderChatRoomMemberId);
   };
 
@@ -1971,8 +1996,8 @@ const ChatItemOtherPerson = ({
         {showName && (
           <SenderHeader>
             <SenderName
-              role={isWithdrawnSender ? undefined : "button"}
-              tabIndex={isWithdrawnSender ? undefined : 0}
+              role={isNonClickableSender ? undefined : "button"}
+              tabIndex={isNonClickableSender ? undefined : 0}
               onClick={handleSenderClick}
             >
               {getDisplayName()}
