@@ -54,7 +54,7 @@ export default function MobileCalendarPage() {
 
   const handleNotificationClick = () => {
     mixpanelTrack.calendarNotificationClicked();
-    navigate(`${ROUTES.MYPAGE.DAILY_BRIEF}?tab=schedule`);
+    navigate(ROUTES.DAILY_BRIEF.ROUTINE_DETAIL("system-schedule"));
   };
 
   const handleMypageNavigation = () => {

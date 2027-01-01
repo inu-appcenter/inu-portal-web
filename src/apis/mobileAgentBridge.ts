@@ -922,6 +922,28 @@ export async function refreshDeadlineRemindersInApp(force?: boolean): Promise<Ag
   return sendBridgeAction('refreshDeadlineReminders', { force: Boolean(force) });
 }
 
+export interface OsNotificationPermissionStatus {
+  granted: boolean;
+  status: 'granted' | 'denied' | 'not_determined';
+  platform?: string;
+}
+
+/**
+ * 현재 기기(OS)의 앱 알림 권한 상태 조회 (팝업을 띄우지 않음)
+ */
+export async function getOsNotificationPermissionFromApp(): Promise<
+  AgentActionResult<OsNotificationPermissionStatus>
+> {
+  return sendBridgeAction<OsNotificationPermissionStatus>('getOsNotificationPermission');
+}
+
+/**
+ * 기기(OS)의 앱 알림 설정 화면 열기
+ */
+export async function openOsNotificationSettingsInApp(): Promise<AgentActionResult> {
+  return sendBridgeAction('openOsNotificationSettings');
+}
+
 /**
  * AI 에이전트 질문 전송 시 앱 환경 여부와 포털 연동 상태를 수집한다.
  */
