@@ -154,6 +154,11 @@ const MobileChatListPage = memo(function MobileChatListPage() {
     [chatRooms],
   );
 
+  const joinedOfficialRoomCount = useMemo(
+    () => chatRooms.filter((r) => r.type === "OPEN" && r.official).length,
+    [chatRooms],
+  );
+
   const friendCount = friendsRes?.data?.length || 0;
 
   const categories = useMemo(
@@ -634,7 +639,26 @@ const MobileChatListPage = memo(function MobileChatListPage() {
                     </div>
                   ))
                 ) : (
-                  <EmptyState>채팅방이 없습니다.</EmptyState>
+                  <EmptyState>
+                    <div>채팅방이 없습니다.</div>
+                    {isLoggedIn && joinedOfficialRoomCount > 0 && (
+                      <div style={{ marginTop: "12px" }}>
+                        <NotificationWarningBanner>
+                          참여 중인 공식 톡방이 {joinedOfficialRoomCount}개 있어요.
+                          <span
+                            className="link"
+                            onClick={() =>
+                              navigate(`${ROUTES.CHAT.LIST}?category=오픈채팅`, {
+                                replace: true,
+                              })
+                            }
+                          >
+                            오픈채팅 탭으로 이동
+                          </span>
+                        </NotificationWarningBanner>
+                      </div>
+                    )}
+                  </EmptyState>
                 )}
               </ListWrapper>
             </Box>
