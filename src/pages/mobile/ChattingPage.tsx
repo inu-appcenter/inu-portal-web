@@ -817,12 +817,17 @@ export default function ChattingPage() {
   };
 
   const handleOpenProfileFromImage = (chatRoomMemberId: number) => {
+    if (!chatRoomMemberId || activeImageMeta?.senderName === "INTIP 운영자") {
+      return;
+    }
     const target = members.find(
       (m: ChatRoomMemberResponseDto) => m.chatRoomMemberId === chatRoomMemberId,
     );
-    const isOfficialRoom = Boolean(roomInfo?.official ?? roomInfo?.isOfficial);
+    const isOfficialPersonalRoom =
+      Boolean(roomInfo?.official ?? roomInfo?.isOfficial) &&
+      roomInfo?.type === "PERSONAL";
     const isTargetOfficialAdmin =
-      isOfficialRoom &&
+      isOfficialPersonalRoom &&
       Boolean(
         target?.admin ??
           target?.isAdmin ??
@@ -1089,9 +1094,10 @@ export default function ChattingPage() {
                   showName={showName}
                   showTime={showTime}
                   members={members}
-                  isOfficialRoom={Boolean(
-                    roomInfo?.official ?? roomInfo?.isOfficial,
-                  )}
+                  isOfficialRoom={
+                    Boolean(roomInfo?.official ?? roomInfo?.isOfficial) &&
+                    roomInfo?.type === "PERSONAL"
+                  }
                   onLongPress={() => handleMessageLongPress(msg, false)}
                   onSenderClick={handleOpenProfileFromImage}
                   isHighlighted={highlightedMessageId === msg.messageId}
@@ -1860,14 +1866,19 @@ const ChatItemOtherPerson = ({
       matched?.friendAlias || message.senderAlias || message.senderNickname
     );
   };
-  // 탈퇴한 사용자나 공식 채팅방 운영자는 기본 이미지로 보이고 눌러도 프로필이 열리지 않는다.
+  // 탈퇴한 사용자, INTIP 운영자 발송 메시지, 공식 1:1 상담방 운영자는 기본 이미지로 보이고 눌러도 프로필이 열리지 않는다.
   const isWithdrawnSender = isWithdrawnNickname(message.senderNickname);
-  const isOfficialAdminSender = Boolean(
-    isOfficialRoom &&
-      (matched?.admin ??
-        matched?.isAdmin ??
-        /^운영자\d+$/.test(message.senderNickname)),
-  );
+  const isOfficialAdminBroadcast =
+    message.senderHash === "OFFICIAL_ADMIN" ||
+    message.senderNickname === "INTIP 운영자";
+  const isOfficialAdminSender =
+    isOfficialAdminBroadcast ||
+    Boolean(
+      isOfficialRoom &&
+        (matched?.admin ??
+          matched?.isAdmin ??
+          /^운영자\d+$/.test(message.senderNickname)),
+    );
   const isNonClickableSender = isWithdrawnSender || isOfficialAdminSender;
   const safeFireId = isNonClickableSender
     ? DEFAULT_PROFILE_IMAGE_ID
