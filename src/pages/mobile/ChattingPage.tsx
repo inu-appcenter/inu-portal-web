@@ -1166,6 +1166,14 @@ export default function ChattingPage() {
           onSelectImage={() => {
             fileInputRef.current?.click();
           }}
+          onSelectFreeTime={
+            roomInfo?.type === "PERSONAL" ? handleFindFreeTime : undefined
+          }
+          onSelectMeetingTime={
+            roomInfo?.type === "PERSONAL" || isSchedulePollEnabled
+              ? handleFindMeetingTime
+              : undefined
+          }
         />
 
         <FloatingInputBar>
