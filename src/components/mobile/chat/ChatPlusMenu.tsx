@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { CalendarDays, Clock } from "lucide-react";
 import Icon from "@/components/common/Icon";
 import { torchAiLogo as TorchAiLogo } from "@/resources/assets/illustrations/ai";
 
@@ -7,6 +8,8 @@ interface ChatPlusMenuProps {
   onClose: () => void;
   onSelectChatbuli: () => void;
   onSelectImage: () => void;
+  onSelectFreeTime?: () => void;
+  onSelectMeetingTime?: () => void;
 }
 
 export default function ChatPlusMenu({
@@ -14,6 +17,8 @@ export default function ChatPlusMenu({
   onClose,
   onSelectChatbuli,
   onSelectImage,
+  onSelectFreeTime,
+  onSelectMeetingTime,
 }: ChatPlusMenuProps) {
   if (!isOpen) return null;
 
@@ -28,7 +33,7 @@ export default function ChatPlusMenu({
           }}
           onMouseDown={(e) => e.preventDefault()}
         >
-          <IconCircle $bg="rgb(255, 244, 237)">
+          <IconCircle $bg="var(--bg-subtle)">
             <img src={TorchAiLogo} alt="챗불이" width={22} height={22} />
           </IconCircle>
           <ItemLabel>챗불이에게 질문</ItemLabel>
@@ -46,6 +51,36 @@ export default function ChatPlusMenu({
           </IconCircle>
           <ItemLabel>사진 보내기</ItemLabel>
         </MenuItem>
+
+        {onSelectFreeTime && (
+          <MenuItem
+            onClick={() => {
+              onClose();
+              onSelectFreeTime();
+            }}
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <IconCircle $bg="var(--bg-brand)">
+              <Clock size={18} color="var(--interactive-primary)" />
+            </IconCircle>
+            <ItemLabel>겹치는 공강 보기</ItemLabel>
+          </MenuItem>
+        )}
+
+        {onSelectMeetingTime && (
+          <MenuItem
+            onClick={() => {
+              onClose();
+              onSelectMeetingTime();
+            }}
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <IconCircle $bg="var(--bg-subtle)">
+              <CalendarDays size={18} color="var(--text-success)" />
+            </IconCircle>
+            <ItemLabel>회의 시간 맞추기</ItemLabel>
+          </MenuItem>
+        )}
       </MenuContainer>
     </>
   );
