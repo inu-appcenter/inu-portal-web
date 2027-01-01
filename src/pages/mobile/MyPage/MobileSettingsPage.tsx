@@ -110,7 +110,7 @@ export default function MobileSettingsPage() {
       case "인천대학교 IT Innovation LAB":
         window.open(APPCENTER_URL);
         break;
-      case "알림 설정 확인":
+      case "알림 수신 진단":
         navigate(ROUTES.MYPAGE.FCM);
         break;
       case "관리자 페이지":
