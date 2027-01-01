@@ -175,8 +175,12 @@ export interface ChatRoomMemberResponseDto {
   nickname: string;
   studentId: string | null;
   fireId: number | null;
-  isMe: boolean;
-  isOwner: boolean;
+  me?: boolean;
+  isMe?: boolean;
+  owner?: boolean;
+  isOwner?: boolean;
+  admin?: boolean;
+  isAdmin?: boolean;
   friendAlias: string | null;
 }
 

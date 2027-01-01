@@ -167,4 +167,6 @@ export interface MemberProfileResponseDto {
   friendStatus: FriendStatus;
   friendId: number | null;
   friendAlias: string | null;
+  admin?: boolean;
+  isAdmin?: boolean;
 }
