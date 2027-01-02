@@ -45,7 +45,8 @@ const MobileChatListPage = memo(function MobileChatListPage() {
   const isLoggedIn = Boolean(tokenInfo.accessToken) || userInfo.id !== 0;
   const location = useLocation();
   const params = new URLSearchParams(location.search);
-  const selectedCategory = params.get("category") || "개인";
+  const rawCategory = params.get("category") || "내 채팅";
+  const selectedCategory = rawCategory === "개인" ? "내 채팅" : rawCategory;
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   useFriendCompareExposure("채팅 목록 친구 선택 비교 버튼", {
     visible: isSelectionMode && selectedCategory === "친구",
@@ -68,12 +69,14 @@ const MobileChatListPage = memo(function MobileChatListPage() {
 
   const [isSearchActive, setIsSearchActive] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [openSearchTerm, setOpenSearchTerm] = useState("");
 
   const handleSearchActiveChange = useCallback(
     (active: boolean) => {
       setIsSearchActive(active);
       if (!active) {
         setSearchTerm("");
+        setOpenSearchTerm("");
       } else {
         closeAddMenu();
       }
@@ -109,8 +112,9 @@ const MobileChatListPage = memo(function MobileChatListPage() {
   useEffect(() => {
     const category = params.get("category");
     if (category) {
-      localStorage.setItem("lastChatCategory", category);
-      mixpanelTrack.chatTabSwitched(category);
+      const normalized = category === "개인" ? "내 채팅" : category;
+      localStorage.setItem("lastChatCategory", normalized);
+      mixpanelTrack.chatTabSwitched(normalized);
     }
   }, [location.search]);
 
@@ -131,31 +135,15 @@ const MobileChatListPage = memo(function MobileChatListPage() {
 
   const { data: openRoomsDiscoveryRes, isLoading: isOpenRoomsLoading } =
     useQuery({
-      queryKey: ["openChatRoomsDiscovery"],
-      queryFn: () => getOpenChatRooms(0),
+      queryKey: ["openChatRoomsDiscovery", openSearchTerm],
+      queryFn: () => getOpenChatRooms(0, openSearchTerm),
       enabled: selectedCategory === "오픈채팅" && isLoggedIn,
     });
 
   const chatRooms = response?.data || [];
 
-  const personalUnreadCount = useMemo(
-    () =>
-      chatRooms
-        .filter((r) => r.type === "PERSONAL")
-        .reduce((acc, r) => acc + (r.unreadCount || 0), 0),
-    [chatRooms],
-  );
-
-  const openUnreadCount = useMemo(
-    () =>
-      chatRooms
-        .filter((r) => r.type === "OPEN")
-        .reduce((acc, r) => acc + (r.unreadCount || 0), 0),
-    [chatRooms],
-  );
-
-  const joinedOfficialRoomCount = useMemo(
-    () => chatRooms.filter((r) => r.type === "OPEN" && r.official).length,
+  const totalUnreadCount = useMemo(
+    () => chatRooms.reduce((acc, r) => acc + (r.unreadCount || 0), 0),
     [chatRooms],
   );
 
@@ -164,14 +152,13 @@ const MobileChatListPage = memo(function MobileChatListPage() {
   const categories = useMemo(
     () => [
       {
-        label: "개인",
-        value: "개인",
-        count: personalUnreadCount > 0 ? personalUnreadCount : undefined,
+        label: "내 채팅",
+        value: "내 채팅",
+        count: totalUnreadCount > 0 ? totalUnreadCount : undefined,
       },
       {
         label: "오픈채팅",
         value: "오픈채팅",
-        count: openUnreadCount > 0 ? openUnreadCount : undefined,
       },
       {
         label: "친구",
@@ -179,7 +166,7 @@ const MobileChatListPage = memo(function MobileChatListPage() {
         count: friendCount,
       },
     ],
-    [personalUnreadCount, openUnreadCount, friendCount],
+    [totalUnreadCount, friendCount],
   );
 
   const subHeader = useMemo(
@@ -299,11 +286,16 @@ const MobileChatListPage = memo(function MobileChatListPage() {
     return defaultMenu;
   }, [selectedCategory, navigate, isSelectionMode]);
 
-  // Category 전환 시 add-friend 메뉴 닫기
+  // Category 전환 시 add-friend 메뉴 및 검색 상태 초기화
   useEffect(() => {
     if (selectedCategory !== "친구" && isAddMenuOpen) {
       closeAddMenu();
     }
+    if (isSearchActive) {
+      setIsSearchActive(false);
+    }
+    setSearchTerm("");
+    setOpenSearchTerm("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCategory]);
 
@@ -383,7 +375,7 @@ const MobileChatListPage = memo(function MobileChatListPage() {
   };
 
   const handleSlideChange = (s: SwiperClass) => {
-    const categoryList = ["개인", "오픈채팅", "친구"];
+    const categoryList = ["내 채팅", "오픈채팅", "친구"];
     const nextCategory = categoryList[s.activeIndex];
 
     if (!hasSwiped) {
@@ -409,27 +401,15 @@ const MobileChatListPage = memo(function MobileChatListPage() {
     navigate(`${ROUTES.CHAT.ROOT}/${room.roomId}`);
   };
 
-  const personalRooms = useMemo(() => {
-    return chatRooms
-      .filter((room) => room.type === "PERSONAL")
-      .sort(
-        (a, b) =>
-          new Date(b.lastMessageTime).getTime() -
-          new Date(a.lastMessageTime).getTime(),
-      );
+  const myRooms = useMemo(() => {
+    return [...chatRooms].sort(
+      (a, b) =>
+        new Date(b.lastMessageTime).getTime() -
+        new Date(a.lastMessageTime).getTime(),
+    );
   }, [chatRooms]);
 
-  const openRooms = useMemo(() => {
-    return chatRooms
-      .filter((room) => room.type === "OPEN")
-      .sort(
-        (a, b) =>
-          new Date(b.lastMessageTime).getTime() -
-          new Date(a.lastMessageTime).getTime(),
-      );
-  }, [chatRooms]);
-
-  const categoryList = useMemo(() => ["개인", "오픈채팅", "친구"], []);
+  const categoryList = useMemo(() => ["내 채팅", "오픈채팅", "친구"], []);
   const currentIndex = useMemo(() => {
     const idx = categoryList.indexOf(selectedCategory);
     return idx === -1 ? 0 : idx;
@@ -479,7 +459,7 @@ const MobileChatListPage = memo(function MobileChatListPage() {
   }, [swiperRef]);
 
   const fabLabel = useMemo(() => {
-    if (selectedCategory === "개인") return "새로운 채팅";
+    if (selectedCategory === "내 채팅") return "새로운 채팅";
     if (selectedCategory === "친구") return "친구 추가";
     return "오픈채팅 만들기";
   }, [selectedCategory]);
@@ -531,7 +511,7 @@ const MobileChatListPage = memo(function MobileChatListPage() {
           flex: 1,
         }}
       >
-        {/* 슬라이드 0: 개인 */}
+        {/* 슬라이드 0: 내 채팅 (개인 + 오픈 + 공식 통합) */}
         <SwiperSlide style={{ height: "auto" }}>
           <Slide>
             <TitleContentArea
@@ -568,21 +548,6 @@ const MobileChatListPage = memo(function MobileChatListPage() {
                 }
               />
             )}
-            {!isLoggedIn && (
-              <TitleContentArea
-                description={
-                  <NotificationWarningBanner>
-                    채팅 기능을 이용하려면 로그인이 필요해요.
-                    <span
-                      className="link"
-                      onClick={() => navigate(ROUTES.LOGIN)}
-                    >
-                      로그인하러 가기
-                    </span>
-                  </NotificationWarningBanner>
-                }
-              />
-            )}
             <Box>
               <ListWrapper>
                 {isLoading ? (
@@ -628,114 +593,28 @@ const MobileChatListPage = memo(function MobileChatListPage() {
                       </React.Fragment>
                     ))}
                   </ListWrapper>
-                ) : personalRooms.length > 0 ? (
-                  personalRooms.map((room, index) => (
+                ) : myRooms.length > 0 ? (
+                  myRooms.map((room, index) => (
                     <div key={room.roomId} style={{ width: "100%" }}>
                       <ChatRoomListItem
                         room={room}
                         onClick={() => handleRoomClick(room)}
                       />
-                      {index < personalRooms.length - 1 && (
-                        <Divider margin="0" />
-                      )}
+                      {index < myRooms.length - 1 && <Divider margin="0" />}
                     </div>
                   ))
                 ) : (
-                  <EmptyState>
-                    <div>채팅방이 없습니다.</div>
-                    {isLoggedIn && joinedOfficialRoomCount > 0 && (
-                      <div style={{ marginTop: "12px" }}>
-                        <NotificationWarningBanner>
-                          참여 중인 공식 톡방이 {joinedOfficialRoomCount}개 있어요.
-                          <span
-                            className="link"
-                            onClick={() =>
-                              navigate(`${ROUTES.CHAT.LIST}?category=오픈채팅`, {
-                                replace: true,
-                              })
-                            }
-                          >
-                            오픈채팅 탭으로 이동
-                          </span>
-                        </NotificationWarningBanner>
-                      </div>
-                    )}
-                  </EmptyState>
+                  <EmptyState>참여 중인 채팅방이 없습니다.</EmptyState>
                 )}
               </ListWrapper>
             </Box>
           </Slide>
         </SwiperSlide>
 
-        {/* 슬라이드 1: 오픈채팅 */}
+        {/* 슬라이드 1: 오픈채팅 (탐색 전용) */}
         <SwiperSlide style={{ height: "auto" }}>
           <Slide>
-            <TitleContentArea title="내 오픈채팅 목록" />
-            <Box>
-              <ListWrapper>
-                {isLoading ? (
-                  <ListWrapper>
-                    {[1, 2, 3, 4, 5].map((i, idx) => (
-                      <React.Fragment key={i}>
-                        <div
-                          style={{
-                            width: "100%",
-                            padding: "0 12px 0 0",
-                            display: "flex",
-                            gap: "4px",
-                            alignItems: "center",
-                            boxSizing: "border-box",
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: "74px",
-                              height: "72px",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              flexShrink: 0,
-                            }}
-                          >
-                            <Skeleton width="48px" height="48px" circle />
-                          </div>
-                          <div
-                            style={{
-                              flex: 1,
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "8px",
-                              padding: "12px 0",
-                            }}
-                          >
-                            <Skeleton width="40%" height="18px" />
-                            <Skeleton width="70%" height="14px" />
-                          </div>
-                        </div>
-                        {idx < 4 && <Divider margin="0" />}
-                      </React.Fragment>
-                    ))}
-                  </ListWrapper>
-                ) : openRooms.length > 0 ? (
-                  openRooms.map((room, index) => (
-                    <div key={room.roomId} style={{ width: "100%" }}>
-                      <ChatRoomListItem
-                        room={room}
-                        onClick={() => handleRoomClick(room)}
-                      />
-                      {index < openRooms.length - 1 && <Divider margin="0" />}
-                    </div>
-                  ))
-                ) : (
-                  <EmptyState>채팅방이 없습니다.</EmptyState>
-                )}
-              </ListWrapper>
-            </Box>
-
-            <TitleContentArea
-              title="오픈채팅방 둘러보기"
-              style={{ marginTop: "24px" }}
-            />
+            <TitleContentArea title="오픈채팅방 둘러보기" />
             <Box>
               <ListWrapper>
                 {isOpenRoomsLoading ? (
@@ -803,7 +682,11 @@ const MobileChatListPage = memo(function MobileChatListPage() {
                     </div>
                   ))
                 ) : (
-                  <EmptyState>개설된 오픈채팅방이 없습니다.</EmptyState>
+                  <EmptyState>
+                    {openSearchTerm.trim()
+                      ? "검색 조건에 맞는 오픈채팅방이 없습니다."
+                      : "개설된 오픈채팅방이 없습니다."}
+                  </EmptyState>
                 )}
               </ListWrapper>
             </Box>
@@ -878,7 +761,7 @@ const MobileChatListPage = memo(function MobileChatListPage() {
             )}
             <FloatingActionButton
               onClick={() => {
-                if (selectedCategory === "개인") {
+                if (selectedCategory === "내 채팅") {
                   mixpanelTrack.chatRoomMenuClicked(
                     "개인 채팅방 생성",
                     "new_personal",
@@ -911,7 +794,19 @@ const MobileChatListPage = memo(function MobileChatListPage() {
             </FloatingActionButton>
           </PlusButtonWrapper>
 
-          {/* Search bar (rendered only on 친구 tab) */}
+          {/* Search bar (rendered on 친구 and 오픈채팅 tabs) */}
+          {selectedCategory === "오픈채팅" && !isSelectionMode && (
+            <SearchBarContainer $isSearchActive={isSearchActive}>
+              <FloatingSearchBar
+                placeholder="오픈채팅방 검색"
+                onSearch={setOpenSearchTerm}
+                onActiveChange={handleSearchActiveChange}
+                searchParamKey="openQ"
+                size={56}
+              />
+            </SearchBarContainer>
+          )}
+
           {selectedCategory === "친구" && !isSelectionMode && (
             <SearchBarContainer $isSearchActive={isSearchActive}>
               <FloatingSearchBar
