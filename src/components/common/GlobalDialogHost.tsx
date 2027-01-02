@@ -21,7 +21,10 @@ export default function GlobalDialogHost() {
         primaryButton={{
           text: current.confirmText,
           variant: current.variant,
-          onClick: () => resolveCurrent(true),
+          onClick: () => {
+            current.onConfirm?.();
+            resolveCurrent(true);
+          },
         }}
       />
     );

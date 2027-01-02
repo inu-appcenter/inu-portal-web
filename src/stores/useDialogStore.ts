@@ -7,6 +7,8 @@ export interface AlertOptions {
   variant?: CapsuleButtonVariant;
   closeOnOverlayClick?: boolean;
   closeOnBack?: boolean;
+  /** 확인 버튼 클릭 시 동기 이벤트 콜스택 안에서 바로 실행할 콜백 (예: window.open 팝업 차단 방지) */
+  onConfirm?: () => void;
 }
 
 export interface ConfirmOptions {
@@ -31,6 +33,7 @@ interface BaseDialogItem {
 export interface AlertDialogItem extends BaseDialogItem {
   type: "alert";
   variant: CapsuleButtonVariant;
+  onConfirm?: () => void;
   promise: Promise<void>;
   resolve: () => void;
 }
@@ -90,6 +93,7 @@ export const useDialogStore = create<DialogStore>((set, get) => ({
       variant: options?.variant ?? "brand",
       closeOnOverlayClick: options?.closeOnOverlayClick ?? true,
       closeOnBack: options?.closeOnBack ?? true,
+      onConfirm: options?.onConfirm,
       resolved: false,
       promise,
       resolve: resolveFn,

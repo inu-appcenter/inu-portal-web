@@ -88,6 +88,27 @@ describe("useDialogStore", () => {
     expect(useDialogStore.getState().queue).toHaveLength(0);
   });
 
+  it("showAlert의 onConfirm 콜백 옵션을 큐 항목에 보존한다", async () => {
+    let called = false;
+    const p = showAlert("외부 페이지로 이동해요.", {
+      confirmText: "이동",
+      onConfirm: () => {
+        called = true;
+      },
+    });
+
+    const current = useDialogStore.getState().queue[0];
+    expect(current?.type).toBe("alert");
+    if (current?.type === "alert") {
+      expect(current.confirmText).toBe("이동");
+      current.onConfirm?.();
+    }
+    expect(called).toBe(true);
+
+    useDialogStore.getState().resolveCurrent(true);
+    await p;
+  });
+
   it("clearDialogs는 남아 있는 다이얼로그를 모두 정리한다", async () => {
     const p1 = showAlert("안내");
     const p2 = showConfirm("확인");
