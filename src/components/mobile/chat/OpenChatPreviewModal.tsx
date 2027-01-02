@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
 import useUserStore from "@/stores/useUserStore";
+import { trackEvent } from "@/utils/mixpanel";
 
 const IDENTITY_MODE_LABEL: Record<ChatIdentityMode, string> = {
   ANONYMOUS: "익명",
@@ -48,6 +49,12 @@ export default function OpenChatPreviewModal({
     room.identityMode ?? (room.anonymous ? "ANONYMOUS" : "NICKNAME");
 
   const handleJoin = () => {
+    trackEvent("[채팅] 오픈채팅 미리보기 참여 클릭", {
+      채팅방_id: room.roomId,
+      로그인_여부: isLoggedIn,
+      기참여_여부: Boolean(room.joined),
+      공식_여부: Boolean(room.official),
+    });
     onOpenChange(false);
     const targetPath = `${ROUTES.CHAT.ROOT}/${room.roomId}`;
     if (!isLoggedIn) {

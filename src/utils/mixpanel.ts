@@ -1,5 +1,5 @@
 import mixpanel from "mixpanel-browser";
-import { getMobilePlatform } from "./getMobilePlatform";
+import { parseAppVersion } from "./appVersion";
 
 const MIXPANEL_TOKEN = import.meta.env.VITE_MIXPANEL_TOKEN;
 
@@ -9,34 +9,109 @@ export const DESIGN_VERSION = "v2";
 const FEATURE_FIRST_USED_PREFIX = "intipFeatureFirstUsed";
 
 /**
- * Mixpanel 초기화
+ * 주의: 이 파일은 `bridgeChannel.ts`에서 정적 import되므로 leaf 모듈로 유지한다.
+ * `useUserStore`, `bridgeChannel`, `appBridgeAdapter`, `apis/*`를 정적 import하지 않는다.
+ */
+
+type PlatformLabel =
+  | "iOS 앱"
+  | "iOS 브라우저"
+  | "Android 앱"
+  | "Android 브라우저"
+  | "기타";
+
+type AppEnvironmentLabel = "신버전 앱" | "구버전 앱" | "웹 브라우저";
+
+type BridgeChannelLabel =
+  | "RN 단일 채널"
+  | "구 Android"
+  | "구 iOS"
+  | "없음";
+
+function detectBridgeChannel(): BridgeChannelLabel {
+  if (typeof window === "undefined") return "없음";
+  if (typeof window.ReactNativeWebView?.postMessage === "function") {
+    return "RN 단일 채널";
+  }
+  const hasAndroidBridge = typeof window.AndroidBridge !== "undefined";
+  const hasIosBridge =
+    typeof window.webkit?.messageHandlers?.requestAppUpdate !== "undefined";
+  if (!hasAndroidBridge && hasIosBridge) return "구 iOS";
+  if (hasAndroidBridge) return "구 Android";
+  return "없음";
+}
+
+function detectAppEnvironment(): AppEnvironmentLabel {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return "웹 브라우저";
+  }
+  if (typeof window.ReactNativeWebView?.postMessage === "function") {
+    return "신버전 앱";
+  }
+  const ua = navigator.userAgent || "";
+  const hasOfficialUaTag = ua.includes("INTIPApp");
+  const hasAndroidBridge = typeof window.AndroidBridge !== "undefined";
+  const hasIosBridge =
+    typeof window.webkit?.messageHandlers?.requestAppUpdate !== "undefined";
+
+  if (!hasAndroidBridge && hasIosBridge) {
+    return typeof window.webkit?.messageHandlers?.navigateTo !== "undefined"
+      ? "신버전 앱"
+      : "구버전 앱";
+  }
+  if (
+    hasAndroidBridge ||
+    (hasOfficialUaTag && !/iPhone|iPad|iPod/i.test(ua))
+  ) {
+    return typeof window.AndroidBridge?.navigateTo === "function"
+      ? "신버전 앱"
+      : "구버전 앱";
+  }
+  return "웹 브라우저";
+}
+
+function detectPlatformLabel(): PlatformLabel {
+  if (typeof navigator === "undefined") return "기타";
+  const ua = navigator.userAgent || navigator.vendor || "";
+  const isIos = /iPhone|iPad|iPod/i.test(ua);
+  const isAndroid = /Android/i.test(ua);
+  const env = detectAppEnvironment();
+  const inApp = env === "신버전 앱" || env === "구버전 앱";
+
+  if (isIos) return inApp ? "iOS 앱" : "iOS 브라우저";
+  if (isAndroid) return inApp ? "Android 앱" : "Android 브라우저";
+  return "기타";
+}
+
+/**
+ * Mixpanel 초기화 및 전역 공통 속성 등록.
  */
 export const initMixpanel = () => {
-  if (MIXPANEL_TOKEN) {
-    mixpanel.init(MIXPANEL_TOKEN, {
-      debug: import.meta.env.DEV,
-      track_pageview: false, // SPA이므로 수동 추적 권장
-      persistence: "localStorage",
-
-      record_sessions_percent: 100, // 0~100 (샘플링 비율)
-    });
-
-    // 모든 이벤트에 공통으로 포함될 전역 속성 등록
-    mixpanel.register({
-      platform: getMobilePlatform(),
-      service_name: "INTIP",
-      // 리디자인(로그인 d481d1e5, 마이페이지 a19c48b7) 배포 전후 비교용. 이벤트 단위 ui_version은
-      // 버스 신/구 UI 전환에서 이미 쓰고 있어 겹치지 않도록 design_version으로 둔다.
-      // 이후 전면 개편이 있을 때 이 값만 올리면 코호트가 갈린다.
-      design_version: DESIGN_VERSION,
-    });
-  } else {
+  if (!MIXPANEL_TOKEN) {
     if (import.meta.env.DEV) {
       console.warn(
         "Mixpanel token이 없습니다. .env에 VITE_MIXPANEL_TOKEN을 등록해주세요.",
       );
     }
+    return;
   }
+
+  mixpanel.init(MIXPANEL_TOKEN, {
+    debug: import.meta.env.DEV,
+    track_pageview: false, // SPA이므로 RootLayout에서 수동 단일 추적
+    persistence: "localStorage",
+    record_sessions_percent: 100,
+  });
+
+  const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  mixpanel.register({
+    플랫폼: detectPlatformLabel(),
+    앱_환경: detectAppEnvironment(),
+    앱_버전: parseAppVersion(userAgent) ?? "없음",
+    브릿지_채널: detectBridgeChannel(),
+    서비스명: "INTIP",
+    디자인_버전: DESIGN_VERSION,
+  });
 };
 
 /**
@@ -44,7 +119,7 @@ export const initMixpanel = () => {
  */
 export const trackEvent = (
   eventName: string,
-  properties?: Record<string, any>,
+  properties?: Record<string, unknown>,
 ) => {
   if (MIXPANEL_TOKEN) {
     mixpanel.track(eventName, properties);
@@ -59,32 +134,169 @@ export const identifyUser = (
   traits?: Record<string, unknown>,
   traitsOnce?: Record<string, unknown>,
 ) => {
-  if (MIXPANEL_TOKEN) {
-    // 같은 사용자로 반복 호출돼도 안전하다. 익명 이벤트와의 병합은 identify가 처음
-    // 불리는 시점에 일어나므로, 가입(sign_up) 이벤트는 반드시 identify 뒤에 보낸다.
-    if (mixpanel.get_property("$user_id") !== userId) {
-      mixpanel.identify(userId);
-    }
-    if (traits) {
-      mixpanel.people.set(traits);
-    }
-    if (traitsOnce) {
-      mixpanel.people.set_once(traitsOnce);
-    }
+  if (!MIXPANEL_TOKEN) return;
+  // 같은 사용자로 반복 호출돼도 안전하다. 익명 이벤트와의 병합은 identify가 처음
+  // 불리는 시점에 일어나므로, 회원가입 이벤트는 반드시 identify 뒤에 보낸다.
+  if (mixpanel.get_property("$user_id") !== userId) {
+    mixpanel.identify(userId);
+  }
+  if (traits) {
+    mixpanel.people.set(traits);
+  }
+  if (traitsOnce) {
+    mixpanel.people.set_once(traitsOnce);
   }
 };
 
 /**
+ * 오류 메시지에서 개인정보·토큰 패턴을 마스킹하고 200자로 절삭한다.
+ */
+export function sanitizeErrorMessage(raw?: unknown): string | undefined {
+  if (raw == null) return undefined;
+  const text =
+    raw instanceof Error
+      ? raw.message
+      : typeof raw === "string"
+        ? raw
+        : String(raw);
+  const trimmed = text.trim();
+  if (!trimmed) return undefined;
+
+  return trimmed
+    .replace(/Bearer\s+[A-Za-z0-9\-._~+/]+=*/gi, "Bearer [마스킹]")
+    .replace(/eyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]*/g, "[JWT_마스킹]")
+    .replace(/(cookie|set-cookie|token|password|passwd|secret)\s*[:=]\s*[^\s,;]+/gi, "$1=[마스킹]")
+    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[이메일_마스킹]")
+    .replace(/\b\d{8,10}\b/g, "[학번_마스킹]")
+    .slice(0, 200);
+}
+
+/**
+ * App Bridge / 클라이언트 직접 실행 기능 공통 실패 단계.
+ */
+export type BridgeFailureStage =
+  | "환경_확인"
+  | "동의_거부"
+  | "동의_미완료"
+  | "브릿지_호출"
+  | "타임아웃"
+  | "인증_만료"
+  | "응답_파싱"
+  | "서버_동기화"
+  | "네트워크_오류"
+  | "알_수_없음";
+
+export interface BridgeDebugParams {
+  bridgeAction: string;
+  stage?: BridgeFailureStage;
+  errorCode?: string | number;
+  httpStatus?: number;
+  axiosCode?: string;
+  errorMessage?: unknown;
+  durationMs?: number;
+  isTimeout?: boolean;
+  timeoutMs?: number;
+  retryCount?: number;
+  hasPortalConsent?: boolean;
+  isBridgeAvailable?: boolean;
+  extra?: Record<string, unknown>;
+}
+
+/**
+ * App Bridge 오류 및 성능 진단 속성을 표준 한국어 키로 조합한다.
+ */
+export function buildBridgeDebugProps(
+  params: BridgeDebugParams,
+): Record<string, unknown> {
+  const sanitizedMessage = sanitizeErrorMessage(params.errorMessage);
+  const inferredTimeout =
+    params.isTimeout ??
+    (params.stage === "타임아웃" ||
+      /timeout|시간이 초과/i.test(
+        `${params.errorCode ?? ""} ${sanitizedMessage ?? ""}`,
+      ));
+
+  return {
+    브릿지_액션: params.bridgeAction,
+    ...(params.stage ? { 실패_단계: params.stage } : {}),
+    ...(params.errorCode != null && params.errorCode !== ""
+      ? { 오류_코드: String(params.errorCode) }
+      : {}),
+    ...(params.httpStatus != null ? { http_상태코드: params.httpStatus } : {}),
+    ...(params.axiosCode ? { 요청_오류_코드: params.axiosCode } : {}),
+    ...(sanitizedMessage ? { 오류_메시지: sanitizedMessage } : {}),
+    ...(params.durationMs != null
+      ? { 소요_시간_ms: Math.max(0, Math.round(params.durationMs)) }
+      : {}),
+    타임아웃_여부: inferredTimeout,
+    ...(params.timeoutMs != null ? { 타임아웃_설정_ms: params.timeoutMs } : {}),
+    ...(params.retryCount != null ? { 재시도_횟수: params.retryCount } : {}),
+    ...(params.hasPortalConsent != null
+      ? { 포털_동의_여부: params.hasPortalConsent }
+      : {}),
+    ...(params.isBridgeAvailable != null
+      ? { 브릿지_지원_여부: params.isBridgeAvailable }
+      : {}),
+    온라인_여부: typeof navigator !== "undefined" ? navigator.onLine : undefined,
+    현재_경로:
+      typeof window !== "undefined" ? window.location.pathname : undefined,
+    ...(params.extra ?? {}),
+  };
+}
+
+/**
+ * 브릿지 오류 코드·메시지를 표준 실패 단계로 분류한다.
+ */
+export function classifyBridgeFailureStage(
+  errorCode?: string,
+  errorMessage?: unknown,
+): BridgeFailureStage {
+  const code = (errorCode || "").toUpperCase();
+  const msg =
+    errorMessage instanceof Error
+      ? errorMessage.message.toLowerCase()
+      : String(errorMessage || "").toLowerCase();
+
+  if (code === "NOT_IN_MOBILE_APP" || code === "UNSUPPORTED") return "환경_확인";
+  if (code === "CONSENT_DENIED") return "동의_거부";
+  if (code === "CONSENT_REQUIRED") return "동의_미완료";
+  if (code.includes("TIMEOUT") || msg.includes("timeout") || msg.includes("시간이 초과")) {
+    return "타임아웃";
+  }
+  if (
+    code.includes("AUTH") ||
+    code.includes("TOKEN") ||
+    code.includes("401") ||
+    code.includes("LOGIN") ||
+    msg.includes("401") ||
+    msg.includes("만료") ||
+    msg.includes("비밀번호") ||
+    msg.includes("연동")
+  ) {
+    return "인증_만료";
+  }
+  if (code.includes("PARSE") || msg.includes("파싱") || msg.includes("json")) {
+    return "응답_파싱";
+  }
+  if (code.includes("NETWORK") || msg.includes("network") || msg.includes("네트워크")) {
+    return "네트워크_오류";
+  }
+  if (code) return "브릿지_호출";
+  return "알_수_없음";
+}
+
+/**
  * 학번(문자열)에서 입학연도(앞 4자리)를 뽑는다. 학번 전체는 개인정보라 이벤트·프로필에 넣지 않는다.
  */
-export const getStudentYear = (studentId?: string | null): number | undefined => {
+export const getStudentYear = (
+  studentId?: string | null,
+): number | undefined => {
   const match = /^(\d{4})/.exec(studentId ?? "");
   return match ? Number(match[1]) : undefined;
 };
 
 /**
- * 가입일(joinedAt)로 코호트 키를 만든다. month: YYYY-MM, week: YYYY-Www(ISO 주차).
- * 서버가 내려 준 값의 날짜 부분(YYYY-MM-DD)을 그대로 쓰므로 기기 시간대에 흔들리지 않는다.
+ * 가입일(joinedAt)로 코호트 키를 만든다. 월: YYYY-MM, 주차: YYYY-Www(ISO 주차).
  */
 export const getSignupCohort = (
   joinedAt?: string | null,
@@ -95,7 +307,6 @@ export const getSignupCohort = (
   const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
   if (Number.isNaN(date.getTime())) return undefined;
 
-  // ISO 8601 주차: 해당 주의 목요일이 속한 연도 기준
   const dayNum = date.getUTCDay() || 7;
   date.setUTCDate(date.getUTCDate() + 4 - dayNum);
   const isoYear = date.getUTCFullYear();
@@ -109,8 +320,7 @@ export const getSignupCohort = (
 };
 
 /**
- * 계정별 "최초 사용" 이벤트. 로컬 플래그(계정별)로 1회만 보내고 people에도 set_once로 남긴다.
- * identify 전(비로그인)에는 계정을 알 수 없으므로 보내지 않는다.
+ * 계정별 "최초 사용" 이벤트. 로컬 플래그(계정별)로 1회만 보내고 사용자 프로필에도 1회 기록한다.
  */
 export const trackFeatureFirstUsed = (featureName: string) => {
   if (!MIXPANEL_TOKEN) return;
@@ -120,13 +330,13 @@ export const trackFeatureFirstUsed = (featureName: string) => {
     const key = `${FEATURE_FIRST_USED_PREFIX}:${userId}:${featureName}`;
     if (localStorage.getItem(key) === "1") return;
     localStorage.setItem(key, "1");
-    trackEvent("feature_first_used", { feature_name: featureName });
+    trackEvent("기능 최초 사용", { 기능_이름: featureName });
     mixpanel.people.set_once({
-      [`first_used_${featureName}`.replace(/[^\w$]+/g, "_")]:
+      [`최초_사용_${featureName}`.replace(/[^\w가-힣$]+/g, "_")]:
         new Date().toISOString(),
     });
   } catch {
-    // 스토리지 차단 환경에서는 측정만 포기한다.
+    // 스토리지 차단 환경에서는 측정만 건너뛴다.
   }
 };
 
@@ -140,60 +350,140 @@ export const resetMixpanel = () => {
 };
 
 /**
- * 페이지 뷰 추적
+ * 전역 페이지 조회 추적 (`RootLayout.tsx`에서만 1회 호출).
  */
 export const trackPageView = (
-  pageName: string,
-  properties?: Record<string, any>,
+  screenName: string,
+  properties?: Record<string, unknown>,
 ) => {
   trackEvent("페이지 조회", {
-    page_name: pageName,
+    화면_이름: screenName,
     ...properties,
   });
 };
 
+const LOGIN_FAIL_REASON_LABEL: Record<string, string> = {
+  invalid_credentials: "인증정보_불일치",
+  server_error: "서버_오류",
+  network_error: "네트워크_오류",
+  unknown: "알_수_없음",
+};
+
+const SYNC_STAGE_LABEL: Record<string, string> = {
+  env_check: "환경_확인",
+  save_account: "계정_저장",
+  verify_academic: "학적_검증",
+  app_bridge: "브릿지_호출",
+  parse: "응답_파싱",
+  server_api: "서버_동기화",
+  consent_denied: "동의_거부",
+  consent_required: "동의_미완료",
+  timeout: "타임아웃",
+  unknown: "알_수_없음",
+};
+
+const SKIP_REASON_LABEL: Record<string, string> = {
+  manual_chosen: "직접_입력_선택",
+  after_error: "오류_후_전환",
+  web_env: "웹_환경",
+};
+
+const ENTRY_POINT_LABEL: Record<string, string> = {
+  home_banner: "홈_배너",
+  onboarding: "온보딩",
+};
+
+const SERVICE_LABEL: Record<string, string> = {
+  chat: "채팅",
+  friend: "친구",
+  library: "도서관",
+  lms: "이러닝",
+  tips: "TIPS",
+  club: "동아리",
+  council: "총학생회",
+  timetable: "시간표",
+  schedule_poll: "시간 맞추기",
+  notice_alert: "공지알리미",
+  daily_brief: "데일리 브리프",
+  course_review: "강의평",
+  suggestion: "건의사항",
+};
+
+const CONTENT_TYPE_LABEL: Record<string, string> = {
+  personal_chat_room: "개인_채팅방",
+  open_chat_room: "오픈_채팅방",
+  friend_request: "친구_요청",
+  seat_watch: "좌석_감시",
+  room_watch: "열람실_감시",
+  assignment_watch: "과제_감시",
+  post: "게시글",
+  comment: "댓글",
+  recruit_notice: "모집_공고",
+  petition: "청원",
+  keyword: "키워드",
+  routine: "루틴",
+  poll: "투표",
+  timetable_course: "시간표_강의",
+  timetable_custom_item: "시간표_직접일정",
+  course_review: "강의평",
+};
+
+function toKoreanService(service: string): string {
+  return SERVICE_LABEL[service] ?? service;
+}
+
+function toKoreanContentType(contentType: string): string {
+  return CONTENT_TYPE_LABEL[contentType] ?? contentType;
+}
+
 /**
- * 핵심 기능별 프리셋 함수 (Navigation vs. Action 계층 구조)
- * 속성명은 Mixpanel 권장사항인 snake_case를 사용합니다.
+ * 핵심 기능별 한국어 프리셋 함수.
+ * 모든 이벤트명과 속성 키·속성값은 한국어 표준을 따른다.
  */
 export const mixpanelTrack = {
-  // --- 1. 진입 및 이동 (Navigation) ---
+  // --- 1. 진입 및 이동 ---
 
-  /**
-   * 하단 네비게이션 탭 클릭
-   */
   navTabClicked: (tabName: string) => {
     trackEvent("바텀바 탭 클릭", {
-      tab_name: tabName,
+      탭_이름: tabName,
     });
   },
 
-  /**
-   * 주요 기능 버튼 클릭 (홈 카테고리, 칩, 하단 탭, 메뉴 버튼 등)
-   */
   featureClicked: (featureName: string, location: string) => {
     trackEvent("기능 클릭", {
-      feature_name: featureName,
-      location: location,
+      기능_이름: featureName,
+      위치: location,
     });
     trackFeatureFirstUsed(featureName);
   },
 
-  // --- 2. 기능별 핵심 액션 (Core Actions) ---
-
   /**
-   * 버스 UI 버전 스위칭 (신버전 <-> 구버전)
+   * 서비스 전반 공통 콘텐츠 생성 이벤트.
    */
+  contentCreated: (
+    service: string,
+    contentType: string,
+    properties?: Record<string, unknown>,
+  ) => {
+    const koService = toKoreanService(service);
+    const koType = toKoreanContentType(contentType);
+    trackEvent("콘텐츠 생성", {
+      서비스: koService,
+      콘텐츠_유형: koType,
+      ...properties,
+    });
+    trackFeatureFirstUsed(`${koService}_${koType}_생성`);
+  },
+
+  // --- 2. 인입런(버스) ---
+
   busUiSwitched: (toVersion: "new" | "legacy", fromLocation: string) => {
     trackEvent("[인입런] UI 전환", {
-      to_version: toVersion,
-      location: fromLocation,
+      전환_버전: toVersion === "new" ? "신버전" : "구버전",
+      위치: fromLocation,
     });
   },
 
-  /**
-   * 버스 정보 조회 (도착 정보, 노선 등)
-   */
   busChecked: (
     busType: string,
     routeName: string,
@@ -201,26 +491,29 @@ export const mixpanelTrack = {
     uiVersion?: string,
   ) => {
     trackEvent("[인입런] 버스 정보 확인", {
-      bus_type: busType,
-      route_name: routeName,
-      stop_name: stopName,
-      ui_version: uiVersion,
+      버스_유형: busType,
+      노선명: routeName,
+      정류장명: stopName,
+      화면_버전: uiVersion === "hub" ? "허브" : uiVersion,
     });
   },
 
-  /**
-   * 식당 메뉴 조회
-   */
+  busRouteSaved: (action: "추가" | "삭제", routeName: string) => {
+    trackEvent("[인입런] 즐겨찾기 노선 변경", {
+      동작: action,
+      노선명: routeName,
+    });
+  },
+
+  // --- 3. 식당·공지·학사일정·캠퍼스맵·동아리·전화번호부 ---
+
   cafeteriaViewed: (cafeteriaName: string, day: string) => {
     trackEvent("[식당 메뉴] 조회", {
-      cafeteria_name: cafeteriaName,
-      day_of_week: day,
+      식당명: cafeteriaName,
+      요일: day,
     });
   },
 
-  /**
-   * 학교 공지사항 상세 조회
-   */
   noticeViewed: (
     category: string,
     title: string,
@@ -228,17 +521,14 @@ export const mixpanelTrack = {
     location?: string,
   ) => {
     trackEvent("[학교 공지] 조회", {
-      notice_type: "School",
-      category: category,
-      title: title,
-      is_from_search: isFromSearch,
-      location: location || (isFromSearch ? "School Notice Search" : "School Notice Page"),
+      공지_유형: "학교",
+      카테고리: category,
+      제목: title,
+      검색_경유_여부: isFromSearch,
+      위치: location || (isFromSearch ? "학교 공지 검색" : "학교 공지 목록"),
     });
   },
 
-  /**
-   * 학과 공지사항 상세 조회
-   */
   deptNoticeViewed: (
     deptName: string,
     title: string,
@@ -246,204 +536,233 @@ export const mixpanelTrack = {
     location?: string,
   ) => {
     trackEvent("[학과 공지] 조회", {
-      notice_type: "Department",
-      department_name: deptName,
-      title: title,
-      is_from_search: isFromSearch,
-      location: location || (isFromSearch ? "Department Notice Search" : "Department Notice Page"),
+      공지_유형: "학과",
+      학과명: deptName,
+      제목: title,
+      검색_경유_여부: isFromSearch,
+      위치: location || (isFromSearch ? "학과 공지 검색" : "학과 공지 목록"),
     });
   },
 
-  /**
-   * 학사 일정 월 변경
-   */
   academicCalendarMonthChanged: (
     year: number,
     month: number,
-    direction: "Prev" | "Next",
+    direction: "Prev" | "Next" | "이전" | "다음",
   ) => {
     trackEvent("[학사 일정] 월 변경", {
-      year: year,
-      month: month,
-      direction: direction,
+      연도: year,
+      월: month,
+      방향: direction === "Prev" ? "이전" : direction === "Next" ? "다음" : direction,
     });
   },
 
-  /**
-   * 특정 날짜의 상세 일정 클릭
-   */
   calendarDateClicked: (date: string) => {
     trackEvent("[학사 일정] 날짜 클릭", {
-      clicked_date: date,
+      클릭_날짜: date,
     });
   },
 
-  /**
-   * 학사 일정 알림 설정 버튼 클릭
-   */
   calendarNotificationClicked: () => {
     trackEvent("[학사 일정] 알림 설정 버튼 클릭", {});
   },
 
-  /**
-   * 일정 상세 모달 조회
-   */
   scheduleModalViewed: (
-    source: "Calendar" | "Dept Notice",
+    source: "Calendar" | "Dept Notice" | "학사일정" | "학과공지",
     scheduleCount: number,
   ) => {
     trackEvent("[학사 일정] 상세 모달 조회", {
-      source: source,
-      schedule_count: scheduleCount,
+      출처:
+        source === "Calendar"
+          ? "학사일정"
+          : source === "Dept Notice"
+            ? "학과공지"
+            : source,
+      일정_개수: scheduleCount,
     });
   },
 
-  /**
-   * 일정 상세 인터랙션 (토글, 링크 클릭 등)
-   */
   scheduleInteraction: (
-    actionType: "Toggle Detail" | "View Original Notice",
+    actionType: "Toggle Detail" | "View Original Notice" | "상세 토글" | "원문 보기",
     title: string,
     type: "school" | "dept",
   ) => {
     trackEvent("[학사 일정] 상세 모달 상호작용", {
-      action_type: actionType,
-      schedule_title: title,
-      schedule_type: type,
+      동작_유형:
+        actionType === "Toggle Detail"
+          ? "상세 토글"
+          : actionType === "View Original Notice"
+            ? "원문 보기"
+            : actionType,
+      일정_제목: title,
+      일정_유형: type === "school" ? "학교" : "학과",
     });
   },
 
-  /**
-   * 캠퍼스맵 탭 전환
-   */
   campusMapTabSwitched: (tabName: string) => {
     trackEvent("[캠퍼스맵] 탭 전환", {
-      tab_name: tabName,
+      탭_이름: tabName,
     });
   },
 
-  /**
-   * 캠퍼스맵 장소 선택 (리스트 혹은 마커 클릭)
-   */
   campusMapPlaceSelected: (
     placeName: string,
     category: string,
-    method: "List" | "Marker",
+    method: "List" | "Marker" | "목록" | "마커",
   ) => {
     trackEvent("[캠퍼스맵] 장소 선택", {
-      place_name: placeName,
-      category: category,
-      selection_method: method,
+      장소명: placeName,
+      카테고리: category,
+      선택_방식: method === "List" ? "목록" : method === "Marker" ? "마커" : method,
     });
   },
 
-  /**
-   * 캠퍼스맵 현위치 추적 토글
-   */
   campusMapTrackingToggled: (isEnabled: boolean) => {
     trackEvent("[캠퍼스맵] 내 위치 버튼", {
-      is_enabled: isEnabled,
+      활성_여부: isEnabled,
     });
   },
 
-  /**
-   * 동아리 카테고리 필터링
-   */
   clubCategorySelected: (category: string) => {
     trackEvent("[동아리] 카테고리 선택", {
-      category: category,
+      카테고리: category,
     });
   },
 
-  /**
-   * 동아리 관련 외부 링크 클릭 (소개 페이지, 홈페이지 등)
-   */
   clubExternalLinkClicked: (
     clubName: string,
-    linkType: "Intro" | "Homepage",
+    linkType: "Intro" | "Homepage" | "소개" | "홈페이지",
   ) => {
     trackEvent("[동아리] 외부 링크 클릭", {
-      club_name: clubName,
-      link_type: linkType,
+      동아리명: clubName,
+      링크_유형:
+        linkType === "Intro" ? "소개" : linkType === "Homepage" ? "홈페이지" : linkType,
     });
   },
 
-  /**
-   * 동아리 모집 공고 조회
-   */
   clubRecruitViewed: (clubName: string) => {
     trackEvent("[동아리] 공고 조회", {
-      club_name: clubName,
+      동아리명: clubName,
     });
   },
 
-  /**
-   * 전화번호부 검색 수행
-   */
   phonebookSearchPerformed: (
     keyword: string,
     category: string,
     section: string,
   ) => {
     trackEvent("[전화번호부] 검색", {
-      keyword: keyword,
-      category: category,
-      section: section,
+      검색어: keyword,
+      카테고리: category,
+      구분: section,
     });
   },
 
-  /**
-   * 전화번호부 상세 정보 조회
-   */
   phonebookDetailViewed: (name: string, kind: "person" | "office") => {
     trackEvent("[전화번호부] 상세 조회", {
-      entry_name: name,
-      entry_kind: kind,
+      대상명: name,
+      대상_유형: kind === "person" ? "교직원" : "부서",
     });
   },
 
-  /**
-   * 전화번호부 내 인터랙션 (전화, 복사, 사이트 방문 등)
-   */
   phonebookInteraction: (
-    actionType: "Call" | "Copy" | "Email" | "Visit",
+    actionType: "Call" | "Copy" | "Email" | "Visit" | "전화" | "복사" | "이메일" | "방문",
     entryName: string,
     label: string,
   ) => {
+    const actionMap: Record<string, string> = {
+      Call: "전화",
+      Copy: "복사",
+      Email: "이메일",
+      Visit: "방문",
+    };
     trackEvent("[전화번호부] 상호작용", {
-      action_type: actionType,
-      entry_name: entryName,
-      field_label: label,
+      동작_유형: actionMap[actionType] ?? actionType,
+      대상명: entryName,
+      항목명: label,
     });
   },
 
-  /**
-   * 게시판(TIPS) 상세 조회
-   */
+  // --- 4. 커뮤니티(TIPS) · 검색 · 강의평 · 총학생회 ---
+
   tipViewed: (category: string, title: string) => {
     trackEvent("[TIPS] 글 조회", {
-      category: category,
-      title: title,
+      카테고리: category,
+      제목: title,
     });
   },
 
-  // --- 가입·온보딩·활성화 ---
+  boardInteraction: (
+    actionType: "Write" | "Comment" | "Like" | "Scrap" | "작성" | "댓글" | "좋아요" | "스크랩",
+    boardType: string,
+    category?: string,
+  ) => {
+    const actionMap: Record<string, string> = {
+      Write: "작성",
+      Comment: "댓글",
+      Like: "좋아요",
+      Scrap: "스크랩",
+    };
+    const koAction = actionMap[actionType] ?? actionType;
+    trackEvent("[TIPS] 상호작용", {
+      동작_유형: koAction,
+      게시판_유형: boardType,
+      카테고리: category,
+    });
+    if (koAction === "작성") {
+      mixpanelTrack.contentCreated("tips", "post", { 카테고리: category });
+    } else if (koAction === "댓글") {
+      mixpanelTrack.contentCreated("tips", "comment", {
+        대댓글_여부: category === "Re-Reply" || category === "대댓글",
+      });
+    }
+  },
 
-  /**
-   * 신규 가입. 서버 로그인 응답의 isNewMember가 true일 때만 1회 호출한다.
-   */
+  searchPerformed: (
+    searchType: "Phonebook" | "Post" | "Notice" | "Unified" | "전화번호부" | "게시글" | "공지" | "통합",
+    keyword: string,
+    resultCount: number,
+  ) => {
+    const typeMap: Record<string, string> = {
+      Phonebook: "전화번호부",
+      Post: "게시글",
+      Notice: "공지",
+      Unified: "통합",
+    };
+    trackEvent("[검색] 검색 수행", {
+      검색_유형: typeMap[searchType] ?? searchType,
+      검색어: keyword,
+      결과_개수: resultCount,
+    });
+  },
+
+  courseReviewAction: (
+    action: "검색" | "목록_조회" | "작성_완료" | "작성_실패" | "필터_변경",
+    properties?: Record<string, unknown>,
+  ) => {
+    trackEvent(`[강의평] ${action.replace(/_/g, " ")}`, properties);
+  },
+
+  councilAction: (
+    action: "탭_전환" | "공지_조회" | "청원_조회" | "청원_동의" | "청원_작성",
+    properties?: Record<string, unknown>,
+  ) => {
+    trackEvent(`[총학생회] ${action.replace(/_/g, " ")}`, properties);
+  },
+
+  // --- 5. 가입 · 로그인 · 온보딩 · 포털 연동 · 신입생 ---
+
   signUp: (properties?: {
     studentYear?: number;
     method?: "school_portal" | "freshman";
   }) => {
-    trackEvent("sign_up", {
-      method: properties?.method ?? "school_portal",
-      student_year: properties?.studentYear,
+    trackEvent("[인증] 회원가입 완료", {
+      가입_방식: properties?.method === "freshman" ? "신입생" : "학교_포털",
+      입학_연도: properties?.studentYear,
     });
   },
 
   loginAttempted: () => {
-    trackEvent("login_attempted");
+    trackEvent("[인증] 로그인 시도");
   },
 
   loginSucceeded: (properties: {
@@ -451,11 +770,10 @@ export const mixpanelTrack = {
     durationMs: number;
     timeOnScreenMs: number;
   }) => {
-    trackEvent("login_succeeded", {
-      // null = 서버가 필드를 내려 주지 않음(구버전 서버)
-      is_new_member: properties.isNewMember,
-      request_duration_ms: properties.durationMs,
-      time_on_screen_ms: properties.timeOnScreenMs,
+    trackEvent("[인증] 로그인 성공", {
+      신규_회원_여부: properties.isNewMember,
+      요청_소요_시간_ms: Math.round(properties.durationMs),
+      화면_체류_시간_ms: Math.round(properties.timeOnScreenMs),
     });
   },
 
@@ -464,59 +782,54 @@ export const mixpanelTrack = {
     status?: number;
     durationMs: number;
   }) => {
-    trackEvent("login_failed", {
-      reason: properties.reason,
-      http_status: properties.status,
-      request_duration_ms: properties.durationMs,
+    trackEvent("[인증] 로그인 실패", {
+      실패_사유: LOGIN_FAIL_REASON_LABEL[properties.reason] ?? properties.reason,
+      http_상태코드: properties.status,
+      요청_소요_시간_ms: Math.round(properties.durationMs),
     });
   },
 
-  /** 약관 동의 + 학과 설정을 마친 온보딩 완료 */
   onboardingProfileCompleted: (properties: {
     hasDepartment: boolean;
     hasRealName: boolean;
     nicknameChanged: boolean;
   }) => {
-    trackEvent("onboarding_profile_completed", {
-      terms_agreed: true,
-      has_department: properties.hasDepartment,
-      has_real_name: properties.hasRealName,
-      nickname_changed: properties.nicknameChanged,
+    trackEvent("[온보딩] 프로필 설정 완료", {
+      약관_동의_여부: true,
+      학과_입력_여부: properties.hasDepartment,
+      실명_입력_여부: properties.hasRealName,
+      닉네임_변경_여부: properties.nicknameChanged,
     });
   },
 
-  /** 계정별 첫 홈 진입 */
   onboardingFirstHomeViewed: () => {
-    trackEvent("onboarding_first_home_viewed");
+    trackEvent("[온보딩] 첫 홈 진입");
   },
 
-  /** 학적 인증 시작 */
   academicSyncStarted: (properties: {
     entryPoint: "home_banner" | "onboarding";
     isAppEnv: boolean;
   }) => {
-    trackEvent("academic_sync_started", {
-      entry_point: properties.entryPoint,
-      is_app_env: properties.isAppEnv,
+    trackEvent("[포털 연동] 학적 인증 시작", {
+      진입_경로: ENTRY_POINT_LABEL[properties.entryPoint] ?? properties.entryPoint,
+      앱_환경_여부: properties.isAppEnv,
     });
   },
 
-  /** 학적 인증 성공 */
   academicSyncSucceeded: (properties: {
     entryPoint: "home_banner" | "onboarding";
     hasDepartmentCode: boolean;
     durationMs: number;
     freshmanMerged?: boolean;
   }) => {
-    trackEvent("academic_sync_succeeded", {
-      entry_point: properties.entryPoint,
-      has_department_code: properties.hasDepartmentCode,
-      duration_ms: properties.durationMs,
-      freshman_merged: properties.freshmanMerged,
+    trackEvent("[포털 연동] 학적 인증 성공", {
+      진입_경로: ENTRY_POINT_LABEL[properties.entryPoint] ?? properties.entryPoint,
+      학과코드_추출_여부: properties.hasDepartmentCode,
+      소요_시간_ms: Math.round(properties.durationMs),
+      신입생_계정_통합_여부: properties.freshmanMerged,
     });
   },
 
-  /** 학적 인증 실패 (단계/에러코드/HTTP 상태 포함) */
   academicSyncFailed: (properties: {
     entryPoint: "home_banner" | "onboarding";
     stage:
@@ -525,56 +838,63 @@ export const mixpanelTrack = {
       | "app_bridge"
       | "parse"
       | "server_api"
-      | "unknown";
+      | "unknown"
+      | BridgeFailureStage;
     errorCode?: string;
     httpStatus?: number;
-    errorMessage?: string;
+    errorMessage?: unknown;
     durationMs: number;
+    missingFields?: string[];
+    isTimeout?: boolean;
+    hasPortalConsent?: boolean;
   }) => {
-    trackEvent("academic_sync_failed", {
-      entry_point: properties.entryPoint,
-      stage: properties.stage,
-      error_code: properties.errorCode,
-      http_status: properties.httpStatus,
-      error_message: properties.errorMessage
-        ? properties.errorMessage.trim().slice(0, 200)
-        : undefined,
-      duration_ms: properties.durationMs,
+    const mappedStage = SYNC_STAGE_LABEL[properties.stage] ?? properties.stage;
+    trackEvent("[포털 연동] 학적 인증 실패", {
+      진입_경로: ENTRY_POINT_LABEL[properties.entryPoint] ?? properties.entryPoint,
+      ...buildBridgeDebugProps({
+        bridgeAction: "fetchAcademicInfo",
+        stage: mappedStage as BridgeFailureStage,
+        errorCode: properties.errorCode,
+        httpStatus: properties.httpStatus,
+        errorMessage: properties.errorMessage,
+        durationMs: properties.durationMs,
+        isTimeout: properties.isTimeout,
+        hasPortalConsent: properties.hasPortalConsent,
+        extra: properties.missingFields?.length
+          ? { 누락_필드: properties.missingFields }
+          : undefined,
+      }),
     });
   },
 
-  /** 홈 학적 미인증/신입생 전환 배너 닫기 */
   academicSyncBannerDismissed: (properties: { memberType: string }) => {
-    trackEvent("academic_sync_banner_dismissed", {
-      member_type: properties.memberType,
+    trackEvent("[포털 연동] 학적 인증 배너 닫기", {
+      회원_유형: properties.memberType,
     });
   },
 
-  /** 온보딩 단계 진입 */
   onboardingStepViewed: (properties: {
     step: string;
     memberType: string;
     isAppEnv: boolean;
     academicLocked: boolean;
   }) => {
-    trackEvent("onboarding_step_viewed", {
-      step: properties.step,
-      member_type: properties.memberType,
-      is_app_env: properties.isAppEnv,
-      academic_locked: properties.academicLocked,
+    trackEvent("[온보딩] 단계 진입", {
+      단계: properties.step,
+      회원_유형: properties.memberType,
+      앱_환경_여부: properties.isAppEnv,
+      학적_잠금_여부: properties.academicLocked,
     });
   },
 
-  /** 온보딩 포털 연동 건너뛰기(직접 입력 전환) */
   onboardingPortalSkipped: (properties: {
     reason: "manual_chosen" | "after_error" | "web_env";
   }) => {
-    trackEvent("onboarding_portal_skipped", {
-      reason: properties.reason,
+    trackEvent("[온보딩] 포털 연동 건너뛰기", {
+      건너뛰기_사유: SKIP_REASON_LABEL[properties.reason] ?? properties.reason,
     });
   },
 
-  /** 신규 온보딩 완료 */
   onboardingCompleted: (properties: {
     memberType: string;
     isAcademicVerified: boolean;
@@ -582,48 +902,43 @@ export const mixpanelTrack = {
     hasDepartment: boolean;
     durationMs: number;
   }) => {
-    trackEvent("onboarding_completed", {
-      member_type: properties.memberType,
-      is_academic_verified: properties.isAcademicVerified,
-      real_name_source: properties.realNameSource,
-      has_department: properties.hasDepartment,
-      duration_ms: properties.durationMs,
+    trackEvent("[온보딩] 완료", {
+      회원_유형: properties.memberType,
+      학적_인증_여부: properties.isAcademicVerified,
+      실명_출처: properties.realNameSource === "PORTAL_SCRAPE" ? "포털_연동" : "직접_입력",
+      학과_입력_여부: properties.hasDepartment,
+      소요_시간_ms: Math.round(properties.durationMs),
     });
   },
 
-  /** 신규 온보딩 저장 실패 */
   onboardingFailed: (properties: {
     step: string;
     httpStatus?: number;
     errorCode?: string;
-    errorMessage?: string;
+    errorMessage?: unknown;
     durationMs: number;
   }) => {
-    trackEvent("onboarding_failed", {
-      step: properties.step,
-      http_status: properties.httpStatus,
-      error_code: properties.errorCode,
-      error_message: properties.errorMessage
-        ? properties.errorMessage.trim().slice(0, 200)
-        : undefined,
-      duration_ms: properties.durationMs,
+    trackEvent("[온보딩] 저장 실패", {
+      단계: properties.step,
+      http_상태코드: properties.httpStatus,
+      오류_코드: properties.errorCode,
+      오류_메시지: sanitizeErrorMessage(properties.errorMessage),
+      소요_시간_ms: Math.round(properties.durationMs),
     });
   },
 
-  /** 포털 계정 연동 시작 */
   portalAccountLinkStarted: (properties: {
     mode: "page" | "modal";
     isRelink: boolean;
     isAppEnv: boolean;
   }) => {
-    trackEvent("portal_account_link_started", {
-      mode: properties.mode,
-      is_relink: properties.isRelink,
-      is_app_env: properties.isAppEnv,
+    trackEvent("[포털 연동] 계정 연동 시작", {
+      화면_방식: properties.mode === "page" ? "페이지" : "모달",
+      재연동_여부: properties.isRelink,
+      앱_환경_여부: properties.isAppEnv,
     });
   },
 
-  /** 포털 계정 연동 성공 */
   portalAccountLinkSucceeded: (properties: {
     mode: "page" | "modal";
     isRelink: boolean;
@@ -631,107 +946,130 @@ export const mixpanelTrack = {
     academicErrorCode?: string;
     durationMs: number;
   }) => {
-    trackEvent("portal_account_link_succeeded", {
-      mode: properties.mode,
-      is_relink: properties.isRelink,
-      verified_academic: properties.verifiedAcademic,
-      academic_error_code: properties.academicErrorCode,
-      duration_ms: properties.durationMs,
+    trackEvent("[포털 연동] 계정 연동 성공", {
+      화면_방식: properties.mode === "page" ? "페이지" : "모달",
+      재연동_여부: properties.isRelink,
+      학적_검증_여부: properties.verifiedAcademic,
+      학적_오류_코드: properties.academicErrorCode,
+      소요_시간_ms: Math.round(properties.durationMs),
     });
   },
 
-  /** 포털 계정 연동 실패 */
   portalAccountLinkFailed: (properties: {
     mode: "page" | "modal";
     isRelink: boolean;
-    stage: "env_check" | "save_account" | "verify_academic" | "unknown";
+    stage:
+      | "env_check"
+      | "save_account"
+      | "verify_academic"
+      | "unknown"
+      | BridgeFailureStage;
     errorCode?: string;
-    errorMessage?: string;
+    errorMessage?: unknown;
     durationMs: number;
+    hasPortalConsent?: boolean;
   }) => {
-    trackEvent("portal_account_link_failed", {
-      mode: properties.mode,
-      is_relink: properties.isRelink,
-      stage: properties.stage,
-      error_code: properties.errorCode,
-      error_message: properties.errorMessage
-        ? properties.errorMessage.trim().slice(0, 200)
-        : undefined,
-      duration_ms: properties.durationMs,
+    const mappedStage = SYNC_STAGE_LABEL[properties.stage] ?? properties.stage;
+    trackEvent("[포털 연동] 계정 연동 실패", {
+      화면_방식: properties.mode === "page" ? "페이지" : "모달",
+      재연동_여부: properties.isRelink,
+      ...buildBridgeDebugProps({
+        bridgeAction: "savePortalAccount",
+        stage: mappedStage as BridgeFailureStage,
+        errorCode: properties.errorCode,
+        errorMessage: properties.errorMessage,
+        durationMs: properties.durationMs,
+        hasPortalConsent: properties.hasPortalConsent,
+      }),
     });
   },
 
-  /** 신입생 정식 학번 전환 시작 */
-  freshmanConvertStarted: () => {
-    trackEvent("freshman_convert_started");
+  portalAccountDeleted: (success: boolean, debug?: Partial<BridgeDebugParams>) => {
+    trackEvent(success ? "[포털 연동] 계정 해제 완료" : "[포털 연동] 계정 해제 실패", {
+      ...(debug
+        ? buildBridgeDebugProps({ bridgeAction: "deletePortalAccount", ...debug })
+        : {}),
+    });
   },
 
-  /** 신입생 정식 학번 전환 성공 */
+  portalConsentSheetEvent: (
+    event: "노출" | "동의" | "거부",
+    sourceAction?: string,
+  ) => {
+    trackEvent(`[포털 연동] 동의 시트 ${event}`, {
+      호출_액션: sourceAction,
+    });
+  },
+
+  portalAutoSyncEvent: (
+    event: "시작" | "성공" | "실패" | "건너뜀",
+    properties?: Record<string, unknown>,
+  ) => {
+    trackEvent(`[포털 연동] 자동 동기화 ${event}`, properties);
+  },
+
+  freshmanConvertStarted: () => {
+    trackEvent("[신입생 전환] 시작");
+  },
+
   freshmanConvertSucceeded: (properties: {
     portalSaved: boolean;
     durationMs: number;
   }) => {
-    trackEvent("freshman_convert_succeeded", {
-      portal_saved: properties.portalSaved,
-      duration_ms: properties.durationMs,
+    trackEvent("[신입생 전환] 성공", {
+      포털_저장_여부: properties.portalSaved,
+      소요_시간_ms: Math.round(properties.durationMs),
     });
   },
 
-  /** 신입생 정식 학번 전환 실패 */
   freshmanConvertFailed: (properties: {
     httpStatus?: number;
     errorCode?: string;
-    errorMessage?: string;
+    errorMessage?: unknown;
     durationMs: number;
   }) => {
-    trackEvent("freshman_convert_failed", {
-      http_status: properties.httpStatus,
-      error_code: properties.errorCode,
-      error_message: properties.errorMessage
-        ? properties.errorMessage.trim().slice(0, 200)
-        : undefined,
-      duration_ms: properties.durationMs,
+    trackEvent("[신입생 전환] 실패", {
+      http_상태코드: properties.httpStatus,
+      오류_코드: properties.errorCode,
+      오류_메시지: sanitizeErrorMessage(properties.errorMessage),
+      소요_시간_ms: Math.round(properties.durationMs),
     });
   },
 
-  /** 신입생 외부 로그인 모달 오픈 */
   freshmanLoginOpened: (properties: { isAppEnv: boolean }) => {
-    trackEvent("freshman_login_opened", {
-      is_app_env: properties.isAppEnv,
+    trackEvent("[신입생 로그인] 모달 열기", {
+      앱_환경_여부: properties.isAppEnv,
     });
   },
 
-  /** 신입생 외부 로그인 모달 닫기(이탈) */
   freshmanLoginClosed: (properties: {
     hadError: boolean;
     attemptCount: number;
     isLoading: boolean;
     timeOnModalMs: number;
   }) => {
-    trackEvent("freshman_login_closed", {
-      had_error: properties.hadError,
-      attempt_count: properties.attemptCount,
-      is_loading: properties.isLoading,
-      time_on_modal_ms: properties.timeOnModalMs,
+    trackEvent("[신입생 로그인] 모달 닫기", {
+      오류_발생_여부: properties.hadError,
+      시도_횟수: properties.attemptCount,
+      로딩_중_이탈_여부: properties.isLoading,
+      모달_체류_시간_ms: Math.round(properties.timeOnModalMs),
     });
   },
 
-  /** 신입생 외부 로그인 시도 */
   freshmanLoginStarted: (properties: {
     isAppEnv: boolean;
     attemptCount: number;
     examNoLength: number;
     nameLength: number;
   }) => {
-    trackEvent("freshman_login_started", {
-      is_app_env: properties.isAppEnv,
-      attempt_count: properties.attemptCount,
-      exam_no_length: properties.examNoLength,
-      name_length: properties.nameLength,
+    trackEvent("[신입생 로그인] 시도", {
+      앱_환경_여부: properties.isAppEnv,
+      시도_횟수: properties.attemptCount,
+      수험번호_길이: properties.examNoLength,
+      이름_길이: properties.nameLength,
     });
   },
 
-  /** 신입생 외부 로그인 네이티브 전산망 인증 성공 */
   freshmanLoginBridgeSucceeded: (properties: {
     attemptCount: number;
     bridgeDurationMs: number;
@@ -739,16 +1077,15 @@ export const mixpanelTrack = {
     hasAppCheckToken: boolean;
     userGbn?: string;
   }) => {
-    trackEvent("freshman_login_bridge_succeeded", {
-      attempt_count: properties.attemptCount,
-      bridge_duration_ms: properties.bridgeDurationMs,
-      has_dept: properties.hasDept,
-      has_app_check_token: properties.hasAppCheckToken,
-      user_gbn: properties.userGbn,
+    trackEvent("[신입생 로그인] 브릿지 인증 성공", {
+      시도_횟수: properties.attemptCount,
+      브릿지_소요_시간_ms: Math.round(properties.bridgeDurationMs),
+      학과_추출_여부: properties.hasDept,
+      앱체크_토큰_유무: properties.hasAppCheckToken,
+      사용자_구분: properties.userGbn,
     });
   },
 
-  /** 신입생 외부 로그인 최종 성공 */
   freshmanLoginSucceeded: (properties: {
     attemptCount: number;
     bridgeDurationMs: number;
@@ -758,105 +1095,126 @@ export const mixpanelTrack = {
     hasAppCheckToken: boolean;
     isNewMember: boolean | null;
   }) => {
-    trackEvent("freshman_login_succeeded", {
-      attempt_count: properties.attemptCount,
-      bridge_duration_ms: properties.bridgeDurationMs,
-      server_duration_ms: properties.serverDurationMs,
-      total_duration_ms: properties.totalDurationMs,
-      has_dept: properties.hasDept,
-      has_app_check_token: properties.hasAppCheckToken,
-      is_new_member: properties.isNewMember,
+    trackEvent("[신입생 로그인] 성공", {
+      시도_횟수: properties.attemptCount,
+      브릿지_소요_시간_ms: Math.round(properties.bridgeDurationMs),
+      서버_소요_시간_ms: Math.round(properties.serverDurationMs),
+      전체_소요_시간_ms: Math.round(properties.totalDurationMs),
+      학과_추출_여부: properties.hasDept,
+      앱체크_토큰_유무: properties.hasAppCheckToken,
+      신규_회원_여부: properties.isNewMember,
     });
   },
 
-  /** 신입생 외부 로그인 실패 (단계/코드/소요시간 상세 기록) */
   freshmanLoginFailed: (properties: {
-    stage: "env_check" | "app_bridge" | "server_api" | "unknown";
+    stage: "env_check" | "app_bridge" | "server_api" | "unknown" | BridgeFailureStage;
     attemptCount: number;
     errorCode?: string;
     httpStatus?: number;
     axiosCode?: string;
-    errorMessage?: string;
+    errorMessage?: unknown;
     hasAppCheckToken?: boolean;
     hasDept?: boolean;
     bridgeDurationMs?: number;
     serverDurationMs?: number;
     totalDurationMs: number;
   }) => {
-    trackEvent("freshman_login_failed", {
-      stage: properties.stage,
-      attempt_count: properties.attemptCount,
-      error_code: properties.errorCode,
-      http_status: properties.httpStatus,
-      axios_code: properties.axiosCode,
-      error_message: properties.errorMessage
-        ? properties.errorMessage.trim().slice(0, 200)
-        : undefined,
-      has_app_check_token: properties.hasAppCheckToken,
-      has_dept: properties.hasDept,
-      bridge_duration_ms: properties.bridgeDurationMs,
-      server_duration_ms: properties.serverDurationMs,
-      total_duration_ms: properties.totalDurationMs,
+    const mappedStage = SYNC_STAGE_LABEL[properties.stage] ?? properties.stage;
+    trackEvent("[신입생 로그인] 실패", {
+      시도_횟수: properties.attemptCount,
+      ...buildBridgeDebugProps({
+        bridgeAction: "requestFreshmanAuth",
+        stage: mappedStage as BridgeFailureStage,
+        errorCode: properties.errorCode,
+        httpStatus: properties.httpStatus,
+        axiosCode: properties.axiosCode,
+        errorMessage: properties.errorMessage,
+        durationMs: properties.totalDurationMs,
+        extra: {
+          앱체크_토큰_유무: properties.hasAppCheckToken,
+          학과_추출_여부: properties.hasDept,
+          브릿지_소요_시간_ms:
+            properties.bridgeDurationMs != null
+              ? Math.round(properties.bridgeDurationMs)
+              : undefined,
+          서버_소요_시간_ms:
+            properties.serverDurationMs != null
+              ? Math.round(properties.serverDurationMs)
+              : undefined,
+          전체_소요_시간_ms: Math.round(properties.totalDurationMs),
+        },
+      }),
     });
   },
 
-  /**
-   * 서비스 전반 공통 "생성" 이벤트. 서비스별 기존 이벤트는 그대로 두고 이 이벤트를 함께 보낸다.
-   * 본문·제목 같은 사용자 입력은 넣지 않는다(개수·공개 여부 등 메타데이터만).
-   */
-  contentCreated: (
-    service: string,
-    contentType: string,
-    properties?: Record<string, unknown>,
-  ) => {
-    trackEvent("content_created", {
-      service,
-      content_type: contentType,
-      ...properties,
-    });
-    trackFeatureFirstUsed(`${service}_${contentType}_create`);
+  // --- 6. App Bridge 도메인 전용 (이러닝 · 도서관 · 포털 스크래핑 · 워치 · 나우바 · 에이전트 · 네이티브 유틸) ---
+
+  lmsEvent: (action: string, properties?: Record<string, unknown>) => {
+    trackEvent(`[이러닝] ${action}`, properties);
   },
 
-  /**
-   * 게시판 내 인터랙션 (글쓰기, 댓글, 좋아요, 스크랩)
-   */
-  boardInteraction: (
-    actionType: "Write" | "Comment" | "Like" | "Scrap",
-    boardType: string,
-    category?: string,
-  ) => {
-    trackEvent("[TIPS] 상호작용", {
-      action_type: actionType,
-      board_type: boardType,
-      category: category,
-    });
-    if (actionType === "Write") {
-      mixpanelTrack.contentCreated("tips", "post", { category });
-    } else if (actionType === "Comment") {
-      mixpanelTrack.contentCreated("tips", "comment", {
-        is_reply: category === "Re-Reply",
-      });
-    }
+  lmsBridgeFailed: (action: string, debug: BridgeDebugParams) => {
+    trackEvent(`[이러닝] ${action}`, buildBridgeDebugProps(debug));
   },
 
-  /**
-   * 검색 수행
-   */
-  searchPerformed: (
-    searchType: "Phonebook" | "Post" | "Notice",
-    keyword: string,
-    resultCount: number,
-  ) => {
-    trackEvent("[TIPS] 수행", {
-      search_type: searchType,
-      keyword: keyword,
-      result_count: resultCount,
-    });
+  libraryEvent: (action: string, properties?: Record<string, unknown>) => {
+    trackEvent(`[도서관] ${action}`, properties);
   },
 
-  /**
-   * 알림 클릭
-   */
+  libraryBridgeFailed: (action: string, debug: BridgeDebugParams) => {
+    trackEvent(`[도서관] ${action}`, buildBridgeDebugProps(debug));
+  },
+
+  portalScrapingEvent: (action: string, properties?: Record<string, unknown>) => {
+    trackEvent(`[포털 연동] ${action}`, properties);
+  },
+
+  portalScrapingFailed: (action: string, debug: BridgeDebugParams) => {
+    trackEvent(`[포털 연동] ${action}`, buildBridgeDebugProps(debug));
+  },
+
+  dormitoryEvent: (action: string, properties?: Record<string, unknown>) => {
+    trackEvent(`[기숙사] ${action}`, properties);
+  },
+
+  dormitoryBridgeFailed: (action: string, debug: BridgeDebugParams) => {
+    trackEvent(`[기숙사] ${action}`, buildBridgeDebugProps(debug));
+  },
+
+  smartWatchEvent: (action: string, properties?: Record<string, unknown>) => {
+    trackEvent(`[스마트 감시] ${action}`, properties);
+  },
+
+  smartWatchBridgeFailed: (action: string, debug: BridgeDebugParams) => {
+    trackEvent(`[스마트 감시] ${action}`, buildBridgeDebugProps(debug));
+  },
+
+  nowBarEvent: (action: string, properties?: Record<string, unknown>) => {
+    trackEvent(`[나우바] ${action}`, properties);
+  },
+
+  nowBarBridgeFailed: (action: string, debug: BridgeDebugParams) => {
+    trackEvent(`[나우바] ${action}`, buildBridgeDebugProps(debug));
+  },
+
+  nativeUtilEvent: (action: string, properties?: Record<string, unknown>) => {
+    trackEvent(`[네이티브] ${action}`, properties);
+  },
+
+  nativeUtilFailed: (action: string, debug: BridgeDebugParams) => {
+    trackEvent(`[네이티브] ${action}`, buildBridgeDebugProps(debug));
+  },
+
+  agentEvent: (action: string, properties?: Record<string, unknown>) => {
+    trackEvent(`[에이전트] ${action}`, properties);
+  },
+
+  agentBridgeFailed: (action: string, debug: BridgeDebugParams) => {
+    trackEvent(`[에이전트] ${action}`, buildBridgeDebugProps(debug));
+  },
+
+  // --- 7. 알림 및 공지알리미 ---
+
   notificationClicked: (properties: {
     notification_id: string;
     notification_type?: string;
@@ -867,47 +1225,44 @@ export const mixpanelTrack = {
     sent_at?: string;
     clicked_at: string;
   }) => {
-    trackEvent("notification_clicked", properties);
+    trackEvent("알림 클릭", {
+      알림_id: properties.notification_id,
+      알림_유형: properties.notification_type,
+      캠페인_id: properties.campaign_id,
+      유입_출처: properties.source === "push" ? "푸시" : "알림함",
+      대상_화면: properties.target_screen,
+      대상_id: properties.target_id,
+      발송_시각: properties.sent_at,
+      클릭_시각: properties.clicked_at,
+    });
   },
 
-  /**
-   * 알림 설정 페이지 진입
-   */
   notificationSettingsOpened: (location: string, tab?: string) => {
     trackEvent("[공지알리미] 설정 진입", {
-      location: location,
-      tab: tab,
+      위치: location,
+      탭_이름: tab,
     });
   },
 
-  /**
-   * 알림 설정 탭 전환
-   */
   noticeSettingTabSwitched: (toTab: string) => {
     trackEvent("[공지알리미] 탭 전환", {
-      to_tab: toTab,
+      이동_탭: toTab,
     });
   },
 
-  /**
-   * 학교 공지 카테고리 알림 토글
-   */
   noticeCategoryToggled: (
     category: string,
     isSubscribed: boolean,
     location?: string,
   ) => {
     trackEvent("[공지알리미] 학교 공지 카테고리 토글", {
-      notice_type: "School",
-      category_name: category,
-      is_subscribed: isSubscribed,
-      location: location,
+      공지_유형: "학교",
+      카테고리: category,
+      구독_여부: isSubscribed,
+      위치: location,
     });
   },
 
-  /**
-   * 공지 키워드 추가
-   */
   noticeKeywordAdded: (
     noticeType: "School" | "Department",
     keyword: string,
@@ -915,28 +1270,25 @@ export const mixpanelTrack = {
     location?: string,
     isExcluded: boolean = false,
   ) => {
-    const properties: Record<string, any> = {
-      notice_type: noticeType,
-      keyword: keyword,
-      is_excluded: isExcluded,
-      location: location,
+    const properties: Record<string, unknown> = {
+      공지_유형: noticeType === "School" ? "학교" : "학과",
+      키워드: keyword,
+      제외_키워드_여부: isExcluded,
+      위치: location,
     };
     if (noticeType === "School") {
-      properties.category_scope = extraInfo || "전체";
+      properties.카테고리_범위 = extraInfo || "전체";
     } else {
-      properties.department_name = extraInfo;
+      properties.학과명 = extraInfo;
     }
 
     trackEvent("[공지알리미] 키워드 추가", properties);
     mixpanelTrack.contentCreated("notice_alert", "keyword", {
-      notice_type: noticeType,
-      is_excluded: isExcluded,
+      공지_유형: noticeType === "School" ? "학교" : "학과",
+      제외_키워드_여부: isExcluded,
     });
   },
 
-  /**
-   * 공지 키워드 삭제
-   */
   noticeKeywordDeleted: (
     noticeType: "School" | "Department",
     keyword: string,
@@ -944,139 +1296,109 @@ export const mixpanelTrack = {
     location?: string,
     isExcluded: boolean = false,
   ) => {
-    const properties: Record<string, any> = {
-      notice_type: noticeType,
-      keyword: keyword,
-      is_excluded: isExcluded,
-      location: location,
+    const properties: Record<string, unknown> = {
+      공지_유형: noticeType === "School" ? "학교" : "학과",
+      키워드: keyword,
+      제외_키워드_여부: isExcluded,
+      위치: location,
     };
     if (noticeType === "School") {
-      properties.category_scope = extraInfo || "전체";
+      properties.카테고리_범위 = extraInfo || "전체";
     } else {
-      properties.department_name = extraInfo;
+      properties.학과명 = extraInfo;
     }
 
-    trackEvent("[공지알리미] 공지 키워드 삭제", properties);
+    trackEvent("[공지알리미] 키워드 삭제", properties);
   },
 
-  /**
-   * 학과 공지 전체 알림 토글
-   */
   noticeAllToggled: (
     departmentName: string,
     isSubscribed: boolean,
     location?: string,
   ) => {
     trackEvent("[공지알리미] 학과 공지 전체 토글", {
-      notice_type: "Department",
-      department_name: departmentName,
-      is_subscribed: isSubscribed,
-      location: location,
+      공지_유형: "학과",
+      학과명: departmentName,
+      구독_여부: isSubscribed,
+      위치: location,
     });
   },
 
-  /**
-   * 홈 위젯 노출 (Impression)
-   */
+  // --- 8. 홈 위젯 · 프로모션 · 마이페이지 ---
+
   widgetImpression: (widgetName: string, location: string) => {
     trackEvent("[홈 위젯] 노출", {
-      widget_name: widgetName,
-      location: location,
+      위젯명: widgetName,
+      위치: location,
     });
   },
 
-  /**
-   * 프로모션/배너 노출
-   */
   promotionImpression: (promoName: string, location: string) => {
     trackEvent("[프로모션/배너] 노출", {
-      promo_name: promoName,
-      location: location,
+      프로모션명: promoName,
+      위치: location,
     });
   },
 
-  /**
-   * 프로모션/배너 클릭 혹은 액션
-   */
   promotionClicked: (
     promoName: string,
     actionType: string,
     location: string,
   ) => {
     trackEvent("[프로모션/배너] 클릭", {
-      promo_name: promoName,
-      action_type: actionType,
-      location: location,
+      프로모션명: promoName,
+      동작_유형: actionType,
+      위치: location,
     });
   },
 
-  /**
-   * 마이페이지 메뉴 클릭
-   */
   mypageMenuClicked: (menuName: string) => {
     trackEvent("[마이페이지] 메뉴 클릭", {
-      menu_name: menuName,
+      메뉴명: menuName,
     });
   },
 
-  /**
-   * 프로필 수정 완료
-   */
   profileUpdated: (updatedFields: string[]) => {
     trackEvent("[내정보] 프로필 수정 완료", {
-      updated_fields: updatedFields,
+      수정_항목: updatedFields,
     });
   },
 
-  /**
-   * 로그아웃
-   */
   userLoggedOut: () => {
     trackEvent("사용자 로그아웃");
     resetMixpanel();
   },
 
-  /**
-   * 회원 탈퇴
-   */
   userAccountDeleted: (reason?: string) => {
     trackEvent("회원 탈퇴", {
-      reason: reason,
+      탈퇴_사유: reason,
     });
     resetMixpanel();
   },
 
-  /**
-   * 축제 페이지 카테고리 탭 전환
-   */
+  // --- 9. 축제 ---
+
   festivalCategorySwitched: (categoryName: string) => {
     trackEvent("[축제] 카테고리 탭 전환", {
-      category_name: categoryName,
+      카테고리: categoryName,
     });
   },
 
-  /**
-   * 축제 상세 정보 조회
-   */
   festivalDetailViewed: (infoType: string, infoTitle: string) => {
     trackEvent("[축제] 상세 정보 조회", {
-      info_type: infoType,
-      info_title: infoTitle,
+      정보_유형: infoType,
+      제목: infoTitle,
     });
   },
 
-  /**
-   * 축제 채팅방 진입 시도
-   */
   festivalChatEntered: (roomId: number) => {
     trackEvent("[축제] 채팅방 진입", {
-      room_id: roomId,
+      채팅방_id: roomId,
     });
   },
 
-  /**
-   * 채팅 메시지 전송
-   */
+  // --- 10. 채팅 · 친구 ---
+
   chatMessageSent: (
     roomId: string,
     isAnonymous: boolean,
@@ -1084,64 +1406,67 @@ export const mixpanelTrack = {
     isFestivalChat: boolean = false,
   ) => {
     trackEvent("[채팅] 메시지 전송", {
-      room_id: roomId,
-      is_anonymous: isAnonymous,
-      has_image: hasImage,
-      is_festival_chat: isFestivalChat,
+      채팅방_id: roomId,
+      익명_여부: isAnonymous,
+      이미지_첨부_여부: hasImage,
+      축제_채팅_여부: isFestivalChat,
     });
   },
 
-  /**
-   * 채팅 탭 전환
-   */
   chatTabSwitched: (tabName: string) => {
     trackEvent("[채팅] 탭 전환", {
-      tab_name: tabName,
+      탭_이름: tabName,
     });
   },
 
-  /**
-   * 채팅 목록에서 채팅방 클릭
-   */
   chatRoomClicked: (roomId: number, roomType: string) => {
     trackEvent("[채팅] 채팅방 클릭", {
-      room_id: roomId,
-      room_type: roomType,
+      채팅방_id: roomId,
+      채팅방_유형: roomType,
     });
   },
 
-  /**
-   * 친구 관련 기능 클릭
-   */
+  chatRoomEntered: (roomId: string, properties?: Record<string, unknown>) => {
+    trackEvent("[채팅] 채팅방 진입", {
+      채팅방_id: roomId,
+      ...properties,
+    });
+  },
+
   friendActionClicked: (actionName: string) => {
     trackEvent("[친구] 기능 클릭", {
-      action_name: actionName,
+      기능명: actionName,
     });
   },
 
-  /**
-   * 채팅방 내 메뉴/기능 클릭
-   */
   chatRoomMenuClicked: (featureName: string, roomId: string) => {
     trackEvent("[채팅] 메뉴 클릭", {
-      feature_name: featureName,
-      room_id: roomId,
+      기능명: featureName,
+      채팅방_id: roomId,
     });
   },
 
-  /**
-   * 채팅 푸시 알림 설정 토글
-   */
   chatPushToggled: (isEnabled: boolean, location?: string) => {
     trackEvent("[채팅] 푸시 알림 토글", {
-      is_enabled: isEnabled,
-      location: location,
+      활성_여부: isEnabled,
+      위치: location,
     });
   },
 
-  /**
-   * 시간표 화면 조회
-   */
+  friendAdded: (properties: {
+    method: "요청 수락" | "초대 링크";
+    location: string;
+    friendId?: number;
+  }) => {
+    trackEvent("[친구] 친구 추가 완료", {
+      추가_방식: properties.method,
+      위치: properties.location,
+      친구_id: properties.friendId,
+    });
+  },
+
+  // --- 11. 시간표 ---
+
   timetableViewed: (
     pageName: string,
     properties?: {
@@ -1152,29 +1477,26 @@ export const mixpanelTrack = {
     },
   ) => {
     trackEvent("[시간표] 화면 조회", {
-      page_name: pageName,
-      ...properties,
+      화면_이름: pageName,
+      학기: properties?.semester,
+      시간표_개수: properties?.timetable_count,
+      강의_개수: properties?.course_count,
+      로그인_여부: properties?.is_logged_in,
     });
   },
 
-  /**
-   * 시간표 메뉴/기능 클릭
-   */
   timetableFeatureClicked: (
     featureName: string,
     location: string,
-    properties?: Record<string, any>,
+    properties?: Record<string, unknown>,
   ) => {
     trackEvent("[시간표] 기능 클릭", {
-      feature_name: featureName,
-      location: location,
+      기능명: featureName,
+      위치: location,
       ...properties,
     });
   },
 
-  /**
-   * 시간표 생성/수정/삭제 등 관리 액션 완료
-   */
   timetableActionCompleted: (
     actionType:
       | "생성"
@@ -1184,25 +1506,22 @@ export const mixpanelTrack = {
       | "공개 범위 변경"
       | "테마 변경"
       | "링크 공유",
-    properties?: Record<string, any>,
+    properties?: Record<string, unknown>,
   ) => {
     trackEvent("[시간표] 관리 액션 완료", {
-      action_type: actionType,
+      동작_유형: actionType,
       ...properties,
     });
   },
 
-  /**
-   * 시간표 요소(강의/커스텀 일정) 액션 완료
-   */
   timetableItemActionCompleted: (
     actionType: "강의 추가" | "직접 일정 추가" | "직접 일정 수정" | "항목 삭제",
     itemType: "강의" | "직접 일정",
-    properties?: Record<string, any>,
+    properties?: Record<string, unknown>,
   ) => {
     trackEvent("[시간표] 항목 액션 완료", {
-      action_type: actionType,
-      item_type: itemType,
+      동작_유형: actionType,
+      항목_유형: itemType,
       ...properties,
     });
     if (actionType === "강의 추가" || actionType === "직접 일정 추가") {
@@ -1213,83 +1532,50 @@ export const mixpanelTrack = {
     }
   },
 
-  /**
-   * 강의 검색/필터 액션
-   */
   timetableCourseSearchAction: (
     actionType: "필터 열기" | "필터 적용" | "필터 초기화" | "강의 펼치기",
-    properties?: Record<string, any>,
+    properties?: Record<string, unknown>,
   ) => {
     trackEvent("[시간표] 강의 검색 액션", {
-      action_type: actionType,
+      동작_유형: actionType,
       ...properties,
     });
   },
 
-  /**
-   * 시간표 비교/공강 기능 액션
-   */
   timetableCompareAction: (
     actionType: "탭 전환" | "친구 선택" | "공강 선택" | "공유",
-    properties?: Record<string, any>,
+    properties?: Record<string, unknown>,
   ) => {
     trackEvent("[시간표] 비교 액션", {
-      action_type: actionType,
+      동작_유형: actionType,
       ...properties,
     });
   },
 
-  /**
-   * 친구 추가 완료 (친구 관계 생성).
-   *
-   * 클라이언트는 "내가 수락한 순간"만 알 수 있다. 내가 보낸 요청을 상대가 수락한 경우는
-   * 서버 이벤트로만 잡힌다.
-   */
-  friendAdded: (properties: {
-    method: "요청 수락" | "초대 링크";
-    location: string;
-    friendId?: number;
-  }) => {
-    trackEvent("[친구] 친구 추가 완료", {
-      method: properties.method,
-      location: properties.location,
-      friend_id: properties.friendId,
-    });
-  },
-
-  /**
-   * 특정 친구의 시간표가 화면(비교 그리드)에 표시됨. 한 화면 방문당 친구별 1회.
-   */
   friendTimetableViewed: (properties: {
     friendId: number;
     visibility: "PUBLIC" | "PROTECTED";
     entry: "채팅방" | "친구";
   }) => {
     trackEvent("[시간표] 친구 시간표 조회", {
-      friend_id: properties.friendId,
-      visibility: properties.visibility,
-      entry: properties.entry,
+      친구_id: properties.friendId,
+      공개_범위: properties.visibility === "PUBLIC" ? "전체_공개" : "친구_공개",
+      진입_경로: properties.entry,
     });
   },
 
-  /**
-   * 시간표 비교 화면 진입
-   */
   timetableCompareStarted: (properties: {
     tab: string;
     entry: "채팅방" | "친구";
     friendCount: number;
   }) => {
     trackEvent("[시간표] 비교 시작", {
-      tab_name: properties.tab,
-      entry: properties.entry,
-      friend_count: properties.friendCount,
+      탭_이름: properties.tab,
+      진입_경로: properties.entry,
+      친구_수: properties.friendCount,
     });
   },
 
-  /**
-   * 시간표 비교 결과 표시 (선택한 친구 시간표 로딩이 끝난 시점). 한 화면 방문당 탭별 1회.
-   */
   timetableCompareCompleted: (properties: {
     tab: string;
     entry: "채팅방" | "친구";
@@ -1299,47 +1585,38 @@ export const mixpanelTrack = {
     freeSlotCount?: number;
   }) => {
     trackEvent("[시간표] 비교 완료", {
-      tab_name: properties.tab,
-      entry: properties.entry,
-      friend_count: properties.friendCount,
-      visible_friend_count: properties.visibleFriendCount,
-      unavailable_friend_count: properties.unavailableFriendCount,
-      has_result: properties.visibleFriendCount > 0,
-      free_slot_count: properties.freeSlotCount,
+      탭_이름: properties.tab,
+      진입_경로: properties.entry,
+      친구_수: properties.friendCount,
+      조회_가능_친구_수: properties.visibleFriendCount,
+      조회_불가_친구_수: properties.unavailableFriendCount,
+      결과_유무: properties.visibleFriendCount > 0,
+      공강_칸_수: properties.freeSlotCount,
     });
   },
 
-  /**
-   * 친구 시간표 비교 버튼·안내 영역 노출 (컴포넌트 인스턴스당 1회)
-   */
-  friendCompareExposed: (location: string, properties?: Record<string, unknown>) => {
+  friendCompareExposed: (
+    location: string,
+    properties?: Record<string, unknown>,
+  ) => {
     trackEvent("[시간표] 친구 비교 노출", {
-      location,
+      위치: location,
       ...properties,
     });
   },
 
-  /**
-   * 시간표 마법사 액션
-   */
   timetableWizardAction: (
     actionType: "시작" | "단계 완료" | "추천 생성" | "후보 선택" | "저장",
-    properties?: Record<string, any>,
+    properties?: Record<string, unknown>,
   ) => {
     trackEvent("[시간표] 마법사 액션", {
-      action_type: actionType,
+      동작_유형: actionType,
       ...properties,
     });
   },
 
-  // --- 3. 운영/기술 이벤트 (Operational) ---
+  // --- 12. 운영/기술 이벤트 ---
 
-  /**
-   * PWA 잔재(서비스워커 등록 + Cache Storage) 정리 완료.
-   *
-   * 옛 PWA·임시 핫픽스 워커가 아직 남아 있던 클라이언트에서만 발생한다. 이 이벤트가
-   * 사실상 0으로 수렴하면 `public/sw.js`와 `utils/pwaCleanup.ts`를 지워도 된다.
-   */
   pwaCleanupCompleted: (properties: {
     hadController: boolean;
     unregisteredCount: number;
@@ -1347,26 +1624,24 @@ export const mixpanelTrack = {
     scopes: string[];
   }) => {
     trackEvent("[PWA] 잔재 정리 완료", {
-      had_controller: properties.hadController,
-      unregistered_count: properties.unregisteredCount,
-      deleted_cache_count: properties.deletedCacheCount,
-      scopes: properties.scopes,
+      제어_워커_존재_여부: properties.hadController,
+      해제_워커_수: properties.unregisteredCount,
+      삭제_캐시_수: properties.deletedCacheCount,
+      스코프_목록: properties.scopes,
     });
   },
 
-  /**
-   * PWA 잔재 정리 실패. 워커가 계속 남아 옛 자원을 물고 있을 수 있는 상태다.
-   */
   pwaCleanupFailed: (properties: {
     hadController: boolean;
     errorMessage: string;
   }) => {
     trackEvent("[PWA] 잔재 정리 실패", {
-      had_controller: properties.hadController,
-      error_message: properties.errorMessage,
+      제어_워커_존재_여부: properties.hadController,
+      오류_메시지: sanitizeErrorMessage(properties.errorMessage),
     });
   },
-  // ---- 시간 맞추기 (PRD v3.4 6-3 이벤트 로그) ----
+
+  // --- 13. 시간 맞추기(일정 조율) ---
 
   pollCreate: (properties: {
     pollId: number;
@@ -1375,15 +1650,15 @@ export const mixpanelTrack = {
     duration: string;
     hasDeadline: boolean;
   }) => {
-    trackEvent("poll_create", {
-      poll_id: properties.pollId,
-      entry: properties.entry,
-      is_recurring: properties.isRecurring,
-      duration: properties.duration,
-      has_deadline: properties.hasDeadline,
+    trackEvent("[시간 맞추기] 생성", {
+      투표_id: properties.pollId,
+      진입_경로: properties.entry === "CHAT" ? "채팅방" : "단독_진입",
+      반복_여부: properties.isRecurring,
+      소요_시간: properties.duration,
+      마감기한_여부: properties.hasDeadline,
     });
     mixpanelTrack.contentCreated("schedule_poll", "poll", {
-      entry: properties.entry,
+      진입_경로: properties.entry === "CHAT" ? "채팅방" : "단독_진입",
     });
   },
 
@@ -1392,10 +1667,10 @@ export const mixpanelTrack = {
     loggedIn: boolean;
     hasTimetable: boolean | null;
   }) => {
-    trackEvent("poll_link_open", {
-      poll_id: properties.pollId,
-      logged_in: properties.loggedIn,
-      has_timetable: properties.hasTimetable,
+    trackEvent("[시간 맞추기] 링크 열기", {
+      투표_id: properties.pollId,
+      로그인_여부: properties.loggedIn,
+      시간표_보유_여부: properties.hasTimetable,
     });
   },
 
@@ -1404,19 +1679,25 @@ export const mixpanelTrack = {
     joinSource: string;
     isCreator: boolean;
   }) => {
-    trackEvent("poll_join", {
-      poll_id: properties.pollId,
-      join_source: properties.joinSource,
-      is_creator: properties.isCreator,
+    trackEvent("[시간 맞추기] 참여", {
+      투표_id: properties.pollId,
+      참여_출처: properties.joinSource,
+      생성자_여부: properties.isCreator,
     });
   },
 
   pollOverlayToggleCourse: (pollId: number, included: boolean) => {
-    trackEvent("poll_overlay_toggle_course", { poll_id: pollId, included });
+    trackEvent("[시간 맞추기] 내 시간표 겹쳐보기 토글", {
+      투표_id: pollId,
+      포함_여부: included,
+    });
   },
 
   pollModeToggle: (pollId: number, toMode: string) => {
-    trackEvent("poll_mode_toggle", { poll_id: pollId, to_mode: toMode });
+    trackEvent("[시간 맞추기] 입력 모드 전환", {
+      투표_id: pollId,
+      변경_모드: toMode,
+    });
   },
 
   pollSubmit: (properties: {
@@ -1426,12 +1707,12 @@ export const mixpanelTrack = {
     via: "SUBMIT" | "ANYTIME";
     isUpdate: boolean;
   }) => {
-    trackEvent("poll_submit", {
-      poll_id: properties.pollId,
-      available_count: properties.availableCount,
-      imported_count: properties.importedCount,
-      via: properties.via,
-      is_update: properties.isUpdate,
+    trackEvent("[시간 맞추기] 제출", {
+      투표_id: properties.pollId,
+      가능_시간_수: properties.availableCount,
+      불러온_시간_수: properties.importedCount,
+      제출_방식: properties.via === "ANYTIME" ? "언제든_가능" : "직접_제출",
+      수정_여부: properties.isUpdate,
     });
   },
 
@@ -1443,32 +1724,48 @@ export const mixpanelTrack = {
     friendCount: number;
     external?: "SHARE_SHEET" | "COPY_LINK";
   }) => {
-    trackEvent("poll_share", {
-      poll_id: properties.pollId,
-      kind: properties.kind,
-      version: properties.version,
-      chat_room_count: properties.chatRoomCount,
-      friend_count: properties.friendCount,
-      external: properties.external,
+    trackEvent("[시간 맞추기] 공유", {
+      투표_id: properties.pollId,
+      공유_유형: properties.kind === "INVITE" ? "초대" : "결과",
+      결과_버전: properties.version,
+      채팅방_수: properties.chatRoomCount,
+      친구_수: properties.friendCount,
+      외부_공유_방식:
+        properties.external === "SHARE_SHEET"
+          ? "공유_시트"
+          : properties.external === "COPY_LINK"
+            ? "링크_복사"
+            : undefined,
     });
   },
 
   pollAddToTimetable: (pollId: number, version: number) => {
-    trackEvent("poll_add_to_timetable", { poll_id: pollId, version });
+    trackEvent("[시간 맞추기] 시간표에 추가", {
+      투표_id: pollId,
+      결과_버전: version,
+    });
   },
 
+  // --- 14. 실명 입력 유도 ---
+
   realNamePromptShown: (source: string) => {
-    trackEvent("real_name_prompt_shown", { source });
+    trackEvent("[내정보] 실명 입력 유도 노출", {
+      출처: source === "FORCED_REDIRECT" ? "강제_이동" : source,
+    });
   },
 
   realNameSaved: (source: string) => {
-    trackEvent("real_name_saved", { source });
+    trackEvent("[내정보] 실명 저장 완료", {
+      출처: source,
+    });
   },
 
-  // --- 건의사항(의견 보내기). 본문·사진 내용은 속성에 넣지 않는다. ---
+  // --- 15. 건의사항 (관리자 상태 변경은 일반 지표 오염 방지를 위해 제외) ---
 
   suggestionFormOpened: (location: string) => {
-    trackEvent("suggestion_form_opened", { location });
+    trackEvent("[건의사항] 작성 화면 열기", {
+      위치: location,
+    });
   },
 
   suggestionSubmitted: (properties: {
@@ -1477,16 +1774,18 @@ export const mixpanelTrack = {
     success: boolean;
     failureReason?: string;
   }) => {
-    trackEvent("suggestion_submitted", {
-      category: properties.category,
-      image_count: properties.imageCount,
-      success: properties.success,
-      failure_reason: properties.failureReason,
+    trackEvent("[건의사항] 제출", {
+      카테고리: properties.category,
+      이미지_개수: properties.imageCount,
+      성공_여부: properties.success,
+      실패_사유: sanitizeErrorMessage(properties.failureReason),
     });
   },
 
   suggestionListViewed: (total: number) => {
-    trackEvent("suggestion_list_viewed", { total });
+    trackEvent("[건의사항] 목록 조회", {
+      전체_개수: total,
+    });
   },
 
   suggestionDetailViewed: (properties: {
@@ -1495,30 +1794,29 @@ export const mixpanelTrack = {
     status: string;
     imageCount: number;
   }) => {
-    trackEvent("suggestion_detail_viewed", {
-      suggestion_id: properties.suggestionId,
-      category: properties.category,
-      status: properties.status,
-      image_count: properties.imageCount,
+    trackEvent("[건의사항] 상세 조회", {
+      건의_id: properties.suggestionId,
+      카테고리: properties.category,
+      상태: properties.status,
+      이미지_개수: properties.imageCount,
     });
   },
 
   suggestionDeleted: (suggestionId: number, isAdmin: boolean) => {
-    trackEvent("suggestion_deleted", {
-      suggestion_id: suggestionId,
-      is_admin: isAdmin,
+    if (isAdmin) return;
+    trackEvent("[건의사항] 삭제", {
+      건의_id: suggestionId,
     });
   },
 
+  /**
+   * @deprecated 관리자 액션은 일반 사용자 지표 오염 방지를 위해 수집하지 않는다.
+   */
   adminSuggestionStatusChanged: (
-    suggestionId: number,
-    fromStatus: string,
-    toStatus: string,
+    _suggestionId: number,
+    _fromStatus: string,
+    _toStatus: string,
   ) => {
-    trackEvent("admin_suggestion_status_changed", {
-      suggestion_id: suggestionId,
-      from_status: fromStatus,
-      to_status: toStatus,
-    });
+    // 수집 제외 (no-op)
   },
 };

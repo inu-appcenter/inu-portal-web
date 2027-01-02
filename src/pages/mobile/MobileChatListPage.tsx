@@ -23,7 +23,7 @@ import Box from "@/components/common/Box";
 import Divider from "@/components/common/Divider";
 import CategorySelectorNew from "@/components/mobile/common/CategorySelectorNew";
 import { ROUTES } from "@/constants/routes";
-import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import { getMyChatRooms, getOpenChatRooms } from "@/apis/chat";
 import { getFriends } from "@/apis/friends";
 import ChatRoomListItem from "@/components/mobile/chat/ChatRoomListItem";
@@ -93,10 +93,6 @@ const MobileChatListPage = memo(function MobileChatListPage() {
   );
 
   const [isTop, setIsTop] = useState(true);
-
-  useEffect(() => {
-    trackPageView("채팅 목록");
-  }, []);
 
   useEffect(() => {
     let ticking = false;

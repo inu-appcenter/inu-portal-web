@@ -27,7 +27,7 @@ import ChatNoticeBanner from "@/components/mobile/chat/ChatNoticeBanner";
 import ChatReactionUsersSheet from "@/components/mobile/chat/ChatReactionUsersSheet";
 import { torchAiLogo as TorchAiLogo } from "@/resources/assets/illustrations/ai";
 import { ChatMessage, ChatReactionSummary } from "@/types/chat";
-import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import {
   buildProfanityAlertMessage,
   checkProfanity,
@@ -146,7 +146,9 @@ export default function ChattingPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    trackPageView("채팅방", { room_id: roomId });
+    if (roomId) {
+      mixpanelTrack.chatRoomEntered(roomId);
+    }
   }, [roomId]);
 
   useEffect(() => {

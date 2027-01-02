@@ -1,0 +1,2142 @@
+{
+  "description": "Mixpanel 전수 점검 매니페스트 (status: '계측 완료' | '제외' | '미점검')",
+  "updatedAt": "2027-01-02",
+  "files": {
+    "src/apis/library.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/apis/lms.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/apis/mobileAgentBridge.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/apis/portal.ts": {
+      "status": "제외",
+      "reason": "순수 데이터 변환/파서 유틸 (호출부인 mobileAgentBridge 및 페이지에서 오류·성능 계측)"
+    },
+    "src/apis/timetableNowBarBridge.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/admin/AdminLayout.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/AdminModal.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/AdminSelect.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/DataProposalPanel.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/DataVerifyTargetPanel.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/KakaoMapPinPicker.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/StatsDashboardCard.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/communityBot/AiCurationLogPanel.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/communityBot/BotDryRunPreviewModal.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/communityBot/BotFormModal.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/communityBot/BotMasterControlBar.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/communityBot/BotPolicyPanel.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/admin/communityBot/botLabels.ts": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/agent/AgentProcessAccordion.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/agent/AppLayout.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/agent/ChatHeader.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/agent/ChatInput.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/agent/ChatMessage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/agent/GenerativeCardRenderer.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/agent/GuideScreen.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/agent/Sidebar.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/agent/colors.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/common/AIChatFloatingButton.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/AIChatMenuCard.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/AcademicSyncBanner.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/ActionButton.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/AppErrorScreen.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/AppInstallBanner.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/AppUpdateModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/common/AutoMarquee.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/Badge.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/BottomButtonGroup.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/BottomScrollEdgeFade.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/BottomSheet.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/Box.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/CapsuleButton.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/ChatPreviewWidget.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/Chip.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/DayChip.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/Divider.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/EmptyState.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/FeatureTourSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/FloatingActionButton.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/FloatingRefreshPill.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/GlobalErrorBoundary.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/HighlightText.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/Icon.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/ImageWithSkeleton.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/InputField.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/LegacyBottomSheet.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/LiveActivitySheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/Modal.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/PortalAccountForm.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/PortalAutoSyncSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/PortalLinkBanner.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/common/PortalSyncConsentSheet.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/PortalSyncTermDetail.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/ReplyPortal.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/Ripple.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/RouteErrorBoundary.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/RouteLoadingSpinner.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/SafeAreaDebugOverlay.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/SearchFilterBar.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/SegmentedTabs.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/Skeleton.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/SlidingNumber.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/Switch.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/TabUpper.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/TermsAgreement.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/TermsLinks.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/Toast.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/TooltipMessage.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/WatchManageHeaderButton.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/fontelloIcons.ts": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/map/HorizontalScrollStrip.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/map/MapSheetShell.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/map/MapTopScrim.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/common/map/mapSheetPhysics.ts": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
+    "src/components/desktop/ai/AiGallery.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/desktop/ai/AiGenerate.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/desktop/ai/AiTitle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/desktop/ai/HowToUse.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/desktop/book/HowToBuy.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/desktop/common/LoginModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/desktop/common/MoreFeaturesBox.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/desktop/common/TitleContentArea.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/desktop/common/TitleLine.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/desktop/common/TopRightDropdownMenu.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/desktop/lost/HowToFind.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/desktop/notice/RegisteredKeywordItem.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/desktop/posts/ReplyLikeButton.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/desktop/rental/Rental.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/map/DB.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/CampusHeaderTitle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/KakaoMap.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/map/components/MapSearchHeader.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/PlaceCreateSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/PlaceDetailView.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/PlaceEditSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/PlaceFormFields.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/map/components/PlaceList.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/PlaceListPanel.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/PlaceReportModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/PlaceRevisionSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/components/wikiSheetStyles.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/map/constants/mapConfig.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/map/constants/markerImages.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/utils/campusSearch.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/utils/findCampusPlaceByRoom.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/map/utils/mapUtils.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/map/utils/placeForm.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/admin/AdminChatRoomCreateModal.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/mobile/admin/AdminChatRoomMessageModal.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/mobile/admin/AdminChatRoomPresetModal.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/components/mobile/agent/LmsAccountModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/agent/PortalAccountModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/alert/WatchManagementSection.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/bus/ArrivalBadge.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/BusCircle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/BusCircleBox.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/BusCircleList.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/BusEntryCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/BusHistoryModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/bus/BusRouteBar.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/BusRouteMap.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/BusStopHeader.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/BusStopMap.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/InfoIcon.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/SectionLabel.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/busArrivalDisplay.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/busArrivalSort.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/busArrivalUtils.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/bus/busCircleTone.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/busNoticeText.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/busRouteText.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/data/busMapConfig.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/bus/data/busTabLabels.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/hub/BusHubNowCard.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/bus/hub/BusHubShuttlePanel.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/bus/hub/HubMascotCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/map/BusDirectionTitle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/map/BusInteractiveMap.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/map/BusMapPanel.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/bus/map/BusStopSwitcher.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/map/busMapSheetConfig.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/bus/shuttle/HelloBus.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/bus/shuttle/MichuholShuttle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/shuttle/SchoolShuttle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/shuttle/ShuttleCardSection.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/bus/shuttle/ShuttleOriginalImage.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/shuttle/SubwayShuttle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/shuttle/shuttleSchedule.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/bus/shuttle/shuttleStyles.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/cafeteria/CafeteriaDate.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/cafeteria/CafeteriaItem.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/cafeteria/FoodRouletteFab.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/cafeteria/FoodRouletteModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/cafeteria/RouletteWheel.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/calendar/Calendar.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/calendar/EventItem.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/calendar/ScheduleModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/AddFriendModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/AgentChatModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/AgentFloatingBottomSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/AgentGenerativeCards.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/AgentReasoningAccordion.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/BlockedUsersModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/ChatBulModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/ChatItemBot.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/ChatLoggedOutView.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/ChatMessageContent.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/ChatNoticeBanner.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/ChatNotificationModeSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/ChatPlusMenu.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/ChatReactionUsersSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/ChatRoomInfoModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/ChatRoomListItem.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/ChatSlashCommandPopup.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/CreateChatModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/chat/EditChatModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/EditChatRoomTitleModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/FriendManagementView.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/chat/ImageModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/ImageUploadModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/MemberListDrawer.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/OpenChatPreviewModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/OpenChatRoomListItem.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/OpenChatThumbnail.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/chat/SchedulePollCard.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/chat/SentRequestsModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/chat/TimetableShareCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/club/ClubAdmin.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/club/ClubCategorySelector.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/club/ManageClubRecruit.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/club/clubcontent.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/common/CategorySelectorNew.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/common/ComingSoonModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/common/FillButton.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/common/FloatingSearchBar.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/common/Label.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/common/LoginRequiredModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/common/MobilePillSearchBar.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/common/OptionCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/common/ProfileImage.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/common/SwipeChevronGuides.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/community/CommunityWidget.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/council/MobileCouncilHeader.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/council/NoticeList.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/council/PetitionList.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/council/UploadNotice.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/council/UploadPetition.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/courseReview/CourseReviewCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/courseReview/CourseReviewEmptyState.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/courseReview/CourseReviewStatsBottomSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/courseReview/MyEnrolledCoursesSection.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/courseReview/RecentReviewsFeedSection.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/AgentRecipeRoutineView.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/MobileAgentReminderSetting.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/dailyBrief/MobileDailyBriefCardOrderSetting.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefBusCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefCafeteriaCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefCardDetailConfigModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefFortuneCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefHeader.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefInfoModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefLibraryCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefLmsCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefNoticeCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefTimetableCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/view/DailyBriefWeatherCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/dailyBrief/view/StreamingFadeText.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/delete/BackButton.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/delete/DeleteButton.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/delete/SubContent.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/delete/SubTitle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/delete/Title.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/dormitory/MobileDormitoryCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/home/HomeChipGroup.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/home/TodayTimetableWidget.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/home/YoutubeWidget.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/library/FavoriteSeatGrid.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/library/MyLibraryTab.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/library/ReadingRoomsTab.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/library/SeatPickerSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/library/StudyBookingSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/library/StudyRoomsTab.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/library/libraryStyles.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/library/libraryTime.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/library/seatMap/FloorGuidePanel.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/library/seatMap/LibrarySeatMap.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/library/seatMap/floorGuides.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/library/seatMap/seatMapLayout.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/library/seatMap/seatMapLayouts.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/library/seatMap/seatMapTypes.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/lms/LmsAccessGate.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/lms/LmsAssignmentTab.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/lms/LmsCourseDetailSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/lms/LmsCourseTab.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/lms/LmsGradeTab.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/login/BackButton.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/login/FreshmanAppInstallPrompt.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/login/FreshmanAuthModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/login/FreshmanConvertModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/login/LoginForm.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/login/LoginLogo.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/moderation/BlockUserModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/moderation/ChatModerationSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/moderation/ChatReportModal.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/moderation/PostModerationMenu.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/moderation/ReportModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/mypage/BackButton.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/mypage/Empty.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/mypage/MenuGroup.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/mypage/Title.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/notice/DeptNoticeItem.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/notice/PostItem.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/notice/SchoolNoticeItem.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/notice/Sort.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/onboarding/DepartmentSelectSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/onboarding/OnboardingBottomCTA.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/onboarding/OnboardingFunnelHeader.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/onboarding/OnboardingIntroIllustration.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/onboarding/PortalLookupIllustration.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/onboarding/ServiceTermsSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/onboarding/onboardingText.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/portal/InfoBottomSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/postdetail/post/PostActionBar.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/postdetail/post/postcontent.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/postdetail/post/posttitle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/postdetail/util/m.postlike.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/postdetail/util/m.postscrap.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/reminders/DeadlineReminderOptInSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/reminders/DeadlineReminderSettingsCard.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/reminders/OsNotificationPermissionBanner.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/routine/RoutineBuilderModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/save/DeleteConfirmModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/save/MobileFolderListDropDowns.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/save/SaveSearchForm.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/schedulePoll/PollCalendar.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/schedulePoll/PollGrid.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/schedulePoll/PollPaintGrid.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/schedulePoll/PollUi.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/schedulePoll/SendTargetPicker.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/schedulePoll/SendTargetSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/schedulePoll/pollBlockLayout.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/social/AddFriendMenuCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/social/EditFriendAliasModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/social/NearbyFriendInfoSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/social/SocialUserCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/social/UserProfileModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/suggestion/SuggestionImages.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/suggestion/SuggestionListView.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/suggestion/SuggestionStatusBadge.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/ClassDetailBottomSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/timetable/CourseCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/CourseResultList.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/timetable/CourseTimeSelector.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/GradeCalculatorIntroSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/GradeImportGuideSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/GradeImportSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/GraduationSettingModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/MobileCourseSearchSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/timetable/PortalTimetableImportSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/timetable/RollingTimeDisplay.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/TimeTableCreateModal.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/timetable/TimetableAiEvaluationBubble.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/timetable/TimetableGrid.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/TimetableMenuBottomSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/TimetableThemeBottomSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/timetable/filter/CourseFilterPanel.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/filter/courseFilterModel.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/gradeCalculator/CreditProgressRow.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/gradeCalculator/GpaSummaryCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/gradeCalculator/GpaTrendChart.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/gradeCalculator/GradeImportOptionsSheet.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/gradeCalculator/GraduationDetailView.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/gradeCalculator/GraduationSummaryCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/gradeCalculator/PortalGradeImportSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/timetable/gradeCalculator/graduationText.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/gradeCalculator/ui.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/CreditRangeSlider.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/WizardCourseSearchSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/timetable/wizard/WizardDetailScreen.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/WizardEmptyErrorScreens.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/WizardGeneratingScreen.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/WizardResultsScreen.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/WizardSaveCandidatesSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/timetable/wizard/WizardSaveFlow.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/timetable/wizard/WizardStepIndicator.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/group/GroupWizardCourseSearchSheet.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/timetable/wizard/group/GroupWizardPreferenceStep.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/group/GroupWizardStep3Exclusion.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardBottomCTA.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardCheckRow.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardCheckbox.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardCourseRow.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardCourseSectionRow.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardCreditSlider.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardDashedButton.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardDayChip.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardFavButton.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardFloatingButton.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardPillButton.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardResultCard.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardSectionLabel.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardSelectField.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardStatusMessage.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardTag.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardToggle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/WizardToggleRow.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/timetable/wizard/ui/index.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/components/mobile/timetable/wizard/ui/tokens.ts": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/tips/MobileWriteButton.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/tips/TipsCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/tips/TipsPageTitle.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/util/Lost/LostDetail.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/Lost/LostList.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/Lost/UploadLost.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/util/MobileUtilHeader.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/book/BookDetail.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/book/BookList.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/book/BookSearchForm.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/book/UploadBook.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/util/rental/ImageBox.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/util/rental/ItemDetail.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/components/mobile/util/rental/RentalTab.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/util/rental/adminMode/AddItem.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/rental/adminMode/ChangeStatusModal.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/util/rental/adminMode/EditItem.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/rental/adminMode/ItemCard.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/rental/adminMode/ItemListAdmin.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/rental/adminMode/RentalAdmin.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/util/rental/adminMode/ReservationListWrapper.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/rental/userMode/ItemList.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/rental/userMode/NoticeBox.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/util/rental/userMode/ReservationItem.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/util/rental/userMode/ReservationList.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/write/AnonymousCheck.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/write/CategorySelect.tsx": {
+      "status": "계측 완료",
+      "reason": "컴포넌트 주요 상호작용 한국어 Mixpanel 계측"
+    },
+    "src/components/mobile/write/TitleContentInput.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/components/mobile/write/WriteBottomBar.tsx": {
+      "status": "제외",
+      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+    },
+    "src/hooks/useAgentBridge.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/hooks/useAgentChat.ts": {
+      "status": "제외",
+      "reason": "채팅 상태 관리 훅 (실제 브릿지 액션/오류는 useAgentBridge에서 계측)"
+    },
+    "src/pages/AgentPage.tsx": {
+      "status": "제외",
+      "reason": "제거 예정 페이지(AgentPage.tsx)"
+    },
+    "src/pages/auth/AgentSsoBridgePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/desktop/AiPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Admin/MobileAdminApiStatisticsPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminBoardPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminBusPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminCampusMapPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminChatPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminCommunityBotPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminDataVerifyPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminFeatureFlagsPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminNotificationPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminSearchPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminStatsDashboardPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminSuggestionPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Admin/MobileAdminUserStatisticsPage.tsx": {
+      "status": "제외",
+      "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
+    },
+    "src/pages/mobile/Ai/AiBrandPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/AlarmSettingPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/AppDownloadPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/ChattingPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/CreatePersonalChatPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Festival2026DetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Festival2026Page.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/InviteChatMembersPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Labs/BasicInfoPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Labs/LabsPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Labs/LabsRoutinePage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/Labs/PortalDormitoryLabPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Labs/PortalTimetableLabPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileAlertPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileBus/MobileBusDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileBus/MobileBusInfoPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileBus/MobileBusMapPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileBus/MobileBusPage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileBus/MobileBusShuttleHelloBusPage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileBus/MobileBusShuttleRouteInfoPage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileBus/MobileBusStopPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileCalendarPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileCampusPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileChatListPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileClubPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileClubRecruitDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileCouncilNoticeDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileCouncilPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileDailyBriefPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileDailyBriefSettingPage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileDelete.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileDeptNoticePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileFcmStatusPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileFriendInvitePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileFriendListPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileFriendQrPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileHomePageV2.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileLibraryHubPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileLmsHubPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileLoginPage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileMenuPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileMyPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileMyPageComment.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileMyPageLike.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileMyPagePost.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileNotificationSettingsPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobilePetitionDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobilePostDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileProfilePage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileRoutineDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileSavePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileSchoolNoticeDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileSchoolNoticePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileSmartWatchManagementPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileTimeTableEditPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileTimeTablePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileTipsCategoryPage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileTipsPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileUnidormPage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MobileUtilPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MobileWritePage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/MoreApps/MoreAppsPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MyPage/MobilePortalAccountPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/MyPage/MobileSettingsPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/OnboardingPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Suggestion/MobileSuggestionDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Suggestion/MobileSuggestionListPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/Suggestion/MobileSuggestionWritePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/courseReview/MobileCourseReviewListPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/courseReview/MobileCourseReviewSearchPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/courseReview/MobileCourseReviewWritePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/dormitory/MobileDormitoryCardPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/phonebook/MobilePhoneBookDetailPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/phonebook/MobilePhoneBookPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/phonebook/MobilePhoneBookSearchPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/phonebook/phonebookConfig.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/pages/mobile/phonebook/phonebookDetailState.ts": {
+      "status": "제외",
+      "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
+    },
+    "src/pages/mobile/schedulePoll/SchedulePollCreatePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/schedulePoll/SchedulePollInputPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/schedulePoll/SchedulePollInvitePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/schedulePoll/SchedulePollJoinPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/schedulePoll/SchedulePollListPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/schedulePoll/SchedulePollResultPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/schedulePoll/SchedulePollStatusPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/search/MobileUnifiedSearchPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileCourseAddPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileCourseFilterPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileGradeCalculatorPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobilePortalTimetableImportPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileSugangSimulatorPage.tsx": {
+      "status": "제외",
+      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+    },
+    "src/pages/mobile/timetable/MobileSyllabusPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileTimeTableComparePage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileTimeTableListPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileTimeTableVisibilityPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileTimetableGroupWizardPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileTimetableImageImportPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileTimetableImportHubPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/pages/mobile/timetable/MobileTimetableWizardPage.tsx": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/utils/appBridgeAdapter.ts": {
+      "status": "제외",
+      "reason": "저수준 브릿지/토큰 어댑터 (RootLayout·bridgeChannel 및 각 도메인 호출부에서 계측)"
+    },
+    "src/utils/bridgeCapabilities.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/utils/bridgeChannel.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/utils/fcm.ts": {
+      "status": "제외",
+      "reason": "저수준 브릿지/토큰 어댑터 (RootLayout·bridgeChannel 및 각 도메인 호출부에서 계측)"
+    },
+    "src/utils/nativeLocation.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/utils/nativeShare.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/utils/portalGradeSync.ts": {
+      "status": "제외",
+      "reason": "순수 데이터 변환/파서 유틸 (호출부인 mobileAgentBridge 및 페이지에서 오류·성능 계측)"
+    },
+    "src/utils/portalSyncConsent.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/utils/pwaCleanup.ts": {
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
+    },
+    "src/utils/ssvParser.ts": {
+      "status": "제외",
+      "reason": "순수 데이터 변환/파서 유틸 (호출부인 mobileAgentBridge 및 페이지에서 오류·성능 계측)"
+    }
+  }
+}

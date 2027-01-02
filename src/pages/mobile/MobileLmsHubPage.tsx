@@ -39,13 +39,13 @@ import {
   requestPortalSyncConsent,
 } from "@/utils/portalSyncConsent";
 import { showToast } from "@/utils/toast";
-import {
-  buildSmartWatchUrl,
+import { buildSmartWatchUrl,
   buildUnifiedWatchJobs,
   countActiveWatchJobsByCategory,
   findActiveAssignmentWatch,
   type UnifiedWatchJob,
 } from "@/utils/watchJobs";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 import Box from "@/components/common/Box";
 import FloatingRefreshPill, {
   type RefreshSyncStatus,
@@ -165,8 +165,11 @@ export default function MobileLmsHubPage() {
   );
 
   const handleOpenWatchManager = useCallback(() => {
+    mixpanelTrack.lmsEvent("스마트 감시 관리 이동", {
+      활성_알림_수: activeAssignmentWatchCount,
+    });
     navigate(buildSmartWatchUrl({ filter: "assignment", from: "lms" }));
-  }, [navigate]);
+  }, [activeAssignmentWatchCount, navigate]);
 
   const headerRightArea = useMemo(
     () => (
@@ -222,12 +225,14 @@ export default function MobileLmsHubPage() {
         if (!linkRes.linked) {
           setGateState("unlinked");
           setFatalError(null);
+          mixpanelTrack.lmsEvent("접근 차단 화면 노출", { 사유: "계정_미연동", 모드: mode });
           return;
         }
 
         if (!hasPortalSyncConsent()) {
           setGateState("consent");
           setFatalError(null);
+          mixpanelTrack.lmsEvent("접근 차단 화면 노출", { 사유: "동의_미완료", 모드: mode });
           return;
         }
 
@@ -264,6 +269,14 @@ export default function MobileLmsHubPage() {
             reason: authFailure.reason,
             message: authFailure.message,
           });
+          mixpanelTrack.lmsBridgeFailed("초기 진입 치명적 실패", {
+            bridgeAction: "lmsHubInitialLoad",
+            stage: "인증_만료",
+            errorCode: authFailure.reason,
+            errorMessage: authFailure.message,
+            isBridgeAvailable: true,
+            extra: { 실패_탭_수: failures.length },
+          });
           return;
         }
 
@@ -275,8 +288,19 @@ export default function MobileLmsHubPage() {
               reason: primaryFailure.reason,
               message: primaryFailure.message,
             });
+            mixpanelTrack.lmsBridgeFailed("전체 탭 로드 실패", {
+              bridgeAction: "lmsHubInitialLoad",
+              stage: classifyBridgeFailureStage(primaryFailure.reason, primaryFailure.message),
+              errorCode: primaryFailure.reason,
+              errorMessage: primaryFailure.message,
+              isBridgeAvailable: true,
+              extra: { 실패_탭_수: 3 },
+            });
           } else {
             setRefreshError(true);
+            mixpanelTrack.lmsEvent("새로고침 전체 실패", {
+              모드: mode === "manual" ? "수동" : "자동",
+            });
             if (mode === "manual") {
               showToast("이러닝 정보를 새로 불러오지 못했어요.", {
                 bottomOffset: 84,
@@ -348,6 +372,9 @@ export default function MobileLmsHubPage() {
 
   const retryTab = useCallback(async (tab: LmsTabKey) => {
     if (!isMobileAppEnvironment()) return;
+    mixpanelTrack.lmsEvent("탭 재시도 클릭", {
+      탭_이름: tab === "assignments" ? "마감 일정" : tab === "courses" ? "수강 강좌" : "성적 요약",
+    });
     setRetryingTab(tab);
     try {
       if (tab === "assignments") {
@@ -427,6 +454,9 @@ export default function MobileLmsHubPage() {
   };
 
   const handleOpenCourseDetail = useCallback(async (course: LmsCourse) => {
+    mixpanelTrack.lmsEvent("강좌 상세 시트 열기", {
+      강좌_id: course.id,
+    });
     setSelectedCourse(course);
     setIsLoadingCourseDetail(true);
     setCourseDetailError(null);
@@ -516,6 +546,15 @@ export default function MobileLmsHubPage() {
 
   const handleOpenUrl = (url?: string) => {
     if (!url) return;
+    mixpanelTrack.lmsEvent("외부 LMS 링크 열기", {
+      링크_종류: url.includes("assign")
+        ? "과제"
+        : url.includes("quiz")
+          ? "퀴즈"
+          : url.includes("vod")
+            ? "동영상"
+            : "기타",
+    });
     window.open(url, "_blank", "noopener,noreferrer");
   };
 
@@ -550,6 +589,17 @@ export default function MobileLmsHubPage() {
       );
 
       if (!res.success) {
+        mixpanelTrack.lmsBridgeFailed("마감 알림 등록 실패", {
+          bridgeAction: "registerLocalWatchJob",
+          stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage,
+          isBridgeAvailable: true,
+          extra: {
+            활동_유형: item.modulename || "과제",
+            남은_시간_분: Math.round((dueTimestamp - Date.now()) / 60000),
+          },
+        });
         showAlert(
           "알림을 등록하지 못했어요",
           res.errorMessage || "잠시 후 다시 시도해 주세요.",
@@ -557,6 +607,10 @@ export default function MobileLmsHubPage() {
         return;
       }
 
+      mixpanelTrack.lmsEvent("마감 알림 등록 성공", {
+        활동_유형: item.modulename || "과제",
+        긴급_여부: Boolean(item.isUrgent),
+      });
       await refreshLocalWatchJobs();
 
       const now = Date.now();
@@ -574,7 +628,24 @@ export default function MobileLmsHubPage() {
           dueTime: dueIso,
           courseId: item.course?.id,
           cmid: item.id,
-        }).catch(() => {});
+        }).then((ongoingRes) => {
+          if (!ongoingRes.success) {
+            mixpanelTrack.lmsBridgeFailed("마감 실시간 알림 시작 실패", {
+              bridgeAction: "startLmsDeadlineOngoing",
+              stage: classifyBridgeFailureStage(ongoingRes.errorCode, ongoingRes.errorMessage),
+              errorCode: ongoingRes.errorCode,
+              errorMessage: ongoingRes.errorMessage,
+              isBridgeAvailable: true,
+            });
+          }
+        }).catch((err: unknown) => {
+          mixpanelTrack.lmsBridgeFailed("마감 실시간 알림 시작 예외", {
+            bridgeAction: "startLmsDeadlineOngoing",
+            stage: "알_수_없음",
+            errorMessage: err,
+            isBridgeAvailable: true,
+          });
+        });
       }
 
       showToast(`'${item.name}' 마감 알림을 켰어요.`, {
@@ -720,7 +791,17 @@ export default function MobileLmsHubPage() {
           <SegmentedTabs
             options={tabOptions}
             value={activeTab}
-            onChange={setActiveTab}
+            onChange={(nextTab) => {
+              mixpanelTrack.lmsEvent("탭 전환", {
+                탭_이름:
+                  nextTab === "assignments"
+                    ? "마감 일정"
+                    : nextTab === "courses"
+                      ? "수강 강좌"
+                      : "성적 요약",
+              });
+              setActiveTab(nextTab);
+            }}
             ariaLabel="이러닝 메뉴"
           />
 

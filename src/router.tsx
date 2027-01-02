@@ -1,7 +1,9 @@
 import { lazyWithRetry } from "@/utils/lazyWithRetry";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { ROUTES, isMainTabPath } from "@/constants/routes";
+import { SUGANG_SIMULATOR_URL } from "@/constants/externalUrls";
 import { appBridge, supportsMultiWebView } from "@/utils/appBridgeAdapter";
+import { hasCapability } from "@/utils/bridgeCapabilities";
 
 
 // Layouts
@@ -602,6 +604,18 @@ if (typeof window !== "undefined") {
           `[MultiWebView Navigation Guard] 비-메인탭 경로("${path}") 이동에 location.state(${nonTabStateKeys.join(", ")})가 전달되었습니다. 앱(멀티 웹뷰)에서는 appBridge.navigateTo(URL) 전환 시 state가 유실되므로 URL 쿼리 파라미터 또는 ID 기반 재조회를 사용하세요.`,
         );
       }
+    }
+
+    // 3-0. 신버전 앱에서는 모의 수강신청을 iframe 대신 전용 외부 인앱 웹뷰로 직접 연다.
+    // 구버전 앱(capability 미수신)과 일반 브라우저는 기존 /timetable/simulator(iframe)로 폴백한다.
+    if (
+      supportsMultiWebView() &&
+      path === ROUTES.TIMETABLE.SIMULATOR &&
+      !opts?.replace &&
+      hasCapability("externalInAppWebView")
+    ) {
+      appBridge.navigateTo(SUGANG_SIMULATOR_URL);
+      return Promise.resolve();
     }
 
     // 3. 신규 멀티 웹뷰 환경이고 메인 탭이 아니며, 탭 이동 옵션도 없는 경우 -> 새 웹뷰 액티비티로 오픈

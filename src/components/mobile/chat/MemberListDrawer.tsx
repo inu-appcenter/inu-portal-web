@@ -33,6 +33,7 @@ import {
 } from "@/utils/userInfo";
 import { torchAiLogo as TorchAiLogo } from "@/resources/assets/illustrations/ai";
 import { useFriendCompareExposure } from "@/hooks/useFriendCompareExposure";
+import { trackEvent } from "@/utils/mixpanel";
 
 const contentShow = keyframes`
   from { opacity: 0; transform: translateX(100%); }
@@ -111,6 +112,10 @@ export default function MemberListDrawer({
   const leaveMutation = useMutation({
     mutationFn: () => leaveChatRoom(roomId),
     onSuccess: () => {
+      trackEvent("[채팅] 채팅방 나가기 완료", {
+        채팅방_id: roomId,
+        채팅방_유형: roomInfo?.type === "OPEN" ? "오픈채팅" : "개인채팅",
+      });
       alert("채팅방에서 나갔습니다.");
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
@@ -143,7 +148,11 @@ export default function MemberListDrawer({
   const updateModeMutation = useMutation({
     mutationFn: (mode: ChatNotificationMode) =>
       patchRoomNotificationMode(roomId, mode),
-    onSuccess: () => {
+    onSuccess: (_data, mode) => {
+      trackEvent("[채팅] 채팅방 알림 모드 변경", {
+        채팅방_id: roomId,
+        알림_모드: getChatNotificationModeMeta(mode).shortLabel,
+      });
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       if (refreshRoom) {
         refreshRoom();

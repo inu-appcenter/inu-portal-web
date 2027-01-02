@@ -34,6 +34,7 @@ import type {
   ExamCount,
   AttendanceType,
 } from "@/types/courseReview";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileCourseReviewWritePage() {
   const { courseId: courseIdParam } = useParams<{ courseId: string }>();
@@ -325,6 +326,9 @@ export default function MobileCourseReviewWritePage() {
       return;
     }
 
+    mixpanelTrack.courseReviewAction("작성_완료", {
+      과목_id: courseId,
+    });
     createMutation.mutate(
       {
         courseOfferingId,

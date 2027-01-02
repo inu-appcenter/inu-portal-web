@@ -1,4 +1,10 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+
+vi.mock("../mixpanel", () => ({
+  mixpanelTrack: {
+    portalConsentSheetEvent: vi.fn(),
+  },
+}));
 
 const storage = new Map<string, string>();
 const localStorageMock = {

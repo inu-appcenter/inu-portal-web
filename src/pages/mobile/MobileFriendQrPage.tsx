@@ -14,6 +14,7 @@ import {
   DEFAULT_PROFILE_IMAGE_ID,
   normalizeProfileImageId,
 } from "@/utils/userInfo";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 /**
  * 내 친구추가 QR / 링크.
@@ -58,6 +59,7 @@ export default function MobileFriendQrPage() {
   const refreshMutation = useMutation({
     mutationFn: refreshMyInviteCode,
     onSuccess: (res) => {
+      mixpanelTrack.friendActionClicked("초대 링크 재발급");
       queryClient.setQueryData(["myInviteCode"], res);
       setIsCopied(false);
     },
@@ -70,6 +72,7 @@ export default function MobileFriendQrPage() {
     if (!inviteUrl) return;
     try {
       await navigator.clipboard.writeText(inviteUrl);
+      mixpanelTrack.friendActionClicked("초대 링크 복사");
       setIsCopied(true);
       window.setTimeout(() => setIsCopied(false), 2000);
     } catch {

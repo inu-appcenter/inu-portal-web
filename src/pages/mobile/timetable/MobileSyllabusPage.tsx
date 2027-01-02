@@ -21,6 +21,7 @@ import useUserStore from "@/stores/useUserStore";
 import type { SyllabusContent } from "@/types/syllabus";
 import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { parseSyllabusOfferingId } from "@/utils/syllabus";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 // 진행률 표(수업방식비율/기자재활용비율/성적평가비율) 세그먼트에 순서대로 돌려쓰는 색상.
 // 피그마 원안 순서(파랑·노랑·초록)를 앞에 두고, 항목이 더 많을 때를 대비해 나머지 원시 토큰을 이어 붙인다.
@@ -57,7 +58,15 @@ interface AccordionProps {
 const Accordion = ({ title, isOpen, onToggle, children }: AccordionProps) => {
   return (
     <AccordionContainer>
-      <AccordionHeader onClick={onToggle}>
+      <AccordionHeader
+        onClick={() => {
+          mixpanelTrack.timetableFeatureClicked("강의계획서 섹션 토글", "강의계획서", {
+            섹션명: title,
+            열림_여부: !isOpen,
+          });
+          onToggle();
+        }}
+      >
         <AccordionTitle>{title}</AccordionTitle>
         <ChevronIconWrapper $isOpen={isOpen}>
           <Icon name="chevron-down" size={24} />

@@ -3,16 +3,6 @@ import styled from "styled-components";
 export default function AiTitle() {
   return (
     <AiTitleWrapper>
-      {/*<div className="buttons">*/}
-      {/*  /!* <button onClick={() => navigate(isGalleryPage ? ROUTES.AI : ROUTES.ROOT)}>*/}
-      {/*    {isGalleryPage ? "⬅ 생성하러 가기" : "⬅ INTIP 으로 돌아가기"}*/}
-      {/*  </button> *!/*/}
-
-      {/*  <button onClick={() => mobileNavigate(ROUTES.HOME)}>*/}
-      {/*    ⬅ INTIP 모바일로 돌아가기*/}
-      {/*  </button>*/}
-      {/*</div>*/}
-
       <div className="title">
         <AiTitle1>Hello, </AiTitle1>
         <AiTitle2>AI 횃불이</AiTitle2>

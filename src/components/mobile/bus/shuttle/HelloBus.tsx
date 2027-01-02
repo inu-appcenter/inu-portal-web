@@ -6,6 +6,7 @@ import {
   manual4 as Manual4,
 } from "@/resources/assets/illustrations/hello-bus";
 import ImageWithSkeleton from "@/components/common/ImageWithSkeleton";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface HelloBusProps {
   show: number;
@@ -98,7 +99,10 @@ export default function HelloBus({ show, setShow }: HelloBusProps) {
               <div
                 key={idx}
                 className="image-item"
-                onClick={() => window.open(image, "_blank")}
+                onClick={() => {
+                  mixpanelTrack.busChecked("셔틀", "헬로버스 매뉴얼 이미지", undefined, "매뉴얼");
+                  window.open(image, "_blank");
+                }}
               >
                 <ImageWithSkeleton
                   src={image}

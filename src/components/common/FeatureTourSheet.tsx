@@ -7,6 +7,7 @@ import { ROUTES } from "@/constants/routes";
 import { usePromotion } from "@/hooks/usePromotion";
 import { PROMOTIONS } from "@/utils/promotion/registry";
 import { useFriendCompareExposure } from "@/hooks/useFriendCompareExposure";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface FeatureTourSheetProps {
   /** 지금 이 안내를 띄워도 되는 상황인지(로그인 여부, 홈 화면 여부 등) */
@@ -34,6 +35,7 @@ export default function FeatureTourSheet({
   });
 
   const handleSelect = (item: FeatureTourItem) => {
+    mixpanelTrack.promotionClicked("신규 기능 안내", item.title, "홈 시트");
     accept(item.title);
     navigate(item.route);
   };

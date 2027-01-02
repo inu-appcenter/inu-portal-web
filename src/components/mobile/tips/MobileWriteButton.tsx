@@ -14,6 +14,7 @@ import {
 import LoginModal from "@/components/desktop/common/LoginModal";
 import PrimaryFloatingButton from "@/components/common/PrimaryFloatingButton";
 import useUserStore from "@/stores/useUserStore";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface FloatingWriteButtonProps {
   category?: string;
@@ -46,7 +47,12 @@ export default function FloatingWriteButton({
   }, []);
 
   const handleClick = () => {
-    if (tokenInfo.accessToken) {
+    const isLoggedIn = Boolean(tokenInfo.accessToken);
+    trackEvent("[게시판] 글쓰기 버튼 클릭", {
+      카테고리: category || "전체",
+      로그인_여부: isLoggedIn,
+    });
+    if (isLoggedIn) {
       const targetUrl = category
         ? `${ROUTES.BOARD.TIPS_WRITE}?category=${encodeURIComponent(category)}`
         : ROUTES.BOARD.TIPS_WRITE;

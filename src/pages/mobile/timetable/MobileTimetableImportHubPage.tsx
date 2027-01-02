@@ -13,6 +13,7 @@ import {
   isMobileAppEnvironment,
 } from "@/apis/mobileAgentBridge";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileTimetableImportHubPage() {
   const navigate = useNavigate();
@@ -36,6 +37,7 @@ export default function MobileTimetableImportHubPage() {
   });
 
   const handlePortalImportClick = async () => {
+    mixpanelTrack.timetableFeatureClicked("포털 가져오기 선택", "시간표 가져오기 허브");
     if (!isMobileAppEnvironment()) {
       if (
         window.confirm(
@@ -109,6 +111,7 @@ export default function MobileTimetableImportHubPage() {
         <MethodCard
           type="button"
           onClick={() => {
+            mixpanelTrack.timetableFeatureClicked("이미지 가져오기 선택", "시간표 가져오기 허브");
             navigate(
               `${ROUTES.TIMETABLE.IMAGE_IMPORT}${targetTimetableId ? `?id=${targetTimetableId}` : ""}`,
             );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
 import { getSuggestionImage } from "@/apis/suggestions";
+import { trackEvent } from "@/utils/mixpanel";
 
 // 이미지는 인증이 필요한 바이너리라 blob으로 받아 object URL로 보여 준다.
 // 언마운트(또는 글이 바뀔 때) URL을 revoke한다.
@@ -18,7 +19,13 @@ function useSuggestionImageUrl(suggestionId: number, n: number) {
         setUrl(objectUrl);
       })
       .catch(() => {
-        if (!cancelled) setFailed(true);
+        if (!cancelled) {
+          trackEvent("[건의사항] 첨부 이미지 로드 실패", {
+            건의_id: suggestionId,
+            이미지_순번: n,
+          });
+          setFailed(true);
+        }
       });
     return () => {
       cancelled = true;

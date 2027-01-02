@@ -5,6 +5,7 @@ import { ArrowLeft, Download } from "lucide-react";
 import React, { useState, useEffect, useRef } from "react";
 import { getMobilePlatform } from "@/utils/getMobilePlatform";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Zoom } from "swiper/modules";
@@ -90,6 +91,7 @@ export default function ImageModal({
     const platform = getMobilePlatform();
     const isWebView = platform === "ios_webview" || platform === "android_webview";
     if (isWebView) {
+      trackEvent("[채팅] 이미지 다운로드 클릭", { 방식: "새 창 열기" });
       window.open(imageUrl, "_blank");
       return;
     }
@@ -108,7 +110,11 @@ export default function ImageModal({
 
       document.body.removeChild(link);
       window.URL.revokeObjectURL(blobUrl);
+      trackEvent("[채팅] 이미지 다운로드 클릭", { 방식: "직접 저장" });
     } catch (error) {
+      trackEvent("[채팅] 이미지 다운로드 실패", {
+        오류_메시지: sanitizeErrorMessage(error),
+      });
       console.error("이미지 다운로드 실패, 새 창 열기로 폴백 처리:", error);
       window.open(imageUrl, "_blank");
     } finally {

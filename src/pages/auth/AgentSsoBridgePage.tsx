@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { getValidAccessToken } from "@/apis/tokenInstance";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const RETURN_ORIGIN_KEY = "INTIP_AGENT_SSO_RETURN_ORIGIN";
 
@@ -43,6 +44,11 @@ export default function AgentSsoBridgePage() {
       const targetOrigin = paramOrigin || storedOrigin;
 
       if (!targetOrigin) {
+        mixpanelTrack.agentBridgeFailed("SSO 브릿지 출처 검증 실패", {
+          bridgeAction: "agentSsoBridge",
+          stage: "환경_확인",
+          errorCode: "DISALLOWED_ORIGIN",
+        });
         setStatusMessage("허용되지 않은 요청 출처입니다. 창을 닫고 다시 시도해 주세요.");
         return;
       }
@@ -63,14 +69,25 @@ export default function AgentSsoBridgePage() {
             },
             targetOrigin
           );
+          mixpanelTrack.agentEvent("SSO 브릿지 토큰 전달 완료", {
+            출처_도메인: new URL(targetOrigin).hostname,
+            오프너_존재_여부: true,
+          });
           setStatusMessage("로그인 연결이 완료되었습니다. 창을 닫습니다.");
           window.close();
           return;
         }
+        mixpanelTrack.agentEvent("SSO 브릿지 토큰 확인(오프너 없음)", {
+          출처_도메인: new URL(targetOrigin).hostname,
+          오프너_존재_여부: false,
+        });
         setStatusMessage("토큰을 확인했습니다. 에이전트 창으로 돌아가 주세요.");
         return;
       }
 
+      mixpanelTrack.agentEvent("SSO 브릿지 로그인 필요", {
+        출처_도메인: new URL(targetOrigin).hostname,
+      });
       setStatusMessage("INTIP 로그인이 필요합니다. 로그인 후 자동으로 연결됩니다.");
     };
 

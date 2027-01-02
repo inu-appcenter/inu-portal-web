@@ -3,6 +3,7 @@ import styled, { keyframes } from "styled-components";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Maximize2, Loader2 } from "lucide-react";
 import { useLocation } from "react-router-dom";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface ChatBulModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export const ChatBulModal: React.FC<ChatBulModalProps> = ({
   const iframeSrc = `${import.meta.env.VITE_INUCHAT_URL}/?service=intip`;
 
   const handleFullscreen = () => {
+    mixpanelTrack.agentEvent("챗불이 모달 새 탭 열기", {});
     onClose();
     window.open(iframeSrc, "_blank", "noopener,noreferrer");
   };

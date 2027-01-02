@@ -10,7 +10,7 @@ import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
 import { useEffect, useState } from "react";
 import Skeleton from "@/components/common/Skeleton";
-import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface FestivalData {
   title: string;
@@ -46,7 +46,6 @@ const Festival2026DetailPage = () => {
   });
 
   useEffect(() => {
-    trackPageView(`[축제] - ${infoData?.title || "상세"}`);
     if (type && infoData) {
       mixpanelTrack.festivalDetailViewed(type, infoData.title);
     }

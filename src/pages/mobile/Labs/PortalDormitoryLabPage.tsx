@@ -54,6 +54,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 const STORAGE_KEY_DORMITORY_DATA = "portal_dormitory_student_info";
 const STORAGE_KEY_DORMITORY_UPDATED = "portal_dormitory_last_updated";
@@ -556,18 +557,30 @@ const PortalDormitoryLabPage = () => {
         `모바일 앱 브릿지로 사생정보 Fast-Path(핵심 7개 묶음) 요청 전송 (학번: ${myStudentId || "세션"}, 타임아웃 50초)`,
         "info"
       );
+      const dormStartedAt = Date.now();
       const res = await fetchDormitoryStudentInfoFromApp({ stuno: myStudentId });
 
       if (res.success && res.data) {
         const returnedId = res.data.profile?.studentId || res.data.studentId || "";
 
         if (myStudentId && returnedId && returnedId !== myStudentId) {
+          mixpanelTrack.dormitoryBridgeFailed("사생정보 학번 불일치 차단", {
+            bridgeAction: "fetchDormitoryStudentInfo",
+            stage: "응답_파싱",
+            errorCode: "STUDENT_ID_MISMATCH",
+            durationMs: Date.now() - dormStartedAt,
+            isBridgeAvailable: true,
+          });
           const warnMsg = `조회된 사생 학번(${returnedId})이 본인 학번(${myStudentId})과 일치하지 않습니다.`;
           addLog("SECURITY_ALERT", warnMsg, "error", "타인 정보 노출 방지를 위해 데이터를 거부했습니다.");
           setShowLogs(true);
           alert("학적 정보 불일치가 감지되어 조회를 중단했습니다. 마이페이지에서 포털 계정을 다시 확인해 주세요.");
           return;
         }
+        mixpanelTrack.dormitoryEvent("사생정보 조회 성공", {
+          소요_시간_ms: Date.now() - dormStartedAt,
+          원시_필드_수: Object.keys(res.data.rawFields || {}).length,
+        });
 
         const studentNm = res.data.profile?.name || res.data.studentName || "(이름 없음)";
         const rawCount = Object.keys(res.data.rawFields || {}).length;
@@ -689,8 +702,13 @@ const PortalDormitoryLabPage = () => {
           `[${tabName}] 모바일 앱 브릿지로 단건 요청 전송 (학번: ${myStudentId || "세션"}, 타임아웃 45초)`,
           "info"
         );
+        const tabStartedAt = Date.now();
         const res = await fetchDormitoryTabSpecificFromApp(tabType, { stuno: myStudentId });
         if (res.success && res.data) {
+          mixpanelTrack.dormitoryEvent("기숙사 탭 단건 조회 성공", {
+            탭_이름: tabName,
+            소요_시간_ms: Date.now() - tabStartedAt,
+          });
           addLog("TAB_SUCCESS", `[${tabName}] 데이터 수신 및 파싱 성공`, "success");
           setDormInfo((prev) => {
             if (!prev) return res.data as DormitoryStudentInfo;
@@ -711,6 +729,15 @@ const PortalDormitoryLabPage = () => {
           });
         } else {
           const errMsg = res.errorMessage || "상세 내역을 불러오는 중 오류가 발생했습니다.";
+          mixpanelTrack.dormitoryBridgeFailed("기숙사 탭 단건 조회 실패", {
+            bridgeAction: `fetchDormitoryTab:${tabType}`,
+            stage: classifyBridgeFailureStage(res.errorCode, errMsg),
+            errorCode: res.errorCode,
+            errorMessage: errMsg,
+            durationMs: Date.now() - tabStartedAt,
+            isBridgeAvailable: true,
+            extra: { 탭_이름: tabName },
+          });
           addLog(
             "TAB_FAILED",
             `[${tabName}] 조회 실패: ${errMsg}`,

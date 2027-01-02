@@ -36,6 +36,7 @@ import {
 } from "@/styles/responsive";
 import useUserStore from "@/stores/useUserStore";
 import { showToast } from "@/stores/useToastStore";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const REPORT_REASONS = [
   "욕설·비방",
@@ -78,6 +79,14 @@ export default function MobileCourseReviewListPage() {
   const { timetables } = useTimetableStore();
 
   const defaultSemester = useMemo(() => pickCurrentSemester(semesters), [semesters]);
+
+  useEffect(() => {
+    if (!Number.isNaN(courseId) && courseId > 0) {
+      mixpanelTrack.courseReviewAction("목록_조회", {
+        과목_id: courseId,
+      });
+    }
+  }, [courseId]);
 
   const currentCourse = useMemo(() => {
     return courses.find((c) => c.id === courseId);

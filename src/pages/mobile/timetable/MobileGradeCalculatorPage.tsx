@@ -71,6 +71,7 @@ import type {
 } from "@/types/gradeRecords";
 import { backHandler } from "@/utils/backHandler";
 import type { ClassItem } from "@/components/mobile/timetable/TimetableGrid";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 // --- Types ---
 interface Subject {
@@ -138,6 +139,10 @@ const formatSemesterKeyLabel = (key: string): string => {
 const formatSemesterChipLabel = (key: string): string => {
   const entry = parseSemesterKey(key);
   return formatSemesterShortLines(entry.year, entry.term).join(" ");
+};
+
+const trackGradeCalcEvent = (action: string, props?: Record<string, unknown>) => {
+  mixpanelTrack.timetableFeatureClicked(action, "학점 계산기", props);
 };
 
 /** 그래프 x축용 짧은 표기("23-2\n학기"). 학기가 늘어도 라벨이 겹치지 않게 두 줄로 쓴다. */
@@ -313,6 +318,10 @@ export default function MobileGradeCalculatorPage() {
   ) => {
     const incomingData = convertPortalGradesToSemestersData(courseGrades);
     const incomingKeys = Object.keys(incomingData).sort(compareSemesterKeys);
+    trackGradeCalcEvent("포털 성적 반영 완료", {
+      학기_수: incomingKeys.length,
+      과목_수: courseGrades.length,
+    });
 
     setSemestersData(incomingData);
     if (incomingKeys.length > 0) {
@@ -1091,6 +1100,9 @@ export default function MobileGradeCalculatorPage() {
     if (!tb) return;
 
     const courseEvents = getUniqueCourseEvents(tb.events);
+    trackGradeCalcEvent("시간표 과목 불러오기 시도", {
+      과목_수: courseEvents.length,
+    });
 
     if (courseEvents.length === 0) {
       alert("이 시간표에는 불러올 과목이 없어요.");

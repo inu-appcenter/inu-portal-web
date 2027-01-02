@@ -116,16 +116,61 @@ export default function LoginForm() {
       // 포털 정보 불러오기에 이미 동의한 기기에서만 포털 계정을 함께 등록하고 학적을 미리 불러온다.
       // 동의 전이면 로그인 도중 동의 시트를 띄우지 않고, 포털 기능을 처음 쓸 때 동의를 받는다.
       if (isMobileAppEnvironment() && hasPortalSyncConsent()) {
+        const linkStartedAt = Date.now();
         try {
-          await savePortalAccount(trimmedId, trimmedPassword);
-          void fetchAcademicInfoFromApp().then((res) => {
-            if (res.success && res.data) {
-              const student = adaptAcademicInfoToStudentInfo(res.data);
-              void secureStorage.setItem("portal_student_info", student);
-              localStorage.setItem("portal_info_last_updated", new Date().toISOString());
-            }
-          }).catch(() => {});
+          const saveRes = await savePortalAccount(trimmedId, trimmedPassword);
+          if (!saveRes.success) {
+            mixpanelTrack.portalAccountLinkFailed({
+              mode: "page",
+              isRelink: false,
+              stage: "save_account",
+              errorCode: saveRes.errorCode,
+              errorMessage: saveRes.errorMessage,
+              durationMs: Date.now() - linkStartedAt,
+              hasPortalConsent: true,
+            });
+          } else {
+            void fetchAcademicInfoFromApp()
+              .then((res) => {
+                if (res.success && res.data) {
+                  const student = adaptAcademicInfoToStudentInfo(res.data);
+                  void secureStorage.setItem("portal_student_info", student);
+                  localStorage.setItem("portal_info_last_updated", new Date().toISOString());
+                  mixpanelTrack.portalScrapingEvent("로그인 직후 학적 선조회 성공", {
+                    소요_시간_ms: Date.now() - linkStartedAt,
+                  });
+                } else {
+                  mixpanelTrack.portalScrapingFailed("로그인 직후 학적 선조회 실패", {
+                    bridgeAction: "fetchAcademicInfo",
+                    stage: "브릿지_호출",
+                    errorCode: res.errorCode,
+                    errorMessage: res.errorMessage,
+                    durationMs: Date.now() - linkStartedAt,
+                    hasPortalConsent: true,
+                    isBridgeAvailable: true,
+                  });
+                }
+              })
+              .catch((err: unknown) => {
+                mixpanelTrack.portalScrapingFailed("로그인 직후 학적 선조회 예외", {
+                  bridgeAction: "fetchAcademicInfo",
+                  stage: "알_수_없음",
+                  errorMessage: err,
+                  durationMs: Date.now() - linkStartedAt,
+                  hasPortalConsent: true,
+                  isBridgeAvailable: true,
+                });
+              });
+          }
         } catch (bridgeErr) {
+          mixpanelTrack.portalAccountLinkFailed({
+            mode: "page",
+            isRelink: false,
+            stage: "save_account",
+            errorMessage: bridgeErr,
+            durationMs: Date.now() - linkStartedAt,
+            hasPortalConsent: true,
+          });
           console.debug("[LoginForm] auto portal account link error:", bridgeErr);
         }
       }

@@ -8,6 +8,7 @@ import { deleteAgentReminder, toggleAgentReminder } from "@/apis/agentReminder";
 import type { AgentReminder } from "@/types/agentReminder";
 import { agentRecipeGoal, agentRecipeLastStatusText } from "@/utils/agentRecipe";
 import { notifyRoutineUpdated } from "@/utils/routineSync";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 /**
  * 에이전트 작업(AGENT_RECIPE) 상세: 읽기 전용 카드.
@@ -34,8 +35,16 @@ export default function AgentRecipeRoutineView({
     onChange({ ...reminder, enabled: next });
     try {
       await toggleAgentReminder(reminder.id, next);
+      trackEvent("[데일리브리핑] 에이전트 작업 토글", {
+        작업_id: reminder.id,
+        활성_여부: next,
+      });
       notifyRoutineUpdated();
-    } catch {
+    } catch (err) {
+      trackEvent("[데일리브리핑] 에이전트 작업 토글 실패", {
+        작업_id: reminder.id,
+        오류_메시지: sanitizeErrorMessage(err),
+      });
       onChange(reminder);
       alert("작업 상태를 바꾸지 못했어요.");
     } finally {
@@ -47,9 +56,16 @@ export default function AgentRecipeRoutineView({
     setConfirmDelete(false);
     try {
       await deleteAgentReminder(reminder.id);
+      trackEvent("[데일리브리핑] 에이전트 작업 삭제", {
+        작업_id: reminder.id,
+      });
       notifyRoutineUpdated();
       navigate(-1);
-    } catch {
+    } catch (err) {
+      trackEvent("[데일리브리핑] 에이전트 작업 삭제 실패", {
+        작업_id: reminder.id,
+        오류_메시지: sanitizeErrorMessage(err),
+      });
       alert("작업을 삭제하지 못했어요.");
     }
   };

@@ -7,6 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import Icon from "@/components/common/Icon";
 import Switch from "@/components/common/Switch";
 import { ChatRoom } from "@/types/chat";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 function resolveThumbnailPreviewUrl(url?: string | null): string | null {
   if (!url || !url.trim()) return null;
@@ -95,6 +96,11 @@ export default function EditChatModal({
         },
         thumbnail || undefined,
       );
+      trackEvent("[채팅] 채팅방 정보 수정 완료", {
+        채팅방_id: roomId,
+        참여_마감_여부: joinClosed,
+        썸네일_변경_여부: Boolean(thumbnail),
+      });
       alert("채팅방 정보가 수정되었습니다.");
       queryClient.invalidateQueries({ queryKey: ["chatMessages", roomId] });
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
@@ -102,6 +108,10 @@ export default function EditChatModal({
       onUpdated?.();
       onOpenChange(false);
     } catch (error) {
+      trackEvent("[채팅] 채팅방 정보 수정 실패", {
+        채팅방_id: roomId,
+        오류_메시지: sanitizeErrorMessage(error),
+      });
       console.error("채팅방 수정 실패:", error);
       alert("채팅방 수정에 실패했습니다.");
     } finally {

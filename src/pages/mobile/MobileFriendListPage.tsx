@@ -29,6 +29,7 @@ import BlockedUsersModal from "@/components/mobile/chat/BlockedUsersModal";
 import SentRequestsModal from "@/components/mobile/chat/SentRequestsModal";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import { useFriendCompareExposure } from "@/hooks/useFriendCompareExposure";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileFriendListPage() {
   const navigate = useNavigate();
@@ -76,6 +77,7 @@ export default function MobileFriendListPage() {
 
   useEffect(() => {
     if (isShareMode && shareTab === "friends") {
+      mixpanelTrack.friendActionClicked("공유 모드 진입");
       setIsSelectionMode(true);
     }
   }, [isShareMode, shareTab]);

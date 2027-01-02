@@ -32,6 +32,7 @@ import {
   SUB_READING_MAX_WIDTH,
   TABLET_MEDIA,
 } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const RECENT_SEARCHES_STORAGE_KEY = "intip_recent_unified_searches";
 const MAX_RECENT_SEARCHES = 10;
@@ -149,6 +150,7 @@ export default function MobileUnifiedSearchPage() {
       return;
     }
     saveRecentKeyword(kw);
+    mixpanelTrack.searchPerformed("통합", kw, 0);
     navigate(
       `${ROUTES.UNIFIED_SEARCH}?q=${encodeURIComponent(kw)}&tab=${tabParam}`,
       { replace: true },
@@ -156,6 +158,7 @@ export default function MobileUnifiedSearchPage() {
   };
 
   const handleTabChange = (selectedTab: string) => {
+    mixpanelTrack.featureClicked(`통합 검색 탭: ${selectedTab}`, "통합 검색");
     navigate(
       `${ROUTES.UNIFIED_SEARCH}?q=${encodeURIComponent(queryParam)}&tab=${selectedTab}`,
       { replace: true },

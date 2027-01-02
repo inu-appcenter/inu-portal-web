@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import styled from "styled-components";
 import { getPublicChatMessages } from "@/apis/chat";
 import { PublicChatMessage, GetPublicChatMessagesResponse } from "@/types/chat";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface ChatPreviewWidgetProps {
   roomId: number;
@@ -113,6 +114,12 @@ const ChatPreviewWidget: React.FC<ChatPreviewWidgetProps> = ({ roomId }) => {
   }
 
   if (error) {
+    mixpanelTrack.nativeUtilFailed("채팅 미리보기 조회 실패", {
+      bridgeAction: "getPublicChatMessages",
+      stage: "서버_동기화",
+      errorMessage: error,
+      extra: { 채팅방_id: roomId },
+    });
     return (
       <ChatPreviewWrapper>
         <InfoText>오류 발생: {error.message}</InfoText>

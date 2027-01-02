@@ -1,33 +1,10 @@
-import { useLayoutEffect, useState } from "react";
+import { useState } from "react";
 import styled, { keyframes } from "styled-components";
 
-const SIMULATOR_URL = "https://ultimate-sugang-web.inuappcenter.kr";
+import { SUGANG_SIMULATOR_URL } from "@/constants/externalUrls";
 
 export default function MobileSugangSimulatorPage() {
   const [isLoading, setIsLoading] = useState(true);
-
-  useLayoutEffect(() => {
-    const html = document.documentElement;
-    const body = document.body;
-    const previousStyles = {
-      htmlOverflow: html.style.overflow,
-      htmlHeight: html.style.height,
-      bodyOverflow: body.style.overflow,
-      bodyHeight: body.style.height,
-    };
-
-    html.style.overflow = "hidden";
-    html.style.height = "100%";
-    body.style.overflow = "hidden";
-    body.style.height = "100%";
-
-    return () => {
-      html.style.overflow = previousStyles.htmlOverflow;
-      html.style.height = previousStyles.htmlHeight;
-      body.style.overflow = previousStyles.bodyOverflow;
-      body.style.height = previousStyles.bodyHeight;
-    };
-  }, []);
 
   return (
     <PageWrapper>
@@ -38,7 +15,7 @@ export default function MobileSugangSimulatorPage() {
         </LoadingOverlay>
       )}
       <StyledIframe
-        src={SIMULATOR_URL}
+        src={SUGANG_SIMULATOR_URL}
         title="모의 수강 신청 시뮬레이터"
         allow="fullscreen"
         onLoad={() => setIsLoading(false)}

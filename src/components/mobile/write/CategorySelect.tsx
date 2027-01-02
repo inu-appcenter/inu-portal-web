@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import { getTipsCategories } from "@/apis/categories";
 import Icon from "@/components/common/Icon";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface CategorySelectProps {
   category: string;
@@ -33,6 +34,7 @@ export default function CategorySelector({
   }, []);
 
   const handleCategoryClick = (cat: string) => {
+    trackEvent("[게시판] 작성 카테고리 선택", { 카테고리: cat });
     setCategory(cat);
     setIsOpen(false);
   };

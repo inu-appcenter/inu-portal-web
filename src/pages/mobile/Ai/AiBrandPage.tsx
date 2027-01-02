@@ -25,6 +25,7 @@ import { IconType } from "react-icons";
 import Divider from "@/components/common/Divider";
 import FontelloIcon from "@/components/common/Icon";
 import useAIChatStore from "@/stores/useAIChatStore";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface AppItemProps {
   iconSrc?: string | null;
@@ -111,6 +112,7 @@ const AiBrandPage = () => {
             "인천대학교 AI 챗봇 챗불이에게 학사 관련 질문을 해보세요. 학칙과 공지사항을 기반으로 궁금증을 해결해드려요.",
           iconSrc: ChatBulButtonImg,
           onClick: () => {
+            mixpanelTrack.featureClicked("챗불이", "횃불이 AI 허브");
             openChat();
           },
         },
@@ -121,6 +123,7 @@ const AiBrandPage = () => {
           iconSrc: ChatBulButtonImg,
           isExternal: true,
           onClick: () => {
+            mixpanelTrack.featureClicked("챗불이 in UNIDorm", "횃불이 AI 허브");
             window.open(
               "https://unidorm.inuappcenter.kr",
               "_blank",
@@ -139,6 +142,7 @@ const AiBrandPage = () => {
             "내 학과 공지사항의 일정 정보를 한 눈에 확인해보세요. 각 날짜를 클릭하면 일정 정보 요약도 확인할 수 있어요.",
           iconComponent: LuCalendar,
           onClick: () => {
+            mixpanelTrack.featureClicked("횃불이 AI 캘린더", "횃불이 AI 허브");
             navigate(ROUTES.BOARD.CALENDAR);
           },
         },
@@ -148,6 +152,7 @@ const AiBrandPage = () => {
             "내 시간표 평가와 분석을 받아보세요. 횃불이가 놀랄지도 몰라요!",
           iconSrc: TimetableEvaluateIcon,
           onClick: () => {
+            mixpanelTrack.featureClicked("시간표 평가", "횃불이 AI 허브");
             navigate(ROUTES.TIMETABLE.ROOT);
           },
         },
@@ -158,6 +163,7 @@ const AiBrandPage = () => {
           iconComponent: LuTable,
           isPreparing: true,
           onClick: () => {
+            mixpanelTrack.featureClicked("시간표 어시스트(준비중)", "횃불이 AI 허브");
             alert("시간표 어시스트 서비스는 준비 중입니다!");
           },
         },
@@ -167,6 +173,7 @@ const AiBrandPage = () => {
             "나만을 위한 맞춤 정보 요약과 꼭 필요한 학교 생활 알림을 매일 아침 전해드려요.",
           iconComponent: LuNewspaper,
           onClick: () => {
+            mixpanelTrack.featureClicked("Daily Brief", "횃불이 AI 허브");
             navigate(ROUTES.MYPAGE.DAILY_BRIEF);
           },
         },
@@ -181,6 +188,7 @@ const AiBrandPage = () => {
           iconComponent: LuImage,
           isPreparing: true,
           onClick: () => {
+            mixpanelTrack.featureClicked("횃불이 스튜디오(준비중)", "횃불이 AI 허브");
             alert("횃불이 스튜디오 서비스는 준비 중입니다!");
             return;
             navigate(ROUTES.AI.IMAGE_GEN);

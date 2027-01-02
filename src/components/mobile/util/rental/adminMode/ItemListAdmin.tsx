@@ -10,6 +10,7 @@ import {
 import EditItem from "./EditItem.tsx";
 import ChangeStatusModal from "./ChangeStatusModal.tsx";
 import ItemCard from "./ItemCard.tsx";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 interface ApiResponse<T> {
   contents: T;
@@ -91,6 +92,10 @@ const ItemListAdmin = () => {
   const handleConfirm = async (reservationId: number) => {
     try {
       const response = await setConfirmReject(reservationId, status); // CONFIRM | CANCELED
+      trackEvent("[물품대여] 예약 상태 변경 완료", {
+        예약_id: reservationId,
+        변경_상태: status,
+      });
       console.log("Reservation status updated:", response);
 
       // 성공 시 alert 띄우고 모달 닫기
@@ -98,6 +103,11 @@ const ItemListAdmin = () => {
       setShowModal(false);
       setIsChanged(!isChanged);
     } catch (error) {
+      trackEvent("[물품대여] 예약 상태 변경 실패", {
+        예약_id: reservationId,
+        변경_상태: status,
+        오류_메시지: sanitizeErrorMessage(error),
+      });
       console.error("Error updating reservation status:", error);
 
       // 실패 시 alert 띄우기

@@ -12,6 +12,7 @@ import {
   DESKTOP_MEDIA,
   DESKTOP_READING_WIDTH,
 } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileSavePage() {
   const { tokenInfo } = useUserStore();
@@ -47,6 +48,10 @@ export default function MobileSavePage() {
   }, [tokenInfo]);
 
   const handleManageFoldersClick = (mode: "add" | "manage") => {
+    mixpanelTrack.featureClicked(
+      mode === "add" ? "스크랩 폴더 추가" : "스크랩 폴더 관리",
+      "저장함",
+    );
     setManageMode(mode);
     setIsManagingFolders(true);
     setSelectedFolder(null);
@@ -58,6 +63,7 @@ export default function MobileSavePage() {
   };
 
   const handleSelectFolder = (folder: Folder) => {
+    mixpanelTrack.featureClicked("스크랩 폴더 선택", "저장함");
     setSelectedFolder(folder);
     setIsManagingFolders(false);
   };

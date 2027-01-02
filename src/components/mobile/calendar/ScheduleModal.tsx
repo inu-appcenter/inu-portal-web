@@ -8,6 +8,7 @@ import Divider from "@/components/common/Divider";
 import EventItem from "@/components/mobile/calendar/EventItem";
 import { TorchAiLogoIcon } from "@/resources/assets/illustrations/ai";
 import { ScheduleEvent, toScheduleEvent } from "@/types/schedules";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const contentShow = keyframes`
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
@@ -56,6 +57,7 @@ export default function ScheduleModal({
       setSchedule(null);
       return;
     }
+    mixpanelTrack.scheduleModalViewed("학사일정", 1);
 
     let isIgnored = false;
 

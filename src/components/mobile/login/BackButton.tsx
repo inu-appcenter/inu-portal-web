@@ -3,6 +3,7 @@ import Icon from "@/components/common/Icon";
 import { useNavigate } from "react-router-dom";
 import { ButtonHTMLAttributes } from "react";
 import Ripple from "@/components/common/Ripple";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface BackButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   onClick?: () => void;
@@ -25,6 +26,7 @@ export default function BackButton({
         onClick
           ? onClick
           : () => {
+              trackEvent("[로그인] 뒤로가기 클릭");
               navigate(-1);
             }
       }

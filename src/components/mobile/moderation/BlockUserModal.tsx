@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Modal from "@/components/common/Modal";
 import { blockPostAuthor, blockReplyAuthor } from "@/apis/blocks";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 // postId/replyId 기준으로만 차단한다 — PostResponseDto/ReplyResponseDto가
 // memberId를 내려주지 않아(익명 글/댓글 재식별 방지) 클라이언트는 애초에
@@ -27,7 +28,10 @@ export default function BlockUserModal({
   const blockMutation = useMutation({
     mutationFn: (t: BlockTarget) =>
       "postId" in t ? blockPostAuthor(t.postId) : blockReplyAuthor(t.replyId),
-    onSuccess: () => {
+    onSuccess: (_data, t) => {
+      trackEvent("[신고/차단] 작성자 차단 완료", {
+        대상_유형: "postId" in t ? "게시글" : "댓글",
+      });
       alert(
         "차단했습니다.\n차단한 사용자의 글과 댓글은 더 이상 보이지 않습니다.",
       );
@@ -36,7 +40,11 @@ export default function BlockUserModal({
       onClose();
       onBlocked?.();
     },
-    onError: (error: unknown) => {
+    onError: (error: unknown, t) => {
+      trackEvent("[신고/차단] 작성자 차단 실패", {
+        대상_유형: "postId" in t ? "게시글" : "댓글",
+        오류_메시지: sanitizeErrorMessage(error),
+      });
       console.error("유저 차단 실패", error);
       const message = (
         error as { response?: { data?: { msg?: string } } }

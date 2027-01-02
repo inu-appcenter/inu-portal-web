@@ -8,6 +8,7 @@ import { useState } from "react";
 import Icon from "@/components/common/Icon";
 import TitleContentArea from "../../components/desktop/common/TitleContentArea.tsx";
 import { useHeader } from "@/context/HeaderContext";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function AiPage() {
   const [show, setShow] = useState(false);
@@ -27,7 +28,14 @@ export default function AiPage() {
             "AI 횃불이는 사용자가 원하는 모습의 횃불이 이미지를 만들 수 있는 서비스입니다."
           }
           children={
-            <Info onClick={() => setShow(true)}>사용 방법 알아보기</Info>
+            <Info
+              onClick={() => {
+                mixpanelTrack.featureClicked("사용 방법 보기", "AI 이미지 생성");
+                setShow(true);
+              }}
+            >
+              사용 방법 알아보기
+            </Info>
           }
         />
         {show && (

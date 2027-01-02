@@ -52,6 +52,7 @@ import ClassDetailBottomSheet from "@/components/mobile/timetable/ClassDetailBot
 import type { ClassItem } from "@/components/mobile/timetable/TimetableGrid";
 import type { CourseCardOfferingView } from "@/types/courseCardView";
 import { typography } from "@/styles/typography";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const GENERATING_MIN_VISIBLE_MS = 1600;
 /** 새 시안은 강의선택 → 조건설정 2단계 */
@@ -66,6 +67,9 @@ export default function MobileTimetableWizardPage() {
   const userDepartment = useUserStore((state) => state.userInfo.department);
 
   const step = useTimetableWizardStore((s) => s.step);
+  useEffect(() => {
+    mixpanelTrack.timetableWizardAction("단계 완료", { 단계: step });
+  }, [step]);
   const semester = useTimetableWizardStore((s) => s.semester);
   const targetCredit = useTimetableWizardStore((s) => s.targetCredit);
   const allowCreditTolerance = useTimetableWizardStore((s) => s.allowCreditTolerance);

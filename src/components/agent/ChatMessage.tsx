@@ -18,6 +18,7 @@ import { COLORS } from "./colors";
 import { UiComponent } from "@/apis/agent";
 import { AgentProcessAccordion, AgentProcessStep } from "./AgentProcessAccordion";
 import { GenerativeCardRenderer } from "./GenerativeCardRenderer";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export interface MessageItem {
   id: string;
@@ -415,7 +416,11 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
                 <div style={{ display: "inline-flex", gap: "4px" }}>
                   <ActionButton
-                    onClick={() => setFeedback((prev) => (prev === 1 ? null : 1))}
+                    onClick={() => {
+                      const next = feedback === 1 ? null : 1;
+                      mixpanelTrack.agentEvent("답변 피드백", { 평가: next === 1 ? "좋아요" : "취소" });
+                      setFeedback(next);
+                    }}
                     title="좋아요"
                     style={feedback === 1 ? { color: COLORS.figmaBlue, fontWeight: 600 } : undefined}
                   >

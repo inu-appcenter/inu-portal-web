@@ -28,6 +28,7 @@ import Banner from "@/containers/mobile/home/Banner";
 import { useDailyBriefPresentation } from "@/hooks/useDailyBriefRanking";
 import StreamingFadeText from "@/components/mobile/dailyBrief/view/StreamingFadeText";
 import { squishActive } from "@/styles/motion";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const CHANNEL_ID = "UCqOO8FqoVW6Y87jLnqhdflA";
 
@@ -100,7 +101,10 @@ export default function MobileHomePageV2() {
       <UpperSection>
         <SectionInner>
           <DailyBriefGreetingEntry
-            onClick={() => navigate(ROUTES.DAILY_BRIEF.ROOT)}
+            onClick={() => {
+              mixpanelTrack.featureClicked("데일리 브리프 진입", "홈 V2 상단");
+              navigate(ROUTES.DAILY_BRIEF.ROOT);
+            }}
             role="button"
             tabIndex={0}
             aria-label="Daily Brief 바로가기"

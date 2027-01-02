@@ -32,6 +32,7 @@ import { DESKTOP_MEDIA } from "@/styles/responsive";
 import { typography } from "@/styles/typography";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { showToast } from "@/utils/toast";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import DeadlineReminderSettingsCard from "@/components/mobile/reminders/DeadlineReminderSettingsCard";
 import {
   buildUnifiedWatchJobs,
@@ -143,8 +144,21 @@ export default function WatchManagementSection({
         );
       }
       setTargetJobToCancel(null);
+      mixpanelTrack.smartWatchEvent("감시 알림 취소 성공", {
+        출처: targetJobToCancel.source === "SERVER" ? "서버" : "기기_로컬",
+        유형: targetJobToCancel.domainName,
+      });
       showToast("알림을 취소했어요.");
     } catch (e: unknown) {
+      mixpanelTrack.smartWatchBridgeFailed("감시 알림 취소 실패", {
+        bridgeAction:
+          targetJobToCancel.source === "SERVER"
+            ? "deleteCancelCampusWatch"
+            : "cancelLocalWatchJob",
+        stage: "브릿지_호출",
+        errorMessage: e,
+        isBridgeAvailable: isAppEnv,
+      });
       console.error("알림 취소 실패:", e);
       showAlert("알림 취소 오류", "알림을 취소하지 못했어요.");
     } finally {

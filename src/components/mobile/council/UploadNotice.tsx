@@ -5,6 +5,7 @@ import { BottomSheet } from "@/components/common/LegacyBottomSheet";
 import "react-spring-bottom-sheet/dist/style.css";
 import styled from "styled-components";
 import { CouncilNotice } from "@/types/councilNotices";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 export default function UploadNotice({
   onUploaded,
@@ -74,9 +75,16 @@ export default function UploadNotice({
       setIsLoading(true);
       if (initialData) {
         await putCouncilNotices(initialData.id, title, content, selectedImages);
+        trackEvent("[총학생회] 공지사항 수정 완료", {
+          공지_id: initialData.id,
+          이미지_개수: selectedImages.length,
+        });
         alert("총학생회 공지사항이 수정되었습니다!");
       } else {
         await postCouncilNotices(title, content, selectedImages);
+        trackEvent("[총학생회] 공지사항 등록 완료", {
+          이미지_개수: selectedImages.length,
+        });
         alert("총학생회 공지사항이 등록되었습니다!");
       }
       resetForm();
@@ -85,6 +93,10 @@ export default function UploadNotice({
       onClose();
     } catch (error) {
       setIsLoading(false);
+      trackEvent("[총학생회] 공지사항 등록 실패", {
+        수정_여부: Boolean(initialData),
+        오류_메시지: sanitizeErrorMessage(error),
+      });
       console.error("Error posting:", error);
       // refreshError가 아닌 경우 처리
       if (

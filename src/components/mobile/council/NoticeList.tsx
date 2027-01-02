@@ -6,6 +6,7 @@ import { getCouncilNoticesList } from "@/apis/councilNotices";
 import styled from "styled-components";
 import { eye as eyeImg } from "@/resources/assets/icons/posts";
 import { formatTimeAgo } from "@/utils/date";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function NoticeList({ reloadKey }: { reloadKey: number }) {
   const [notices, setNotices] = useState<CouncilNotice[]>([]);
@@ -52,7 +53,13 @@ export default function NoticeList({ reloadKey }: { reloadKey: number }) {
           {notices.map((notice) => (
             <BookCard
               key={notice.id}
-              onClick={() => navigate(`/councilnoticedetail?id=${notice.id}`)}
+              onClick={() => {
+                trackEvent("[총학생회] 공지 카드 클릭", {
+                  공지_id: notice.id,
+                  이미지_개수: notice.imageCount,
+                });
+                navigate(`/councilnoticedetail?id=${notice.id}`);
+              }}
             >
               {notice.imageCount > 0 ? (
                 <img

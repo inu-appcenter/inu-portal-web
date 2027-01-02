@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { LuChevronRight, LuExternalLink } from "react-icons/lu";
 import ImageModal from "@/components/mobile/chat/ImageModal";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface ParsedReference {
   label: string;
@@ -82,6 +83,10 @@ export default function PostContent({
   }).filter(Boolean);
 
   const handleImageClick = (url: string) => {
+    trackEvent("[게시판] 본문 이미지 확대", {
+      게시글_id: id,
+      게시판_유형: type,
+    });
     setSelectedImageUrl(url);
     setIsModalOpen(true);
   };
@@ -100,7 +105,14 @@ export default function PostContent({
                   <ReferenceButton
                     key={`${ref.target}-${idx}`}
                     type="button"
-                    onClick={() => navigate(ref.target)}
+                    onClick={() => {
+                      trackEvent("[게시판] 참고 자료 클릭", {
+                        게시글_id: id,
+                        게시판_유형: type,
+                        링크_유형: "내부",
+                      });
+                      navigate(ref.target);
+                    }}
                   >
                     <ReferenceLabel>{ref.label}</ReferenceLabel>
                     <ReferenceIcon>

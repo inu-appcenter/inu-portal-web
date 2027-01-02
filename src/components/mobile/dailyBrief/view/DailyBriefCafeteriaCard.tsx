@@ -6,6 +6,7 @@ import { getAgentReminders } from "@/apis/agentReminder";
 import { cafeterias } from "@/resources/strings/cafeterias";
 import { parseCafeteriaSections, firstMenuOf } from "@/utils/cafeteriaMenu";
 import { ROUTES } from "@/constants/routes";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface CafeteriaMenuState {
   name: string;
@@ -168,6 +169,10 @@ export default function DailyBriefCafeteriaCard() {
   const isOperating = currentMenuState.isOperating;
 
   const handleNavigateToMenu = () => {
+    trackEvent("[데일리브리핑] 학식 카드 클릭", {
+      식당: selectedCafeteria,
+      운영_여부: isOperating,
+    });
     navigate(`${ROUTES.BOARD.MENU}?category=${encodeURIComponent(selectedCafeteria)}`);
   };
 
@@ -196,7 +201,13 @@ export default function DailyBriefCafeteriaCard() {
                 type="button"
                 $selected={isSelected}
                 $isClosed={!cafOperating}
-                onClick={() => setSelectedCafeteria(caf.title)}
+                onClick={() => {
+                  trackEvent("[데일리브리핑] 학식 식당 칩 선택", {
+                    식당: caf.title,
+                    운영_여부: cafOperating,
+                  });
+                  setSelectedCafeteria(caf.title);
+                }}
               >
                 <span>{caf.title.replace("(교직원)", "")}</span>
                 {!cafOperating && !isSelected && <ClosedDot />}

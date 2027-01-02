@@ -10,6 +10,7 @@ import BottomSheet from "@/components/common/BottomSheet";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import Skeleton from "@/components/common/Skeleton";
 import { typography } from "@/styles/typography";
+import { trackEvent } from "@/utils/mixpanel";
 import {
   formatMinutesToTime,
   getKstDateString,
@@ -245,6 +246,9 @@ export default function StudyBookingSheet({
                     disabled={!hasAvailable}
                     onClick={() => {
                       if (!hasAvailable) return;
+                      trackEvent("[도서관] 스터디룸 시간 블록 선택", {
+                        시작_시: slot.hour,
+                      });
                       onBeginTimeChange(formatMinutesToTime(slot.hour * 60 + firstAvailableIndex * 10));
                     }}
                     aria-label={`${slot.hour}시 ${hasAvailable ? "선택 가능" : "예약 불가"}`}
@@ -473,7 +477,13 @@ export default function StudyBookingSheet({
               fullWidth
               disabled={!canSubmit}
               loading={isSubmitting}
-              onClick={onSubmitBooking}
+              onClick={() => {
+                trackEvent("[도서관] 스터디룸 예약 신청 클릭", {
+                  이용_시간_분: durationMin,
+                  동반자_수: companions.length,
+                });
+                onSubmitBooking();
+              }}
               style={{ fontSize: "15px", padding: "12px 20px" }}
             >
               예약 신청하기

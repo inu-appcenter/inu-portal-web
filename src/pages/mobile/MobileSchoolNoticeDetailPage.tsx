@@ -14,6 +14,7 @@ import {
   SUB_READING_MAX_WIDTH,
   TABLET_MEDIA,
 } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileSchoolNoticeDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -51,6 +52,7 @@ export default function MobileSchoolNoticeDetailPage() {
 
   // 첨부파일 다운로드 핸들러
   const handleAttachmentClick = (attachment: NoticeAttachment) => {
+    mixpanelTrack.featureClicked("공지 첨부파일 다운로드", "학교 공지 상세");
     let downloadUrl = attachment.url;
     if (downloadUrl.startsWith("/")) {
       downloadUrl = `https://www.inu.ac.kr${downloadUrl}`;
@@ -60,6 +62,7 @@ export default function MobileSchoolNoticeDetailPage() {
 
   // 공유 버튼 핸들러
   const handleShare = async () => {
+    mixpanelTrack.featureClicked("학교 공지 공유", "학교 공지 상세");
     const shareUrl = window.location.href;
     const shareTitle = notice?.title || "공지사항";
 

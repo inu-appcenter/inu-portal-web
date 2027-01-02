@@ -19,6 +19,7 @@ import {
   TABLET_MEDIA,
   WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileCouncilPage() {
   const { userInfo } = useUserStore();
@@ -73,7 +74,10 @@ export default function MobileCouncilPage() {
                 <PrimaryFloatingButton
                   icon={<Pencil size={18} color="white" />}
                   label="글쓰기"
-                  onClick={() => setIsPetitionUploadOpen(true)}
+                  onClick={() => {
+                    mixpanelTrack.councilAction("청원_작성", { 위치: "총학생회 목록" });
+                    setIsPetitionUploadOpen(true);
+                  }}
                 />
               </FloatingButtonPositioner>
             )}

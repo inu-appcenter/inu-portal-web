@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { resetScrollToTop } from "@/utils/scroll";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface CategoryOption {
   label: string;
@@ -83,6 +84,10 @@ export default function CategorySelectorNew({
 
   const handleClickCategory = (category: string) => {
     if (category !== selectedCategory) {
+      trackEvent("[공통] 카테고리 탭 선택", {
+        카테고리: category,
+        경로: location.pathname,
+      });
       resetScrollToTop();
     }
     onSelectCategory?.(category);

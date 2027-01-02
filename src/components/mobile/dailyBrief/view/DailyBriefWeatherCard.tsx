@@ -12,6 +12,7 @@ import {
   type PmGradeName,
   type SkyConditionName,
 } from "@/resources/assets/illustrations/weather";
+import { trackEvent } from "@/utils/mixpanel";
 
 const NAVER_WEATHER_URL = "https://weather.naver.com/today/11185106";
 
@@ -37,6 +38,9 @@ export default function DailyBriefWeatherCard() {
   const { weather: weatherData } = useDailyBriefWeather();
 
   const handleCardClick = () => {
+    trackEvent("[데일리브리핑] 날씨 카드 클릭", {
+      날씨_상태: weatherData?.sky || "정보 없음",
+    });
     window.open(NAVER_WEATHER_URL, "_blank", "noopener,noreferrer");
   };
 

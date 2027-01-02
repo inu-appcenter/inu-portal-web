@@ -8,8 +8,8 @@ import Icon from "@/components/common/Icon";
 import FloatingActionButton from "@/components/common/FloatingActionButton";
 import useUserStore from "@/stores/useUserStore";
 import MoreFeaturesBox from "@/components/desktop/common/MoreFeaturesBox";
-import { useEffect, useMemo } from "react";
-import { trackPageView, mixpanelTrack } from "@/utils/mixpanel";
+import { useMemo } from "react";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 
@@ -40,10 +40,6 @@ export default function MobileCalendarPage() {
     }
     return new Date();
   }, [targetDateStr]);
-
-  useEffect(() => {
-    trackPageView("학사일정");
-  }, []);
 
   useHeader({
     title: "학사일정",

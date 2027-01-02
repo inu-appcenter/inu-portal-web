@@ -55,7 +55,7 @@ import SegmentedTabs, {
 import WatchManageHeaderButton from "@/components/common/WatchManageHeaderButton";
 import DeadlineReminderOptInSheet from "@/components/mobile/reminders/DeadlineReminderOptInSheet";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
-import { mixpanelTrack } from "@/utils/mixpanel";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 import { showToast } from "@/utils/toast";
 import {
   buildSmartWatchUrl,
@@ -230,8 +230,11 @@ export default function MobileLibraryHubPage() {
   );
 
   const handleOpenWatchManager = useCallback(() => {
+    mixpanelTrack.libraryEvent("스마트 감시 관리 이동", {
+      활성_알림_수: activeLibraryWatchCount,
+    });
     navigate(buildSmartWatchUrl({ filter: "library", from: "library" }));
-  }, [navigate]);
+  }, [activeLibraryWatchCount, navigate]);
 
   const headerRightArea = useMemo(
     () => (
@@ -419,7 +422,25 @@ export default function MobileLibraryHubPage() {
             endTime: curSeat.endTime,
             seatId: curSeat.seatId,
             roomId: curSeat.roomId,
-          }).catch(() => {});
+          }).then((res) => {
+            if (!res.success) {
+              mixpanelTrack.libraryBridgeFailed("좌석 실시간 세션 시작 실패", {
+                bridgeAction: "startLibrarySeatSession",
+                stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+                errorCode: res.errorCode,
+                errorMessage: res.errorMessage,
+                isBridgeAvailable: true,
+                extra: { 열람실_id: curSeat.roomId, 좌석_id: curSeat.seatId },
+              });
+            }
+          }).catch((err: unknown) => {
+            mixpanelTrack.libraryBridgeFailed("좌석 실시간 세션 시작 예외", {
+              bridgeAction: "startLibrarySeatSession",
+              stage: "알_수_없음",
+              errorMessage: err,
+              isBridgeAvailable: true,
+            });
+          });
         } else {
           cancelLibrarySeatSessionBridge().catch(() => {});
         }
@@ -513,6 +534,11 @@ export default function MobileLibraryHubPage() {
     try {
       const res = await withPortalConsent(() => getRoomSeats(room.id));
       if (res.success && res.seats.length > 0) {
+        mixpanelTrack.libraryEvent("열람실 배치도 열기", {
+          열람실_id: room.id,
+          열람실명: room.name,
+          전체_좌석_수: res.seats.length,
+        });
         setRoomSeats(res.seats);
         setSelectedSeatRoom(room);
         return res.seats;
@@ -624,6 +650,14 @@ export default function MobileLibraryHubPage() {
         }),
       );
       if (!res.success) {
+        mixpanelTrack.libraryBridgeFailed("좌석 빈자리 알림 등록 실패", {
+          bridgeAction: "registerLocalWatchJob",
+          stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage,
+          isBridgeAvailable: true,
+          extra: { 열람실_id: roomId, 좌석_id: seat.id },
+        });
         showAlert(
           "알림 등록 실패",
           res.errorMessage || "빈자리 알림을 등록하지 못했어요.",
@@ -1300,7 +1334,17 @@ export default function MobileLibraryHubPage() {
       <SegmentedTabs
         options={tabOptions}
         value={activeTab}
-        onChange={setActiveTab}
+        onChange={(nextTab) => {
+          mixpanelTrack.libraryEvent("탭 전환", {
+            탭_이름:
+              nextTab === "seats"
+                ? "열람실"
+                : nextTab === "study"
+                  ? "스터디룸"
+                  : "내 이용",
+          });
+          setActiveTab(nextTab);
+        }}
         ariaLabel="학산도서관 메뉴"
       />
 

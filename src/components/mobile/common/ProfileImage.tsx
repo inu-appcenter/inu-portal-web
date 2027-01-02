@@ -5,6 +5,7 @@ import {
   ANONYMOUS_PROFILE_IMAGE_ID,
   resolveProfileImageUrl,
 } from "@/utils/userInfo";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface ProfileImageProps {
   fireId: number;
@@ -20,6 +21,7 @@ export default function ProfileImage({
   const isClickable = clickable && !isAnonymous;
 
   const handleClick = () => {
+    trackEvent("[공통] 프로필 이미지 클릭");
     navigate(ROUTES.MYPAGE.ROOT);
   };
 

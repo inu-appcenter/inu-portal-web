@@ -21,6 +21,7 @@ import {
   TABLET_MEDIA,
   WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileUtilPage() {
   const { userInfo } = useUserStore();
@@ -35,11 +36,13 @@ export default function MobileUtilPage() {
   const [isRentalAdminOpen, setIsRentalAdminOpen] = useState(false);
 
   const handleBookUploaded = () => {
+    mixpanelTrack.featureClicked("중고책 등록 완료", "유틸리티");
     triggerReload();
     setIsBookUploadOpen(false);
   };
 
   const handleLostUploaded = () => {
+    mixpanelTrack.featureClicked("분실물 등록 완료", "유틸리티");
     triggerReload();
     setIsLostUploadOpen(false);
   };

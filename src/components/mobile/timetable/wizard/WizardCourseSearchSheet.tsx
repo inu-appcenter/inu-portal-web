@@ -44,6 +44,7 @@ import {
 import type { CourseOffering } from "@/types/courseOfferings";
 import type { Course } from "@/types/courses";
 import type { WizardCourseOption } from "@/types/timetableWizard";
+import { trackEvent } from "@/utils/mixpanel";
 
 /**
  * 마법사의 강의 선택 바텀시트.
@@ -343,6 +344,10 @@ const WizardCourseSearchSheet = () => {
   };
 
   const handlePick = (row: CourseRow) => {
+    trackEvent("[시간표 마법사] 강의 선택", {
+      대상_목록: target === "exclusion" ? "제외" : "후보",
+      개설강의_id: row.offeringId,
+    });
     if (target === "exclusion") addExcludedCourse(row.option);
     else addWishlistCourse(row.option);
     // 시트는 계속 열어둔다 - 한 번 열어 여러 과목을 담는 게 정상적인 사용 흐름이다.

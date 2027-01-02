@@ -396,7 +396,7 @@ export default function MobileAgentReminderSetting() {
     setDailyBriefSettings((prev) => ({ ...prev, timetableDailyBriefEnabled: next }));
     try {
       await updateDailyBriefSettings({ timetableDailyBriefEnabled: next });
-      trackEvent("[Daily Brief] 시스템 당일 강의 브리핑 토글", { enabled: next });
+      trackEvent("[데일리 브리프] 시스템 당일 강의 브리핑 토글", { 활성_여부: next });
       notifyRoutineUpdated();
     } catch {
       setDailyBriefSettings((prev) => ({ ...prev, timetableDailyBriefEnabled: !next }));
@@ -420,7 +420,7 @@ export default function MobileAgentReminderSetting() {
         leadTimeMinutes: currentMinutes,
         ongoingEnabled: dailyBriefSettings.timetablePreAlertOngoingEnabled ?? false,
       }).catch(() => {});
-      trackEvent("[Daily Brief] 수업 시작 전 알림 토글", { enabled: next });
+      trackEvent("[데일리 브리프] 수업 시작 전 알림 토글", { 활성_여부: next });
       notifyRoutineUpdated();
     } catch {
       setDailyBriefSettings((prev) => ({ ...prev, timetablePreAlertEnabled: !next }));
@@ -434,7 +434,7 @@ export default function MobileAgentReminderSetting() {
     setDailyBriefSettings((prev) => ({ ...prev, scheduleAlertEnabled: next }));
     try {
       await updateDailyBriefSettings({ scheduleAlertEnabled: next });
-      trackEvent("[Daily Brief] 시스템 학사일정 알림 토글", { enabled: next });
+      trackEvent("[데일리 브리프] 시스템 학사일정 알림 토글", { 활성_여부: next });
       notifyRoutineUpdated();
     } catch {
       setDailyBriefSettings((prev) => ({ ...prev, scheduleAlertEnabled: !next }));
@@ -465,7 +465,7 @@ export default function MobileAgentReminderSetting() {
     setIsTimetableBriefModalOpen(false);
     try {
       await updateDailyBriefSettings({ timetableDailyBriefTime: timeStr });
-      trackEvent("[Daily Brief] 오늘 강의 시간표 알림 시간 변경", { time: timeStr });
+      trackEvent("[데일리 브리프] 오늘 강의 시간표 알림 시간 변경", { 알림_시간: timeStr });
       notifyRoutineUpdated();
     } catch (e) {
       console.error(e);
@@ -502,10 +502,10 @@ export default function MobileAgentReminderSetting() {
         leadTimeMinutes: tempPreClassMinutes,
         ongoingEnabled: tempPreClassOngoingEnabled,
       }).catch(() => {});
-      trackEvent("[Daily Brief] 수업 시작 전 알림 설정 변경", {
-        method: tempPreClassMethod,
-        minutes: tempPreClassMinutes,
-        ongoingEnabled: tempPreClassOngoingEnabled,
+      trackEvent("[데일리 브리프] 수업 시작 전 알림 설정 변경", {
+        알림_방식: tempPreClassMethod,
+        사전_알림_분: tempPreClassMinutes,
+        실시간_카드_활성_여부: tempPreClassOngoingEnabled,
       });
       notifyRoutineUpdated();
     } catch (e) {
@@ -545,9 +545,9 @@ export default function MobileAgentReminderSetting() {
         scheduleDailyBriefTime: timeStr,
         scheduleScope: tempScheduleScope,
       });
-      trackEvent("[Daily Brief] 주요 학사일정 알림 설정 변경", {
-        time: timeStr,
-        scope: tempScheduleScope,
+      trackEvent("[데일리 브리프] 주요 학사일정 알림 설정 변경", {
+        알림_시간: timeStr,
+        대상_범위: tempScheduleScope,
       });
       notifyRoutineUpdated();
     } catch (e) {
@@ -565,7 +565,7 @@ export default function MobileAgentReminderSetting() {
     );
     try {
       await toggleAgentReminder(id, nextEnabled);
-      trackEvent("[Daily Brief] 맞춤 루틴 토글", { id, enabled: nextEnabled });
+      trackEvent("[데일리 브리프] 맞춤 루틴 토글", { 루틴_id: id, 활성_여부: nextEnabled });
       notifyRoutineUpdated();
     } catch (error) {
       console.error("맞춤 루틴 토글 실패:", error);

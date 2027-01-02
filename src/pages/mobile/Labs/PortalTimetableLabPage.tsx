@@ -43,6 +43,7 @@ import { formatSemester, pickCurrentSemester, termToTmGbn } from "@/utils/semest
 import { secureStorage } from "@/utils/secureStorage";
 import { typography } from "@/styles/typography";
 import { MOBILE_PAGE_GUTTER, DESKTOP_MEDIA } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 type TabKey = "timetable" | "semesterGrades" | "courseGrades" | "credits" | "scholarship";
 
@@ -158,6 +159,10 @@ const PortalTimetableLabPage = () => {
     if (!selectedSemester) return;
 
     setIsLoading(true);
+    mixpanelTrack.portalScrapingEvent("실험실 시간표·성적 조회 시작", {
+      연도: selectedSemester.year,
+      학기: selectedSemester.term,
+    });
     setLoadingMessage("개인학적조회(시간표·성적·장학)를 확인하고 있어요... (약 5~10초)");
 
     try {
