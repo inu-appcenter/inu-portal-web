@@ -159,7 +159,9 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
 
     const showInlineHomeSearch =
       Boolean(isHome && hideLogoOnDesktop && showSearch && isWideDesktop);
-    const showRightSearchIcon = Boolean(showSearch && !showInlineHomeSearch);
+    const showRightSearchIcon = Boolean(
+      isHome && showSearch && !showInlineHomeSearch,
+    );
 
     const handleLogoClick = () => {
       mixpanelTrack.featureClicked("Logo", "Header");

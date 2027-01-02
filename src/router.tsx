@@ -270,8 +270,7 @@ export const router = createBrowserRouter([
             element: <MobileDeptNoticePage />,
           },
           { path: ROUTES.DETAIL.POST, element: <MobilePostDetailPage /> },
-          // 강의평 (reading 840px)
-          { path: ROUTES.COURSE.HOME, element: <MobileCourseReviewSearchPage /> },
+          // 강의평 (상세/작성 reading 840px, 메인 둘러보기/검색은 wide 1120px)
           { path: ROUTES.COURSE.REVIEW_PATTERN, element: <MobileCourseReviewListPage /> },
           { path: ROUTES.COURSE.REVIEW_WRITE_PATTERN, element: <MobileCourseReviewWritePage /> },
           // 친구 목록 (reading 840px)
@@ -423,6 +422,7 @@ export const router = createBrowserRouter([
           { path: ROUTES.TIMETABLE.CALCULATOR, element: <MobileGradeCalculatorPage /> },
           { path: ROUTES.SERVICES.LIBRARY, element: <MobileLibraryHubPage /> },
           { path: ROUTES.SERVICES.LMS, element: <MobileLmsHubPage /> },
+          { path: ROUTES.COURSE.HOME, element: <MobileCourseReviewSearchPage /> },
           // 디렉토리/2열 카드 그리드 (wide 1120px)
           { path: ROUTES.PHONEBOOK.ROOT, element: <MobilePhoneBookPage /> },
           { path: ROUTES.PHONEBOOK.SEARCH, element: <MobilePhoneBookSearchPage /> },

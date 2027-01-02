@@ -18,6 +18,7 @@ import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
   SUB_READING_MAX_WIDTH,
   TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
 import FloatingActionButton from "@/components/common/FloatingActionButton";
@@ -477,5 +478,10 @@ const FloatingSearchBarContainer = styled.div`
 
   @media ${TABLET_MEDIA} {
     width: min(calc(100% - 48px), calc(${SUB_READING_MAX_WIDTH} - 48px));
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    bottom: calc(36px + ${SAFE_AREA.BOTTOM});
+    width: min(calc(100% - 48px), 560px);
   }
 `;

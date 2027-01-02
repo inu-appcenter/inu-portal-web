@@ -2,7 +2,12 @@ import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
-import { TABLET_MEDIA } from "@/styles/responsive";
+import {
+  MAIN_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { pencilWhite as pencil } from "@/resources/assets/icons/posts";
 import LoginModal from "@/components/desktop/common/LoginModal";
 import { useState } from "react";
@@ -71,6 +76,16 @@ const WriteButtonWrapper = styled.button`
   cursor: pointer; /* 버튼이므로 커서 추가 추천 */
 
   @media ${TABLET_MEDIA} {
-    right: max(24px, calc(50% - 420px + 20px));
+    right: max(
+      ${MAIN_PAGE_GUTTER},
+      calc((100vw - ${SUB_READING_MAX_WIDTH}) / 2 + ${MAIN_PAGE_GUTTER})
+    );
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    bottom: calc(40px + ${SAFE_AREA.BOTTOM});
+    width: 60px;
+    height: 60px;
+    box-shadow: 0 8px 20px rgba(64, 113, 185, 0.28);
   }
 `;
