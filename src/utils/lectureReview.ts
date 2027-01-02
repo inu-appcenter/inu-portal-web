@@ -9,20 +9,25 @@ const LECTURE_REVIEW_NOTICE_MESSAGE =
 export const SYLLABUS_UNAVAILABLE_MESSAGE =
   "현 시점에는 제공되지 않아요. 원동력을 위해 학우 여러분의 많은 관심과 성원을 부탁드려요!";
 
-export const openLectureReview = async (
-  professor: string | null | undefined,
-) => {
+export const openLectureReview = (professor: string | null | undefined) => {
   const professorName = professor?.trim() || "";
   if (!professorName) {
     void showAlert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
     return;
   }
 
+  const url = `https://everytime.kr/lecture/search?keyword=${encodeURIComponent(professorName)}&condition=professor`;
+
   if (!localStorage.getItem(LECTURE_REVIEW_NOTICE_KEY)) {
-    await showAlert(LECTURE_REVIEW_NOTICE_MESSAGE);
-    localStorage.setItem(LECTURE_REVIEW_NOTICE_KEY, "true");
+    void showAlert(LECTURE_REVIEW_NOTICE_MESSAGE, {
+      confirmText: "이동",
+      onConfirm: () => {
+        localStorage.setItem(LECTURE_REVIEW_NOTICE_KEY, "true");
+        window.open(url, "_blank", "noopener,noreferrer");
+      },
+    });
+    return;
   }
 
-  const url = `https://everytime.kr/lecture/search?keyword=${encodeURIComponent(professorName)}&condition=professor`;
   window.open(url, "_blank", "noopener,noreferrer");
 };
