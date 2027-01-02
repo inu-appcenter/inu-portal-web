@@ -32,6 +32,8 @@ export interface TimetableShareTimeSlot {
   startTime: number;
   endTime: number;
   duration: number;
+  count?: number;
+  peopleCount?: number;
 }
 
 export interface TimetableShareExtraData {
@@ -40,6 +42,8 @@ export interface TimetableShareExtraData {
   friendIds: number[];
   /** 공유 참여자의 Member ID */
   memberIds?: number[];
+  /** 공유 시점의 학기 ID */
+  semesterId?: number;
   topFreeTimes: TimetableShareTimeSlot[];
 }
 

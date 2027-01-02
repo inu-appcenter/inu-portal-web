@@ -1077,6 +1077,11 @@ export default function ChattingPage() {
                   onImageClick={handleImageClick}
                   showTime={showTime}
                   members={members}
+                  canCompareByRoom={
+                    Boolean(roomInfo) &&
+                    roomInfo?.type !== "OPEN" &&
+                    !roomInfo?.anonymous
+                  }
                   onLongPress={() => handleMessageLongPress(msg, true)}
                   hasTail={showName}
                   isHighlighted={highlightedMessageId === msg.messageId}
@@ -1097,6 +1102,11 @@ export default function ChattingPage() {
                   isOfficialRoom={
                     Boolean(roomInfo?.official ?? roomInfo?.isOfficial) &&
                     roomInfo?.type === "PERSONAL"
+                  }
+                  canCompareByRoom={
+                    Boolean(roomInfo) &&
+                    roomInfo?.type !== "OPEN" &&
+                    !roomInfo?.anonymous
                   }
                   onLongPress={() => handleMessageLongPress(msg, false)}
                   onSenderClick={handleOpenProfileFromImage}
@@ -1838,6 +1848,7 @@ const ChatItemOtherPerson = ({
   showTime,
   members,
   isOfficialRoom = false,
+  canCompareByRoom = false,
   onLongPress,
   onSenderClick,
   isHighlighted = false,
@@ -1857,6 +1868,7 @@ const ChatItemOtherPerson = ({
   showTime: boolean;
   members: ChatRoomMemberResponseDto[];
   isOfficialRoom?: boolean;
+  canCompareByRoom?: boolean;
   onLongPress: () => void;
   onSenderClick: (chatRoomMemberId: number) => void;
   isHighlighted?: boolean;
@@ -1967,6 +1979,7 @@ const ChatItemOtherPerson = ({
                 extraData={message.extraData}
                 content={message.content}
                 isMe={false}
+                roomId={canCompareByRoom ? message.roomId : undefined}
               />
             ) : (
               <>
@@ -2047,6 +2060,7 @@ const ChatItemMy = ({
   onImageClick,
   showTime,
   members,
+  canCompareByRoom = false,
   onLongPress,
   hasTail = true,
   isHighlighted = false,
@@ -2063,6 +2077,7 @@ const ChatItemMy = ({
   ) => void;
   showTime: boolean;
   members: ChatRoomMemberResponseDto[];
+  canCompareByRoom?: boolean;
   onLongPress: () => void;
   hasTail?: boolean;
   isHighlighted?: boolean;
@@ -2130,6 +2145,7 @@ const ChatItemMy = ({
                 extraData={message.extraData}
                 content={message.content}
                 isMe={true}
+                roomId={canCompareByRoom ? message.roomId : undefined}
               />
             ) : (
               <>
