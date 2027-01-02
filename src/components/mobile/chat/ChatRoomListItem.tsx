@@ -132,12 +132,28 @@ export default function ChatRoomListItem({
         <ContentArea>
           <TopRow>
             <TitleArea>
+              {room.type === "OPEN" && (
+                <OpenChatIndicator role="img" aria-label="오픈채팅" title="오픈채팅">
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 3C6.48 3 2 6.82 2 11.5c0 2.02.84 3.87 2.24 5.32-.16 1.46-.75 2.75-1.58 3.74a.5.5 0 0 0 .39.82c2.17 0 4.02-.67 5.36-1.45 1.12.37 2.33.57 3.59.57 5.52 0 10-3.82 10-8.5S17.52 3 12 3z" />
+                  </svg>
+                </OpenChatIndicator>
+              )}
               <div className="title">
                 {room.friendAlias ? `${room.friendAlias} (${room.title})` : room.title}
               </div>
-              {room.type === "OPEN" && room.identityMode && (
-                <IdentityTag>{IDENTITY_MODE_LABEL[room.identityMode]}</IdentityTag>
-              )}
+              {room.official && <OfficialTag>공식</OfficialTag>}
+              {room.type === "OPEN" &&
+                !room.official &&
+                room.identityMode === "ANONYMOUS" && (
+                  <IdentityTag>{IDENTITY_MODE_LABEL[room.identityMode]}</IdentityTag>
+                )}
               {room.type === "OPEN" && room.joinClosed && (
                 <ClosedTag>마감</ClosedTag>
               )}
@@ -158,7 +174,6 @@ export default function ChatRoomListItem({
                   }
                 />
               )}
-              {room.official && <OfficialTag>공식</OfficialTag>}
             </TitleArea>
             <div className="time">{formatTimeAgo(room.lastMessageTime)}</div>
           </TopRow>
@@ -393,20 +408,27 @@ const ClosedTag = styled(IdentityTag)`
   background: var(--bg-disabled);
 `;
 
-const OpenTag = styled.span`
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--interactive-primary);
-  background: rgb(240, 238, 255);
-  padding: 2px 6px;
-  border-radius: 6px;
+const OpenChatIndicator = styled.span`
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--text-tertiary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
 `;
 
-const OfficialTag = styled(OpenTag)`
+const OfficialTag = styled.span`
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
   color: var(--text-inverse);
   background: var(--gray-900);
+  padding: 2px 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
 `;
 
 const BottomRow = styled.div`

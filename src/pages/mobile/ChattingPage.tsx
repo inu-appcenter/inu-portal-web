@@ -1123,6 +1123,7 @@ export default function ChattingPage() {
             <Loader2 size={20} color="var(--interactive-primary)" />
           </LoadingWrapper>
         )}
+        <TopScrollSpacer $hasNotice={Boolean(roomInfo?.pinnedNotice)} />
       </ChattingWrapper>
 
       {showNewMessageBanner && (
@@ -1395,7 +1396,7 @@ const ChattingWrapper = styled.div`
   display: flex;
   flex-direction: column-reverse;
   overflow-y: auto;
-  padding-top: 76px;
+  padding-top: 0;
   padding-bottom: calc(68px + ${SAFE_AREA.BOTTOM});
   padding-left: 16px;
   padding-right: 16px;
@@ -1418,6 +1419,15 @@ const ChattingWrapper = styled.div`
     padding-left: clamp(24px, 8vw, 120px);
     padding-right: clamp(24px, 8vw, 120px);
   }
+`;
+
+const TopScrollSpacer = styled.div<{ $hasNotice?: boolean }>`
+  width: 100%;
+  flex-shrink: 0;
+  height: ${({ $hasNotice }) =>
+    $hasNotice
+      ? `calc(124px + ${SAFE_AREA.TOP})`
+      : `calc(76px + ${SAFE_AREA.TOP})`};
 `;
 
 const LoadingWrapper = styled.div`
