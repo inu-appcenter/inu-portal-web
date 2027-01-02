@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { showAlert } from "@/stores/useDialogStore";
 import styled, { keyframes } from "styled-components";
 import Box from "@/components/common/Box";
 import BottomButtonGroup from "@/components/common/BottomButtonGroup";
@@ -73,7 +74,7 @@ export default function CreateChatModal({
 
   const handleCreate = async () => {
     if (!title.trim()) {
-      alert("방 제목을 입력해주세요.");
+      void showAlert("방 제목을 입력해 주세요.");
       return;
     }
 
@@ -100,7 +101,7 @@ export default function CreateChatModal({
       navigate(`${ROUTES.CHAT.ROOT}/${roomId}`);
     } catch (error) {
       console.error("채팅방 생성 실패:", error);
-      alert("채팅방 생성에 실패했습니다.");
+      void showAlert("채팅방 생성에 실패했어요.");
     } finally {
       setIsLoading(false);
     }

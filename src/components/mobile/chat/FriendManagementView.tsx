@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import { getDisplayName } from "@/utils/displayName";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -398,7 +399,7 @@ export default function FriendManagementView({
         if (isFriendRequestAlreadyProcessed(error)) return;
         const msg = (error as { response?: { data?: { msg?: string } } })
           .response?.data?.msg;
-        alert(
+        void showAlert(
           msg ||
             (type === "accept"
               ? "친구 요청을 수락하지 못했어요."
@@ -429,7 +430,9 @@ export default function FriendManagementView({
       }
     },
     onError: (error: any) => {
-      alert(error.response?.data?.msg || "채팅방 생성에 실패했습니다.");
+      void showAlert(
+        error.response?.data?.msg || "채팅방 생성에 실패했어요.",
+      );
     },
   });
 

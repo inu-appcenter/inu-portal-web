@@ -1,4 +1,5 @@
 import React from "react";
+import { showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import {
@@ -2967,14 +2968,33 @@ const LibraryClientActionCard: React.FC<{ data?: any; onNavigate?: () => void }>
         const seat = await getMyCurrentSeat();
         if (!seat?.chargeId) { setMessage("현재 이용 중인 좌석이 없습니다."); return; }
         if (action === "MY_SEAT") { setMessage(`${seat.roomName} ${seat.seatName} · ${seat.endTime || "이용 종료 시간 확인 필요"}`); return; }
-        if (!window.confirm(action === "RENEW_SEAT" ? "현재 좌석을 연장할까요?" : "현재 좌석을 반납할까요?")) return;
+        const confirmed = await showConfirm(
+          action === "RENEW_SEAT"
+            ? "현재 좌석을 연장할까요?"
+            : "현재 좌석을 반납할까요?",
+          {
+            confirmText: action === "RENEW_SEAT" ? "연장" : "반납",
+            confirmVariant: action === "RENEW_SEAT" ? "brand" : "danger",
+          },
+        );
+        if (!confirmed) return;
         const result = action === "RENEW_SEAT" ? await renewCurrentSeat(seat.chargeId) : await returnCurrentSeat(seat.chargeId);
         setMessage(typeof result === "boolean" ? (result ? "좌석 연장이 완료되었습니다." : "좌석 연장에 실패했습니다.") : (result.success ? (result.message || "좌석 반납이 완료되었습니다.") : (result.message || "좌석 반납에 실패했습니다.")));
         return;
       }
       const chargeId = Number(data?.chargeId);
       if ((action === "CANCEL_STUDY_ROOM" || action === "CHECKIN_STUDY_ROOM") && chargeId) {
-        if (!window.confirm(action === "CANCEL_STUDY_ROOM" ? "스터디룸 예약을 취소할까요?" : "스터디룸에 체크인할까요?")) return;
+        const confirmed = await showConfirm(
+          action === "CANCEL_STUDY_ROOM"
+            ? "스터디룸 예약을 취소할까요?"
+            : "스터디룸에 체크인할까요?",
+          {
+            confirmText: action === "CANCEL_STUDY_ROOM" ? "예약 취소" : "체크인",
+            confirmVariant:
+              action === "CANCEL_STUDY_ROOM" ? "danger" : "brand",
+          },
+        );
+        if (!confirmed) return;
         const ok = action === "CANCEL_STUDY_ROOM" ? await cancelStudyRoomReservation(chargeId) : await checkinStudyRoom(chargeId);
         setMessage(ok ? (action === "CANCEL_STUDY_ROOM" ? "예약을 취소했습니다." : "체크인했습니다.") : "요청 처리에 실패했습니다.");
         return;

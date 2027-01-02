@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled, { keyframes } from "styled-components";
 import { RefreshCw, Info } from "lucide-react";
 import Icon from "@/components/common/Icon";
@@ -199,7 +200,9 @@ export default function NearbyFriendInfoSheet({
       // 이미 백그라운드에서 prefetchLocation()으로 좌표를 수집해두었으므로 즉시 locate 완료됨
       locate(true);
     } catch (err: any) {
-      alert(err?.response?.data?.msg || "위치 노출 설정에 실패했습니다.");
+      void showAlert(
+        err?.response?.data?.msg || "위치 노출 설정에 실패했어요.",
+      );
     }
   };
 
@@ -214,7 +217,9 @@ export default function NearbyFriendInfoSheet({
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     },
     onError: (error: any) => {
-      alert(error.response?.data?.msg || "친구 요청에 실패했습니다.");
+      void showAlert(
+        error.response?.data?.msg || "친구 요청에 실패했어요.",
+      );
     },
   });
 

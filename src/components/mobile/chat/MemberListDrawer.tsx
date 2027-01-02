@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled, { keyframes } from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -116,7 +117,7 @@ export default function MemberListDrawer({
         채팅방_id: roomId,
         채팅방_유형: roomInfo?.type === "OPEN" ? "오픈채팅" : "개인채팅",
       });
-      alert("채팅방에서 나갔습니다.");
+      void showAlert("채팅방에서 나갔어요.");
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
       queryClient.invalidateQueries({ queryKey: ["unreadTotalCount"] });
@@ -124,14 +125,16 @@ export default function MemberListDrawer({
       navigate("/chat/list", { replace: true });
     },
     onError: (error: any) => {
-      alert(error.response?.data?.msg || "채팅방 나가기에 실패했습니다.");
+      void showAlert(
+        error.response?.data?.msg || "채팅방 나가기에 실패했어요.",
+      );
     },
   });
 
   const closeMutation = useMutation({
     mutationFn: () => closeChatRoom(roomId),
     onSuccess: () => {
-      alert("채팅방이 폐쇄되었습니다.");
+      void showAlert("채팅방이 폐쇄되었어요.");
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
       queryClient.invalidateQueries({ queryKey: ["unreadTotalCount"] });
@@ -139,7 +142,9 @@ export default function MemberListDrawer({
       navigate("/chat/list", { replace: true });
     },
     onError: (error: any) => {
-      alert(error.response?.data?.msg || "채팅방 폐쇄에 실패했습니다.");
+      void showAlert(
+        error.response?.data?.msg || "채팅방 폐쇄에 실패했어요.",
+      );
     },
   });
 
@@ -160,7 +165,9 @@ export default function MemberListDrawer({
       setIsModeSheetOpen(false);
     },
     onError: (error: any) => {
-      alert(error.response?.data?.msg || "알림 설정 변경에 실패했습니다.");
+      void showAlert(
+        error.response?.data?.msg || "알림 설정 변경에 실패했어요.",
+      );
     },
   });
 
@@ -171,12 +178,12 @@ export default function MemberListDrawer({
 
   const handleLeave = () => setIsLeaveModalOpen(true);
 
-  const handleClose = () => {
-    if (
-      confirm(
-        "채팅방을 폐쇄하시겠습니까?\n폐쇄 시 모든 참여자가 대화할 수 없게 됩니다.",
-      )
-    ) {
+  const handleClose = async () => {
+    const confirmed = await showConfirm(
+      "채팅방을 폐쇄할까요?\n폐쇄하면 모든 참여자가 대화할 수 없게 돼요.",
+      { confirmText: "폐쇄", confirmVariant: "danger" },
+    );
+    if (confirmed) {
       closeMutation.mutate();
     }
   };

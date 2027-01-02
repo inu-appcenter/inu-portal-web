@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -165,7 +166,9 @@ export default function MobileFriendListPage() {
       }
     },
     onError: (error: any) => {
-      alert(error.response?.data?.msg || "채팅방 생성에 실패했습니다.");
+      void showAlert(
+        error.response?.data?.msg || "채팅방 생성에 실패했어요.",
+      );
     },
   });
 
