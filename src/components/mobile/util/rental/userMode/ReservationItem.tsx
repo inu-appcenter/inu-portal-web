@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { showAlert } from "@/stores/useDialogStore";
-import { deleteReservation, getItemDetail } from "@/apis/rental.ts";
+import { deleteReservation, getItemDetail, ReservationContent } from "@/apis/rental.ts";
 import styled from "styled-components";
 import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
@@ -8,7 +8,7 @@ const ReservationItem = ({
   reservation,
   setIsChanged,
 }: {
-  reservation: any;
+  reservation: ReservationContent;
   setIsChanged: (b: boolean) => void;
 }) => {
   const [loading, setLoading] = useState(false);

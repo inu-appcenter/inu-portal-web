@@ -35,7 +35,7 @@ const formatWheelText = (name: string): string[] => {
     const parts = name.split("\n");
     // 코너명(2번째 줄)의 부채꼴 공간 확보: [1코너(백반)] -> 1코너 백반 또는 1코너로 간결화
     const cornerPart = parts[1]
-      .replace(/[\[\]]/g, "")
+      .replace(/[[\]]/g, "")
       .replace(/\([^)]*\)/g, "")
       .trim() || parts[1];
     return [parts[0], cornerPart];

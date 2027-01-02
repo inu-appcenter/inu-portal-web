@@ -15,7 +15,7 @@ import { mixpanelTrack } from "@/utils/mixpanel";
 export default function RentalPage({
   isOpen: isOpenAdminPage,
 }: {
-  isOpen: any;
+  isOpen: boolean;
 }) {
   const [selectedTab, setSelectedTab] = useState<string>("broadcast_equipment");
   const [selectedId, setSelectedId] = useState<number | null>(null);

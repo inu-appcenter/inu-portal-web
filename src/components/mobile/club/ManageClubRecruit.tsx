@@ -16,7 +16,7 @@ export default function ManageClubRecruit({
   selectedClub,
 }: {
   onUploaded: () => void;
-  initialData?: any;
+  initialData?: { id: number; content?: string };
   isOpen: boolean;
   onClose: () => void;
   selectedClub: Club | null;
@@ -29,7 +29,7 @@ export default function ManageClubRecruit({
   useEffect(() => {
     // 초기 데이터를 변경 시 필드 업데이트
     if (initialData) {
-      setContent(initialData.content);
+      setContent(initialData.content ?? "");
     }
   }, [initialData]);
 

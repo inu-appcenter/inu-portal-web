@@ -1,29 +1,29 @@
-import React, { Fragment } from "react";
+import { Fragment } from "react";
 import { Listbox, Transition } from "@headlessui/react";
 import styled from "styled-components";
 import Icon from "@/components/common/Icon";
 
-interface Option {
-  value: string | number;
+interface Option<T extends string | number = string | number> {
+  value: T;
   label: string;
   description?: string;
 }
 
-interface AdminSelectProps {
+interface AdminSelectProps<T extends string | number = string | number> {
   label?: string;
-  options: Option[];
-  value: string | number;
-  onChange: (value: any) => void;
+  options: Option<T>[];
+  value: T;
+  onChange: (value: T) => void;
   placeholder?: string;
 }
 
-const AdminSelect: React.FC<AdminSelectProps> = ({
+function AdminSelect<T extends string | number = string | number>({
   label,
   options,
   value,
   onChange,
   placeholder = "선택해주세요",
-}) => {
+}: AdminSelectProps<T>) {
   const selectedOption = options.find((opt) => opt.value === value);
 
   return (

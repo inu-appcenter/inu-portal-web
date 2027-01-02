@@ -12,7 +12,7 @@ export interface BottomSheetProps {
   children: React.ReactNode;
   snapPoints?: (string | number)[];
   activeSnapPoint?: string | number | null;
-  setActiveSnapPoint?: (snap: any) => void;
+  setActiveSnapPoint?: (snap: string | number | null) => void;
   modal?: boolean;
   dismissible?: boolean;
   disablePreventScroll?: boolean;

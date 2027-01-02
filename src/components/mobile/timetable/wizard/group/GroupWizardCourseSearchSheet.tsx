@@ -67,7 +67,7 @@ const SYLLABUS_UNAVAILABLE_MESSAGE =
 
 const openLectureReview = (
   row: CourseRow,
-  navigate: (path: string, options?: any) => void,
+  navigate: (path: string, options?: { replace?: boolean; state?: unknown }) => void,
   year?: number,
   term?: number | string,
 ) => {

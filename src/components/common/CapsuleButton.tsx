@@ -241,7 +241,7 @@ const CapsuleButton: CapsuleButtonComponent = function CapsuleButton({
       </ContentWrapper>
     </StyledButton>
   );
-} as any;
+} as typeof CapsuleButton & { Group: typeof ButtonGroup };
 
 // Compound Component 바인딩
 CapsuleButton.Group = ButtonGroup;

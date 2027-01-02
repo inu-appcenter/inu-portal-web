@@ -78,7 +78,9 @@ export default function DailyBriefCafeteriaCard() {
             }
           }
         }
-      } catch (ignored) {}
+      } catch {
+        // 무시: 로컬 캐시 동기화 실패
+      }
 
       // 2. 전체 식당 데이터 병렬 조회
       const results: Record<string, CafeteriaMenuState> = {};
@@ -125,7 +127,7 @@ export default function DailyBriefCafeteriaCard() {
                 isOperating: false,
               };
             }
-          } catch (error) {
+          } catch {
             results[caf.title] = {
               name: caf.title,
               mealLabel,

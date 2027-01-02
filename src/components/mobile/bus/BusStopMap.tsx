@@ -3,7 +3,7 @@ import styled from "styled-components";
 import { LatLng } from "@/types/bus";
 import { useKakaoMapLoader } from "@/hooks/useKakaoMapLoader";
 
-interface BusStopMapProps extends LatLng {}
+type BusStopMapProps = LatLng;
 
 export default function BusStopMap({ lat, lng }: BusStopMapProps) {
   const { loading, error } = useKakaoMapLoader();

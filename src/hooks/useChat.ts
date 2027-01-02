@@ -12,6 +12,7 @@ import {
   publishMessage as publish,
 } from "../utils/stomp";
 import useUserStore from "@/stores/useUserStore";
+import { getApiErrorMessage, getApiErrorStatus } from "@/utils/apiError";
 import { showAlert } from "@/stores/useDialogStore";
 import { ChatMessage, ChatRoom } from "@/types/chat";
 
@@ -85,8 +86,14 @@ export const useChat = (roomId: string) => {
         do {
           pendingSyncRef.current = false;
 
-          const roomResponse: any = await getChatMessages(roomId);
-          const actualRoomData = roomResponse.data || roomResponse;
+          const roomResponse = (await getChatMessages(roomId)) as unknown as {
+            data?: ChatMessage[] | (ChatRoom & { messages?: ChatMessage[]; myHash?: string });
+            messages?: ChatMessage[];
+            myHash?: string;
+          };
+          const actualRoomData = (roomResponse.data ?? roomResponse) as
+            | ChatMessage[]
+            | (ChatRoom & { messages?: ChatMessage[]; myHash?: string });
 
           const incoming: ChatMessage[] = Array.isArray(actualRoomData)
             ? actualRoomData
@@ -115,8 +122,8 @@ export const useChat = (roomId: string) => {
             hasGap ? incoming : mergeMessages(prev, incoming),
           );
         } while (pendingSyncRef.current);
-      } catch (err: any) {
-        if (err?.response?.status === 403) {
+      } catch (err: unknown) {
+        if (getApiErrorStatus(err) === 403) {
           // 퇴장·강퇴·방 폐쇄 직후 도착한 브로드캐스트로 인한 재동기화는 정상 종료 처리
           closeStompClientImmediately(clientRef.current);
           setIsStompConnected(false);
@@ -164,7 +171,7 @@ export const useChat = (roomId: string) => {
           let parsed: unknown;
           try {
             parsed = JSON.parse(message.body);
-          } catch (err) {
+          } catch {
             parsed = message.body;
           }
 
@@ -257,16 +264,22 @@ export const useChat = (roomId: string) => {
     const enterChatRoom = async () => {
       try {
         try {
-          const joinResponse: any = await joinChatRoom(roomId);
-          const joinData = joinResponse.data || joinResponse;
+          const joinResponse = (await joinChatRoom(roomId)) as unknown as {
+            data?: { myHash?: string };
+            myHash?: string;
+          };
+          const joinData = joinResponse.data ?? joinResponse;
           if (joinData.myHash) {
             setMyHash(joinData.myHash);
           }
-        } catch (err: any) {
+        } catch (err: unknown) {
           // 상태 코드 409 예외 처리
-          if (err.response?.status === 409) {
-            if (err.response?.data?.data?.myHash) {
-              setMyHash(err.response.data.data.myHash);
+          if (getApiErrorStatus(err) === 409) {
+            const existingHash = (
+              err as { response?: { data?: { data?: { myHash?: string } } } }
+            )?.response?.data?.data?.myHash;
+            if (existingHash) {
+              setMyHash(existingHash);
             }
           } else {
             throw err;
@@ -275,10 +288,9 @@ export const useChat = (roomId: string) => {
 
         await syncRoom();
         connectStomp();
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("채팅방 입장에 실패했습니다:", err);
-        const serverMsg = err.response?.data?.msg;
-        setError(serverMsg || "채팅방 입장에 실패했습니다. 다시 시도해주세요.");
+        setError(getApiErrorMessage(err, "채팅방 입장에 실패했습니다. 다시 시도해주세요."));
       } finally {
         if (!disposed) setIsLoading(false);
       }
@@ -355,7 +367,7 @@ export const useChat = (roomId: string) => {
     content: string,
     isAnonymous: boolean,
     imageFiles: File[] = [],
-    onProgress?: (progressEvent: any) => void,
+    onProgress?: (progressEvent: { loaded: number; total?: number }) => void,
     messageType?: string,
     extraData?: string,
     replyToMessageId?: string | null,
@@ -419,8 +431,10 @@ export const useChat = (roomId: string) => {
 
     setIsFetchingPrevious(true);
     try {
-      const response: any = await getPreviousMessages(roomId, lastId);
-      const actualMessages = response.data || response;
+      const response = (await getPreviousMessages(roomId, lastId)) as unknown as {
+        data?: ChatMessage[];
+      } | ChatMessage[];
+      const actualMessages = Array.isArray(response) ? response : (response.data ?? []);
 
       if (!actualMessages || actualMessages.length === 0) {
         setHasMore(false);

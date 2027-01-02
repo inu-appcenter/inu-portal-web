@@ -54,11 +54,11 @@ export default function ({
         );
       }
     } else if (docType === "DEPT_NOTICE") {
-      deptNotice && window.open(deptNotice.url, "_blank");
+      if (deptNotice) window.open(deptNotice.url, "_blank");
     } else if (docType === "COUNCILNOTICE") {
-      councilNotice && navigate(`/councilnoticedetail?id=${councilNotice.id}`);
+      if (councilNotice) navigate(`/councilnoticedetail?id=${councilNotice.id}`);
     } else {
-      post && navigate(ROUTES.BOARD.TIPS_DETAIL(post.id));
+      if (post) navigate(ROUTES.BOARD.TIPS_DETAIL(post.id));
     }
   };
 

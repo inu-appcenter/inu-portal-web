@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import styled from "styled-components";
 import Icon from "@/components/common/Icon";
@@ -79,8 +80,8 @@ export default function MobileFriendInvitePage() {
       queryClient.invalidateQueries({ queryKey: ["friends"] });
       queryClient.invalidateQueries({ queryKey: ["pendingFriends"] });
     },
-    onError: (error: any) => {
-      void showAlert(error.response?.data?.msg || "친구 추가에 실패했어요.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "친구 추가에 실패했어요."));
     },
   });
 

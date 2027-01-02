@@ -41,10 +41,10 @@ describe("toSanitizedAcademicDisplay", () => {
     });
 
     // 민감 정보 누수 차단 확인
-    expect((sanitized as any).rawFields).toBeUndefined();
-    expect((sanitized as any).mobilePhone).toBeUndefined();
-    expect((sanitized as any).birthDate).toBeUndefined();
-    expect((sanitized as any).resNoMasked).toBeUndefined();
+    expect((sanitized as Record<string, unknown>).rawFields).toBeUndefined();
+    expect((sanitized as Record<string, unknown>).mobilePhone).toBeUndefined();
+    expect((sanitized as Record<string, unknown>).birthDate).toBeUndefined();
+    expect((sanitized as Record<string, unknown>).resNoMasked).toBeUndefined();
   });
 
   it("데이터가 비어있거나 rawFields만 존재할 때도 안전하게 fallback 값을 추출한다", () => {
@@ -68,7 +68,7 @@ describe("toSanitizedAcademicDisplay", () => {
     expect(sanitized?.acquiredCredits).toBe("64");
     expect(sanitized?.gradeAverage).toBe("3.85");
     expect(sanitized?.completedSemesterCount).toBe("4");
-    expect((sanitized as any).rawFields).toBeUndefined();
+    expect((sanitized as Record<string, unknown>).rawFields).toBeUndefined();
   });
 
   it("undefined 전달 시 undefined를 안전하게 반환한다", () => {

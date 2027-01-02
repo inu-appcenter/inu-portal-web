@@ -7,7 +7,7 @@ export interface TimetableNowBarSettings {
   ongoingEnabled?: boolean;
 }
 
-export interface BridgeActionResult<T = any> {
+export interface BridgeActionResult<T = unknown> {
   success: boolean;
   data?: T;
   errorMessage?: string;
@@ -31,9 +31,9 @@ export function isMobileAppEnvironment(): boolean {
 /**
  * 네이티브 브릿지로 시간표/나우바 메시지를 전송하고 응답을 대기하는 헬퍼
  */
-function sendTimetableBridgeAction<T = any>(
+function sendTimetableBridgeAction<T = unknown>(
   type: string,
-  payload?: any,
+  payload?: unknown,
   timeoutMs = 8000
 ): Promise<BridgeActionResult<T>> {
   return new Promise((resolve) => {
@@ -48,7 +48,7 @@ function sendTimetableBridgeAction<T = any>(
     const expectedResultType = `${type}Result`;
     const requestId = `req_${type}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
     const startedAt = Date.now();
-    let timer: any;
+    let timer: ReturnType<typeof setTimeout> | undefined = undefined;
 
     const handler = (event: Event) => {
       const customEvent = event as CustomEvent;

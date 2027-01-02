@@ -28,7 +28,7 @@ interface RoutineBuilderModalProps {
     targetTime: string;
     repeatType: AgentReminderRepeatType;
     targetTools: string[];
-    toolParams?: Record<string, any>;
+    toolParams?: Record<string, unknown>;
   } | null;
 }
 
@@ -161,7 +161,9 @@ export default function RoutineBuilderModal({
           if (parsed.cafeteria) setSelectedCafeteria(parsed.cafeteria);
           if (parsed.mealType) setSelectedMealType(parsed.mealType);
           if (parsed.stopName) setSelectedBusStop(parsed.stopName);
-        } catch (ignored) {}
+        } catch {
+          // 무시: 스토리지 접근 실패
+        }
       }
     } else if (presetData) {
       setTitle(presetData.title);
@@ -187,9 +189,9 @@ export default function RoutineBuilderModal({
       }
 
       if (presetData.toolParams) {
-        if (presetData.toolParams.cafeteria) setSelectedCafeteria(presetData.toolParams.cafeteria);
-        if (presetData.toolParams.mealType) setSelectedMealType(presetData.toolParams.mealType);
-        if (presetData.toolParams.stopName) setSelectedBusStop(presetData.toolParams.stopName);
+        if (typeof presetData.toolParams.cafeteria === "string") setSelectedCafeteria(presetData.toolParams.cafeteria);
+        if (typeof presetData.toolParams.mealType === "string") setSelectedMealType(presetData.toolParams.mealType);
+        if (typeof presetData.toolParams.stopName === "string") setSelectedBusStop(presetData.toolParams.stopName);
       }
     } else {
       setTitle("등교 전 맞춤 브리핑");
@@ -291,7 +293,7 @@ export default function RoutineBuilderModal({
     const finalTime = `${String(h).padStart(2, "0")}:${targetMinute.padStart(2, "0")}`;
     const targetTool = selectedTools.join(",");
 
-    const toolParams: Record<string, any> = {};
+    const toolParams: Record<string, unknown> = {};
     if (selectedTools.includes("CAFETERIA")) {
       toolParams.cafeteria = selectedCafeteria;
       toolParams.mealType = selectedMealType;

@@ -156,7 +156,7 @@ export interface TargetStopRequest {
 }
 
 export const createAdminRouteSection = async (data: RouteSectionRequest) => {
-  const response = await tokenInstance.post<ApiResponse<any>>(
+  const response = await tokenInstance.post<ApiResponse<unknown>>(
     "/api/admin/buses/routes",
     data,
   );
@@ -164,14 +164,14 @@ export const createAdminRouteSection = async (data: RouteSectionRequest) => {
 };
 
 export const getAdminRouteSections = async () => {
-  const response = await tokenInstance.get<ApiResponse<any[]>>(
+  const response = await tokenInstance.get<ApiResponse<unknown[]>>(
     "/api/admin/buses/routes",
   );
   return response.data;
 };
 
 export const autoSyncAdminRouteSections = async () => {
-  const response = await tokenInstance.post<ApiResponse<any[]>>(
+  const response = await tokenInstance.post<ApiResponse<unknown[]>>(
     "/api/admin/buses/routes/auto-sync",
   );
   return response.data;
@@ -187,7 +187,7 @@ export const updateAdminRouteSection = async (
     routeNotice?: string;
   },
 ) => {
-  const response = await tokenInstance.put<ApiResponse<any>>(
+  const response = await tokenInstance.put<ApiResponse<unknown>>(
     `/api/admin/buses/routes/${id}`,
     data,
   );
@@ -195,21 +195,21 @@ export const updateAdminRouteSection = async (
 };
 
 export const deleteAdminRouteSection = async (id: number) => {
-  const response = await tokenInstance.delete<ApiResponse<any>>(
+  const response = await tokenInstance.delete<ApiResponse<unknown>>(
     `/api/admin/buses/routes/${id}`,
   );
   return response.data;
 };
 
 export const searchAdminBusStops = async (keyword: string) => {
-  const response = await tokenInstance.get<ApiResponse<any[]>>(
+  const response = await tokenInstance.get<ApiResponse<unknown[]>>(
     `/api/admin/buses/stops/search?keyword=${encodeURIComponent(keyword)}`,
   );
   return response.data;
 };
 
 export const getAdminStopAliases = async () => {
-  const response = await tokenInstance.get<ApiResponse<any[]>>(
+  const response = await tokenInstance.get<ApiResponse<unknown[]>>(
     "/api/admin/buses/stop-aliases",
   );
   return response.data;
@@ -223,7 +223,7 @@ export const saveAdminStopAlias = async (data: {
   memo?: string;
 }) => {
 
-  const response = await tokenInstance.post<ApiResponse<any>>(
+  const response = await tokenInstance.post<ApiResponse<unknown>>(
     "/api/admin/buses/stop-aliases",
     data,
   );
@@ -231,14 +231,14 @@ export const saveAdminStopAlias = async (data: {
 };
 
 export const deleteAdminStopAlias = async (id: number) => {
-  const response = await tokenInstance.delete<ApiResponse<any>>(
+  const response = await tokenInstance.delete<ApiResponse<unknown>>(
     `/api/admin/buses/stop-aliases/${id}`,
   );
   return response.data;
 };
 
 export const getAdminTargetRules = async () => {
-  const response = await tokenInstance.get<ApiResponse<any[]>>(
+  const response = await tokenInstance.get<ApiResponse<unknown[]>>(
     "/api/admin/buses/target-rules",
   );
   return response.data;
@@ -255,7 +255,7 @@ export const addAdminTargetRule = async (data: {
   endStopAlias?: string;
   targetKeywords?: string;
 }) => {
-  const response = await tokenInstance.post<ApiResponse<any>>(
+  const response = await tokenInstance.post<ApiResponse<unknown>>(
     "/api/admin/buses/target-rules",
     data,
   );
@@ -276,7 +276,7 @@ export const updateAdminTargetRule = async (
     targetKeywords?: string;
   }
 ) => {
-  const response = await tokenInstance.put<ApiResponse<any>>(
+  const response = await tokenInstance.put<ApiResponse<unknown>>(
     `/api/admin/buses/target-rules/${id}`,
     data,
   );
@@ -284,7 +284,7 @@ export const updateAdminTargetRule = async (
 };
 
 export const deleteAdminTargetRule = async (id: number) => {
-  const response = await tokenInstance.delete<ApiResponse<any>>(
+  const response = await tokenInstance.delete<ApiResponse<unknown>>(
     `/api/admin/buses/target-rules/${id}`,
   );
   return response.data;
@@ -292,7 +292,7 @@ export const deleteAdminTargetRule = async (id: number) => {
 
 
 export const addAdminTargetStop = async (data: TargetStopRequest) => {
-  const response = await tokenInstance.post<ApiResponse<any>>(
+  const response = await tokenInstance.post<ApiResponse<unknown>>(
     "/api/admin/buses/target-stops",
     data,
   );
@@ -300,7 +300,7 @@ export const addAdminTargetStop = async (data: TargetStopRequest) => {
 };
 
 export const getAdminTargetStops = async () => {
-  const response = await tokenInstance.get<ApiResponse<any[]>>(
+  const response = await tokenInstance.get<ApiResponse<unknown[]>>(
     "/api/admin/buses/target-stops",
   );
   return response.data;

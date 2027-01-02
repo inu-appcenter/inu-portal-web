@@ -61,6 +61,302 @@ interface Props {
   onNavigate?: () => void;
 }
 
+interface WeatherCardData {
+  sky?: string;
+  day?: string;
+  pm10Grade?: string;
+  temperature?: string;
+}
+
+interface NoticeItemData {
+  id?: number | string;
+  category?: string;
+  subCategory?: string;
+  title?: string;
+  createDate?: string;
+  date?: string;
+  writer?: string;
+  isDepartment?: boolean;
+  department?: string;
+  url?: string;
+}
+
+interface NoticeListCardData {
+  contents?: NoticeItemData[];
+}
+
+interface ScheduleItemData {
+  id?: number | string;
+  title?: string;
+  start?: string;
+  startDate?: string;
+  end?: string;
+  endDate?: string;
+  type?: string;
+  department?: string | null;
+  description?: string | null;
+  aiGenerated?: boolean;
+  sourceNoticeId?: number | string | null;
+  sourceNoticeTitle?: string | null;
+  url?: string | null;
+}
+
+interface BusHistoryRecord {
+  routeNo?: string | number;
+  busNumPlate?: string;
+  time?: string;
+}
+
+interface BusHistoryCardData {
+  historyRecords?: BusHistoryRecord[];
+  averageIntervalMinutes?: number;
+  targetDate?: string;
+  tabName?: string;
+  stopName?: string;
+  category?: string;
+}
+
+interface DirectoryContactData {
+  id?: number | string;
+  phoneNumber?: string;
+  officePhoneNumber?: string;
+  name?: string;
+  position?: string;
+  departmentName?: string;
+  affiliation?: string;
+  detailAffiliation?: string;
+  collegeName?: string;
+  officeLocation?: string;
+  email?: string;
+}
+
+interface DirectoryCardData {
+  contacts?: DirectoryContactData[];
+}
+
+interface KeywordConfirmData {
+  isExcluded?: boolean;
+  statusText?: string;
+  keyword?: string;
+  targetName?: string;
+}
+
+interface SettingResultData {
+  enabled?: boolean;
+  title?: string;
+  statusText?: string;
+  message?: string;
+}
+
+interface ReminderSettingData {
+  title?: string;
+  statusText?: string;
+  targetTime?: string;
+  repeatTypeDesc?: string;
+}
+
+interface MySettingKeyword {
+  keywordId?: number | string;
+  keyword?: string;
+  isExcluded?: boolean;
+}
+
+interface MySettingsData {
+  chatPushEnabled?: boolean;
+  dailyBrief?: {
+    timetableDailyBriefEnabled?: boolean;
+    timetableDailyBriefTime?: string;
+  };
+  keywords?: MySettingKeyword[];
+}
+
+interface DynamicDataItem {
+  name?: string;
+  title?: string;
+  clubName?: string;
+  category?: string;
+  subCategory?: string;
+  content?: string;
+  description?: string;
+  createDate?: string;
+  date?: string;
+}
+
+interface DynamicDataPayload {
+  items?: Array<DynamicDataItem | string>;
+  title?: string;
+  totalCount?: number;
+  redirectUrl?: string;
+}
+
+interface TimeTableGapItem {
+  startTime?: string;
+  endTime?: string;
+  durationMinutes?: number;
+  gapType?: string;
+  durationText?: string;
+  beforeLecture?: string;
+  afterLecture?: string;
+}
+
+interface TimeTableGapData {
+  hasTimetable?: boolean;
+  dayName?: string;
+  isToday?: boolean;
+  isDayOff?: boolean;
+  lectureCount?: number;
+  totalClassText?: string;
+  totalGapText?: string;
+  statusText?: string;
+  gaps?: TimeTableGapItem[];
+  hasBigGap?: boolean;
+  hasLunchGap?: boolean;
+}
+
+interface AcademicInfoData {
+  koreanName?: string;
+  name?: string;
+  studentName?: string;
+  korNm?: string;
+  studentId?: string;
+  id?: string;
+  stdNo?: string;
+  hakbeon?: string;
+  entryYear?: string | number;
+  departmentName?: string;
+  department?: string;
+  dept?: string;
+  major?: string;
+  deptName?: string;
+  collegeName?: string;
+  colgNm?: string;
+  enrollmentStatus?: string;
+  status?: string;
+  academicStatus?: string;
+  latestEnrollmentChange?: string;
+  flSchregModGbn?: string;
+  completedSemesterCount?: string | number;
+  completedSemesterName?: string;
+  grade?: string | number;
+  acquiredCredits?: string | number;
+  totalCredits?: string | number;
+  credits?: string | number;
+  gradeAverage?: string | number;
+  gpa?: string | number;
+  mrksAvg?: string | number;
+  advisorProfessorName?: string;
+  advisor?: string;
+  profNm?: string;
+  displayFields?: Record<string, unknown>;
+}
+
+interface AcademicFetchFailedData {
+  message?: string;
+}
+
+interface LibraryRoomItem {
+  id: number;
+  name?: string;
+  isChargeable?: boolean;
+  seats?: {
+    total?: number;
+    occupied?: number;
+    available?: number;
+  };
+  totalSeats?: number;
+  occupiedSeats?: number;
+  availableSeats?: number;
+}
+
+interface LibraryRoomsData {
+  rooms?: LibraryRoomItem[];
+}
+
+interface LibraryStudyRoomItem {
+  id: number;
+  name?: string;
+  location?: string;
+  floor?: { label?: string };
+  roomType?: { name?: string };
+  quota?: string;
+  minQuota?: number;
+  maxQuota?: number;
+  tags?: string[];
+  availableSummary?: string;
+  availableHoursSummary?: string;
+}
+
+interface LibraryStudyRoomsData {
+  rooms?: LibraryStudyRoomItem[];
+  notice?: string;
+}
+
+interface LibrarySeatConfirmData {
+  roomId?: number | string;
+  roomName?: string;
+  seatNo?: string | number;
+}
+
+interface LibraryStudyRoomConfirmData {
+  roomId?: number | string;
+  roomName?: string;
+  date?: string;
+  beginTime?: string;
+  endTime?: string;
+  purpose?: string;
+}
+
+interface LibraryClientActionData {
+  action?: string;
+  chargeId?: number | string;
+}
+
+interface LocalWatchActionData {
+  roomId?: number | string;
+  watchType?: string;
+  targetName?: string;
+  seatNo?: string;
+  targetHour?: number;
+  hopeDate?: string;
+  durationMinutes?: number | string;
+}
+
+interface LmsEventItem {
+  id?: number | string;
+  timesort?: number;
+  name?: string;
+  course?: { fullname?: string };
+}
+
+interface LmsCourseItem {
+  id?: number | string;
+  fullname?: string;
+  shortname?: string;
+}
+
+interface LmsAssignmentsData {
+  events?: LmsEventItem[];
+  courses?: LmsCourseItem[];
+}
+
+interface CampusWatchResultData {
+  targetName?: string;
+  remainingMinutes?: number;
+  job?: { remainingMinutes?: number };
+}
+
+interface CampusWatchJobItem {
+  id?: number | string;
+  status?: string;
+  targetName?: string;
+  domainDescription?: string;
+  remainingMinutes?: number;
+}
+
+interface CampusWatchListData {
+  jobs?: CampusWatchJobItem[];
+}
+
 export const AgentGenerativeCards: React.FC<Props> = ({
   component,
   components,
@@ -194,16 +490,40 @@ export const SingleCardItem: React.FC<{
     }
   };
 
+  const busData = component.data as {
+    mode?: string;
+    tabName?: string;
+    stopName?: string;
+    category?: "city" | "shuttle";
+    cafeteria?: string;
+    name?: string;
+    targetMeal?: string;
+    mealLabel?: string;
+    todayDateText?: string;
+    statusText?: string;
+    todayClasses?: Array<{
+      id?: string;
+      name?: string;
+      location?: string;
+      startTime?: string;
+      endTime?: string;
+      color?: string;
+      isOngoing?: boolean;
+      isNext?: boolean;
+      [key: string]: unknown;
+    }>;
+  } | undefined;
+
   // 1. 공식 INTIP 컴포넌트 직접 재사용 (버스, 학식, 시간표)
   if (component.type === "BUS") {
-    if (component.data?.mode === "HISTORY") {
+    if (busData?.mode === "HISTORY") {
       return <BusHistoryCard data={component.data} onNavigate={onNavigate} />;
     }
     return (
       <WidgetCardWrapper>
         <SwipeBusWidget
-          initialStopName={component.data?.tabName || component.data?.stopName}
-          initialType={component.data?.category}
+          initialStopName={busData?.tabName || busData?.stopName}
+          initialType={busData?.category}
           onNavigate={onNavigate}
         />
       </WidgetCardWrapper>
@@ -214,8 +534,8 @@ export const SingleCardItem: React.FC<{
     return (
       <WidgetCardWrapper>
         <SwipeMenuWidget
-          initialCafeteria={component.data?.cafeteria || component.data?.name}
-          initialMealType={component.data?.targetMeal || component.data?.mealLabel}
+          initialCafeteria={busData?.cafeteria || busData?.name}
+          initialMealType={busData?.targetMeal || busData?.mealLabel}
           onNavigate={onNavigate}
         />
       </WidgetCardWrapper>
@@ -226,9 +546,9 @@ export const SingleCardItem: React.FC<{
     return (
       <WidgetCardWrapper>
         <TodayTimetableWidget
-          customTitle={component.data?.todayDateText}
-          customStatusText={component.data?.statusText}
-          customClasses={component.data?.todayClasses}
+          customTitle={busData?.todayDateText}
+          customStatusText={busData?.statusText}
+          customClasses={busData?.todayClasses as React.ComponentProps<typeof TodayTimetableWidget>["customClasses"]}
           onClick={() => {
             if (onNavigate) onNavigate();
             navigate(ROUTES.TIMETABLE.ROOT);
@@ -348,10 +668,12 @@ export const SingleCardItem: React.FC<{
 };
 
 /* --- 1. Weather Card --- */
-const WeatherCard: React.FC<{ data: any }> = ({ data }) => {
+const WeatherCard: React.FC<{ data: unknown }> = ({ data: rawData }) => {
+  const data = rawData as WeatherCardData | undefined;
   if (!data) return null;
 
-  const skyName = (data.sky in SKY_CONDITION_SLUGS ? data.sky : "맑음") as SkyConditionName;
+  const skyKey = data.sky ?? "맑음";
+  const skyName = (skyKey in SKY_CONDITION_SLUGS ? skyKey : "맑음") as SkyConditionName;
   const slug = SKY_CONDITION_SLUGS[skyName] ?? FALLBACK_SKY_CONDITION_SLUG;
   const illustration = SKY_ILLUSTRATIONS[slug];
   const isNight = data.day === "night" || data.day === "밤";
@@ -385,13 +707,14 @@ const WeatherCard: React.FC<{ data: any }> = ({ data }) => {
 
 /* --- 2. Notice List Card --- */
 const NoticeListCard: React.FC<{
-  data: any;
-  onItemClick: (item: any) => void;
+  data: unknown;
+  onItemClick: (item: NoticeItemData) => void;
 }> = ({ data, onItemClick }) => {
-  const notices: any[] = Array.isArray(data)
-    ? data
-    : Array.isArray(data?.contents)
-      ? data.contents
+  const payload = data as NoticeListCardData | NoticeItemData[] | undefined;
+  const notices: NoticeItemData[] = Array.isArray(payload)
+    ? payload
+    : Array.isArray(payload?.contents)
+      ? payload.contents
       : [];
 
   if (notices.length === 0) {
@@ -404,7 +727,7 @@ const NoticeListCard: React.FC<{
         <SchoolNoticeItem
           key={item.id ?? idx}
           category={item.category || item.subCategory || "공지"}
-          title={item.title}
+          title={item.title || ""}
           date={item.createDate || item.date || ""}
           writer={item.writer || ""}
           onClick={() => onItemClick(item)}
@@ -416,10 +739,12 @@ const NoticeListCard: React.FC<{
 
 /* --- 6. Schedule Card --- */
 const ScheduleCard: React.FC<{
-  data: any;
+  data: unknown;
   onClick?: () => void;
 }> = ({ data, onClick }) => {
-  const schedules: any[] = Array.isArray(data) ? data : [];
+  const schedules: ScheduleItemData[] = Array.isArray(data)
+    ? (data as ScheduleItemData[])
+    : [];
 
   return (
     <ScheduleBox onClick={onClick} style={{ cursor: "pointer" }}>
@@ -433,7 +758,7 @@ const ScheduleCard: React.FC<{
         <ScheduleList>
           {schedules.slice(0, 4).map((s, idx) => {
             const isDept = s.type === "dept" || Boolean(s.aiGenerated) || Boolean(s.department);
-            const eventItemProps: any = {
+            const eventItemProps = {
               id: s.id ?? idx,
               title: s.title || "",
               start: s.start || s.startDate || "",
@@ -445,7 +770,7 @@ const ScheduleCard: React.FC<{
               sourceNoticeId: s.sourceNoticeId || null,
               sourceNoticeTitle: s.sourceNoticeTitle || null,
               url: s.url || null,
-            };
+            } as React.ComponentProps<typeof EventItem>;
             return <EventItem key={eventItemProps.id} {...eventItemProps} />;
           })}
         </ScheduleList>
@@ -456,13 +781,14 @@ const ScheduleCard: React.FC<{
 
 /* --- 6-1. Bus History Card --- */
 const BusHistoryCard: React.FC<{
-  data: any;
+  data: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
+  const data = rawData as BusHistoryCardData | undefined;
   if (!data) return null;
 
-  const records: any[] = Array.isArray(data.historyRecords) ? data.historyRecords : [];
+  const records: BusHistoryRecord[] = Array.isArray(data.historyRecords) ? data.historyRecords : [];
   const avgMin = data.averageIntervalMinutes || 0;
   const targetDate = data.targetDate || "";
   const tabName = data.tabName || data.stopName || "인천대 버스";
@@ -514,10 +840,11 @@ const BusHistoryCard: React.FC<{
 
 /* --- 7. Directory Card --- */
 const DirectoryCard: React.FC<{
-  data: any;
+  data: unknown;
   onNavigate?: () => void;
 }> = ({ data, onNavigate }) => {
-  const contacts: any[] = Array.isArray(data) ? data : (data?.contacts || []);
+  const payload = data as DirectoryCardData | DirectoryContactData[] | undefined;
+  const contacts: DirectoryContactData[] = Array.isArray(payload) ? payload : (payload?.contacts || []);
   const navigate = useNavigate();
 
   return (
@@ -591,7 +918,8 @@ const AuthRequiredCard: React.FC<{ onLoginClick: () => void }> = ({ onLoginClick
 );
 
 /* --- 9. Keyword Confirm Card --- */
-const KeywordConfirmCard: React.FC<{ data: any }> = ({ data }) => {
+const KeywordConfirmCard: React.FC<{ data: unknown }> = ({ data: rawData }) => {
+  const data = rawData as KeywordConfirmData | undefined;
   if (!data) return null;
   const isExcluded = Boolean(data.isExcluded);
 
@@ -619,7 +947,8 @@ const KeywordConfirmCard: React.FC<{ data: any }> = ({ data }) => {
 };
 
 /* --- 10. Setting Result Card --- */
-const SettingResultCard: React.FC<{ data: any }> = ({ data }) => {
+const SettingResultCard: React.FC<{ data: unknown }> = ({ data: rawData }) => {
+  const data = rawData as SettingResultData | undefined;
   if (!data) return null;
   const enabled = Boolean(data.enabled);
 
@@ -641,10 +970,11 @@ const SettingResultCard: React.FC<{ data: any }> = ({ data }) => {
 
 /* --- 10-1. Reminder Setting Result Card --- */
 const ReminderSettingResultCard: React.FC<{
-  data: any;
+  data: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
+  const data = rawData as ReminderSettingData | undefined;
   if (!data) return null;
 
   return (
@@ -694,11 +1024,12 @@ const ReminderManageButton = styled.button`
 `;
 
 /* --- 11. My Settings Card --- */
-const MySettingsCard: React.FC<{ data: any }> = ({ data }) => {
+const MySettingsCard: React.FC<{ data: unknown }> = ({ data: rawData }) => {
+  const data = rawData as MySettingsData | undefined;
   if (!data) return null;
   const chatPush = Boolean(data.chatPushEnabled);
   const brief = data.dailyBrief;
-  const keywords: any[] = Array.isArray(data.keywords) ? data.keywords : [];
+  const keywords: MySettingKeyword[] = Array.isArray(data.keywords) ? data.keywords : [];
 
   return (
     <ActionCardBox>
@@ -725,7 +1056,7 @@ const MySettingsCard: React.FC<{ data: any }> = ({ data }) => {
         </SettingItemRow>
         {keywords.length > 0 && (
           <KeywordsChipsContainer>
-            {keywords.slice(0, 6).map((k: any, idx: number) => (
+            {keywords.slice(0, 6).map((k: MySettingKeyword, idx: number) => (
               <MiniKeywordChip key={k.keywordId ?? idx} $excluded={k.isExcluded}>
                 #{k.keyword}
               </MiniKeywordChip>
@@ -739,13 +1070,14 @@ const MySettingsCard: React.FC<{ data: any }> = ({ data }) => {
 
 /* --- 12. Dynamic Data Card (OpenAPI Discovery) --- */
 const DynamicDataCard: React.FC<{
-  data: any;
+  data: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
+  const data = rawData as DynamicDataPayload | undefined;
   if (!data) return null;
 
-  const items: any[] = Array.isArray(data.items) ? data.items : [];
+  const items: Array<DynamicDataItem | string> = Array.isArray(data.items) ? data.items : [];
   const title = data.title || "조회 결과";
   const totalCount = data.totalCount ?? items.length;
   const redirectUrl = data.redirectUrl;
@@ -774,11 +1106,12 @@ const DynamicDataCard: React.FC<{
       ) : (
         <DynamicItemList>
           {items.slice(0, 4).map((item, idx) => {
+            const obj = typeof item === "string" ? null : item;
             const itemTitle =
-              item.name || item.title || item.clubName || (typeof item === "string" ? item : "항목");
-            const itemCategory = item.category || item.subCategory || "";
-            const itemContent = item.content || item.description || "";
-            const itemDate = item.createDate || item.date || "";
+              obj?.name || obj?.title || obj?.clubName || (typeof item === "string" ? item : "항목");
+            const itemCategory = obj?.category || obj?.subCategory || "";
+            const itemContent = obj?.content || obj?.description || "";
+            const itemDate = obj?.createDate || obj?.date || "";
 
             return (
               <DynamicItemRow key={idx}>
@@ -1248,7 +1581,8 @@ const TimetableEmptyText = styled.p`
   font-size: 13.5px;
 `;
 
-const TimeTableGapCard: React.FC<{ data: any }> = ({ data }) => {
+const TimeTableGapCard: React.FC<{ data: unknown }> = ({ data: rawData }) => {
+  const data = rawData as TimeTableGapData | undefined;
   if (!data || data.hasTimetable === false) {
     return (
       <TimeTableBox>
@@ -1320,14 +1654,14 @@ const TimeTableGapCard: React.FC<{ data: any }> = ({ data }) => {
           {gaps && gaps.length > 0 ? (
             <GapListSection>
               <GapSectionTitle>수업 사이 공강 구간 ({gaps.length}개)</GapSectionTitle>
-              {gaps.map((gap: any, idx: number) => (
+              {gaps.map((gap: TimeTableGapItem, idx: number) => (
                 <GapItemCard key={idx}>
                   <GapTimeRow>
                     <GapTimeSlot>
                       <Clock size={12} />
                       {gap.startTime} ~ {gap.endTime}
                     </GapTimeSlot>
-                    <GapTypeTag $isBig={gap.durationMinutes >= 120}>
+                    <GapTypeTag $isBig={(gap.durationMinutes ?? 0) >= 120}>
                       {gap.gapType || gap.durationText}
                     </GapTypeTag>
                   </GapTimeRow>
@@ -1644,9 +1978,10 @@ const DynamicItemDate = styled.span`
  * 학적 정보 카드 (Client-side SSO 결과)
  */
 const AcademicInfoCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
-}> = ({ data }) => {
+}> = ({ data: rawData }) => {
+  const data = rawData as AcademicInfoData | undefined;
   if (!data) return null;
 
   // AI 서버에는 이름·학번을 보내지 않으므로, 이 휴대폰에 불러와 둔 학적에서 채운다.
@@ -1756,7 +2091,7 @@ const AcademicInfoCard: React.FC<{
  * 포털 계정 1회 연동 안내 카드 (학적 조회를 위해 연동이 필요한 경우)
  */
 const PortalAuthRequiredCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
 }> = () => {
   return (
@@ -1786,7 +2121,8 @@ const PortalAuthRequiredCard: React.FC<{
  * An already linked portal account could not complete its live SSO/ERP query.
  * This must remain distinct from the first-time account-linking card.
  */
-const AcademicFetchFailedCard: React.FC<{ data?: any }> = ({ data }) => {
+const AcademicFetchFailedCard: React.FC<{ data?: unknown }> = ({ data: rawData }) => {
+  const data = rawData as AcademicFetchFailedData | undefined;
   const detail = data?.message || "포털 또는 ERP 응답을 확인하지 못했습니다.";
 
   return (
@@ -1965,12 +2301,13 @@ const PortalAuthActionBtn = styled.button`
  * 도서관 열람실 실시간 잔여석 인터랙티브 카드
  */
 const LibraryRoomsCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
-  const [rooms, setRooms] = React.useState<any[]>(() =>
-    Array.isArray(data?.rooms) ? data.rooms : Array.isArray(data) ? data : []
+  const data = rawData as LibraryRoomsData | LibraryRoomItem[] | undefined;
+  const [rooms, setRooms] = React.useState<LibraryRoomItem[]>(() =>
+    Array.isArray(data) ? data : Array.isArray(data?.rooms) ? data.rooms : []
   );
   const [loading, setLoading] = React.useState<boolean>(rooms.length === 0);
 
@@ -1978,13 +2315,13 @@ const LibraryRoomsCard: React.FC<{
     if (rooms.length === 0) {
       getReadingRooms()
         .then((list) => {
-          if (list && list.length > 0) setRooms(list);
+          if (list && list.length > 0) setRooms(list as LibraryRoomItem[]);
         })
         .finally(() => setLoading(false));
     }
   }, [rooms.length]);
 
-  const handleSelectRoom = (room: any) => {
+  const handleSelectRoom = (room: LibraryRoomItem) => {
     if (onNavigate) onNavigate();
     navigate(`${ROUTES.SERVICES.LIBRARY}?tab=seats&roomId=${room.id}`);
   };
@@ -2002,7 +2339,7 @@ const LibraryRoomsCard: React.FC<{
         </StudyNoticeBox>
       ) : (
         <LibRoomList>
-          {rooms.slice(0, 6).map((room: any, idx: number) => {
+          {rooms.slice(0, 6).map((room: LibraryRoomItem, idx: number) => {
             const total = room.seats?.total ?? room.totalSeats ?? 0;
             const occupied = room.seats?.occupied ?? room.occupiedSeats ?? 0;
             const available = room.seats?.available ?? room.availableSeats ?? Math.max(0, total - occupied);
@@ -2041,12 +2378,19 @@ const LibraryRoomsCard: React.FC<{
  * 도서관 스터디룸 및 세미나실 목록/예약 인터랙티브 카드
  */
 const LibraryStudyRoomsCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
-  const rooms: any[] = Array.isArray(data?.rooms) ? data.rooms : Array.isArray(data) ? data : [];
-  const notice: string = data?.notice || "스터디룸 예약은 1회 최대 2시간, 당일 및 사전 예약 가능합니다.";
+  const data = rawData as LibraryStudyRoomsData | LibraryStudyRoomItem[] | undefined;
+  const rooms: LibraryStudyRoomItem[] = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.rooms)
+      ? data.rooms
+      : [];
+  const notice: string =
+    (!Array.isArray(data) && data?.notice) ||
+    "스터디룸 예약은 1회 최대 2시간, 당일 및 사전 예약 가능합니다.";
 
   const handleBookRoom = (roomId: number, roomName?: string) => {
     console.log(`[LibraryStudyRoomsCard] Booking room ${roomId}: ${roomName}`);
@@ -2065,7 +2409,7 @@ const LibraryStudyRoomsCard: React.FC<{
         <span>💡 {notice}</span>
       </StudyNoticeBox>
       <StudyRoomList>
-        {rooms.map((room: any, idx: number) => {
+        {rooms.map((room: LibraryStudyRoomItem, idx: number) => {
           const location = room.location || (room.floor?.label ? `${room.roomType?.name || ""} ${room.floor.label}` : "도서관");
           const quota = room.quota || (room.minQuota && room.maxQuota ? `${room.minQuota}~${room.maxQuota}명` : "정원 문의");
           const tags: string[] = Array.isArray(room.tags) ? room.tags : [];
@@ -2109,13 +2453,14 @@ const LibraryStudyRoomsCard: React.FC<{
  * 1. 열람실 좌석 배정 대화형 단계별 최종 확인 카드 (정밀 검증 & 환각 방지)
  */
 const LibrarySeatConfirmCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
+  const data = rawData as LibrarySeatConfirmData | undefined;
 
   // 기본 사용 가능한 열람실 목록
-  const DEFAULT_ROOMS = [
+  const DEFAULT_ROOMS: LibraryRoomItem[] = [
     { id: 1, name: "제1열람실" },
     { id: 2, name: "제2열람실" },
     { id: 3, name: "제3열람실" },
@@ -2129,15 +2474,15 @@ const LibrarySeatConfirmCard: React.FC<{
   const initialRoomName = data?.roomName || "제1열람실";
   const initialSeatNo = data?.seatNo ? String(data.seatNo).replace(/[^a-zA-Z0-9]/g, "").trim() : "";
 
-  const [readingRooms, setReadingRooms] = React.useState<any[]>(DEFAULT_ROOMS);
+  const [readingRooms, setReadingRooms] = React.useState<LibraryRoomItem[]>(DEFAULT_ROOMS);
   const [selectedRoomId, setSelectedRoomId] = React.useState<number>(() => {
     if (initialRoomId) return initialRoomId;
-    const clean = initialRoomName.replaceAll(" ", "").toLowerCase();
-    if (clean.contains("1노트북") || clean.contains("제1노트북")) return 4;
-    if (clean.contains("3노트북") || clean.contains("제3노트북")) return 124;
-    if (clean.contains("2열람") || clean.contains("제2열람")) return 2;
-    if (clean.contains("3열람") || clean.contains("제3열람")) return 3;
-    if (clean.contains("힐링")) return 107;
+    const clean = initialRoomName.replace(/ /g, "").toLowerCase();
+    if (clean.includes("1노트북") || clean.includes("제1노트북")) return 4;
+    if (clean.includes("3노트북") || clean.includes("제3노트북")) return 124;
+    if (clean.includes("2열람") || clean.includes("제2열람")) return 2;
+    if (clean.includes("3열람") || clean.includes("제3열람")) return 3;
+    if (clean.includes("힐링")) return 107;
     return 1;
   });
 
@@ -2158,7 +2503,7 @@ const LibrarySeatConfirmCard: React.FC<{
     getReadingRooms()
       .then((list) => {
         if (list && list.length > 0) {
-          const chargeable = list.filter((r: any) => r.isChargeable !== false);
+          const chargeable = (list as LibraryRoomItem[]).filter((r) => r.isChargeable !== false);
           if (chargeable.length > 0) setReadingRooms(chargeable);
         }
       })
@@ -2252,7 +2597,7 @@ const LibrarySeatConfirmCard: React.FC<{
           setStatusMessage(res.message || "좌석 배정에 실패했습니다.");
         }
       }
-    } catch (e: any) {
+    } catch {
       setActionStatus("ERROR");
       setStatusMessage("좌석 배정 중 오류가 발생했습니다.");
     } finally {
@@ -2281,7 +2626,7 @@ const LibrarySeatConfirmCard: React.FC<{
         setActionStatus("ERROR");
         setStatusMessage(res.errorMessage || "빈자리 알림 등록에 실패했습니다.");
       }
-    } catch (e) {
+    } catch {
       setActionStatus("ERROR");
       setStatusMessage("알림 등록 중 오류가 발생했습니다.");
     } finally {
@@ -2522,12 +2867,13 @@ const LibrarySeatConfirmCard: React.FC<{
  * 2. 스터디룸 예약 대화형 최종 확인 카드 (정밀 검증 & 단계별 예약 & 실시간 시간대별 점유 타임라인 연동)
  */
 const LibraryStudyRoomConfirmCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
+  const data = rawData as LibraryStudyRoomConfirmData | undefined;
 
-  const DEFAULT_STUDY_ROOMS = [
+  const DEFAULT_STUDY_ROOMS: LibraryStudyRoomItem[] = [
     { id: 9, name: "205호", quota: "4~8명", minQuota: 4, maxQuota: 8 },
     { id: 10, name: "206호", quota: "4~8명", minQuota: 4, maxQuota: 8 },
     { id: 11, name: "207호", quota: "2~4명", minQuota: 2, maxQuota: 4 },
@@ -2547,7 +2893,7 @@ const LibraryStudyRoomConfirmCard: React.FC<{
   const initialEnd = data?.endTime || "12:00";
   const purpose = data?.purpose || "조별 과제 및 토의";
 
-  const [studyRooms, setStudyRooms] = React.useState<any[]>(DEFAULT_STUDY_ROOMS);
+  const [studyRooms, setStudyRooms] = React.useState<LibraryStudyRoomItem[]>(DEFAULT_STUDY_ROOMS);
   const [selectedRoomId, setSelectedRoomId] = React.useState<number>(() => {
     if (initialRoomId) return initialRoomId;
     if (initialRoomName.includes("205")) return 9;
@@ -2718,7 +3064,7 @@ const LibraryStudyRoomConfirmCard: React.FC<{
         setActionStatus("ERROR");
         setStatusMessage(res.message || "스터디룸 예약에 실패했습니다.");
       }
-    } catch (e: any) {
+    } catch {
       setActionStatus("ERROR");
       setStatusMessage("스터디룸 예약 중 오류가 발생했습니다.");
     } finally {
@@ -2930,7 +3276,7 @@ const LibraryStudyRoomConfirmCard: React.FC<{
  * 도서관 계정 연동 안내 카드
  */
 const LibraryAuthRequiredCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
 }> = () => {
   return (
@@ -2957,7 +3303,8 @@ const LibraryAuthRequiredCard: React.FC<{
 };
 
 /** 서버는 의도만 전달하고, 인증이 필요한 실제 요청은 앱에 등록된 동작만 실행한다. */
-const LibraryClientActionCard: React.FC<{ data?: any; onNavigate?: () => void }> = ({ data, onNavigate }) => {
+const LibraryClientActionCard: React.FC<{ data?: unknown; onNavigate?: () => void }> = ({ data: rawData, onNavigate }) => {
+  const data = rawData as LibraryClientActionData | undefined;
   const [message, setMessage] = React.useState<string>();
   const [busy, setBusy] = React.useState(false);
   const action = String(data?.action || "");
@@ -3007,12 +3354,13 @@ const LibraryClientActionCard: React.FC<{ data?: any; onNavigate?: () => void }>
   return <LibraryCardBox><CardHeader><BookOpen size={17} color="var(--interactive-primary)" /><CardTitle>도서관 앱 연동</CardTitle></CardHeader><p>{message || "앱에 안전하게 연결된 도서관 기능입니다."}</p><StudyBookButton type="button" disabled={busy} onClick={run}>{busy ? "처리 중…" : (label[action] || "도서관 열기")}</StudyBookButton></LibraryCardBox>;
 };
 
-const LocalWatchActionCard: React.FC<{ data?: any; onNavigate?: () => void }> = ({ data, onNavigate }) => {
+const LocalWatchActionCard: React.FC<{ data?: unknown; onNavigate?: () => void }> = ({ data: rawData, onNavigate }) => {
+  const data = rawData as LocalWatchActionData | undefined;
   const [message, setMessage] = React.useState<string>();
   const register = async () => {
     // 방/좌석 ID는 공개 목록에서 확정해야 하므로 부족하면 기존 상세 화면으로 이동한다.
     if (!data?.roomId) { onNavigate?.(); window.location.assign(ROUTES.SERVICES.LIBRARY); return; }
-    const res = await registerLocalWatchJobInApp({ watchType: data.watchType, roomId: Number(data.roomId), roomName: data.targetName, seatNo: data.seatNo, targetHour: data.targetHour, hopeDate: data.hopeDate, durationMinutes: Number(data.durationMinutes || 90) });
+    const res = await registerLocalWatchJobInApp({ watchType: (data.watchType || "SEAT_VACANCY") as Parameters<typeof registerLocalWatchJobInApp>[0]["watchType"], roomId: Number(data.roomId), roomName: data.targetName, seatNo: data.seatNo, targetHour: data.targetHour, hopeDate: data.hopeDate, durationMinutes: Number(data.durationMinutes || 90) });
     setMessage(res.success ? "자리가 나면 바로 알려드릴게요." : (res.errorMessage || "빈자리 알림을 켜지 못했어요."));
   };
   return <LibraryCardBox><CardHeader><Bell size={17} color="var(--interactive-primary)" /><CardTitle>빈자리 알림</CardTitle></CardHeader><p>{message || `${data?.targetName || "대상"} 빈자리를 횃불이가 찾아드려요.`}</p><StudyBookButton type="button" onClick={register}>{data?.roomId ? "자리 나면 알림 받기" : "대상 선택하기"}</StudyBookButton></LibraryCardBox>;
@@ -3320,11 +3668,16 @@ const MiniMinuteBar = styled.div<{ $type: "avail" | "occ" | "past" }>`
  * LMS 과제 및 마감 일정 인터랙티브 카드
  */
 const LmsAssignmentsCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
-}> = ({ data }) => {
-  const events: any[] = Array.isArray(data?.events) ? data.events : (Array.isArray(data) ? data : []);
-  const courses: any[] = Array.isArray(data?.courses) ? data.courses : [];
+}> = ({ data: rawData }) => {
+  const data = rawData as LmsAssignmentsData | LmsEventItem[] | undefined;
+  const events: LmsEventItem[] = Array.isArray(data)
+    ? data
+    : Array.isArray(data?.events)
+      ? data.events
+      : [];
+  const courses: LmsCourseItem[] = !Array.isArray(data) && Array.isArray(data?.courses) ? data.courses : [];
 
   return (
     <LibraryCardBox>
@@ -3340,7 +3693,7 @@ const LmsAssignmentsCard: React.FC<{
         <EmptyMessage>마감 예정인 과제나 일정이 없어요.</EmptyMessage>
       ) : events.length > 0 ? (
         <LmsItemList>
-          {events.slice(0, 5).map((ev: any, idx: number) => {
+          {events.slice(0, 5).map((ev: LmsEventItem, idx: number) => {
             const meta = ev.timesort ? getLmsDeadlineMeta(ev.timesort) : null;
 
             return (
@@ -3358,7 +3711,7 @@ const LmsAssignmentsCard: React.FC<{
         </LmsItemList>
       ) : (
         <LmsItemList>
-          {courses.slice(0, 5).map((c: any, idx: number) => (
+          {courses.slice(0, 5).map((c: LmsCourseItem, idx: number) => (
             <LmsItem key={c.id ?? idx}>
               <LmsItemMain>
                 <LmsItemTitle>{c.fullname}</LmsItemTitle>
@@ -3376,7 +3729,7 @@ const LmsAssignmentsCard: React.FC<{
  * LMS 계정 연동 안내 카드
  */
 const LmsAuthRequiredCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
 }> = () => {
   return (
@@ -3467,10 +3820,11 @@ const LmsItemDue = styled.span<{ $urgent?: boolean }>`
  * 스마트 감시 등록 결과 카드
  */
 const CampusWatchResultCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
+  const data = rawData as CampusWatchResultData | undefined;
   const targetName = data?.targetName || "힐링존";
   const remainingMinutes = data?.remainingMinutes || data?.job?.remainingMinutes || 90;
 
@@ -3508,12 +3862,13 @@ const CampusWatchResultCard: React.FC<{
  * 스마트 감시 목록 카드
  */
 const CampusWatchListCard: React.FC<{
-  data?: any;
+  data?: unknown;
   onNavigate?: () => void;
-}> = ({ data, onNavigate }) => {
+}> = ({ data: rawData, onNavigate }) => {
   const navigate = useNavigate();
-  const jobs: any[] = Array.isArray(data?.jobs) ? data.jobs : [];
-  const activeJobs = jobs.filter((j: any) => j.status === "ACTIVE");
+  const data = rawData as CampusWatchListData | undefined;
+  const jobs: CampusWatchJobItem[] = Array.isArray(data?.jobs) ? data.jobs : [];
+  const activeJobs = jobs.filter((j: CampusWatchJobItem) => j.status === "ACTIVE");
 
   return (
     <WatchCardBox>
@@ -3526,7 +3881,7 @@ const CampusWatchListCard: React.FC<{
         <WatchEmptyText>지금 찾고 있는 빈자리가 없어요.</WatchEmptyText>
       ) : (
         <WatchMiniList>
-          {activeJobs.slice(0, 4).map((job: any) => (
+          {activeJobs.slice(0, 4).map((job: CampusWatchJobItem) => (
             <WatchMiniItem key={job.id}>
               <div>
                 <WatchMiniName>{job.targetName}</WatchMiniName>

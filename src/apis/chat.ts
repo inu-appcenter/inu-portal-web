@@ -1,4 +1,5 @@
 import type { ChatNotificationMode } from "@/utils/chatNotificationMode";
+import { getApiErrorStatus } from "@/utils/apiError";
 import tokenInstance from "./tokenInstance";
 import {
   CreateChatRoomResponse,
@@ -134,8 +135,8 @@ export const getPublicOpenChatRooms = async (
       ApiResponse<PageResponse<OpenChatRoomResponseDto>>
     >("/api/chat-rooms/open", { params: { page, size } });
     return response.data;
-  } catch (error: any) {
-    const status = error?.response?.status;
+  } catch (error: unknown) {
+    const status = getApiErrorStatus(error);
     if (status === 401 || status === 403) {
       return {
         result: [],
@@ -202,7 +203,7 @@ export const sendImageMessage = async (
   content: string,
   isAnonymous: boolean,
   imageFiles: File[],
-  onProgress?: (progressEvent: any) => void,
+  onProgress?: (progressEvent: { loaded: number; total?: number }) => void,
   replyToMessageId?: string | null,
 ): Promise<ChatMessage> => {
   const formData = new FormData();

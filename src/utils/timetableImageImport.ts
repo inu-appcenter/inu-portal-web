@@ -40,7 +40,7 @@ export function extractBracketedSubjectNumbers(text: string): string[] {
       .replace(/[Bb]/g, "8")
       .replace(/[^0-9]/g, "");
 
-  const bracketed = [...text.matchAll(/[\[【]([^\]】]{6,20})[\]】]/g)]
+  const bracketed = [...text.matchAll(/[[【]([^\]】]{6,20})[\]】]/g)]
     .map((match) => normalizeDigits(match[1]))
     .filter((value) => value.length === 10);
   // OCR이 대괄호만 누락한 경우에도 독립된 10자리 숫자는 복구한다.
@@ -404,8 +404,8 @@ const commonPrefixLength = (left: string, right: string) => {
 /** OCR이 과목명의 맨 앞/뒤 글자를 기호/숫자로 읽거나 일부만 읽은 경우까지 후보 기반으로 허용한다. */
 const titleMatches = (detected: string, official: string, threshold: number) => {
   const cleanDetected = detected
-    .replace(/^[0-9\s\[\]\(\)\-_|\\/.,]+/, "")
-    .replace(/[0-9\s\[\]\(\)\-_|\\/.,]+$/, "");
+    .replace(/^[0-9\s[\]()\-_|\\/.,]+/, "")
+    .replace(/[0-9\s[\]()\-_|\\/.,]+$/, "");
   const detectedNormalized = normalize(cleanDetected || detected);
   const officialNormalized = normalize(official);
   if (!detectedNormalized || !officialNormalized) return false;

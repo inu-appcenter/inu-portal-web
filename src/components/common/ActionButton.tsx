@@ -6,7 +6,7 @@ import Ripple from "./Ripple";
 
 interface ActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   disabled?: boolean;
-  as?: any;
+  as?: React.ElementType;
   href?: string;
   target?: string;
   rel?: string;

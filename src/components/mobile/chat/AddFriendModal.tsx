@@ -1,5 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled, { keyframes } from "styled-components";
 import Icon from "@/components/common/Icon";
 import { useState } from "react";
@@ -47,8 +48,8 @@ export default function AddFriendModal({
     onSuccess: (res) => {
       setSearchResult(res.data);
     },
-    onError: (error: any) => {
-      void showAlert(error.response?.data?.msg || "유저를 찾을 수 없어요.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "유저를 찾을 수 없어요."));
     },
     onSettled: () => {
       setIsSearching(false);
@@ -65,8 +66,8 @@ export default function AddFriendModal({
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      void showAlert(error.response?.data?.msg || "친구 요청에 실패했어요.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "친구 요청에 실패했어요."));
     },
   });
 

@@ -167,7 +167,7 @@ export const useTimeTableDetail = (
     () =>
       timetables.find(
         (t) =>
-          (t.isRepresentative || (t as any).isPrimary) &&
+          (t.isRepresentative || Boolean((t as unknown as { isPrimary?: boolean }).isPrimary)) &&
           currentOpenSemester &&
           t.semesterId === currentOpenSemester.id,
       ),

@@ -315,6 +315,7 @@ export function parseAcademicBasicInfo(responseBody: string): AcademicBasicInfo 
   }
 
   if (!responseBody || !responseBody.includes("ErrorCode:int=0")) {
+    // eslint-disable-next-line no-control-regex
     const preview = responseBody ? responseBody.substring(0, 200).replace(/[\r\n\x1e\x1f]/g, " ") : "EMPTY_RESPONSE";
     throw new Error(`인천대 학사 시스템(ERP) 응답 오류 또는 세션 만료 (${preview})`);
   }
@@ -402,21 +403,21 @@ export function parseAcademicBasicInfo(responseBody: string): AcademicBasicInfo 
     ...baseResult,
     ...enriched,
     enrollmentStatus:
-      enriched.enrollmentStatus && enriched.enrollmentStatus !== "확인 불가"
+      typeof enriched.enrollmentStatus === "string" && enriched.enrollmentStatus !== "확인 불가"
         ? enriched.enrollmentStatus
         : baseResult.enrollmentStatus,
     departmentName:
-      enriched.departmentName && enriched.departmentName !== "확인 불가"
+      typeof enriched.departmentName === "string" && enriched.departmentName !== "확인 불가"
         ? enriched.departmentName
         : baseResult.departmentName,
     collegeName:
-      enriched.collegeName && enriched.collegeName !== "확인 불가"
+      typeof enriched.collegeName === "string" && enriched.collegeName !== "확인 불가"
         ? enriched.collegeName
         : baseResult.collegeName,
   };
 }
 
-function enrichAcademicRow(row: Record<string, string>, codes: string, departments: Record<string, string>): Record<string, any> {
+function enrichAcademicRow(row: Record<string, string>, codes: string, departments: Record<string, string>): Record<string, unknown> {
   const displayFields: Record<string, string> = {};
   const fields: Record<string, string> = {};
   const mappings = [
@@ -567,6 +568,7 @@ export function parseTimetableList(responseBody: string): TimetableCourseItem[] 
   }
 
   if (!ssv || !ssv.includes("ErrorCode:int=0")) {
+    // eslint-disable-next-line no-control-regex
     const preview = ssv ? ssv.substring(0, 200).replace(/[\r\n\x1e\x1f]/g, " ") : "EMPTY_RESPONSE";
     throw new Error(`인천대 학사 시스템(ERP) 시간표 응답 오류 또는 세션 만료 (${preview})`);
   }
@@ -574,7 +576,7 @@ export function parseTimetableList(responseBody: string): TimetableCourseItem[] 
   let rows: Record<string, string>[] = [];
   try {
     rows = parseRows(ssv, "DS_LIST");
-  } catch (err: any) {
+  } catch {
     // Empty timetable or dataset missing
     return [];
   }
@@ -842,7 +844,9 @@ export function parseTlsnTimetableList(responseBody: string): TimetableCourseIte
       const envelope = JSON.parse(responseBody);
       if (envelope.timetableSsv) ssv = envelope.timetableSsv;
       else if (envelope.ssv) ssv = envelope.ssv;
-    } catch {}
+    } catch {
+      // 무시: 보조 데이터셋 파싱 실패
+    }
   }
 
   if (!ssv || !ssv.includes("ErrorCode:int=0")) {
@@ -853,7 +857,7 @@ export function parseTlsnTimetableList(responseBody: string): TimetableCourseIte
   try {
     // 개인학적조회 수강탭 데이터셋은 DS_COUR760V2
     rows = parseRows(ssv, "DS_COUR760V2");
-  } catch (err: any) {
+  } catch {
     // Fallback: 기존 DS_LIST
     try {
       rows = parseRows(ssv, "DS_LIST");
@@ -887,11 +891,14 @@ export function parseTlsnTimetableList(responseBody: string): TimetableCourseIte
 /**
  * 종합 학적·성적·장학·시간표 데이터 파싱
  */
-export function parseFullAcademicReport(payload: any): FullAcademicReport {
-  let envelope: any = payload;
+export function parseFullAcademicReport(payload: unknown): FullAcademicReport {
+  let envelope: Record<string, string> =
+    typeof payload === "object" && payload !== null
+      ? (payload as Record<string, string>)
+      : {};
   if (typeof payload === "string") {
     try {
-      envelope = JSON.parse(payload);
+      envelope = JSON.parse(payload) as Record<string, string>;
     } catch {
       envelope = { ssv: payload };
     }
@@ -949,6 +956,7 @@ export function parseFullAcademicReport(payload: any): FullAcademicReport {
         const tm = r["tmGbn"] || "";
         const cptn = (r["cptnGbn"] || "").trim();
         const grade = (r["mrksGrdGbn"] || "").trim();
+        // eslint-disable-next-line no-control-regex
         const score = (r["mrks"] || "").trim().replace(/\x03/g, "");
         return {
           year: yy,
@@ -981,7 +989,7 @@ export function parseFullAcademicReport(payload: any): FullAcademicReport {
   }
 
   // 4. 이수구분별 취득학점 (DS_SCOR300V2 & DS_TMCNT)
-  let creditSummary: CreditSummary = {
+  const creditSummary: CreditSummary = {
     totalCredits: "0",
     standardTotalCredits: "0",
     majorCredits: "0",
@@ -1272,10 +1280,10 @@ export interface DormitoryStudentInfo {
  * 데이터가 없을 때는 임의의 가짜 값(구라핑)을 채우지 않고 null 또는 빈 배열을 반환합니다.
  */
 export function parseDormitoryStudentInfo(
-  payload: string | Record<string, any>
+  payload: unknown
 ): DormitoryStudentInfo {
   let combinedSsv = "";
-  let resolvedObj: Record<string, any> | null = null;
+  let resolvedObj: (Partial<DormitoryStudentInfo> & { rawFields?: Record<string, string>; departmentName?: string; [key: string]: unknown }) | null = null;
   if (typeof payload === "string") {
     const trimmed = payload.trim();
     if (trimmed.startsWith("{")) {
@@ -1288,7 +1296,7 @@ export function parseDormitoryStudentInfo(
       combinedSsv = payload;
     }
   } else if (payload && typeof payload === "object") {
-    resolvedObj = payload;
+    resolvedObj = payload as Record<string, unknown>;
   }
 
   if (resolvedObj) {

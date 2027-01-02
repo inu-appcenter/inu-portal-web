@@ -68,7 +68,7 @@ function hexToBuffer(hex: string): Uint8Array {
   return bytes;
 }
 
-const memoryCache = new Map<string, any>();
+const memoryCache = new Map<string, unknown>();
 
 /**
  * Web Crypto API (AES-GCM-256) 기반 클라이언트 암호화 저장소 래퍼.
@@ -79,7 +79,7 @@ export const secureStorage = {
   /**
    * 동기적 조회가 필요한 코드(브릿지 초기화, 렌더 직전 학번 확인 등)를 위한 메모리 캐시 기반 동기 조회
    */
-  getItemSync<T = any>(key: string): T | null {
+  getItemSync<T = unknown>(key: string): T | null {
     if (memoryCache.has(key)) {
       return memoryCache.get(key) as T;
     }
@@ -98,7 +98,7 @@ export const secureStorage = {
     return null;
   },
 
-  async setItem(key: string, value: any): Promise<void> {
+  async setItem(key: string, value: unknown): Promise<void> {
     memoryCache.set(key, value);
     try {
       const subtle = getCryptoSubtle();
@@ -132,7 +132,7 @@ export const secureStorage = {
     }
   },
 
-  async getItem<T = any>(key: string): Promise<T | null> {
+  async getItem<T = unknown>(key: string): Promise<T | null> {
     try {
       const stored = safeLocalStorage.getItem(key);
       if (!stored) {

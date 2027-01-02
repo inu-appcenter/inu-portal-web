@@ -65,7 +65,7 @@ export const LmsAccountModal: React.FC<Props> = ({
         });
         setErrorMessage(res.errorMessage || "이러닝(LMS) 로그인에 실패했습니다.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       mixpanelTrack.lmsBridgeFailed("계정 연동 예외", {
         bridgeAction: "saveLmsAccount",
         stage: "알_수_없음",
@@ -73,7 +73,7 @@ export const LmsAccountModal: React.FC<Props> = ({
         durationMs: Date.now() - startedAt,
         isBridgeAvailable: true,
       });
-      setErrorMessage(err?.message || "오류가 발생했습니다.");
+      setErrorMessage(err instanceof Error ? err.message : "오류가 발생했습니다.");
     } finally {
       setLoading(false);
     }

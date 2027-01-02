@@ -15,12 +15,14 @@
     "build": "tsc && vite build",
     "build:tokens": "node scripts/build-tokens.mjs",
     "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
+    "lint:changed": "node scripts/lint-changed.mjs",
     "assets:audit": "node scripts/assets-audit.mjs",
     "verify:safe-area": "node scripts/verify-safe-area.mjs",
     "verify:routes": "node scripts/check-notification-routes.mjs",
     "verify:navigation": "node scripts/verify-webview-navigation.mjs",
     "verify:mixpanel": "node scripts/audit-mixpanel.mjs",
     "test": "npx vitest run",
+    "test:live": "node -e \"process.env.RUN_LIVE_TESTS='1'; require('child_process').execSync('npx vitest run src/apis/__tests__/busArrivalIntegration.test.ts', { stdio: 'inherit' })\"",
     "preview": "vite preview"
   },
   "dependencies": {

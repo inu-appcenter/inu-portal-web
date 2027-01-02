@@ -1,0 +1,33 @@
+name: Lint Changed Files
+
+on:
+  pull_request:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  lint-changed:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.23.4
+          cache: npm
+
+      - name: Install dependencies
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm ci --ignore-scripts
+
+      - name: Run ESLint on changed files
+        run: node scripts/lint-changed.mjs --base origin/${{ github.base_ref }}

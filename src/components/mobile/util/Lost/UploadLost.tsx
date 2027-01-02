@@ -13,7 +13,7 @@ export default function UploadLost({
   onClose,
 }: {
   onUploaded: () => void;
-  initialData?: any;
+  initialData?: { id: number; name?: string; content?: string };
   isOpen: boolean;
   onClose: () => void;
 }) {
@@ -25,7 +25,7 @@ export default function UploadLost({
   useEffect(() => {
     // 초기 데이터를 변경 시 필드 업데이트
     if (initialData) {
-      setContent(initialData.content);
+      setContent(initialData.content ?? "");
     }
   }, [initialData]);
 

@@ -31,23 +31,29 @@ export function resolveCurrentStudentId(): string {
     if (userStoreState?.userInfo?.studentId) {
       return String(userStoreState.userInfo.studentId).trim();
     }
-  } catch {}
+  } catch {
+    // 무시: 브릿지 환경 초기화/스토리지 접근 실패 시 폴백 사용
+  }
   try {
-    const portalSaved = secureStorage.getItemSync<any>("portal_student_info") || localStorage.getItem("portal_student_info");
+    const portalSaved = secureStorage.getItemSync<Record<string, unknown>>("portal_student_info") || localStorage.getItem("portal_student_info");
     if (portalSaved) {
       const parsed = typeof portalSaved === "string" ? JSON.parse(portalSaved) : portalSaved;
       const sid = parsed.studentId || parsed.stuno || "";
       if (sid) return String(sid).trim();
     }
-  } catch {}
+  } catch {
+    // 무시: 브릿지 환경 초기화/스토리지 접근 실패 시 폴백 사용
+  }
   try {
-    const dormSaved = secureStorage.getItemSync<any>("portal_dormitory_student_info") || localStorage.getItem("portal_dormitory_student_info");
+    const dormSaved = secureStorage.getItemSync<Record<string, unknown>>("portal_dormitory_student_info") || localStorage.getItem("portal_dormitory_student_info");
     if (dormSaved) {
       const parsed = typeof dormSaved === "string" ? JSON.parse(dormSaved) : dormSaved;
       const sid = parsed.studentId || parsed.profile?.studentId || "";
       if (sid) return String(sid).trim();
     }
-  } catch {}
+  } catch {
+    // 무시: 브릿지 환경 초기화/스토리지 접근 실패 시 폴백 사용
+  }
   return "";
 }
 
@@ -71,7 +77,7 @@ export interface AcademicInfoData {
  * UI 표시 및 안전한 캐싱을 위한 정제 학적 정보 생성.
  * rawFields 등 저수준 프로토콜 파편 및 불필요한 민감 필드를 배제합니다.
  */
-export function toSanitizedAcademicDisplay(data: any) {
+export function toSanitizedAcademicDisplay(data: Record<string, unknown> & { rawFields?: Record<string, string> } | null | undefined) {
   if (!data) return undefined;
   const raw = data.rawFields || {};
   return {
@@ -87,7 +93,21 @@ export function toSanitizedAcademicDisplay(data: any) {
   };
 }
 
-export interface AgentActionResult<T = any> {
+export interface BridgeDataRecord {
+  list?: unknown[];
+  code?: string;
+  message?: string;
+  id?: number;
+  rawSsv?: string;
+  timetableSsv?: string;
+  ssv?: string;
+  seat?: unknown;
+  seatCharge?: unknown;
+  data?: { id?: number; list?: unknown[]; [key: string]: unknown };
+  [key: string]: unknown;
+}
+
+export interface AgentActionResult<T = BridgeDataRecord> {
   success: boolean;
   data?: T;
   errorCode?: string;
@@ -143,7 +163,7 @@ const PORTAL_SCRAPE_ACTIONS = new Set([
  * 모바일 네이티브 브릿지로 액션 요청을 전송하고 응답을 기다리는 헬퍼.
  * 계정 등록 시에는 동의 시트를 띄우고, 조회/실행 시에는 동의가 없으면 차단한다.
  */
-async function sendBridgeAction<T = any>(type: string, payload?: any, timeoutMs = 15000): Promise<AgentActionResult<T>> {
+async function sendBridgeAction<T = BridgeDataRecord>(type: string, payload?: unknown, timeoutMs = 15000): Promise<AgentActionResult<T>> {
   if (isLocalActionRunnerAvailable()) {
     if (PORTAL_REGISTER_ACTIONS.has(type)) {
       const agreed = await requestPortalSyncConsent(type);
@@ -265,7 +285,7 @@ export async function fetchAcademicInfoFromApp(forceRefresh = false): Promise<Ag
     try {
       // The native SSO flow can include portal login and an ERP redirect. Its own
       // scraper budget is 35 seconds, so this must remain longer than that budget.
-      const bridgeRes = await sendBridgeAction<any>('fetchAcademicInfo', null, 45000);
+      const bridgeRes = await sendBridgeAction<BridgeDataRecord>('fetchAcademicInfo', null, 45000);
       if (!bridgeRes.success) {
         return {
           success: false,
@@ -286,20 +306,20 @@ export async function fetchAcademicInfoFromApp(forceRefresh = false): Promise<Ag
           // 이미 파싱된 객체인 경우 (하위 호환)
           return {
             success: true,
-            data: rawPayload as AcademicInfoData,
+            data: rawPayload as unknown as AcademicInfoData,
           };
         } else {
           throw new Error('ERP 원본 학적 응답 데이터가 비어있습니다.');
         }
-      } catch (err: any) {
-        const rawLen = typeof (bridgeRes.data?.rawSsv ?? bridgeRes.data) === 'string'
-          ? (bridgeRes.data?.rawSsv ?? bridgeRes.data).length
-          : 0;
+      } catch (err: unknown) {
+        const rawCandidate = bridgeRes.data?.rawSsv ?? bridgeRes.data;
+        const rawLen = typeof rawCandidate === 'string' ? rawCandidate.length : 0;
+        const errMessage = err instanceof Error ? err.message : '학적 데이터 파싱 오류';
         mixpanelTrack.portalScrapingFailed('학적 SSV 파싱 실패', {
           bridgeAction: 'fetchAcademicInfo',
           stage: '응답_파싱',
           errorCode: 'ERP_ERROR',
-          errorMessage: err?.message || '학적 데이터 파싱 오류',
+          errorMessage: errMessage,
           isBridgeAvailable: isLocalActionRunnerAvailable(),
           hasPortalConsent: hasPortalSyncConsent(),
           extra: { 파서_이름: 'parseAcademicBasicInfo', 원본_길이: rawLen },
@@ -307,7 +327,7 @@ export async function fetchAcademicInfoFromApp(forceRefresh = false): Promise<Ag
         return {
           success: false,
           errorCode: 'ERP_ERROR',
-          errorMessage: err?.message || '학적 데이터 파싱 오류',
+          errorMessage: errMessage,
         };
       }
     } finally {
@@ -350,7 +370,7 @@ export async function fetchStudentTimetableFromApp(params?: {
     },
   };
 
-  const res = await sendBridgeAction<any>('executeAgentAction', { instruction }, 45000);
+  const res = await sendBridgeAction<BridgeDataRecord>('executeAgentAction', { instruction }, 45000);
   if (!res.success) {
     return {
       success: false,
@@ -360,16 +380,17 @@ export async function fetchStudentTimetableFromApp(params?: {
   }
 
   try {
-    let rawPayload = res.data;
+    let rawPayload: unknown = res.data;
     if (typeof rawPayload === 'object' && rawPayload !== null) {
-      if (typeof rawPayload.timetableSsv === 'string') {
-        rawPayload = rawPayload.timetableSsv;
-      } else if (typeof rawPayload.ssv === 'string') {
-        rawPayload = rawPayload.ssv;
-      } else if (typeof rawPayload.rawSsv === 'string') {
-        rawPayload = rawPayload.rawSsv;
-      } else if (typeof rawPayload.data === 'string') {
-        rawPayload = rawPayload.data;
+      const obj = rawPayload as BridgeDataRecord;
+      if (typeof obj.timetableSsv === 'string') {
+        rawPayload = obj.timetableSsv;
+      } else if (typeof obj.ssv === 'string') {
+        rawPayload = obj.ssv;
+      } else if (typeof obj.rawSsv === 'string') {
+        rawPayload = obj.rawSsv;
+      } else if (typeof obj.data === 'string') {
+        rawPayload = obj.data;
       }
     }
 
@@ -386,16 +407,16 @@ export async function fetchStudentTimetableFromApp(params?: {
     } else if (Array.isArray(rawPayload)) {
       return {
         success: true,
-        data: rawPayload,
+        data: rawPayload as TimetableCourseItem[],
       };
     } else {
       throw new Error('포털 시간표 원본 응답 데이터가 비어있습니다.');
     }
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
       errorCode: 'ERP_ERROR',
-      errorMessage: err?.message || '포털 시간표 파싱 오류',
+      errorMessage: err instanceof Error ? err.message : '포털 시간표 파싱 오류',
     };
   }
 }
@@ -531,7 +552,7 @@ export async function fetchDormitoryStudentInfoFromApp(params?: {
     },
   };
 
-  const res = await sendBridgeAction<any>("executeAgentAction", { instruction }, 50000);
+  const res = await sendBridgeAction<BridgeDataRecord>("executeAgentAction", { instruction }, 50000);
   if (!res.success) {
     return {
       success: false,
@@ -547,11 +568,11 @@ export async function fetchDormitoryStudentInfoFromApp(params?: {
       success: true,
       data: parsed,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
       errorCode: "PARSE_ERROR",
-      errorMessage: err?.message || "생활원 사생정보 데이터 파싱 실패",
+      errorMessage: err instanceof Error ? err.message : "생활원 사생정보 데이터 파싱 실패",
     };
   }
 }
@@ -629,7 +650,7 @@ export async function fetchDormitoryTabSpecificFromApp(
     },
   };
 
-  const res = await sendBridgeAction<any>("executeAgentAction", { instruction }, 45000);
+  const res = await sendBridgeAction<BridgeDataRecord>("executeAgentAction", { instruction }, 45000);
   if (!res.success) {
     return {
       success: false,
@@ -645,11 +666,11 @@ export async function fetchDormitoryTabSpecificFromApp(
       success: true,
       data: parsed,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
       errorCode: "PARSE_ERROR",
-      errorMessage: err?.message || "단일 탭 데이터 파싱 실패",
+      errorMessage: err instanceof Error ? err.message : "단일 탭 데이터 파싱 실패",
     };
   }
 }
@@ -686,7 +707,7 @@ export async function fetchFullAcademicReportFromApp(params?: {
     },
   };
 
-  const res = await sendBridgeAction<any>('executeAgentAction', { instruction }, 50000);
+  const res = await sendBridgeAction<BridgeDataRecord>('executeAgentAction', { instruction }, 50000);
   if (!res.success) {
     return {
       success: false,
@@ -701,11 +722,11 @@ export async function fetchFullAcademicReportFromApp(params?: {
       success: true,
       data: parsed,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return {
       success: false,
       errorCode: 'PARSE_ERROR',
-      errorMessage: err?.message || '포털 학업 종합 데이터 파싱 오류',
+      errorMessage: err instanceof Error ? err.message : '포털 학업 종합 데이터 파싱 오류',
     };
   }
 }
@@ -714,8 +735,8 @@ export async function fetchFullAcademicReportFromApp(params?: {
 /**
  * 도서관 계정 연동 상태 확인
  */
-export async function checkLibraryAccountLinked(): Promise<{ linked: boolean; user?: any }> {
-  const res = await sendBridgeAction<{ linked: boolean; user?: any }>('checkLibraryAccount');
+export async function checkLibraryAccountLinked(): Promise<{ linked: boolean; user?: Record<string, unknown> }> {
+  const res = await sendBridgeAction<{ linked: boolean; user?: Record<string, unknown> }>('checkLibraryAccount');
   return {
     linked: Boolean(res.success && res.data?.linked),
     user: res.data?.user,
@@ -725,22 +746,22 @@ export async function checkLibraryAccountLinked(): Promise<{ linked: boolean; us
 /**
  * 도서관 계정 정보 기기 보안 저장소에 등록
  */
-export async function saveLibraryAccount(loginId: string, password: string): Promise<AgentActionResult<any>> {
+export async function saveLibraryAccount(loginId: string, password: string): Promise<AgentActionResult<unknown>> {
   return sendBridgeAction('saveLibraryAccount', { loginId, password });
 }
 
 /**
  * AI 에이전트 범용 액션 실행 브릿지 호출 (모바일 기기에서 학교 시스템 직접 실행)
  */
-export async function executeAgentActionBridge(instruction: any): Promise<AgentActionResult<any>> {
+export async function executeAgentActionBridge(instruction: unknown): Promise<AgentActionResult<BridgeDataRecord>> {
   return sendBridgeAction('executeAgentAction', { instruction }, 45000);
 }
 
 /**
  * 이러닝(LMS) 계정 연동 상태 확인
  */
-export async function checkLmsAccountLinked(): Promise<{ linked: boolean; user?: any }> {
-  const res = await sendBridgeAction<{ linked: boolean; user?: any }>('checkLmsAccount');
+export async function checkLmsAccountLinked(): Promise<{ linked: boolean; user?: Record<string, unknown> }> {
+  const res = await sendBridgeAction<{ linked: boolean; user?: Record<string, unknown> }>('checkLmsAccount');
   return {
     linked: Boolean(res.success && res.data?.linked),
     user: res.data?.user,
@@ -750,7 +771,7 @@ export async function checkLmsAccountLinked(): Promise<{ linked: boolean; user?:
 /**
  * LMS 계정 정보 기기 보안 저장소에 등록
  */
-export async function saveLmsAccount(username: string, password: string): Promise<AgentActionResult<any>> {
+export async function saveLmsAccount(username: string, password: string): Promise<AgentActionResult<unknown>> {
   return sendBridgeAction('saveLmsAccount', { username, password });
 }
 
@@ -979,11 +1000,11 @@ export async function openOsNotificationSettingsInApp(): Promise<AgentActionResu
 /**
  * AI 에이전트 질문 전송 시 앱 환경 여부와 포털 연동 상태를 수집한다.
  */
-export async function resolveClientContext(): Promise<Record<string, any>> {
+export async function resolveClientContext(): Promise<Record<string, unknown>> {
   const isApp = isMobileAppEnvironment();
   const hasExtension = isExtensionAgentEnvironment();
   const hasActionRunner = isLocalActionRunnerAvailable();
-  const context: Record<string, any> = {
+  const context: Record<string, unknown> = {
     isApp,
     hasExtension,
     hasActionRunner,

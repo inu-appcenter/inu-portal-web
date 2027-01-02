@@ -218,7 +218,9 @@ export const GenerativeCardRenderer: React.FC<GenerativeCardRendererProps> = ({
 
         // 2. inuai 학칙 및 공지 출처 카드 (Perplexity 스타일)
         if (type.includes("INU_AI_CITATION") || type.includes("CITATION")) {
-          const citations = component.data?.citations || [];
+          const citations = Array.isArray(component.data?.citations)
+            ? component.data.citations
+            : [];
           return (
             <CardBase key={idx}>
               <CardHeader>
@@ -237,7 +239,7 @@ export const GenerativeCardRenderer: React.FC<GenerativeCardRendererProps> = ({
               </div>
               {citations.length > 0 ? (
                 <CitationList>
-                  {citations.map((c: any, cIdx: number) => (
+                  {citations.map((c: { title?: string; url?: string; snippet?: string; [key: string]: unknown }, cIdx: number) => (
                     <CitationItem
                       key={cIdx}
                       href={c.url}

@@ -67,13 +67,15 @@ const Festival2026DetailPage = () => {
           script.id = scriptId;
           document.body.appendChild(script);
           script.onload = () => {
-            if ((window as any).instgrm && (window as any).instgrm.Embeds) {
-              (window as any).instgrm.Embeds.process();
+            const instgrm = (window as unknown as { instgrm?: { Embeds?: { process?: () => void } } }).instgrm;
+            if (instgrm?.Embeds?.process) {
+              instgrm.Embeds.process();
             }
           };
         } else {
-          if ((window as any).instgrm && (window as any).instgrm.Embeds) {
-            (window as any).instgrm.Embeds.process();
+          const instgrm = (window as unknown as { instgrm?: { Embeds?: { process?: () => void } } }).instgrm;
+          if (instgrm?.Embeds?.process) {
+            instgrm.Embeds.process();
           }
         }
       };

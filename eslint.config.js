@@ -41,6 +41,12 @@ export default [
     rules: {
       // 기존 plugin:react-hooks/recommended 대응
       ...reactHooks.configs.flat.recommended.rules,
+      // React 18 고정(React Compiler 미사용) 프로젝트이므로 Compiler 전용 룰은 비활성화한다.
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/immutability': 'off',
+      'react-hooks/purity': 'off',
       // 기존 rules.react-refresh/only-export-components 대응 (그대로 유지)
       'react-refresh/only-export-components': [
         'warn',
