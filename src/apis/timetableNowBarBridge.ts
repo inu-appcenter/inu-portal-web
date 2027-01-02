@@ -1,4 +1,5 @@
 import type { TimeTableDetailItem } from "@/types/timetables";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 export interface TimetableNowBarSettings {
   enabled: boolean;
@@ -46,6 +47,7 @@ function sendTimetableBridgeAction<T = any>(
 
     const expectedResultType = `${type}Result`;
     const requestId = `req_${type}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    const startedAt = Date.now();
     let timer: any;
 
     const handler = (event: Event) => {
@@ -60,6 +62,22 @@ function sendTimetableBridgeAction<T = any>(
 
       clearTimeout(timer);
       window.removeEventListener("intipTimetableResult", handler);
+      if (!detail.success) {
+        mixpanelTrack.nowBarBridgeFailed(`나우바 브릿지 실패 (${type})`, {
+          bridgeAction: type,
+          stage: classifyBridgeFailureStage(detail.errorCode, detail.errorMessage),
+          errorCode: detail.errorCode,
+          errorMessage: detail.errorMessage,
+          durationMs: Date.now() - startedAt,
+          timeoutMs,
+          isBridgeAvailable: true,
+        });
+      } else {
+        mixpanelTrack.nowBarEvent("나우바 브릿지 성공", {
+          브릿지_액션: type,
+          소요_시간_ms: Date.now() - startedAt,
+        });
+      }
       resolve({
         success: detail.success,
         data: detail.data,
@@ -71,6 +89,16 @@ function sendTimetableBridgeAction<T = any>(
 
     timer = setTimeout(() => {
       window.removeEventListener("intipTimetableResult", handler);
+      mixpanelTrack.nowBarBridgeFailed(`나우바 브릿지 타임아웃 (${type})`, {
+        bridgeAction: type,
+        stage: "타임아웃",
+        errorCode: "REQUEST_TIMEOUT",
+        errorMessage: "요청 시간이 초과되었습니다.",
+        durationMs: Date.now() - startedAt,
+        isTimeout: true,
+        timeoutMs,
+        isBridgeAvailable: true,
+      });
       resolve({
         success: false,
         errorMessage: "요청 시간이 초과되었습니다.",

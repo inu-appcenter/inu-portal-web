@@ -1,4 +1,5 @@
 import { executeAgentActionBridge, isMobileAppEnvironment } from './mobileAgentBridge';
+import { classifyBridgeFailureStage, mixpanelTrack } from '@/utils/mixpanel';
 
 export interface LibrarySeatRoom {
   id: number;
@@ -167,6 +168,7 @@ export async function getRoomSeats(roomId: number, hopeDate?: string): Promise<{
   const params: Record<string, any> = {};
   if (hopeDate) params.hopeDate = hopeDate;
 
+  const startedAt = Date.now();
   const res = await executeAgentActionBridge({
     actionId: `act_room_seats_${roomId}_${Date.now()}`,
     authDomain: 'LIBRARY',
@@ -178,6 +180,15 @@ export async function getRoomSeats(roomId: number, hopeDate?: string): Promise<{
   });
 
   if (!res.success) {
+    mixpanelTrack.libraryBridgeFailed('좌석 목록 조회 실패', {
+      bridgeAction: 'library_room_seats',
+      stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+      errorCode: res.errorCode,
+      errorMessage: res.errorMessage,
+      durationMs: Date.now() - startedAt,
+      isBridgeAvailable: true,
+      extra: { 열람실_id: roomId, 희망_날짜_지정_여부: Boolean(hopeDate) },
+    });
     return {
       success: false,
       seats: [],
@@ -229,6 +240,7 @@ export async function reserveSeat(
   if (beginTime) body.beginTime = beginTime;
   if (endTime) body.endTime = endTime;
 
+  const startedAt = Date.now();
   const res = await executeAgentActionBridge({
     actionId: `act_reserve_seat_${seatId}_${Date.now()}`,
     authDomain: 'LIBRARY',
@@ -240,8 +252,22 @@ export async function reserveSeat(
   });
 
   if (res.success) {
+    mixpanelTrack.libraryEvent('좌석 배정 성공', {
+      좌석_id: seatId,
+      시간_지정_여부: Boolean(beginTime || endTime),
+      소요_시간_ms: Date.now() - startedAt,
+    });
     return { success: true };
   }
+  mixpanelTrack.libraryBridgeFailed('좌석 배정 실패', {
+    bridgeAction: 'library_reserve_seat',
+    stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+    errorCode: res.errorCode,
+    errorMessage: res.errorMessage,
+    durationMs: Date.now() - startedAt,
+    isBridgeAvailable: true,
+    extra: { 좌석_id: seatId },
+  });
   return { success: false, message: res.errorMessage || '좌석 배정에 실패했습니다.', errorCode: res.errorCode };
 }
 
@@ -266,6 +292,7 @@ export async function checkinSeat(seatChargeId: number, roomId?: number): Promis
     } catch {}
   }
 
+  const startedAt = Date.now();
   // 2. 좌석 배정 확정 (체크인) 호출 (WAF 호환 Method Override 사용)
   const res = await executeAgentActionBridge({
     actionId: `act_checkin_seat_${seatChargeId}_${Date.now()}`,
@@ -280,9 +307,23 @@ export async function checkinSeat(seatChargeId: number, roomId?: number): Promis
   });
 
   if (res.success) {
+    mixpanelTrack.libraryEvent('좌석 체크인 성공', {
+      배정_id: seatChargeId,
+      열람실_id: roomId,
+      소요_시간_ms: Date.now() - startedAt,
+    });
     return { success: true };
   }
 
+  mixpanelTrack.libraryBridgeFailed('좌석 체크인 실패', {
+    bridgeAction: 'library_checkin_seat',
+    stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage || res.data?.message),
+    errorCode: res.errorCode,
+    errorMessage: res.errorMessage || res.data?.message,
+    durationMs: Date.now() - startedAt,
+    isBridgeAvailable: true,
+    extra: { 배정_id: seatChargeId, 열람실_id: roomId },
+  });
   return {
     success: false,
     message:
@@ -501,6 +542,7 @@ export async function reserveStudyRoom(params: StudyRoomReserveParams): Promise<
 
   const combinedMessage = [params.purpose?.trim(), params.patronMessage?.trim()].filter(Boolean).join(' / ') || '학습 및 회의';
 
+  const startedAt = Date.now();
   const res = await executeAgentActionBridge({
     actionId: `act_reserve_study_room_${params.roomId}_${Date.now()}`,
     authDomain: 'LIBRARY',
@@ -521,11 +563,25 @@ export async function reserveStudyRoom(params: StudyRoomReserveParams): Promise<
   });
 
   if (res.success) {
+    mixpanelTrack.libraryEvent('스터디룸 예약 성공', {
+      스터디룸_id: params.roomId,
+      동반자_수: params.companionCnt,
+      소요_시간_ms: Date.now() - startedAt,
+    });
     return { success: true };
   }
 
   let message = res.errorMessage || '스터디룸 예약에 실패했습니다.';
   const code = res.errorCode || res.data?.code || '';
+  mixpanelTrack.libraryBridgeFailed('스터디룸 예약 실패', {
+    bridgeAction: 'library_reserve_study_room',
+    stage: classifyBridgeFailureStage(code, message),
+    errorCode: code,
+    errorMessage: message,
+    durationMs: Date.now() - startedAt,
+    isBridgeAvailable: true,
+    extra: { 스터디룸_id: params.roomId, 동반자_수: params.companionCnt },
+  });
 
   if (code.includes('needCompanionList') || message.includes('needCompanionList')) {
     message = '동반 이용자 명단을 필수로 등록해야 예약할 수 있는 스터디룸입니다.';
@@ -607,6 +663,7 @@ export async function getMyStudyRoomReservations(): Promise<StudyRoomReservation
 export async function cancelStudyRoomReservation(chargeId: number): Promise<boolean> {
   if (!isMobileAppEnvironment()) return false;
 
+  const startedAt = Date.now();
   const res = await executeAgentActionBridge({
     actionId: `act_cancel_room_charge_${chargeId}_${Date.now()}`,
     authDomain: 'LIBRARY',
@@ -616,6 +673,22 @@ export async function cancelStudyRoomReservation(chargeId: number): Promise<bool
     },
   });
 
+  if (res.success) {
+    mixpanelTrack.libraryEvent('스터디룸 예약 취소 성공', {
+      예약_id: chargeId,
+      소요_시간_ms: Date.now() - startedAt,
+    });
+  } else {
+    mixpanelTrack.libraryBridgeFailed('스터디룸 예약 취소 실패', {
+      bridgeAction: 'library_cancel_study_room',
+      stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+      errorCode: res.errorCode,
+      errorMessage: res.errorMessage,
+      durationMs: Date.now() - startedAt,
+      isBridgeAvailable: true,
+      extra: { 예약_id: chargeId },
+    });
+  }
   return Boolean(res.success);
 }
 
@@ -683,6 +756,7 @@ export async function getMyCurrentSeat(): Promise<CurrentSeatInfo | null> {
 export async function renewCurrentSeat(chargeId: number): Promise<boolean> {
   if (!isMobileAppEnvironment()) return false;
 
+  const startedAt = Date.now();
   const res = await executeAgentActionBridge({
     actionId: `act_renew_${chargeId}_${Date.now()}`,
     authDomain: 'LIBRARY',
@@ -695,6 +769,22 @@ export async function renewCurrentSeat(chargeId: number): Promise<boolean> {
       },
     },
   });
+  if (res.success) {
+    mixpanelTrack.libraryEvent('좌석 연장 성공', {
+      배정_id: chargeId,
+      소요_시간_ms: Date.now() - startedAt,
+    });
+  } else {
+    mixpanelTrack.libraryBridgeFailed('좌석 연장 실패', {
+      bridgeAction: 'library_renew_seat',
+      stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+      errorCode: res.errorCode,
+      errorMessage: res.errorMessage,
+      durationMs: Date.now() - startedAt,
+      isBridgeAvailable: true,
+      extra: { 배정_id: chargeId },
+    });
+  }
   return Boolean(res.success);
 }
 
@@ -704,6 +794,7 @@ export async function renewCurrentSeat(chargeId: number): Promise<boolean> {
 export async function returnCurrentSeat(chargeId: number): Promise<{ success: boolean; message?: string }> {
   if (!isMobileAppEnvironment()) return { success: false, message: '모바일 앱 환경에서만 가능합니다.' };
 
+  const startedAt = Date.now();
   const res = await executeAgentActionBridge({
     actionId: `act_return_${chargeId}_${Date.now()}`,
     authDomain: 'LIBRARY',
@@ -718,6 +809,10 @@ export async function returnCurrentSeat(chargeId: number): Promise<{ success: bo
   });
 
   if (res.success) {
+    mixpanelTrack.libraryEvent('좌석 반납 성공', {
+      배정_id: chargeId,
+      소요_시간_ms: Date.now() - startedAt,
+    });
     return { success: true };
   }
 
@@ -726,10 +821,23 @@ export async function returnCurrentSeat(chargeId: number): Promise<{ success: bo
   if (msg.includes('임시배정') || msg.includes('불가한 상태')) {
     const cancelRes = await cancelSeatReservation(chargeId);
     if (cancelRes.success) {
+      mixpanelTrack.libraryEvent('좌석 임시배정 자동 취소 성공', {
+        배정_id: chargeId,
+        소요_시간_ms: Date.now() - startedAt,
+      });
       return { success: true, message: '임시 배정 좌석이 정상 취소되었습니다.' };
     }
   }
 
+  mixpanelTrack.libraryBridgeFailed('좌석 반납 실패', {
+    bridgeAction: 'library_return_seat',
+    stage: classifyBridgeFailureStage(res.errorCode, msg),
+    errorCode: res.errorCode,
+    errorMessage: msg,
+    durationMs: Date.now() - startedAt,
+    isBridgeAvailable: true,
+    extra: { 배정_id: chargeId },
+  });
   return {
     success: false,
     message: res.errorMessage || res.data?.message || '좌석 반납에 실패했습니다.',

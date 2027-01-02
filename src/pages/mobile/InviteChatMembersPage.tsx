@@ -10,6 +10,7 @@ import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
 import FriendManagementView from "@/components/mobile/chat/FriendManagementView";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function InviteChatMembersPage() {
   const { roomId = "" } = useParams();
@@ -62,6 +63,7 @@ export default function InviteChatMembersPage() {
   const inviteMutation = useMutation({
     mutationFn: () => inviteFriendsToChatRoom(roomId, selectedFriendIds),
     onSuccess: () => {
+      mixpanelTrack.chatRoomMenuClicked("대화 상대 초대 완료", roomId);
       queryClient.invalidateQueries({ queryKey: ["chatMembers", roomId] });
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       navigate(-1);

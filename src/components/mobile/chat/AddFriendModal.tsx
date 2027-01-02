@@ -8,6 +8,7 @@ import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
 import SocialUserCard from "@/components/mobile/social/SocialUserCard";
 import { FriendResponseDto } from "@/types/friends";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const contentShow = keyframes`
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
@@ -56,6 +57,7 @@ export default function AddFriendModal({
   const requestMutation = useMutation({
     mutationFn: (nickname: string) => requestFriend(nickname),
     onSuccess: () => {
+      mixpanelTrack.friendActionClicked("친구 요청 전송");
       alert("친구 요청을 보냈습니다.");
       setNicknameInput("");
       setSearchResult(null);

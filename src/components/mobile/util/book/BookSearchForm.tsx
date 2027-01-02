@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function BookSearchForm() {
   const [query, setQuery] = useState("");
@@ -14,6 +15,7 @@ export default function BookSearchForm() {
       return;
     }
 
+    trackEvent("[벼룩시장] 도서 검색 실행", { 검색어_길이: q.length });
     navigate(`/home/util?type=book&search=${encodeURIComponent(q)}`);
   };
 

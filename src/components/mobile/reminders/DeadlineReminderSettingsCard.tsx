@@ -18,6 +18,7 @@ import Modal from "@/components/common/Modal";
 import Skeleton from "@/components/common/Skeleton";
 import Switch from "@/components/common/Switch";
 import { showToast } from "@/utils/toast";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 const LMS_KIND_OPTIONS: ReadonlyArray<{ kind: LmsReminderKind; label: string }> = [
   { kind: "ASSIGNMENT", label: "과제" },
@@ -184,17 +185,33 @@ export default function DeadlineReminderSettingsCard() {
             lastRefreshedAt: prev.lastRefreshedAt,
           }),
         );
+        mixpanelTrack.smartWatchEvent("마감 리마인더 설정 저장 성공", {
+          변경_항목: Object.keys(patch).join(","),
+        });
         if (opts?.toastOnSuccess) showToast(opts.toastOnSuccess);
       } else {
         setStatus(prev);
+        mixpanelTrack.smartWatchBridgeFailed("마감 리마인더 설정 저장 실패", {
+          bridgeAction: "saveDeadlineReminderSettings",
+          stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage,
+          isBridgeAvailable: true,
+        });
         if (res.errorMessage?.includes("EXACT_ALARM_PERMISSION_REQUIRED")) {
           setIsPermissionModalOpen(true);
           return;
         }
         showToast("설정을 저장하지 못했어요. 다시 시도해 주세요.");
       }
-    } catch {
+    } catch (err) {
       setStatus(prev);
+      mixpanelTrack.smartWatchBridgeFailed("마감 리마인더 설정 저장 예외", {
+        bridgeAction: "saveDeadlineReminderSettings",
+        stage: "알_수_없음",
+        errorMessage: err,
+        isBridgeAvailable: true,
+      });
       showToast("설정을 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsSaving(false);

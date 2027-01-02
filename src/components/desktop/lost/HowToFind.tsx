@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { lostHowToFind as howtofind } from "@/resources/assets/illustrations/features";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function HowToFind() {
   const navigate = useNavigate();
@@ -16,6 +17,7 @@ export default function HowToFind() {
         <br />
         <a
           onClick={() => {
+            mixpanelTrack.featureClicked("총학생회실 캠퍼스맵 보기", "분실물 안내");
             navigate("/home/campus");
           }}
           style={{

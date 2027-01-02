@@ -7,6 +7,7 @@ import { showToast } from "@/utils/toast";
 import { getCafeterias } from "@/apis/cafeterias";
 import { parseCafeteriaSections, firstMenuOf } from "@/utils/cafeteriaMenu";
 import confetti from "canvas-confetti";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 // 모바일(iOS Safari 및 WebKit/안드로이드 웹뷰)에서 Web Worker/OffscreenCanvas 및 과도한 메모리로 인한
 // 전체 화면 백화(White Screen of Death) 현상을 방지하는 안전한 main-thread confetti 인스턴스
@@ -87,6 +88,11 @@ export default function FoodRouletteModal({
     useState<CandidateCornerItem | null>(null);
   const [menuSummary, setMenuSummary] = useState<string | null>(null);
   const [isSpinning, setIsSpinning] = useState(false);
+  useEffect(() => {
+    if (isOpen) {
+      mixpanelTrack.featureClicked("학식 룰렛 열기", "식당 메뉴");
+    }
+  }, [isOpen]);
 
   // 결과 화면 진입 시 모달 상단(z-index: 25000)으로 축하 폭죽 발사
   // 화면 전환 페인트(DOM paint)가 완료된 직후(100ms) 실행하여 모바일 브라우저 렌더링 충돌 방지

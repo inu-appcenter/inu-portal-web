@@ -4,7 +4,6 @@ import { SAFE_AREA } from "@/styles/safeArea";
 import { useNavigate, useNavigationType } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
-import { trackPageView } from "@/utils/mixpanel";
 import {
   useDailyBriefPresentation,
   DailyBriefCardType,
@@ -23,6 +22,7 @@ import SwipeBusWidget from "@/containers/mobile/home/SwipeBusWidget";
 import SwipeMenuWidget from "@/containers/mobile/home/SwipeMenuWidget";
 import Icon from "@/components/common/Icon";
 import { SEEN_PROMOTIONS, promotionSeenStorage } from "@/utils/promotion/seenStorage";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export type DailyBriefTimeTheme = "morning" | "afternoon" | "sunset" | "night";
 
@@ -189,8 +189,6 @@ export default function MobileDailyBriefPage() {
   }, []);
 
   useEffect(() => {
-    trackPageView("Daily Brief 메인");
-
     // 최초 진입 시 모달이 띄워지는 경우 확인 버튼을 누를 때 로딩 시작
     if (isFirstEverVisit) {
       return;
@@ -210,6 +208,7 @@ export default function MobileDailyBriefPage() {
   }, [isFirstEverVisit, isRestored]);
 
   const handleCloseInfoModal = () => {
+    mixpanelTrack.featureClicked("데일리 브리프 안내 닫기", "데일리 브리프 홈");
     promotionSeenStorage.mark(SEEN_PROMOTIONS.DAILY_BRIEF_INTRO);
     setIsInfoModalOpen(false);
 
@@ -316,7 +315,10 @@ export default function MobileDailyBriefPage() {
             <Icon name="info" size={20} color="var(--gray-700)" />
           </CircleActionButton>
           <CircleActionButton
-            onClick={() => navigate(ROUTES.DAILY_BRIEF.SETTING)}
+            onClick={() => {
+              mixpanelTrack.featureClicked("데일리 브리프 설정 이동", "데일리 브리프 홈");
+              navigate(ROUTES.DAILY_BRIEF.SETTING);
+            }}
             aria-label="Daily Brief 설정"
           >
             <Icon name="settings" size={20} color="var(--gray-700)" />

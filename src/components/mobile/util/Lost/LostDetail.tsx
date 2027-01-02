@@ -8,6 +8,7 @@ import { Lost } from "@/types/lost.ts";
 import axios, { AxiosError } from "axios";
 import useUserStore from "@/stores/useUserStore.ts";
 import useReloadKeyStore from "@/stores/useReloadKeyStore.ts";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 interface LostDetailProps {
   lostId: number;
@@ -33,8 +34,13 @@ export default function LostDetail({ lostId, onClose }: LostDetailProps) {
       try {
         const response = await getLostDetail(lostId);
         setLost(response.data);
+        trackEvent("[분실물] 상세 조회", { 분실물_id: lostId });
         console.log(response.data);
       } catch (error) {
+        trackEvent("[분실물] 상세 조회 실패", {
+          분실물_id: lostId,
+          오류_메시지: sanitizeErrorMessage(error),
+        });
         console.error("분실물 가져오기 실패", error);
         // refreshError가 아닌 경우 처리
         if (

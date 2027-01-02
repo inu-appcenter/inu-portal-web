@@ -18,6 +18,7 @@ import {
 import type { MyPollFilter, MyPollListItem } from "@/types/schedulePolls";
 import { formatDeadline } from "@/utils/schedulePoll";
 import { typography } from "@/styles/typography";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const FILTERS: { id: MyPollFilter; label: string }[] = [
   { id: "ACTIVE", label: "진행 중" },
@@ -71,7 +72,13 @@ export default function SchedulePollListPage() {
               role="tab"
               aria-selected={filter === item.id}
               $active={filter === item.id}
-              onClick={() => setFilter(item.id)}
+              onClick={() => {
+                mixpanelTrack.featureClicked(
+                  `시간 맞추기 필터: ${item.label}`,
+                  "시간 맞추기 목록",
+                );
+                setFilter(item.id);
+              }}
             >
               {item.label}
             </Tab>

@@ -8,6 +8,7 @@ import {
 } from "@/apis/reports";
 import { reportsReasons } from "@/resources/strings/reportsReasons";
 import useHiddenContentStore from "@/stores/useHiddenContentStore";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 export interface ChatReportTarget {
   roomId: string;
@@ -61,6 +62,10 @@ export default function ChatReportModal({
         detail,
       );
       // 신고한 메시지는 검토 결과를 기다리지 않고 내 화면에서 즉시 사라진다.
+      trackEvent("[신고/차단] 채팅 신고 접수 완료", {
+        신고_유형: "메시지",
+        신고_사유: selectedReason,
+      });
       hideMessage(target.messageId);
       alert(
         "신고가 접수되었습니다.\n해당 메시지는 회원님의 화면에서 즉시 숨겨지며,\n운영자가 24시간 이내에 검토 후 조치할 예정이에요.",
@@ -79,6 +84,10 @@ export default function ChatReportModal({
           reason: selectedReason,
           comment: detail,
         });
+        trackEvent("[신고/차단] 채팅 신고 접수 완료", {
+          신고_유형: target.messageId ? "메시지_폴백" : "채팅방_폴백",
+          신고_사유: selectedReason,
+        });
         alert(
           target.messageId
             ? "해당 메시지는 회원님의 화면에서 즉시 숨겨졌습니다.\n신고 내용이 채워진 접수 메일이 열립니다.\n그대로 보내주시면 운영자가 24시간 이내에 검토합니다."
@@ -89,6 +98,10 @@ export default function ChatReportModal({
         return;
       }
 
+      trackEvent("[신고/차단] 채팅 신고 접수 실패", {
+        신고_유형: target.messageId ? "메시지" : "채팅방",
+        오류_메시지: sanitizeErrorMessage(error),
+      });
       console.error("채팅 신고 실패", error);
       alert("신고 접수에 실패했습니다. 잠시 후 다시 시도해주세요.");
     } finally {

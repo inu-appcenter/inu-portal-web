@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface Props {
   selectedType: string;
@@ -18,7 +19,10 @@ export default function MobileCouncilHeader({ selectedType }: Props) {
       {buttons.map((btn) => (
         <button
           key={btn.type}
-          onClick={() => navigate(`/home/council?type=${btn.type}`)}
+          onClick={() => {
+            trackEvent("[총학생회] 상단 탭 전환", { 탭: btn.label });
+            navigate(`/home/council?type=${btn.type}`);
+          }}
           className={selectedType === btn.type ? "selected" : ""}
         >
           {btn.label}

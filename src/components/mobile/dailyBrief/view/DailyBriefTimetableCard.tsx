@@ -9,6 +9,7 @@ import { Schedule } from "@/types/schedules";
 import { ROUTES } from "@/constants/routes";
 import { formatHoursToTime } from "@/utils/timetable";
 import Icon from "@/components/common/Icon";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface SmartBreakInfo {
   startHour: number;
@@ -166,7 +167,16 @@ export default function DailyBriefTimetableCard() {
   return (
     <SectionWrapper>
       <ContextIntro>{introText}</ContextIntro>
-      <CardContainer onClick={() => navigate(ROUTES.TIMETABLE.ROOT)}>
+      <CardContainer
+        onClick={() => {
+          trackEvent("[데일리브리핑] 시간표 카드 클릭", {
+            오늘_강의_수: todayClasses.length,
+            남은_강의_수: remainingClasses.length,
+            로그인_여부: isLoggedIn,
+          });
+          navigate(ROUTES.TIMETABLE.ROOT);
+        }}
+      >
         <CardHeader>
           <CardTitle>오늘의 강의</CardTitle>
           <EditButton

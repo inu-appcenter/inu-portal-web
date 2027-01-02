@@ -36,6 +36,10 @@ import {
 } from "@/utils/portalSyncConsent";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { secureStorageLabel } from "@/utils/secureStorageLabel";
+import {
+  classifyBridgeFailureStage,
+  mixpanelTrack,
+} from "@/utils/mixpanel";
 
 /** 연결 해제 시 함께 지우는, 포털에서 불러와 이 휴대폰에 둔 정보 */
 const PORTAL_CACHE_KEYS = [
@@ -137,15 +141,38 @@ export default function MobilePortalAccountPage() {
   const handleRefreshStudentInfo = async () => {
     if (isRefreshingInfo || !isMobileAppEnvironment()) return;
     setIsRefreshingInfo(true);
+    const startedAt = Date.now();
     try {
-      const academicRes = await fetchAcademicInfoFromApp().catch(() => null);
+      const academicRes = await fetchAcademicInfoFromApp().catch((err: unknown) => ({
+        success: false as const,
+        data: undefined,
+        errorCode: "BRIDGE_EXCEPTION",
+        errorMessage: err instanceof Error ? err.message : String(err),
+      }));
+      const durationMs = Date.now() - startedAt;
       if (academicRes?.success && academicRes.data) {
         const student = adaptAcademicInfoToStudentInfo(academicRes.data);
         setStudentInfo(student);
         await secureStorage.setItem("portal_student_info", student);
         localStorage.setItem("portal_info_last_updated", new Date().toISOString());
+        mixpanelTrack.portalScrapingEvent("학적 정보 재조회 성공", {
+          소요_시간_ms: durationMs,
+          학과_존재_여부: Boolean(student.departmentName),
+          학적상태_존재_여부: Boolean(student.enrollmentStatusName),
+        });
         showToast("학적 정보를 불러왔어요");
       } else {
+        mixpanelTrack.portalScrapingFailed("학적 정보 재조회 실패", {
+          bridgeAction: "fetchAcademicInfo",
+          stage: classifyBridgeFailureStage(
+            academicRes?.errorCode,
+            academicRes?.errorMessage,
+          ),
+          errorCode: academicRes?.errorCode,
+          errorMessage: academicRes?.errorMessage,
+          durationMs,
+          isBridgeAvailable: true,
+        });
         showToast(
           academicRes?.errorMessage ||
             "학적 정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
@@ -173,16 +200,25 @@ export default function MobilePortalAccountPage() {
     setIsUnlinkModalOpen(false);
     setIsUnlinking(true);
 
+    const startedAt = Date.now();
     try {
       if (isMobileAppEnvironment()) {
         const res = await deletePortalAccount().catch((err: unknown) => ({
           success: false,
+          errorCode: "BRIDGE_EXCEPTION",
           errorMessage:
             err instanceof Error
               ? err.message
               : "연결 해제에 실패했어요. 다시 시도해 주세요.",
         }));
         if (!res.success) {
+          mixpanelTrack.portalAccountDeleted(false, {
+            stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+            errorCode: res.errorCode,
+            errorMessage: res.errorMessage,
+            durationMs: Date.now() - startedAt,
+            isBridgeAvailable: true,
+          });
           showToast(
             res.errorMessage ||
               "연결 해제에 실패했어요. 다시 시도해 주세요.",
@@ -200,12 +236,21 @@ export default function MobilePortalAccountPage() {
       setStudentInfo(null);
       setIsLinked(false);
       setIsRelinkMode(false);
+      mixpanelTrack.portalAccountDeleted(true, {
+        durationMs: Date.now() - startedAt,
+        isBridgeAvailable: isMobileAppEnvironment(),
+      });
       showToast("포털 계정 연결을 해제했어요");
     } catch (e: unknown) {
       const message =
         e instanceof Error
           ? e.message
           : "연결 해제 중 오류가 발생했어요.";
+      mixpanelTrack.portalAccountDeleted(false, {
+        stage: "알_수_없음",
+        errorMessage: message,
+        durationMs: Date.now() - startedAt,
+      });
       showToast(message);
     } finally {
       setIsUnlinking(false);
@@ -223,6 +268,9 @@ export default function MobilePortalAccountPage() {
 
     const next = !consent.aiChatAgreedAt;
     setAiChatScrapingConsent(next);
+    mixpanelTrack.portalScrapingEvent("AI 채팅 활용 동의 변경", {
+      동의_여부: next,
+    });
     showToast(
       next
         ? "AI 채팅 정보 활용에 동의했어요"

@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { heartEmpty, heartFilled } from "@/resources/assets/icons/posts";
 import { putReplyLike } from "@/apis/replies";
 import axios, { AxiosError } from "axios";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface Props {
   id: number;
@@ -34,6 +35,7 @@ export default function ReplyLikeButton({ id, like, isLiked }: Props) {
         setLikeState(likeState - 1);
         setIsLikedState(!isLikedState);
       }
+      mixpanelTrack.boardInteraction("좋아요", "댓글");
       queryClient.invalidateQueries({ queryKey: ["posts"] });
     } catch (error) {
       console.error("댓글 좋아요 여부 변경 실패", error);

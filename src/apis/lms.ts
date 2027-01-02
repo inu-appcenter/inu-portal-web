@@ -4,6 +4,7 @@ import {
   isMobileAppEnvironment,
 } from "./mobileAgentBridge";
 import { getLmsDeadlineMeta } from "@/utils/lmsFormat";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 export interface LmsAssignmentEvent {
   id: number;
@@ -129,6 +130,36 @@ function getDefaultErrorMessage(reason: LmsErrorReason): string {
   }
 }
 
+const LMS_ERROR_REASON_KO: Record<LmsErrorReason, string> = {
+  NOT_IN_APP: "앱_환경_아님",
+  CONSENT_REQUIRED: "동의_미완료",
+  AUTH_EXPIRED: "인증_만료",
+  NETWORK_ERROR: "네트워크_오류",
+  UNKNOWN: "알_수_없음",
+};
+
+function trackLmsFailure(
+  actionLabel: string,
+  wsfunction: string,
+  startedAt: number,
+  res?: { errorCode?: string; errorMessage?: string },
+  extra?: Record<string, unknown>,
+) {
+  const reason = classifyLmsBridgeError(res);
+  mixpanelTrack.lmsBridgeFailed(actionLabel, {
+    bridgeAction: wsfunction,
+    stage: classifyBridgeFailureStage(res?.errorCode, res?.errorMessage),
+    errorCode: res?.errorCode,
+    errorMessage: res?.errorMessage,
+    durationMs: Date.now() - startedAt,
+    isBridgeAvailable: isMobileAppEnvironment(),
+    extra: {
+      이러닝_오류_유형: LMS_ERROR_REASON_KO[reason],
+      ...extra,
+    },
+  });
+}
+
 function makeFailure<T>(
   res?: { errorCode?: string; errorMessage?: string },
 ): LmsFetchResult<T> {
@@ -230,6 +261,9 @@ export async function fetchUpcomingLmsAssignments(
     });
 
     if (!res.success) {
+      trackLmsFailure("과제 일정 조회 실패", "core_calendar_get_action_events_by_timesort", nowMs, res, {
+        조회_기간_일: daysAhead,
+      });
       return makeFailure(res);
     }
 
@@ -257,9 +291,20 @@ export async function fetchUpcomingLmsAssignments(
       })
       .sort((a, b) => a.timesort - b.timesort);
 
+    mixpanelTrack.lmsEvent("과제 일정 조회 성공", {
+      조회_기간_일: daysAhead,
+      과제_수: mapped.length,
+      긴급_과제_수: mapped.filter((e) => e.isUrgent).length,
+      마감_초과_과제_수: mapped.filter((e) => e.isOverdue).length,
+      소요_시간_ms: Date.now() - nowMs,
+    });
     return { ok: true, data: mapped };
   } catch (err) {
     const message = err instanceof Error ? err.message : undefined;
+    trackLmsFailure("과제 일정 조회 예외", "core_calendar_get_action_events_by_timesort", nowMs, {
+      errorCode: "LMS_EXCEPTION",
+      errorMessage: message,
+    });
     return makeFailure({ errorMessage: message });
   }
 }
@@ -337,9 +382,14 @@ export async function fetchMyLmsCourses(): Promise<LmsFetchResult<LmsCourse[]>> 
     };
   }
 
+  const startedAt = Date.now();
   try {
     const userRes = await resolveLmsUserId();
     if (!userRes.ok) {
+      trackLmsFailure("수강 강좌 조회 실패", "resolveLmsUserId", startedAt, {
+        errorCode: userRes.reason,
+        errorMessage: userRes.message,
+      });
       return userRes;
     }
 
@@ -357,12 +407,17 @@ export async function fetchMyLmsCourses(): Promise<LmsFetchResult<LmsCourse[]>> 
     });
 
     if (!res.success) {
+      trackLmsFailure("수강 강좌 조회 실패", "core_enrol_get_users_courses", startedAt, res);
       return makeFailure(res);
     }
 
     const list: RawLmsCourse[] = Array.isArray(res.data)
       ? (res.data as RawLmsCourse[])
       : [];
+    mixpanelTrack.lmsEvent("수강 강좌 조회 성공", {
+      강좌_수: list.length,
+      소요_시간_ms: Date.now() - startedAt,
+    });
     return {
       ok: true,
       data: list.map((c: RawLmsCourse) => ({
@@ -374,6 +429,10 @@ export async function fetchMyLmsCourses(): Promise<LmsFetchResult<LmsCourse[]>> 
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : undefined;
+    trackLmsFailure("수강 강좌 조회 예외", "core_enrol_get_users_courses", startedAt, {
+      errorCode: "LMS_EXCEPTION",
+      errorMessage: message,
+    });
     return makeFailure({ errorMessage: message });
   }
 }
@@ -400,6 +459,7 @@ export async function fetchCourseContents(
     };
   }
 
+  const startedAt = Date.now();
   try {
     const res = await executeAgentActionBridge({
       actionId: `act_course_contents_${courseId}_${Date.now()}`,
@@ -415,12 +475,21 @@ export async function fetchCourseContents(
     });
 
     if (!res.success) {
+      trackLmsFailure("강좌 콘텐츠 조회 실패", "core_course_get_contents", startedAt, res, {
+        강좌_id: courseId,
+      });
       return makeFailure(res);
     }
 
     const sections: RawLmsSection[] = Array.isArray(res.data)
       ? (res.data as RawLmsSection[])
       : [];
+    mixpanelTrack.lmsEvent("강좌 콘텐츠 조회 성공", {
+      강좌_id: courseId,
+      섹션_수: sections.length,
+      모듈_수: sections.reduce((sum, s) => sum + (s.modules?.length ?? 0), 0),
+      소요_시간_ms: Date.now() - startedAt,
+    });
     return {
       ok: true,
       data: sections.map((sec: RawLmsSection) => ({
@@ -438,6 +507,10 @@ export async function fetchCourseContents(
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : undefined;
+    trackLmsFailure("강좌 콘텐츠 조회 예외", "core_course_get_contents", startedAt, {
+      errorCode: "LMS_EXCEPTION",
+      errorMessage: message,
+    }, { 강좌_id: courseId });
     return makeFailure({ errorMessage: message });
   }
 }
@@ -464,9 +537,14 @@ export async function fetchCourseCompletionMap(
     };
   }
 
+  const startedAt = Date.now();
   try {
     const userRes = await resolveLmsUserId();
     if (!userRes.ok) {
+      trackLmsFailure("학습 완료 현황 조회 실패", "resolveLmsUserId", startedAt, {
+        errorCode: userRes.reason,
+        errorMessage: userRes.message,
+      }, { 강좌_id: courseId });
       return userRes;
     }
 
@@ -485,6 +563,13 @@ export async function fetchCourseCompletionMap(
     });
 
     if (!res.success) {
+      trackLmsFailure(
+        "학습 완료 현황 조회 실패",
+        "core_completion_get_activities_completion_status",
+        startedAt,
+        res,
+        { 강좌_id: courseId },
+      );
       return makeFailure(res);
     }
 
@@ -530,6 +615,7 @@ export async function fetchCourseGradesOverview(): Promise<
     };
   }
 
+  const startedAt = Date.now();
   try {
     const res = await executeAgentActionBridge({
       actionId: `act_course_grades_${Date.now()}`,
@@ -544,6 +630,7 @@ export async function fetchCourseGradesOverview(): Promise<
     });
 
     if (!res.success) {
+      trackLmsFailure("성적 개요 조회 실패", "gradereport_overview_get_course_grades", startedAt, res);
       return makeFailure(res);
     }
 
@@ -551,6 +638,10 @@ export async function fetchCourseGradesOverview(): Promise<
     const list: RawLmsGrade[] = Array.isArray(gradeData?.grades)
       ? gradeData.grades
       : [];
+    mixpanelTrack.lmsEvent("성적 개요 조회 성공", {
+      강좌_수: list.length,
+      소요_시간_ms: Date.now() - startedAt,
+    });
     return {
       ok: true,
       data: list.map((g: RawLmsGrade) => ({
@@ -562,6 +653,10 @@ export async function fetchCourseGradesOverview(): Promise<
     };
   } catch (err) {
     const message = err instanceof Error ? err.message : undefined;
+    trackLmsFailure("성적 개요 조회 예외", "gradereport_overview_get_course_grades", startedAt, {
+      errorCode: "LMS_EXCEPTION",
+      errorMessage: message,
+    });
     return makeFailure({ errorMessage: message });
   }
 }

@@ -14,6 +14,7 @@ import {
   getNearbyFriends,
 } from "@/apis/friends";
 import type { NearbyMemberResponseDto } from "@/types/friends";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 interface NearbyFriendInfoSheetProps {
   open: boolean;
@@ -116,6 +117,10 @@ export default function NearbyFriendInfoSheet({
         setNearbyMembers(res.data);
         setPhase("results");
         setCountdown(AUTO_REFRESH_INTERVAL_SECONDS);
+        trackEvent("[친구] 내 주변 친구 탐색 완료", {
+          발견_인원_수: res.data.length,
+          수동_조회_여부: showLocatingPhase,
+        });
       } catch (err: any) {
         const msg = err?.response?.data?.msg || "";
         if (
@@ -124,8 +129,12 @@ export default function NearbyFriendInfoSheet({
         ) {
           setPhase("consent");
         } else if (err?.code === 1 || err?.PERMISSION_DENIED === 1) {
+          trackEvent("[친구] 내 주변 친구 위치 권한 거부");
           if (showLocatingPhase) setPhase("denied");
         } else {
+          trackEvent("[친구] 내 주변 친구 탐색 실패", {
+            오류_메시지: sanitizeErrorMessage(err),
+          });
           if (showLocatingPhase) setPhase("error");
         }
       } finally {
@@ -201,6 +210,7 @@ export default function NearbyFriendInfoSheet({
         nickname: member.nickname,
       }),
     onSuccess: () => {
+      trackEvent("[친구] 내 주변 친구 요청 전송 완료");
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     },
     onError: (error: any) => {

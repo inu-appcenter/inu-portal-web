@@ -9,6 +9,7 @@ import {
 import { UiComponent } from "@/apis/agent";
 import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 import { SingleCardItem } from "@/components/mobile/chat/AgentGenerativeCards";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const CardsContainer = styled.div`
   display: flex;
@@ -192,7 +193,10 @@ export const GenerativeCardRenderer: React.FC<GenerativeCardRendererProps> = ({
                     {inApp ? (
                       <ActionModalButton
                         type="button"
-                        onClick={() => window.dispatchEvent(new CustomEvent("openPortalAccountModal"))}
+                        onClick={() => {
+                          mixpanelTrack.agentEvent("포털 계정 모달 요청", {});
+                          window.dispatchEvent(new CustomEvent("openPortalAccountModal"));
+                        }}
                       >
                         <Smartphone size={14} /> 포털 계정 연동하기
                       </ActionModalButton>

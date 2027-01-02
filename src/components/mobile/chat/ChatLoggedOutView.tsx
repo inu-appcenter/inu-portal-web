@@ -9,6 +9,7 @@ import Skeleton from "@/components/common/Skeleton";
 import OpenChatRoomListItem from "@/components/mobile/chat/OpenChatRoomListItem";
 import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface ChatLoggedOutViewProps {
   onLoginClick: () => void;
@@ -36,7 +37,13 @@ export default function ChatLoggedOutView({
         <Description>
           친구와 시간표를 비교하고, 학과·관심사 오픈채팅에 참여할 수 있어요.
         </Description>
-        <LoginButton type="button" onClick={onLoginClick}>
+        <LoginButton
+          type="button"
+          onClick={() => {
+            trackEvent("[채팅] 비로그인 로그인 버튼 클릭");
+            onLoginClick();
+          }}
+        >
           포털 계정으로 로그인하기
         </LoginButton>
       </GateSection>
@@ -66,7 +73,12 @@ export default function ChatLoggedOutView({
                   <React.Fragment key={room.roomId}>
                     <OpenChatRoomListItem
                       room={room}
-                      onClick={() => onRoomClick(room)}
+                      onClick={() => {
+                        trackEvent("[채팅] 비로그인 오픈채팅 미리보기 클릭", {
+                          채팅방_id: room.roomId,
+                        });
+                        onRoomClick(room);
+                      }}
                     />
                     {index < rooms.length - 1 && <Divider margin="0" />}
                   </React.Fragment>

@@ -15,6 +15,7 @@ import {
 } from "@/utils/portalSyncConsent";
 import useUserStore from "@/stores/useUserStore";
 import { getValidAccessToken } from "@/apis/tokenInstance";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 const PORTAL_UNLINK_CACHE_KEYS = [
   "portal_student_info",
@@ -280,6 +281,13 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
               !result.success &&
               (result.errorCode === "AUTH_REQUIRED" || result.errorCode === "NO_CREDENTIALS")
             ) {
+              mixpanelTrack.agentBridgeFailed("에이전트 액션 포털 인증 필요", {
+                bridgeAction: String(data.instruction?.actionId || "executeAgentAction"),
+                stage: "인증_만료",
+                errorCode: result.errorCode,
+                errorMessage: result.errorMessage,
+                isBridgeAvailable: true,
+              });
               pendingAuthActionRef.current = {
                 requestId: data.requestId,
                 instruction: data.instruction,
@@ -293,8 +301,24 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
               setTimeout(() => setIsPortalModalOpen(true), PORTAL_AUTH_NOTICE_MS);
               return;
             }
+            if (!result.success) {
+              mixpanelTrack.agentBridgeFailed("에이전트 액션 실행 실패", {
+                bridgeAction: String(data.instruction?.actionId || "executeAgentAction"),
+                stage: classifyBridgeFailureStage(result.errorCode, result.errorMessage),
+                errorCode: result.errorCode,
+                errorMessage: result.errorMessage,
+                isBridgeAvailable: true,
+              });
+            }
             postActionResultToIframe(data.requestId, result);
           } catch (relayErr: any) {
+            mixpanelTrack.agentBridgeFailed("에이전트 액션 릴레이 예외", {
+              bridgeAction: String(data.instruction?.actionId || "executeAgentAction"),
+              stage: "알_수_없음",
+              errorCode: "BRIDGE_RELAY_ERROR",
+              errorMessage: relayErr,
+              isBridgeAvailable: true,
+            });
             postActionResultToIframe(data.requestId, {
               success: false,
               errorCode: "BRIDGE_RELAY_ERROR",

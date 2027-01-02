@@ -8,6 +8,7 @@ import {
 import BottomSheet from "@/components/common/BottomSheet";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import { showToast } from "@/utils/toast";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 export interface DeadlineReminderOptInSheetProps {
   isOpen: boolean;
@@ -82,10 +83,17 @@ export default function DeadlineReminderOptInSheet({
         enabled: false,
         optInStatus: "dismissed",
       });
+      mixpanelTrack.smartWatchEvent("마감 리마인더 옵트인 거절", { 단계: step });
       showToast("언제든 알림 설정에서 켤 수 있어요.");
       onResolved?.(false);
       onClose();
-    } catch {
+    } catch (err) {
+      mixpanelTrack.smartWatchBridgeFailed("마감 리마인더 거절 저장 실패", {
+        bridgeAction: "saveDeadlineReminderSettings",
+        stage: "브릿지_호출",
+        errorMessage: err,
+        isBridgeAvailable: true,
+      });
       showToast("설정을 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsSaving(false);
@@ -99,6 +107,7 @@ export default function DeadlineReminderOptInSheet({
       if (exactAlarmAllowed === false) {
         const latest = await getDeadlineReminderSettingsFromApp().catch(() => null);
         if (!latest?.success || latest.data?.exactAlarmAllowed !== true) {
+          mixpanelTrack.smartWatchEvent("정확한 알람 권한 안내 진입", {});
           setStep("exactAlarm");
           return;
         }
@@ -109,16 +118,33 @@ export default function DeadlineReminderOptInSheet({
       });
       if (!res.success) {
         if (res.errorMessage?.includes("EXACT_ALARM_PERMISSION_REQUIRED")) {
+          mixpanelTrack.smartWatchEvent("정확한 알람 권한 안내 진입", {
+            사유: "권한_필수_오류",
+          });
           setStep("exactAlarm");
           return;
         }
+        mixpanelTrack.smartWatchBridgeFailed("마감 리마인더 동의 저장 실패", {
+          bridgeAction: "saveDeadlineReminderSettings",
+          stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage,
+          isBridgeAvailable: true,
+        });
         showToast("설정을 저장하지 못했어요. 다시 시도해 주세요.");
         return;
       }
+      mixpanelTrack.smartWatchEvent("마감 리마인더 옵트인 동의", {});
       showToast("마감 알림을 켰어요.");
       onResolved?.(true);
       onClose();
-    } catch {
+    } catch (err) {
+      mixpanelTrack.smartWatchBridgeFailed("마감 리마인더 동의 저장 예외", {
+        bridgeAction: "saveDeadlineReminderSettings",
+        stage: "알_수_없음",
+        errorMessage: err,
+        isBridgeAvailable: true,
+      });
       showToast("설정을 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsSaving(false);
@@ -136,14 +162,24 @@ export default function DeadlineReminderOptInSheet({
           optInStatus: "accepted",
         });
         if (saved.success) {
+          mixpanelTrack.smartWatchEvent("마감 리마인더 옵트인 동의", {
+            출처: "권한_이미_허용",
+          });
           showToast("마감 알림을 켰어요.");
           onResolved?.(true);
           onClose();
           return;
         }
       }
+      mixpanelTrack.smartWatchEvent("정확한 알람 설정 화면 이동", {});
       await openExactAlarmSettingsInApp();
-    } catch {
+    } catch (err) {
+      mixpanelTrack.smartWatchBridgeFailed("정확한 알람 설정 열기 실패", {
+        bridgeAction: "openExactAlarmSettings",
+        stage: "브릿지_호출",
+        errorMessage: err,
+        isBridgeAvailable: true,
+      });
       showToast("알람 권한 설정을 열지 못했어요.");
     } finally {
       setIsSaving(false);

@@ -7,6 +7,7 @@ import useUserStore from "@/stores/useUserStore";
 import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { typography } from "@/styles/typography";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export interface PortalLinkBannerProps {
   title?: string;
@@ -58,6 +59,10 @@ export default function PortalLinkBanner({
     actionText || (inApp ? "연결" : "앱 열기");
 
   const handleAction = () => {
+    mixpanelTrack.portalScrapingEvent("연동 배너 클릭", {
+      버튼_문구: resolvedActionText,
+      앱_환경_여부: inApp,
+    });
     if (onAction) {
       onAction();
     } else if (inApp) {
@@ -69,6 +74,9 @@ export default function PortalLinkBanner({
 
   const handleClose = (e: React.MouseEvent) => {
     e.stopPropagation();
+    mixpanelTrack.portalScrapingEvent("연동 배너 닫기", {
+      배너_제목: resolvedTitle,
+    });
     if (dismissKey) {
       sessionStorage.setItem(dismissKey, "true");
     }

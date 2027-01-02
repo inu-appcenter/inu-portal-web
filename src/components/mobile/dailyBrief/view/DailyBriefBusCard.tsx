@@ -17,6 +17,7 @@ import {
   isImminentArrival,
   isMissingArrivalTime,
 } from "@/components/mobile/bus/busArrivalDisplay";
+import { trackEvent } from "@/utils/mixpanel";
 
 const BusIcon = ({ color }: { color: string }) => (
   <svg
@@ -115,6 +116,10 @@ export default function DailyBriefBusCard() {
   }, [busArrivalList, primaryStop]);
 
   const handleCardClick = () => {
+    trackEvent("[데일리브리핑] 버스 카드 클릭", {
+      방향: busDirection === "go-school" ? "등교" : "하교",
+      정류장: primaryStop?.stopName,
+    });
     if (primaryStop?.stopName) {
       navigate(getPreferredBusUiRoute(busDirection, primaryStop.stopName));
     } else {
@@ -145,13 +150,19 @@ export default function DailyBriefBusCard() {
             <DirectionToggleGroup onClick={(e) => e.stopPropagation()}>
               <DirectionButton
                 $active={busDirection === "go-school"}
-                onClick={() => setBusDirection("go-school")}
+                onClick={() => {
+                  trackEvent("[데일리브리핑] 버스 방향 전환", { 방향: "등교" });
+                  setBusDirection("go-school");
+                }}
               >
                 등교
               </DirectionButton>
               <DirectionButton
                 $active={busDirection === "go-home"}
-                onClick={() => setBusDirection("go-home")}
+                onClick={() => {
+                  trackEvent("[데일리브리핑] 버스 방향 전환", { 방향: "하교" });
+                  setBusDirection("go-home");
+                }}
               >
                 하교
               </DirectionButton>

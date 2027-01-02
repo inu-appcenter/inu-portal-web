@@ -15,6 +15,7 @@ import {
   TextInput,
   TwoColumnRow,
 } from "./wikiSheetStyles";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const CATEGORY_OPTIONS: readonly { value: ServerCampusPlaceCategory; label: string }[] = [
   { value: "BUILDING", label: "학교 건물" },
@@ -84,6 +85,9 @@ const PlaceFormFields = ({
     key: K,
     val: PlaceFormValues[K],
   ) => {
+    if (key === "category") {
+      mixpanelTrack.campusMapTabSwitched(`제안 카테고리: ${String(val)}`);
+    }
     onChange({ ...values, [key]: val });
   };
 

@@ -4,6 +4,7 @@ import { ROUTES } from "@/constants/routes";
 import { SHUTTLE_ROUTES } from "@/constants/bus";
 import ImageWithSkeleton from "@/components/common/ImageWithSkeleton";
 import BusEntryCard from "@/components/mobile/bus/BusEntryCard";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function ShuttleCardSection() {
   const navigate = useNavigate();
@@ -14,7 +15,10 @@ export default function ShuttleCardSection() {
         <BusEntryCard
           title="셔틀 타는 방법"
           description="헬로버스 앱 설치부터 노선 등록, 알림존 설정까지"
-          onClick={() => navigate(ROUTES.BUS.SHUTTLE_HELLO)}
+          onClick={() => {
+            mixpanelTrack.busChecked("셔틀", "이용 안내", "헬로버스", "허브");
+            navigate(ROUTES.BUS.SHUTTLE_HELLO);
+          }}
         />
       </HowToCardCell>
 
@@ -22,9 +26,10 @@ export default function ShuttleCardSection() {
       {SHUTTLE_ROUTES.filter((route) => route.isActive).map((route) => (
         <CardWrapper
           key={route.id}
-          onClick={() =>
-            navigate(`${ROUTES.BUS.SHUTTLE_ROUTE}?route=${route.id}`)
-          }
+          onClick={() => {
+            mixpanelTrack.busChecked("셔틀", route.name, undefined, "허브");
+            navigate(`${ROUTES.BUS.SHUTTLE_ROUTE}?route=${route.id}`);
+          }}
         >
           <ImageWithSkeleton
             src={route.buttonImage}

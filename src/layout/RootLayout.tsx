@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useOutlet } from "react-router-dom";
 import styled from "styled-components";
 
@@ -10,6 +10,7 @@ import useAppStateStore from "@/stores/useAppStateStore";
 import useUserStore from "@/stores/useUserStore";
 import ScrollBarStyles from "@/styles/ScrollBarStyles";
 import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
+import { resolvePageMeta } from "@/utils/mixpanelPageMap";
 import {
   clearPendingReturnPath,
   setPendingReturnPath,
@@ -190,6 +191,15 @@ export default function RootLayout() {
         };
 
         safeLocalStorage.setItem("fcmSendLog", JSON.stringify(log));
+        mixpanelTrack.nativeUtilFailed("FCM 토큰 동기화 실패", {
+          bridgeAction: "postFcmToken",
+          stage: "서버_동기화",
+          errorMessage: error,
+          extra: {
+            기기_유형: deviceType,
+            인증_상태: isAuthenticated ? "로그인" : "비로그인",
+          },
+        });
         console.error("FCM 토큰 동기화 실패", error);
       }
     })();
@@ -218,9 +228,19 @@ export default function RootLayout() {
     mixpanelTrack.onboardingFirstHomeViewed();
   }, [location.pathname, userInfo.id, userInfo.department]);
 
-  // 전역 페이지 뷰 추적
+  const prevScreenRef = useRef<string | undefined>(undefined);
+
+  // 전역 페이지 뷰 단일 추적 (관리자·제거 예정 경로는 제외)
   useEffect(() => {
-    trackPageView(location.pathname);
+    const meta = resolvePageMeta(location.pathname);
+    if (meta.제외_여부) return;
+
+    trackPageView(meta.화면_이름, {
+      도메인: meta.도메인,
+      경로_패턴: meta.경로_패턴,
+      이전_화면: prevScreenRef.current,
+    });
+    prevScreenRef.current = meta.화면_이름;
   }, [location.pathname]);
 
   const appStatus = getAppEnvironmentStatus();

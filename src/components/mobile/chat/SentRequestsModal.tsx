@@ -13,6 +13,7 @@ import Divider from "@/components/common/Divider";
 import Icon from "@/components/common/Icon";
 import EmptyState from "@/components/common/EmptyState";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const contentShow = keyframes`
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
@@ -48,6 +49,7 @@ export default function SentRequestsModal({
   const cancelMutation = useMutation({
     mutationFn: cancelFriendRequest,
     onSuccess: () => {
+      mixpanelTrack.friendActionClicked("보낸 요청 취소");
       alert("요청이 취소되었습니다.");
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });

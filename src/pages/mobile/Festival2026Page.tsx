@@ -12,7 +12,7 @@ import TitleContentArea from "@/components/desktop/common/TitleContentArea";
 import Divider from "@/components/common/Divider";
 import { ROUTES } from "@/constants/routes";
 import { FESTIVAL_INFO, FestivalInfoType } from "@/constants/festival";
-import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import ChatPreviewWidget from "@/components/common/ChatPreviewWidget";
 import useUserStore from "@/stores/useUserStore";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
@@ -90,10 +90,6 @@ export default function Festival2026Page() {
       navigate(ROUTES.HOME, { replace: true });
     }
   }, [isFestivalEnabled, isFetched, navigate]);
-
-  useEffect(() => {
-    trackPageView("[축제] 홈");
-  }, []);
 
   useEffect(() => {
     if (!categoryParam) {

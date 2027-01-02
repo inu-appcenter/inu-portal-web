@@ -12,6 +12,7 @@ import Skeleton from "@/components/common/Skeleton";
 import { typography } from "@/styles/typography";
 import type { UnifiedWatchJob } from "@/utils/watchJobs";
 import FavoriteSeatGrid from "./FavoriteSeatGrid";
+import { trackEvent } from "@/utils/mixpanel";
 import {
   CardGrid,
   DangerActionBtn,
@@ -116,7 +117,14 @@ export default function MyLibraryTab({
     <Section>
       <SectionHeader>
         <SectionTitle>내 도서관 이용 현황</SectionTitle>
-        <RefreshButton type="button" onClick={onRefresh} disabled={isLoadingMy}>
+        <RefreshButton
+          type="button"
+          onClick={() => {
+            trackEvent("[도서관] 내 도서관 새로고침 클릭");
+            onRefresh();
+          }}
+          disabled={isLoadingMy}
+        >
           <RefreshCw size={14} aria-hidden="true" />
           <span>새로고침</span>
         </RefreshButton>
@@ -251,7 +259,10 @@ export default function MyLibraryTab({
                 <PrimaryActionBtn
                   type="button"
                   disabled={isBusy}
-                  onClick={onRenewSeat}
+                  onClick={() => {
+                    trackEvent("[도서관] 열람실 좌석 1시간 연장 클릭");
+                    onRenewSeat();
+                  }}
                 >
                   {pendingAction === "renew-seat" ? "연장 중..." : "1시간 연장"}
                 </PrimaryActionBtn>

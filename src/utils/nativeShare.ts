@@ -2,6 +2,7 @@
 // 모듈을 import 하지 않는다.
 import { bridgeChannel } from "./bridgeChannel";
 import { whenCapabilities, hasCapability } from "./bridgeCapabilities";
+import { mixpanelTrack } from "./mixpanel";
 import type { ShareResultPayload } from "../../packages/intip-bridge/src/messages";
 
 /**
@@ -35,14 +36,37 @@ export async function nativeShare(data: ShareData): Promise<ShareResultPayload> 
       : undefined,
   };
 
+  const startedAt = Date.now();
   const reply = await bridgeChannel.requestWithOptions(
     "share",
     { timeoutMs: SHARE_TIMEOUT_MS },
     payload,
   );
   if (reply.event !== "shareResult") {
+    mixpanelTrack.nativeUtilFailed("OS 공유 실패", {
+      bridgeAction: "share",
+      stage: "브릿지_호출",
+      errorCode: "UNEXPECTED_REPLY",
+      errorMessage: `unexpected reply event: ${reply.event}`,
+      durationMs: Date.now() - startedAt,
+      timeoutMs: SHARE_TIMEOUT_MS,
+      isBridgeAvailable: true,
+    });
     return { status: "error", message: `unexpected reply event: ${reply.event}` };
   }
+  const shareStatusKo =
+    reply.value.status === "shared"
+      ? "성공"
+      : reply.value.status === "dismissed"
+        ? "취소"
+        : reply.value.status === "unsupported"
+          ? "미지원"
+          : "오류";
+  mixpanelTrack.nativeUtilEvent("OS 공유 결과", {
+    결과: shareStatusKo,
+    파일_개수: files?.length ?? 0,
+    소요_시간_ms: Date.now() - startedAt,
+  });
   return reply.value;
 }
 

@@ -21,7 +21,7 @@ import {
   isMobileAppEnvironment,
 } from "@/apis/mobileAgentBridge";
 import { ROUTES } from "@/constants/routes";
-import { mixpanelTrack, trackPageView } from "@/utils/mixpanel";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import { buildSmartWatchUrl } from "@/utils/watchJobs";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import Box from "@/components/common/Box";
@@ -207,8 +207,6 @@ export default function MobileNotificationSettingsPage() {
   }, []);
 
   useEffect(() => {
-    trackPageView("알림 설정");
-
     let cancelled = false;
     const isCancelled = () => cancelled;
 

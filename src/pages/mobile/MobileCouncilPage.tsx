@@ -11,6 +11,7 @@ import useUserStore from "@/stores/useUserStore";
 import { pencilWhite as PencilImg } from "@/resources/assets/icons/posts";
 import useReloadKeyStore from "@/stores/useReloadKeyStore";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileCouncilPage() {
   const { userInfo } = useUserStore();
@@ -62,7 +63,10 @@ export default function MobileCouncilPage() {
             {!isPetitionUploadOpen && (
               <button
                 className="upload-button"
-                onClick={() => setIsPetitionUploadOpen(true)}
+                onClick={() => {
+                  mixpanelTrack.councilAction("청원_작성", { 위치: "총학생회 목록" });
+                  setIsPetitionUploadOpen(true);
+                }}
               >
                 <img src={PencilImg} alt="" />
                 글쓰기

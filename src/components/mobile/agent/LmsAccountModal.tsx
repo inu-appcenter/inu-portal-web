@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import styled from "styled-components";
 import { X, Lock, User, GraduationCap } from "lucide-react";
 import { saveLmsAccount, isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 interface Props {
   isOpen: boolean;
@@ -44,15 +45,34 @@ export const LmsAccountModal: React.FC<Props> = ({
     setLoading(true);
     setErrorMessage("");
 
+    const startedAt = Date.now();
     try {
       const res = await saveLmsAccount(username.trim(), password.trim());
       if (res.success) {
+        mixpanelTrack.lmsEvent("계정 연동 성공", {
+          소요_시간_ms: Date.now() - startedAt,
+        });
         if (onSuccess) onSuccess();
         onClose();
       } else {
+        mixpanelTrack.lmsBridgeFailed("계정 연동 실패", {
+          bridgeAction: "saveLmsAccount",
+          stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage,
+          durationMs: Date.now() - startedAt,
+          isBridgeAvailable: true,
+        });
         setErrorMessage(res.errorMessage || "이러닝(LMS) 로그인에 실패했습니다.");
       }
     } catch (err: any) {
+      mixpanelTrack.lmsBridgeFailed("계정 연동 예외", {
+        bridgeAction: "saveLmsAccount",
+        stage: "알_수_없음",
+        errorMessage: err,
+        durationMs: Date.now() - startedAt,
+        isBridgeAvailable: true,
+      });
       setErrorMessage(err?.message || "오류가 발생했습니다.");
     } finally {
       setLoading(false);

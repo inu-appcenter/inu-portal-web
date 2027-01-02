@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { Menu, PanelLeftClose, Plus, ArrowLeft } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { COLORS } from "./colors";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const HeaderContainer = styled.div`
   height: 60px;
@@ -114,7 +115,13 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
   return (
     <HeaderContainer>
       <HeaderLeft>
-        <IconButton onClick={() => navigate(-1)} title="뒤로가기">
+        <IconButton
+          onClick={() => {
+            mixpanelTrack.agentEvent("헤더 뒤로가기 클릭", {});
+            navigate(-1);
+          }}
+          title="뒤로가기"
+        >
           <ArrowLeft size={20} />
         </IconButton>
         <IconButton onClick={onToggleSidebar} title="사이드바 토글">

@@ -1894,9 +1894,11 @@ export default function MobileRoutineDetailPage() {
           route: "/home",
         });
         alert(`'${title.trim()}' 루틴을 저장했어요!`);
-        trackEvent("[Daily Brief] 맞춤 루틴 생성", { title: title.trim() });
+        trackEvent("[데일리 브리프] 맞춤 루틴 생성", {
+          루틴_제목_길이: title.trim().length,
+        });
         mixpanelTrack.contentCreated("daily_brief", "routine", {
-          target_tool: targetTool || "TIMETABLE",
+          연동_도구: targetTool || "TIMETABLE",
         });
         notifyRoutineUpdated();
         navigate(-1);
@@ -1911,7 +1913,10 @@ export default function MobileRoutineDetailPage() {
           enabled: reminder.enabled,
         });
         alert(`'${title.trim()}' 루틴을 수정했어요!`);
-        trackEvent("[Daily Brief] 맞춤 루틴 수정", { id: reminder.id, title: title.trim() });
+        trackEvent("[데일리 브리프] 맞춤 루틴 수정", {
+          루틴_id: reminder.id,
+          루틴_제목_길이: title.trim().length,
+        });
         notifyRoutineUpdated();
         setIsEditing(false);
         loadData();
@@ -1959,9 +1964,11 @@ export default function MobileRoutineDetailPage() {
         route: "/home",
       });
       alert(`'${preset.title}' 루틴을 내 루틴에 등록했어요!`);
-      trackEvent("[Daily Brief] 프리셋 루틴 등록", { title: preset.title });
+      trackEvent("[데일리 브리프] 프리셋 루틴 등록", {
+        프리셋_제목: preset.title,
+      });
       mixpanelTrack.contentCreated("daily_brief", "routine", {
-        is_preset: true,
+        프리셋_여부: true,
       });
       notifyRoutineUpdated();
       navigate(-1);
@@ -1984,7 +1991,9 @@ export default function MobileRoutineDetailPage() {
         } else if (systemType === "schedule") {
           await updateDailyBriefSettings({ scheduleAlertEnabled: false });
         }
-        trackEvent("[Daily Brief] 시스템 루틴 삭제/해제", { systemType });
+        trackEvent("[데일리 브리프] 시스템 루틴 해제", {
+          시스템_유형: systemType,
+        });
         notifyRoutineUpdated();
         navigate(-1);
       } catch (error) {
@@ -1998,7 +2007,9 @@ export default function MobileRoutineDetailPage() {
     setIsDeleteModalOpen(false);
     try {
       await deleteAgentReminder(reminder.id);
-      trackEvent("[Daily Brief] 맞춤 루틴 삭제", { id: reminder.id, title: reminder.title });
+      trackEvent("[데일리 브리프] 맞춤 루틴 삭제", {
+        루틴_id: reminder.id,
+      });
       notifyRoutineUpdated();
       navigate(-1);
     } catch (error) {
@@ -2056,7 +2067,9 @@ export default function MobileRoutineDetailPage() {
       if (reminder) {
         await testAgentReminder(reminder.id);
         alert(`'${reminder.title}' 테스트 알림을 보냈어요!\n(기기 상단 알림창을 확인해 보세요)`);
-        trackEvent("[Daily Brief] 맞춤 루틴 테스트 발송", { id: reminder.id, title: reminder.title });
+        trackEvent("[데일리 브리프] 맞춤 루틴 테스트 발송", {
+          루틴_id: reminder.id,
+        });
         return;
       }
 

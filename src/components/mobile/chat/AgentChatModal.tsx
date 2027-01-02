@@ -6,6 +6,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAgentBridge } from "@/hooks/useAgentBridge";
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface AgentChatModalProps {
   isOpen: boolean;
@@ -54,6 +55,7 @@ export const AgentChatModal: React.FC<AgentChatModalProps> = ({
   const iframeSrc = `${resolvedAgentUrl}?client=INTIP${appParam}`;
 
   const handleFullscreen = () => {
+    mixpanelTrack.agentEvent("에이전트 모달 전체화면 전환", {});
     onClose();
     if (resolvedAgentUrl.startsWith("http://") || resolvedAgentUrl.startsWith("https://")) {
       window.open(iframeSrc, "_blank", "noopener,noreferrer");

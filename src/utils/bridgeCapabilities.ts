@@ -11,6 +11,7 @@
 // 지연해서만 읽는다(ensureListening 은 whenCapabilities() 최초 호출 시에만
 // 실행된다) — import 선언 자체는 값을 읽지 않으므로 안전하다.
 import { bridgeChannel } from "./bridgeChannel";
+import { mixpanelTrack } from "./mixpanel";
 
 /**
  * 네이티브가 `bridgeReady` 응답으로 보내는 `bridgeCapabilities` 를 기다렸다가
@@ -52,7 +53,19 @@ function ensureListening(): Promise<ReadonlySet<string>> {
     bridgeChannel.on("bridgeCapabilities", ({ features }) => finish(new Set(features)));
     // 메시지는 보통 bridgeReady 응답으로 수 ms 안에 도착하지만, 구버전 셸은
     // 아예 보내지 않는다 — 그런 경우를 위한 안전한 상한선.
-    window.setTimeout(() => finish(new Set()), GRACE_MS);
+    window.setTimeout(() => {
+      if (!resolved) {
+        mixpanelTrack.nativeUtilFailed("브릿지 기능 목록 타임아웃", {
+          bridgeAction: "bridgeCapabilities",
+          stage: "타임아웃",
+          errorCode: "CAPABILITIES_GRACE_TIMEOUT",
+          timeoutMs: GRACE_MS,
+          isTimeout: true,
+          isBridgeAvailable: true,
+        });
+      }
+      finish(new Set());
+    }, GRACE_MS);
   });
   return promise;
 }

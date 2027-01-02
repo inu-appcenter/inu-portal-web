@@ -9,6 +9,7 @@ import { formatHoursToTime } from "@/utils/timetable";
 import { formatRoom } from "@/components/mobile/timetable/TimetableGrid";
 import { ROUTES } from "@/constants/routes";
 import CapsuleButton from "@/components/common/CapsuleButton";
+import { trackEvent } from "@/utils/mixpanel";
 
 const getTodayTimetableDay = (date: Date) => (date.getDay() + 6) % 7;
 const getMinutesFromStartOfDay = (date: Date) =>
@@ -141,6 +142,10 @@ export default function TodayTimetableWidget({
         : getTimetableStatusText(todayClasses, today);
 
   const handleClick = () => {
+    trackEvent("[홈] 오늘의 시간표 위젯 클릭", {
+      로그인_여부: isLoggedIn,
+      수업_수: displayClasses.length,
+    });
     if (onClick) {
       onClick();
     } else {

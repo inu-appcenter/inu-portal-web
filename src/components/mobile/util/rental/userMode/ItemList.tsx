@@ -3,6 +3,7 @@ import { defaultImage as DefaultImage } from "@/resources/assets/illustrations/r
 
 import { Items } from "@/apis/rental.ts";
 import ImageBox from "../ImageBox.tsx";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function ItemList({
   selectedTab,
@@ -29,6 +30,10 @@ export default function ItemList({
           key={index}
           onClick={() => {
             if (item.id != null) {
+              trackEvent("[물품대여] 물품 카드 클릭", {
+                물품_id: item.id,
+                카테고리: item.itemCategory,
+              });
               setSelectedId(item.id);
             }
           }}

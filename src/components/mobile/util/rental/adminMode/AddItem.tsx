@@ -2,6 +2,7 @@ import { SubmitHandler, useForm } from "react-hook-form";
 import { addItem, ItemFormValues } from "@/apis/rentalAdmin.ts";
 import styled from "styled-components";
 import React, { useState } from "react";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 const AddItem = () => {
   const [images, setImages] = useState<File[]>([]); // 이미지 파일 상태 추가
@@ -20,12 +21,20 @@ const AddItem = () => {
   const onSubmit: SubmitHandler<ItemFormValues> = async (data) => {
     try {
       const response = await addItem(data, images); // FormData 전송
+      trackEvent("[물품대여] 물품 등록 완료", {
+        카테고리: data.itemCategory,
+        이미지_개수: images.length,
+      });
       console.log("물품 등록 성공:", response);
       alert(response.msg); // 서버 응답 메시지
       // 등록 성공 시 폼 초기화
       reset(); // 폼 내용 초기화
       setImages([]); // 이미지 상태 초기화
     } catch (error) {
+      trackEvent("[물품대여] 물품 등록 실패", {
+        카테고리: data.itemCategory,
+        오류_메시지: sanitizeErrorMessage(error),
+      });
       console.error("물품 등록 실패:", error);
       alert("물품 등록 실패");
     }

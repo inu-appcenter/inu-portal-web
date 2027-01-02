@@ -49,6 +49,7 @@ import {
 import { showToast } from "@/utils/toast";
 import { DEFAULT_PROFILE_IMAGE_ID } from "@/utils/userInfo";
 import { typography } from "@/styles/typography";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const DEFAULT_AVATAR = `https://portal.inuappcenter.kr/images/profile/${DEFAULT_PROFILE_IMAGE_ID}`;
 
@@ -250,7 +251,13 @@ export default function SchedulePollStatusPage() {
               <HeadlineSub> · 최대 {poll.maxParticipants}명</HeadlineSub>
             </Headline>
             {!isClosed && (
-              <InviteButton type="button" onClick={() => setIsInviteOpen(true)}>
+              <InviteButton
+                type="button"
+                onClick={() => {
+                  mixpanelTrack.featureClicked("시간 맞추기 초대 시트 열기", "시간 맞추기 현황");
+                  setIsInviteOpen(true);
+                }}
+              >
                 <UserPlus size={18} aria-hidden />
                 초대하기
               </InviteButton>

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import styled from "styled-components";
 import { deleteItem, updateItem } from "@/apis/rentalAdmin.ts";
 import { Items } from "@/apis/rental.ts";
+import { trackEvent } from "@/utils/mixpanel";
 
 const EditItemModal = ({
   item,
@@ -41,6 +42,10 @@ const EditItemModal = ({
     try {
       if (item.id != null) {
         await updateItem(item.id, formData, images);
+        trackEvent("[물품대여] 물품 수정 완료", {
+          물품_id: item.id,
+          카테고리: formData.itemCategory,
+        });
         onSave(); // 리스트 갱신
         alert("수정되었습니다.");
         onClose();
@@ -56,6 +61,9 @@ const EditItemModal = ({
       try {
         if (item.id != null) {
           await deleteItem(item.id);
+          trackEvent("[물품대여] 물품 삭제 완료", {
+            물품_id: item.id,
+          });
           alert("삭제되었습니다.");
         }
         onSave(); // 리스트 갱신

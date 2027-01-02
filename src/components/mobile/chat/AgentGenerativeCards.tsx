@@ -30,6 +30,7 @@ import { ROUTES } from "@/constants/routes";
 import { UiComponent } from "@/apis/agent";
 import { getLmsDeadlineMeta } from "@/utils/lmsFormat";
 import { buildSmartWatchUrl } from "@/utils/watchJobs";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import SwipeBusWidget from "@/containers/mobile/home/SwipeBusWidget";
 import SwipeMenuWidget from "@/containers/mobile/home/SwipeMenuWidget";
 import TodayTimetableWidget from "@/components/mobile/home/TodayTimetableWidget";
@@ -115,6 +116,9 @@ export const SingleCardItem: React.FC<{
 
   const handleLinkClick = (url: string) => {
     if (!url) return;
+    mixpanelTrack.agentEvent("에이전트 카드 링크 클릭", {
+      대상_유형: component.type,
+    });
 
     // 0. 전화걸기(tel:) 및 메일(mailto:) 스키마 처리
     if (url.startsWith("tel:") || url.startsWith("mailto:")) {

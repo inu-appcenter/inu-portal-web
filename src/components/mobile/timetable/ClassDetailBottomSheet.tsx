@@ -16,6 +16,7 @@ import { useCourseReviewSummary } from "@/hooks/useCourseReviews";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
 import useUserStore from "@/stores/useUserStore";
 import { map as CampusMapIcon } from "@/resources/assets/illustrations/mobile-home/category-form";
+import { trackEvent } from "@/utils/mixpanel";
 
 const SYLLABUS_UNAVAILABLE_MESSAGE =
   "개설강의 정보가 없어 강의계획서를 열 수 없어요.";
@@ -177,6 +178,10 @@ export default function ClassDetailBottomSheet({
   if (!liveClass) return null;
 
   const handleLectureReviewClick = () => {
+    trackEvent("[시간표] 수업 상세 강의평 클릭", {
+      강의_id: targetCourseId,
+      로그인_여부: isLoggedIn,
+    });
     if (!isLoggedIn) {
       alert("로그인 후 이용할 수 있어요.");
       navigate(ROUTES.LOGIN);
@@ -305,6 +310,9 @@ export default function ClassDetailBottomSheet({
         timeTableId,
         timeTableItemId: itemId,
         memo,
+      });
+      trackEvent("[시간표] 수업 메모 저장 완료", {
+        삭제_여부: memo === null,
       });
     } catch {
       // 실패하면 되돌린다. 단, 그 사이 다른 값으로 바뀌었으면(재조회·다른 저장)

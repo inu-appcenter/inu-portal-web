@@ -1,6 +1,7 @@
 import styled from "styled-components";
 import { Reservation } from "@/apis/rentalAdmin.ts";
 import { Items } from "@/apis/rental.ts";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface ReservationListProps {
   reservations: { [key: number]: Reservation[] };
@@ -57,7 +58,12 @@ const ReservationList = ({
             {/* 수정 및 삭제 버튼 추가 */}
             <ButtonWrapper>
               <StyledButton
-                onClick={() => handleEditReservation(reservation.reservationId)}
+                onClick={() => {
+                  trackEvent("[물품대여] 예약 승인 관리 열기", {
+                    예약_id: reservation.reservationId,
+                  });
+                  handleEditReservation(reservation.reservationId);
+                }}
               >
                 승인 관리
               </StyledButton>

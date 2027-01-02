@@ -5,6 +5,7 @@ import {
   loginModalLogo as LoginModalLogo,
   loginModalBubble as Bubble,
 } from "@/resources/assets/illustrations/login";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface Props {
   openModal: () => void;
@@ -14,6 +15,7 @@ interface Props {
 export default function LoginModal({ openModal, closeModal }: Props) {
   const navigate = useNavigate();
   const handleLoginClick = () => {
+    mixpanelTrack.featureClicked("로그인 모달 이동", "로그인 안내 모달");
     openModal();
     navigate(ROUTES.LOGIN);
   };

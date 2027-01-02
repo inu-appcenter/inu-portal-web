@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Construction } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface ComingSoonModalProps {
   isOpen: boolean;
@@ -13,6 +14,9 @@ const ComingSoonModal = ({ isOpen, onClose }: ComingSoonModalProps) => {
   const navigate = useNavigate();
 
   const handleGoBack = () => {
+    trackEvent("[공통] 준비 중 안내 돌아가기 클릭", {
+      닫기_콜백_여부: Boolean(onClose),
+    });
     if (onClose) {
       onClose();
     } else {

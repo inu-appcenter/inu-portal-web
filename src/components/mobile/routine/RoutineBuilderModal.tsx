@@ -321,11 +321,10 @@ export default function RoutineBuilderModal({
           bodyTemplate,
           route,
         });
-        trackEvent("[Routine+] 루틴 수정 완료", {
-          id: initialData.id,
-          title,
-          targetTime: finalTime,
-          targetTool,
+        trackEvent("[루틴] 루틴 수정 완료", {
+          루틴_id: initialData.id,
+          목표_시간: finalTime,
+          연동_도구: targetTool,
         });
       } else {
         await createAgentReminder({
@@ -339,12 +338,11 @@ export default function RoutineBuilderModal({
           route,
         });
         mixpanelTrack.contentCreated("daily_brief", "routine", {
-          target_tool: targetTool,
+          연동_도구: targetTool,
         });
-        trackEvent("[Routine+] 새 루틴 생성 완료", {
-          title,
-          targetTime: finalTime,
-          targetTool,
+        trackEvent("[루틴] 새 루틴 생성 완료", {
+          목표_시간: finalTime,
+          연동_도구: targetTool,
         });
       }
       onSuccess();

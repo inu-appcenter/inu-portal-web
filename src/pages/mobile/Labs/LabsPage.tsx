@@ -19,6 +19,7 @@ import { typography } from "@/styles/typography";
 import { BookOpen, CalendarDays, GraduationCap, Home, Maximize2, Radar, Sparkles, UserCheck } from "lucide-react";
 import useAIChatStore from "@/stores/useAIChatStore";
 import { supportsMultiWebView } from "@/utils/appBridgeAdapter";
+import { mixpanelTrack } from "@/utils/mixpanel";
 import React from "react";
 
 interface AppItemProps {
@@ -70,6 +71,7 @@ const LabsPage = () => {
   const { openAgent } = useAIChatStore();
 
   const handleOpenFullscreenAgent = () => {
+    mixpanelTrack.featureClicked("챗불이 에이전트(전체화면)", "실험실");
     if (!supportsMultiWebView() && typeof window !== "undefined" && window.innerWidth >= 1024) {
       const opened = window.open("/agent", "_blank", "noopener,noreferrer");
       if (!opened) {

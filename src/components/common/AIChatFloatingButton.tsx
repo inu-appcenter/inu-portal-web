@@ -10,6 +10,7 @@ import useAIChatStore from "@/stores/useAIChatStore";
 // import { useNavigate } from "react-router-dom";
 import AgentFloatingBottomSheet from "@/components/mobile/chat/AgentFloatingBottomSheet";
 import ChatBulModal from "@/components/mobile/chat/ChatBulModal";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface AIChatFloatingButtonProps {
   isFloatingButtonVisible?: boolean;
@@ -69,6 +70,7 @@ const AIChatFloatingButton = ({
       return;
     }
 
+    mixpanelTrack.agentEvent("플로팅 버튼 열기", {});
     openChat();
   };
 
@@ -97,7 +99,8 @@ const AIChatFloatingButton = ({
             }}
             onSelectLegacyChatBul={() => {
               setIsMenuOpen(false);
-              openChat();
+              mixpanelTrack.agentEvent("플로팅 버튼 열기", {});
+    openChat();
             }}
           />
           */}

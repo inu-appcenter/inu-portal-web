@@ -1,5 +1,4 @@
 import styled from "styled-components";
-import { useEffect } from "react";
 import { useHeader } from "@/context/HeaderContext";
 import {
   DESKTOP_MEDIA,
@@ -7,7 +6,6 @@ import {
   DESKTOP_READING_WIDTH,
 } from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
-import { trackPageView } from "@/utils/mixpanel";
 import MobileDailyBriefCardOrderSetting from "@/components/mobile/dailyBrief/MobileDailyBriefCardOrderSetting";
 
 export default function MobileDailyBriefSettingPage() {
@@ -16,10 +14,6 @@ export default function MobileDailyBriefSettingPage() {
     hasback: true,
     rightArea: null,
   });
-
-  useEffect(() => {
-    trackPageView("Daily Brief 설정");
-  }, []);
 
   return (
     <PageWrapper>

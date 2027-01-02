@@ -30,6 +30,7 @@ import {
 import GroupWizardCourseSearchSheet from "@/components/mobile/timetable/wizard/group/GroupWizardCourseSearchSheet";
 import GroupWizardPreferenceStep from "@/components/mobile/timetable/wizard/group/GroupWizardPreferenceStep";
 import GroupWizardStep3Exclusion from "@/components/mobile/timetable/wizard/group/GroupWizardStep3Exclusion";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const GENERATING_MIN_VISIBLE_MS = 1600;
 
@@ -58,6 +59,12 @@ export default function MobileTimetableGroupWizardPage() {
   const userDepartment = useUserStore((state) => state.userInfo.department);
 
   const step = useTimetableGroupWizardStore((s) => s.step);
+  useEffect(() => {
+    mixpanelTrack.timetableWizardAction("단계 완료", {
+      마법사_유형: "그룹",
+      단계: step,
+    });
+  }, [step]);
   const semester = useTimetableGroupWizardStore((s) => s.semester);
   const minCredit = useTimetableGroupWizardStore((s) => s.minCredit);
   const maxCredit = useTimetableGroupWizardStore((s) => s.maxCredit);

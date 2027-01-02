@@ -15,6 +15,7 @@ import CapsuleButton from "@/components/common/CapsuleButton";
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
 import FriendManagementView from "@/components/mobile/chat/FriendManagementView";
 import { FriendResponseDto } from "@/types/friends";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function CreatePersonalChatPage() {
   const navigate = useNavigate();
@@ -58,6 +59,7 @@ export default function CreatePersonalChatPage() {
     }) => createPersonalChatRoom(friendIds, title, adminMode),
     onSuccess: (res: any) => {
       const roomId = res.data?.id || res.id;
+      mixpanelTrack.featureClicked("개인 채팅방 생성 완료", "대화 상대 선택");
       if (roomId) {
         navigate(`${ROUTES.CHAT.ROOT}/${roomId}`);
       } else {

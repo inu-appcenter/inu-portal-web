@@ -4,12 +4,18 @@ import { buildCourseReviewListUrl } from "@/utils/courseReviewRoute";
 import { useRecentCourseReviews } from "@/hooks/useCourseReviews";
 import Skeleton from "@/components/common/Skeleton";
 import type { CourseReview } from "@/types/courseReview";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function RecentReviewsFeedSection() {
   const navigate = useNavigate();
   const { data: recentReviews, isLoading, isError, refetch } = useRecentCourseReviews(10);
 
   const handleCardClick = (review: CourseReview) => {
+    trackEvent("[강의평] 최근 강의평 카드 클릭", {
+      강의_id: review.courseId,
+      강의평_id: review.id,
+      별점: review.rating,
+    });
     navigate(
       buildCourseReviewListUrl(review.courseId, {
         courseName: review.courseTitle,

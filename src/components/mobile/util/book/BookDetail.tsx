@@ -11,6 +11,7 @@ import UploadBook from "./UploadBook.tsx";
 import { Book } from "@/types/books.ts";
 import useUserStore from "@/stores/useUserStore.ts";
 import useReloadKeyStore from "@/stores/useReloadKeyStore.ts";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface BookDetailProps {
   bookId: number;
@@ -39,6 +40,7 @@ export default function BookDetail({ bookId, onClose }: BookDetailProps) {
       try {
         const response = await getBooksDetail(bookId);
         setBook(response.data);
+        trackEvent("[벼룩시장] 책 상세 조회", { 도서_id: bookId });
       } catch (error) {
         console.error("Error fetching book detail:", error);
       }

@@ -15,6 +15,7 @@ import HowToBuy from "../../../../components/desktop/book/HowToBuy.tsx";
 import 안내횃불이 from "@/resources/assets/illustrations/book/guide-mascot.png";
 
 import SerachForm from "./BookSearchForm.tsx";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function BookList({ reloadKey }: { reloadKey: number }) {
   const [available, setAvailable] = useState(true);
@@ -54,6 +55,9 @@ export default function BookList({ reloadKey }: { reloadKey: number }) {
 
   // 필터 변경 시 동작
   const handleFilterChange = (isAvailable: boolean) => {
+    trackEvent("[벼룩시장] 필터 변경", {
+      필터: isAvailable ? "판매 중" : "전체",
+    });
     setAvailable(isAvailable);
     setPage(1);
     setHasMore(true);
@@ -95,7 +99,13 @@ export default function BookList({ reloadKey }: { reloadKey: number }) {
               </button>
             </>
           )}
-          <button className={"info selected"} onClick={() => setShow(true)}>
+          <button
+            className={"info selected"}
+            onClick={() => {
+              trackEvent("[벼룩시장] 구매 방법 안내 열기");
+              setShow(true);
+            }}
+          >
             <img src={안내횃불이} />
             구매 방법 알아보기
           </button>
@@ -122,7 +132,13 @@ export default function BookList({ reloadKey }: { reloadKey: number }) {
           endMessage={<p>모든 책을 불러왔습니다.</p>}
         >
           {books.map((book) => (
-            <BookCard key={book.id} onClick={() => setSelectedId(book.id)}>
+            <BookCard
+              key={book.id}
+              onClick={() => {
+                trackEvent("[벼룩시장] 도서 카드 클릭", { 도서_id: book.id });
+                setSelectedId(book.id);
+              }}
+            >
               <div className="card-left">
                 <h3>
                   {book.name} - {book.author}

@@ -6,6 +6,7 @@ import {
 } from "@/apis/rental.ts";
 import ReservationItem from "./ReservationItem.tsx";
 import styled from "styled-components";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 const ReservationList = () => {
   const [reservations, setReservations] = useState<ReservationContent[]>([]);
@@ -19,7 +20,13 @@ const ReservationList = () => {
         const data: ApiResponse<Reservation> = await getReservations(1);
         console.log(data);
         setReservations(data.contents);
+        trackEvent("[물품대여] 예약 목록 조회 완료", {
+          예약_건수: data.contents.length,
+        });
       } catch (error) {
+        trackEvent("[물품대여] 예약 목록 조회 실패", {
+          오류_메시지: sanitizeErrorMessage(error),
+        });
         console.error("예약 목록을 가져오는 중 오류 발생:", error);
       } finally {
         setLoading(false);

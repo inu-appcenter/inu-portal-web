@@ -12,6 +12,7 @@ import {
 import { isIOSUserAgent } from "@/utils/appInstallBanner";
 import { PROMOTIONS } from "@/utils/promotion/registry";
 import { SEEN_PROMOTIONS } from "@/utils/promotion/seenStorage";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 /** 실시간 수업 카드(iOS Live Activity / 안드로이드 진행 중 알림)가 처음 들어간 앱 버전 */
 const LIVE_ACTIVITY_MIN_APP_VERSION = "3.0.14";
@@ -50,10 +51,12 @@ export default function LiveActivitySheet({
   const placeText = isIOS ? "잠금화면과 다이내믹 아일랜드" : "잠금화면과 상단 알림바";
 
   const handleConfirm = () => {
+    mixpanelTrack.promotionClicked("실시간 수업 카드 안내", "확인", "홈 시트");
     accept("Confirm");
   };
 
   const handleOpenSettings = () => {
+    mixpanelTrack.promotionClicked("실시간 수업 카드 안내", "시간 설정 바꾸기", "홈 시트");
     accept("Open Settings");
     navigate(ROUTES.DAILY_BRIEF.ROUTINE_DETAIL(NOWBAR_ROUTINE_ID));
   };

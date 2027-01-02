@@ -23,6 +23,7 @@ import {
   hasPortalSyncConsent,
   recordPortalSyncConsent,
 } from "@/utils/portalSyncConsent";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 type CourseGrades = NonNullable<
   Awaited<ReturnType<typeof fetchFullAcademicReportFromApp>>["data"]
@@ -75,15 +76,29 @@ export default function PortalGradeImportSheet({
   const loadGrades = async () => {
     setPhase("loading");
     setLoadError("");
+    const startedAt = Date.now();
     try {
       const res = await fetchFullAcademicReportFromApp();
       if (!res.success || !res.data) {
+        mixpanelTrack.portalScrapingFailed("포털 성적 불러오기 실패", {
+          bridgeAction: "fetchFullAcademicReport",
+          stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage,
+          durationMs: Date.now() - startedAt,
+          isBridgeAvailable: isAppEnv,
+          hasPortalConsent: hasPortalSyncConsent(),
+        });
         if (res.errorCode === "AUTH_REQUIRED") {
           setPhase("account");
           return;
         }
         throw new Error(res.errorMessage || LOAD_ERROR);
       }
+      mixpanelTrack.portalScrapingEvent("포털 성적 불러오기 성공", {
+        과목_수: res.data.courseGrades.length,
+        소요_시간_ms: Date.now() - startedAt,
+      });
       onImported(res.data.courseGrades);
     } catch (e) {
       setLoadError(e instanceof Error && e.message ? e.message : LOAD_ERROR);

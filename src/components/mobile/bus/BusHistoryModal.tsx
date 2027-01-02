@@ -14,6 +14,7 @@ import Icon from "@/components/common/Icon";
 import { getBusHistory } from "@/apis/busArrival";
 import { getBusCircleTone } from "@/components/mobile/bus/busCircleTone";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface BusHistoryModalProps {
   isOpen: boolean;
@@ -88,6 +89,11 @@ export default function BusHistoryModal({
   availableRoutes = [],
   routeNextStopMap = {},
 }: BusHistoryModalProps) {
+  useEffect(() => {
+    if (isOpen) {
+      mixpanelTrack.busChecked("버스 도착 이력", defaultRouteNo || "전체", stopName, "모달");
+    }
+  }, [isOpen, defaultRouteNo, stopName]);
   // 모바일/브라우저 뒤로가기 핸들러 연동
   useSheetBackHandler(isOpen, onClose);
 

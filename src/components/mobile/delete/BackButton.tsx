@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import Icon from "@/components/common/Icon";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function BackButton() {
   const navigate = useNavigate();
@@ -10,7 +11,10 @@ export default function BackButton() {
         name="chevron-left"
         size={18}
         label="뒤로가기"
-        onClick={() => navigate(-1)}
+        onClick={() => {
+          trackEvent("[탈퇴] 뒤로가기 클릭");
+          navigate(-1);
+        }}
       />
     </>
   );

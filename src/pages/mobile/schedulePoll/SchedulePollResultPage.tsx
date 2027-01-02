@@ -71,6 +71,7 @@ import { getPollSharedRoomIds } from "@/utils/schedulePollStorage";
 import { showToast } from "@/utils/toast";
 import { updatePoll } from "@/apis/schedulePolls";
 import { typography } from "@/styles/typography";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 /** 범례에 보여 줄 겹침 단계 수. 전원 가능은 따로 진한 블록으로 보여 준다 */
 const LEGEND_STEPS = 3;
@@ -664,6 +665,7 @@ function PollResultView({
             try {
               // 먼저 조율을 종료해 결과를 확정하고, 그다음 채팅방에 알린다
               await updatePoll(pollId, { close: true });
+              mixpanelTrack.featureClicked("시간 맞추기 조율 마감", "시간 맞추기 결과");
               setIsConfirmOpen(false);
               onClosed();
               setShareMode("DECIDE");

@@ -5,6 +5,7 @@ import Icon from "@/components/common/Icon";
 import { TimetableShareExtraData, TimetableShareTimeSlot } from "@/types/chat";
 import { ROUTES } from "@/constants/routes";
 import { useFriendCompareExposure } from "@/hooks/useFriendCompareExposure";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface TimetableShareCardProps {
   extraData?: string | null;
@@ -55,6 +56,11 @@ export default function TimetableShareCard({
 
   const handleNavigate = (e: React.MouseEvent) => {
     e.stopPropagation();
+    trackEvent("[채팅] 공강 공유 카드 클릭", {
+      채팅방_id: roomId,
+      본인_메시지_여부: Boolean(isMe),
+      추천_슬롯_수: topTimes.length,
+    });
     const queryParams = new URLSearchParams();
     if (roomId != null && String(roomId).trim() !== "") {
       queryParams.set("roomId", String(roomId));

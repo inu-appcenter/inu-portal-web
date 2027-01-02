@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { deleteReservation, getItemDetail } from "@/apis/rental.ts";
 import styled from "styled-components";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 const ReservationItem = ({
   reservation,
@@ -31,9 +32,16 @@ const ReservationItem = ({
     setLoading(true);
     try {
       await deleteReservation(itemId);
+      trackEvent("[물품대여] 예약 취소 완료", {
+        예약_id: itemId,
+      });
       alert("예약이 취소되었습니다.");
       setIsChanged(true);
     } catch (error) {
+      trackEvent("[물품대여] 예약 취소 실패", {
+        예약_id: itemId,
+        오류_메시지: sanitizeErrorMessage(error),
+      });
       alert("예약 취소에 실패했습니다.");
     } finally {
       setLoading(false);

@@ -14,6 +14,7 @@ import {
   hasNewCategoryPost,
   markCategoryPostSeen,
 } from "@/utils/communitySeenStorage";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function CommunityWidget() {
   const navigate = useNavigate();
@@ -86,6 +87,10 @@ export default function CommunityWidget() {
             );
 
             const handleClick = () => {
+              trackEvent("[홈] 커뮤니티 위젯 카테고리 클릭", {
+                카테고리: item.category,
+                새글_여부: hasNewPost,
+              });
               if (latestPost) {
                 markCategoryPostSeen(item.category, latestPost.id);
               }

@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface PostContentProps {
   id: string;
@@ -26,7 +27,13 @@ export default function ClubContent({
                 key={index}
                 src={imageUrl}
                 alt={`이미지 ${index + 1}`}
-                onClick={() => window.open(imageUrl)}
+                onClick={() => {
+                  trackEvent("[동아리] 모집 공고 이미지 확대", {
+                    모집_id: id,
+                    이미지_순번: index + 1,
+                  });
+                  window.open(imageUrl);
+                }}
               />
             );
           })}

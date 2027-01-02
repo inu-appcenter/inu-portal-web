@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import EmptyState from "@/components/common/EmptyState";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface CourseReviewEmptyStateProps {
   courseName?: string;
@@ -14,6 +15,9 @@ export default function CourseReviewEmptyState({
   const handleEverytimeSearch = () => {
     const keyword =
       professorName && professorName !== "all" ? professorName : courseName;
+    trackEvent("[강의평] 빈 상태 에브리타임 검색 클릭", {
+      검색_기준: professorName && professorName !== "all" ? "교수명" : "강의명",
+    });
     window.open(
       `https://everytime.kr/lecture/search?keyword=${encodeURIComponent(keyword)}&condition=professor`,
       "_blank",

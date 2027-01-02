@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { Dispatch, SetStateAction } from "react";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface Props {
   selectedType: string;
@@ -25,6 +26,7 @@ export default function MobileUtilHeader({
         <button
           key={btn.type}
           onClick={() => {
+            trackEvent("[편의기능] 상단 탭 전환", { 탭: btn.label });
             setIsRentalAdminOpen(false);
             navigate(`/home/util?type=${btn.type}`);
           }}
