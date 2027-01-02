@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -161,14 +162,14 @@ const MobileCourseAddPage = () => {
       (slot) => slot.endTime <= slot.startTime,
     );
     if (invalidSlotIndex !== -1) {
-      alert(
+      void showAlert(
         `일정 ${invalidSlotIndex + 1}의 종료 시간이 시작 시간보다 빠르거나 같아요.`,
       );
       return;
     }
 
     if (!activeTimetable || activeTimetableId === null) {
-      alert("활성화된 시간표가 없습니다.");
+      void showAlert("활성화된 시간표가 없어요.");
       return;
     }
     if (isPending) return;
@@ -177,7 +178,7 @@ const MobileCourseAddPage = () => {
       (slot) => slot.dayIndices.length === 0,
     );
     if (hasEmptyDaySelection) {
-      alert("각 일정에 최소 1개의 요일을 선택해 주세요.");
+      void showAlert("각 일정에 최소 1개의 요일을 선택해 주세요.");
       return;
     }
 
@@ -203,7 +204,10 @@ const MobileCourseAddPage = () => {
                 meeting_count: meetings.length,
               },
             );
-            alert(`"${title}" 일정이 수정되었습니다.`);
+            void (async () => {
+              await showAlert(`"${title}" 일정이 수정되었어요.`);
+              navigate(-1); // 아래 주석 참고
+            })();
             // EDIT로 push하면 안 된다. 이 화면은 신 앱에서 별도 웹뷰로 열리므로
             // 아래에 편집 화면 웹뷰가 그대로 살아 있고, 여기서 또 편집 화면을
             // 그리면 같은 화면이 두 겹으로 쌓인다. 웹뷰를 닫아 원래 화면으로
@@ -211,8 +215,8 @@ const MobileCourseAddPage = () => {
             navigate(-1);
           },
           onError: (error: any) => {
-            alert(
-              error.response?.data?.msg || "커스텀 일정 수정에 실패했습니다.",
+            void showAlert(
+              error.response?.data?.msg || "커스텀 일정 수정에 실패했어요.",
             );
           },
         },
@@ -231,11 +235,13 @@ const MobileCourseAddPage = () => {
             semester: activeTimetable.semester,
             meeting_count: meetings.length,
           });
-          alert(`"${title}" 일정이 시간표에 추가되었습니다.`);
-          navigate(-1); // 위 수정 성공 분기의 주석 참고
+          void (async () => {
+            await showAlert(`"${title}" 일정이 시간표에 추가되었어요.`);
+            navigate(-1); // 위 수정 성공 분기의 주석 참고
+          })();
         },
         onError: (error: any) => {
-          alert(error.response?.data?.msg || "커스텀 일정 추가에 실패했습니다.");
+          void showAlert(error.response?.data?.msg || "커스텀 일정 추가에 실패했어요.");
         },
       },
     );

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
@@ -152,7 +153,7 @@ const PortalTimetableLabPage = () => {
   // 모바일 앱 브릿지를 통해 시간표 + 성적 + 장학금 일괄 가져오기
   const fetchAllDataFromBridge = async () => {
     if (!isMobileAppEnvironment()) {
-      alert("포털 연동은 INTIP 모바일 앱 환경에서만 가능해요.");
+      void showAlert("포털 연동은 INTIP 모바일 앱 환경에서만 가능해요.");
       return;
     }
 
@@ -196,23 +197,23 @@ const PortalTimetableLabPage = () => {
         const crsCount = fullReport.courseGrades?.length ?? 0;
         const scalCount = fullReport.scholarships?.length ?? 0;
 
-        alert(
-          `성공적으로 가져왔어요!\n` +
+        void showAlert(
+          `데이터를 가져왔어요.\n` +
           `• 수강 시간표: ${ttCount}과목\n` +
           `• 성적 이력: ${semCount}개 학기 (${crsCount}개 과목)\n` +
-          `• 장학금 수혜: ${scalCount}건`
+          `• 장학금 수혜: ${scalCount}건`,
         );
       } else {
         if (res.errorCode === "AUTH_REQUIRED") {
           setIsPortalAccountModalOpen(true);
         } else {
-          alert(`데이터를 가져오는 데 실패했어요: ${res.errorMessage || "조회 오류"}`);
+          void showAlert(`데이터를 가져오는 데 실패했어요: ${res.errorMessage || "조회 오류"}`);
         }
       }
     } catch (error: unknown) {
       console.error("종합 데이터 조회 실패:", error);
       const msg = error instanceof Error ? error.message : "데이터를 가져오는 중 오류가 발생했어요.";
-      alert(msg);
+      void showAlert(msg);
     } finally {
       setIsLoading(false);
       setLoadingMessage("");
@@ -221,7 +222,7 @@ const PortalTimetableLabPage = () => {
 
   const handleMainAction = async () => {
     if (!isMobileAppEnvironment()) {
-      alert("포털 연동은 INTIP 모바일 앱 환경에서만 지원돼요.");
+      void showAlert("포털 연동은 INTIP 모바일 앱 환경에서만 지원돼요.");
       return;
     }
 
