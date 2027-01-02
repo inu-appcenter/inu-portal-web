@@ -184,11 +184,51 @@ export const router = createBrowserRouter([
           { path: ROUTES.CHAT.CREATE_PERSONAL, element: <CreatePersonalChatPage /> },
         ],
       },
+      // ----------------------------------------------------------------
+      // 2-1. Wave 1 반응형 프리셋 적용 서브 페이지 (narrow / reading / wide)
+      // ----------------------------------------------------------------
+      {
+        element: (
+          <SubLayout
+            showNav={false}
+            backgroundColor="transparent"
+            maxWidth="narrow"
+          />
+        ),
+        children: [{ path: ROUTES.LOGIN, element: <MobileLoginPage /> }],
+      },
+      {
+        element: (
+          <SubLayout
+            showNav={false}
+            backgroundColor="transparent"
+            maxWidth="reading"
+          />
+        ),
+        children: [
+          { path: ROUTES.UNIFIED_SEARCH, element: <MobileUnifiedSearchPage /> },
+          { path: "/m/search", element: <MobileUnifiedSearchPage /> },
+          { path: ROUTES.BOARD.ALERT, element: <MobileAlertPage /> },
+        ],
+      },
+      {
+        element: (
+          <SubLayout
+            showNav={false}
+            backgroundColor="transparent"
+            maxWidth="wide"
+          />
+        ),
+        children: [
+          { path: ROUTES.BOARD.MENU, element: <MobileMenuPage /> },
+          { path: ROUTES.BOARD.CALENDAR, element: <MobileCalendarPage /> },
+          { path: ROUTES.DAILY_BRIEF.ROOT, element: <MobileDailyBriefPage /> },
+        ],
+      },
       {
         element: <SubLayout showNav={false} backgroundColor="transparent" />,
         children: [
-          // 로그인 및 온보딩
-          { path: ROUTES.LOGIN, element: <MobileLoginPage /> },
+          // 온보딩 및 앱 다운로드
           { path: ROUTES.ONBOARDING, element: <OnboardingPage /> },
           { path: ROUTES.APP_DOWNLOAD, element: <AppDownloadPage /> },
           { path: "/auth/agent-bridge", element: <AgentSsoBridgePage /> },
@@ -257,10 +297,6 @@ export const router = createBrowserRouter([
           //전화번호부
           { path: ROUTES.PHONEBOOK.ROOT, element: <MobilePhoneBookPage /> },
 
-          // 통합 검색
-          { path: ROUTES.UNIFIED_SEARCH, element: <MobileUnifiedSearchPage /> },
-          { path: "/m/search", element: <MobileUnifiedSearchPage /> },
-
           //앱센터의 다른 앱
           { path: ROUTES.MORE_APPS.ROOT, element: <MoreAppsPage /> },
           
@@ -327,7 +363,6 @@ export const router = createBrowserRouter([
           },
 
           // 게시판
-          { path: ROUTES.BOARD.ALERT, element: <MobileAlertPage /> },
           {
             path: ROUTES.BOARD.TIPS,
             children: [
@@ -361,8 +396,6 @@ export const router = createBrowserRouter([
           },
 
           // 기능 메뉴
-          { path: ROUTES.BOARD.MENU, element: <MobileMenuPage /> },
-          { path: ROUTES.BOARD.CALENDAR, element: <MobileCalendarPage /> },
           { path: ROUTES.BOARD.UTIL, element: <MobileUtilPage /> },
           { path: ROUTES.BOARD.COUNCIL, element: <MobileCouncilPage /> },
           { path: ROUTES.BOARD.CLUB, element: <MobileClubPage /> },
@@ -393,7 +426,6 @@ export const router = createBrowserRouter([
           { path: ROUTES.MYPAGE.PORTAL_ACCOUNT, element: <MobilePortalAccountPage /> },
           { path: ROUTES.MYPAGE.NOTIFICATION, element: <MobileNotificationSettingsPage /> },
           { path: ROUTES.MYPAGE.DAILY_BRIEF, element: <MobileDailyBriefSettingPage /> },
-          { path: ROUTES.DAILY_BRIEF.ROOT, element: <MobileDailyBriefPage /> },
           {
             path: ROUTES.DAILY_BRIEF.ROUTINE_DETAIL_PATTERN,
             element: <MobileRoutineDetailPage />,

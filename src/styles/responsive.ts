@@ -22,6 +22,10 @@ export const MAIN_WORKSPACE_MAX_WIDTH = "1120px";
 export const MAIN_HUB_MAX_WIDTH = "1040px";
 export const MAIN_LIST_MAX_WIDTH = "720px";
 
+export const SUB_NARROW_MAX_WIDTH = "640px";
+export const SUB_READING_MAX_WIDTH = "840px";
+export const SUB_WIDE_MAX_WIDTH = MAIN_WORKSPACE_MAX_WIDTH;
+
 export const MOBILE_PAGE_GUTTER = "16px";
 export const MOBILE_HEADER_TOUCH_TARGET_SIZE = "48px";
 export const MOBILE_BACK_ICON_SIZE = "20px";

@@ -11,7 +11,27 @@ import {
   DESKTOP_CONTENT_MAX_WIDTH,
   DESKTOP_GUTTER,
   DESKTOP_MEDIA,
+  MAIN_PAGE_GUTTER,
+  SUB_NARROW_MAX_WIDTH,
+  SUB_READING_MAX_WIDTH,
+  SUB_WIDE_MAX_WIDTH,
+  TABLET_MEDIA,
 } from "@/styles/responsive";
+
+export type SubLayoutMaxWidth = "narrow" | "reading" | "wide" | "default";
+
+const resolveSubMaxWidth = (maxWidth: SubLayoutMaxWidth): string => {
+  switch (maxWidth) {
+    case "narrow":
+      return SUB_NARROW_MAX_WIDTH;
+    case "reading":
+      return SUB_READING_MAX_WIDTH;
+    case "wide":
+      return SUB_WIDE_MAX_WIDTH;
+    default:
+      return DESKTOP_CONTENT_MAX_WIDTH;
+  }
+};
 
 interface SubLayoutProps {
   showHeader?: boolean;
@@ -19,6 +39,7 @@ interface SubLayoutProps {
   fillsViewportOnDesktop?: boolean;
   fullBleedDesktop?: boolean;
   backgroundColor?: string;
+  maxWidth?: SubLayoutMaxWidth;
 }
 
 const getInitialHeaderHeight = (path: string, search: string = ""): number => {
@@ -51,7 +72,10 @@ export default function SubLayout({
   fillsViewportOnDesktop = false,
   fullBleedDesktop = false,
   backgroundColor,
+  maxWidth = "default",
 }: SubLayoutProps) {
+  const resolvedMaxWidth = resolveSubMaxWidth(maxWidth);
+  const useMainGutter = maxWidth !== "default";
   const location = useLocation();
   const navigationType = useNavigationType();
   const outlet = useOutlet();
@@ -96,6 +120,8 @@ export default function SubLayout({
           <HeaderFloating
             $fillsViewportOnDesktop={fillsViewportOnDesktop}
             $fullBleedDesktop={fullBleedDesktop}
+            $maxWidth={resolvedMaxWidth}
+            $useMainGutter={useMainGutter}
           >
             <MobileHeader
               ref={headerRef}
@@ -110,6 +136,8 @@ export default function SubLayout({
           $pb={immersive ? 0 : navHeight}
           $fillsViewportOnDesktop={fillsViewportOnDesktop}
           $fullBleedDesktop={fullBleedDesktop}
+          $maxWidth={resolvedMaxWidth}
+          $useMainGutter={useMainGutter}
         >
           <Suspense fallback={<RouteLoadingSpinner minHeight="50vh" />}>
             {outlet}
@@ -117,7 +145,14 @@ export default function SubLayout({
         </ContentArea>
       </ContentShell>
 
-      {showNav && <NavFloating>{/* Nav Component */}</NavFloating>}
+      {showNav && (
+        <NavFloating
+          $maxWidth={resolvedMaxWidth}
+          $useMainGutter={useMainGutter}
+        >
+          {/* Nav Component */}
+        </NavFloating>
+      )}
     </LayoutContainer>
   );
 }
@@ -166,13 +201,15 @@ const ContentArea = styled.div<{
   $pb: number;
   $fillsViewportOnDesktop: boolean;
   $fullBleedDesktop: boolean;
+  $maxWidth: string;
+  $useMainGutter: boolean;
 }>`
   padding-top: ${(props) => props.$pt}px;
   padding-bottom: ${(props) => props.$pb}px;
   box-sizing: border-box;
 
-  @media ${DESKTOP_MEDIA} {
-    ${({ $fillsViewportOnDesktop, $fullBleedDesktop }) =>
+  @media ${TABLET_MEDIA} {
+    ${({ $fillsViewportOnDesktop, $fullBleedDesktop, $maxWidth, $useMainGutter }) =>
       $fillsViewportOnDesktop && $fullBleedDesktop
         ? `
           width: 100%;
@@ -191,10 +228,10 @@ const ContentArea = styled.div<{
           }
         `
         : `
-          width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+          width: min(100%, ${$maxWidth});
           margin: 0 auto;
-          padding-left: ${DESKTOP_GUTTER};
-          padding-right: ${DESKTOP_GUTTER};
+          padding-left: ${$useMainGutter ? MAIN_PAGE_GUTTER : DESKTOP_GUTTER};
+          padding-right: ${$useMainGutter ? MAIN_PAGE_GUTTER : DESKTOP_GUTTER};
           ${
             $fillsViewportOnDesktop
               ? `
@@ -220,6 +257,8 @@ const ContentArea = styled.div<{
 const HeaderFloating = styled.div<{
   $fillsViewportOnDesktop: boolean;
   $fullBleedDesktop: boolean;
+  $maxWidth: string;
+  $useMainGutter: boolean;
 }>`
   position: fixed;
   top: 0;
@@ -229,8 +268,8 @@ const HeaderFloating = styled.div<{
   z-index: 100;
   pointer-events: none;
 
-  @media ${DESKTOP_MEDIA} {
-    ${({ $fillsViewportOnDesktop, $fullBleedDesktop }) =>
+  @media ${TABLET_MEDIA} {
+    ${({ $fillsViewportOnDesktop, $fullBleedDesktop, $maxWidth, $useMainGutter }) =>
       $fillsViewportOnDesktop && $fullBleedDesktop
         ? `
           position: fixed;
@@ -249,23 +288,26 @@ const HeaderFloating = styled.div<{
             top: auto;
             left: auto;
             transform: none;
-            width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
-            max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+            width: min(100%, ${$maxWidth});
+            max-width: ${$maxWidth};
             margin: 0 auto;
-            padding: 0 ${DESKTOP_GUTTER};
+            padding: 0 ${$useMainGutter ? MAIN_PAGE_GUTTER : DESKTOP_GUTTER};
             box-sizing: border-box;
             flex-shrink: 0;
           `
           : `
-            width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
-            max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
-            padding: 0 ${DESKTOP_GUTTER};
+            width: min(100%, ${$maxWidth});
+            max-width: ${$maxWidth};
+            padding: 0 ${$useMainGutter ? MAIN_PAGE_GUTTER : DESKTOP_GUTTER};
             box-sizing: border-box;
           `}
   }
 `;
 
-const NavFloating = styled.div`
+const NavFloating = styled.div<{
+  $maxWidth: string;
+  $useMainGutter: boolean;
+}>`
   position: fixed;
   bottom: 0;
   left: 50%;
@@ -274,10 +316,10 @@ const NavFloating = styled.div`
   z-index: 100;
   pointer-events: none;
 
-  @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
-    max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
-    padding: 0 ${DESKTOP_GUTTER};
+  @media ${TABLET_MEDIA} {
+    width: min(100%, ${({ $maxWidth }) => $maxWidth});
+    max-width: ${({ $maxWidth }) => $maxWidth};
+    padding: 0 ${({ $useMainGutter }) => ($useMainGutter ? MAIN_PAGE_GUTTER : DESKTOP_GUTTER)};
     box-sizing: border-box;
     bottom: 20px;
   }
