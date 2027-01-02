@@ -76,6 +76,12 @@ export default function SubLayout({
 }: SubLayoutProps) {
   const resolvedMaxWidth = resolveSubMaxWidth(maxWidth);
   const useMainGutter = maxWidth !== "default";
+  const headerMaxWidth =
+    maxWidth === "default" ? DESKTOP_CONTENT_MAX_WIDTH : SUB_WIDE_MAX_WIDTH;
+  const subHeaderMaxWidth =
+    maxWidth !== "default" && resolvedMaxWidth !== headerMaxWidth
+      ? resolvedMaxWidth
+      : undefined;
   const location = useLocation();
   const navigationType = useNavigationType();
   const outlet = useOutlet();
@@ -120,13 +126,14 @@ export default function SubLayout({
           <HeaderFloating
             $fillsViewportOnDesktop={fillsViewportOnDesktop}
             $fullBleedDesktop={fullBleedDesktop}
-            $maxWidth={resolvedMaxWidth}
+            $maxWidth={headerMaxWidth}
             $useMainGutter={useMainGutter}
           >
             <MobileHeader
               ref={headerRef}
               contained
               targetPath={location.pathname as any}
+              subHeaderMaxWidth={subHeaderMaxWidth}
             />
           </HeaderFloating>
         )}

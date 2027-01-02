@@ -16,7 +16,9 @@ import { mixpanelTrack } from "@/utils/mixpanel";
 import Ripple from "@/components/common/Ripple";
 import {
   DESKTOP_MEDIA,
+  MAIN_PAGE_GUTTER,
   MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
   WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
 import { useUnreadNotification } from "@/hooks/useUnreadNotification";
@@ -105,11 +107,17 @@ interface MobileHeaderProps {
   targetPath?: string;
   contained?: boolean;
   hideLogoOnDesktop?: boolean;
+  subHeaderMaxWidth?: string;
 }
 
 const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
   function MobileHeader(
-    { targetPath, contained = false, hideLogoOnDesktop = false }: MobileHeaderProps,
+    {
+      targetPath,
+      contained = false,
+      hideLogoOnDesktop = false,
+      subHeaderMaxWidth,
+    }: MobileHeaderProps,
     ref,
   ) {
     const {
@@ -268,7 +276,10 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
         </MainHeaderWrapper>
 
         {subHeader && (
-          <SubHeaderWrapper $floating={!!floatingSubHeader}>
+          <SubHeaderWrapper
+            $floating={!!floatingSubHeader}
+            $subHeaderMaxWidth={subHeaderMaxWidth}
+          >
             {floatingSubHeader ? (
               <FloatingWrapper>{subHeader}</FloatingWrapper>
             ) : (
@@ -405,7 +416,10 @@ const MainHeaderWrapper = styled.div<{
   }
 `;
 
-const SubHeaderWrapper = styled.div<{ $floating: boolean }>`
+const SubHeaderWrapper = styled.div<{
+  $floating: boolean;
+  $subHeaderMaxWidth?: string;
+}>`
   position: relative;
   z-index: 2;
   width: 100%;
@@ -417,8 +431,16 @@ const SubHeaderWrapper = styled.div<{ $floating: boolean }>`
   overflow: visible;
   margin-top: 12px;
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     padding: 0;
+    ${({ $subHeaderMaxWidth }) =>
+      $subHeaderMaxWidth
+        ? `
+          width: min(100%, calc(${$subHeaderMaxWidth} - (${MAIN_PAGE_GUTTER} * 2)));
+          margin-left: auto;
+          margin-right: auto;
+        `
+        : ""}
   }
 `;
 
