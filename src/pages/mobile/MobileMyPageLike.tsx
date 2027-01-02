@@ -5,7 +5,6 @@ import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import Card from "@/containers/mobile/mypage/Card";
 import Empty from "@/components/mobile/mypage/Empty";
 import { Post } from "@/types/posts";
-import MobileHeader from "../../containers/mobile/common/MobileHeader.tsx";
 import { useHeader } from "@/context/HeaderContext";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
@@ -33,7 +32,6 @@ export default function MobileMyPageLike() {
 
   return (
     <MobileMyPageLikeWrapper>
-      <MobileHeader />
       {likePost.length === 0 ? (
         <Empty />
       ) : (
