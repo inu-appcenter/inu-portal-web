@@ -106,4 +106,5 @@
    - 관리자 페이지(`/admin`, `/admin/*`, `src/pages/mobile/Admin/*`, `src/components/admin/*`, `src/components/mobile/admin/*`)와 제거 예정 페이지(`src/pages/AgentPage.tsx`, `/agent`, `/assistant`)는 일반 사용자 지표 오염 방지를 위해 수집하지 않는다.
 
 6. **작업 마감 검증 필수**
-   - 페이지·컴포넌트·브릿지 파일을 추가·수정·삭제한 뒤에는 `docs/mixpanel-manifest.json`을 갱신하고 `npm run verify:mixpanel`을 실행해 오류 0건으로 통과시켜야 한다.
+   - 페이지·사이드이펙트 컴포넌트·브릿지 파일을 추가·수정·삭제한 뒤에는 `docs/mixpanel-manifest.json`을 갱신하고 `npm run verify:mixpanel`을 실행해 오류 0건으로 통과시켜야 한다.
+   - 순수 표현 UI 컴포넌트(라우팅·API·브릿지·뮤테이션 호출 없음)와 관리자·제거 예정 파일은 `audit-mixpanel.mjs`에서 자동 제외되므로 매니페스트에 수동 등록하지 않아도 된다.
