@@ -6,7 +6,7 @@ import InputField from "@/components/common/InputField";
 import CourseTimeSelector, {
   CourseTimeSlot,
 } from "@/components/mobile/timetable/CourseTimeSelector";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import { MOBILE_PAGE_GUTTER, TABLET_MEDIA } from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import CapsuleButton from "@/components/common/CapsuleButton";
@@ -325,7 +325,7 @@ const PageWrapper = styled.div`
   padding-bottom: 120px;
   gap: 24px;
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     padding: 0 16px 120px;
   }
 `;
@@ -391,11 +391,12 @@ const SubmitButtonContainer = styled.div`
   background: transparent;
   filter: drop-shadow(0px 4px 6px rgba(0, 0, 0, 0.08));
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     position: relative;
     padding: 24px 0 0;
     background-color: transparent;
     filter: none;
     width: 100%;
+    max-width: 100%;
   }
 `;

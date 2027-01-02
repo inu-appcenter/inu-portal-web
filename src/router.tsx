@@ -237,6 +237,10 @@ export const router = createBrowserRouter([
             element: <MobileDeptNoticePage />,
           },
           { path: ROUTES.DETAIL.POST, element: <MobilePostDetailPage /> },
+          // 강의평 (reading 840px)
+          { path: ROUTES.COURSE.HOME, element: <MobileCourseReviewSearchPage /> },
+          { path: ROUTES.COURSE.REVIEW_PATTERN, element: <MobileCourseReviewListPage /> },
+          { path: ROUTES.COURSE.REVIEW_WRITE_PATTERN, element: <MobileCourseReviewWritePage /> },
         ],
       },
       {
@@ -251,6 +255,13 @@ export const router = createBrowserRouter([
           { path: ROUTES.BOARD.MENU, element: <MobileMenuPage /> },
           { path: ROUTES.BOARD.CALENDAR, element: <MobileCalendarPage /> },
           { path: ROUTES.DAILY_BRIEF.ROOT, element: <MobileDailyBriefPage /> },
+          // 학업 핵심 도구 (wide 1120px)
+          { path: ROUTES.TIMETABLE.EDIT, element: <MobileTimeTableEditPage /> },
+          { path: ROUTES.TIMETABLE.COMPARE, element: <MobileTimeTableComparePage /> },
+          { path: ROUTES.TIMETABLE.ADD, element: <MobileCourseAddPage /> },
+          { path: ROUTES.TIMETABLE.CALCULATOR, element: <MobileGradeCalculatorPage /> },
+          { path: ROUTES.SERVICES.LIBRARY, element: <MobileLibraryHubPage /> },
+          { path: ROUTES.SERVICES.LMS, element: <MobileLmsHubPage /> },
         ],
       },
       {
@@ -262,16 +273,13 @@ export const router = createBrowserRouter([
           { path: "/auth/agent-bridge", element: <AgentSsoBridgePage /> },
 
           //시간표
-          { path: ROUTES.TIMETABLE.EDIT, element: <MobileTimeTableEditPage /> },
           { path: ROUTES.FRIEND.LIST, element: <MobileFriendListPage /> },
           { path: ROUTES.FRIEND.QR, element: <MobileFriendQrPage /> },
           {
             path: ROUTES.FRIEND.INVITE_PATTERN,
             element: <MobileFriendInvitePage />,
           },
-          { path: ROUTES.TIMETABLE.COMPARE, element: <MobileTimeTableComparePage /> },
           { path: ROUTES.TIMETABLE.VISIBILITY, element: <MobileTimeTableVisibilityPage /> },
-          { path: ROUTES.TIMETABLE.ADD, element: <MobileCourseAddPage /> },
           { path: ROUTES.TIMETABLE.FILTER, element: <MobileCourseFilterPage /> },
           { path: ROUTES.TIMETABLE.WIZARD, element: <MobileTimetableWizardPage /> },
           {
@@ -291,12 +299,7 @@ export const router = createBrowserRouter([
             element: <MobileTimetableImageImportPage />,
           },
           { path: ROUTES.TIMETABLE.LIST, element: <MobileTimeTableListPage /> },
-          { path: ROUTES.TIMETABLE.CALCULATOR, element: <MobileGradeCalculatorPage /> },
           { path: ROUTES.TIMETABLE.SYLLABUS, element: <MobileSyllabusPage /> },
-          // 강의평
-          { path: ROUTES.COURSE.HOME, element: <MobileCourseReviewSearchPage /> },
-          { path: ROUTES.COURSE.REVIEW_PATTERN, element: <MobileCourseReviewListPage /> },
-          { path: ROUTES.COURSE.REVIEW_WRITE_PATTERN, element: <MobileCourseReviewWritePage /> },
 
           // 시간 맞추기(일정 조율)
           { path: ROUTES.SCHEDULE_POLL.LIST, element: <SchedulePollListPage /> },
@@ -360,16 +363,6 @@ export const router = createBrowserRouter([
                 element: <PortalDormitoryLabPage />,
               },
             ],
-          },
-
-          // 스마트 캠퍼스 서비스 허브 (도서관, LMS)
-          {
-            path: ROUTES.SERVICES.LIBRARY,
-            element: <MobileLibraryHubPage />,
-          },
-          {
-            path: ROUTES.SERVICES.LMS,
-            element: <MobileLmsHubPage />,
           },
 
           {

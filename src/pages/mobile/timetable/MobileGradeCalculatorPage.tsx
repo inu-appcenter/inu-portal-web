@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
+import { SUB_WIDE_MAX_WIDTH, TABLET_MEDIA } from "@/styles/responsive";
 import { useHeader } from "@/context/HeaderContext";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import {
@@ -1797,6 +1798,10 @@ const PageWrapper = styled.div`
   padding: 8px 16px calc(112px + ${SAFE_AREA.BOTTOM});
   gap: 12px;
   background: var(--bg-subtle);
+
+  @media ${TABLET_MEDIA} {
+    padding: 16px 0 calc(112px + ${SAFE_AREA.BOTTOM});
+  }
 `;
 
 const FloatingSaveArea = styled.div`
@@ -1807,6 +1812,8 @@ const FloatingSaveArea = styled.div`
   z-index: 1000;
   display: flex;
   justify-content: center;
+  max-width: ${SUB_WIDE_MAX_WIDTH};
+  margin: 0 auto;
   padding: 12px 16px calc(24px + ${SAFE_AREA.BOTTOM});
   box-sizing: border-box;
 `;

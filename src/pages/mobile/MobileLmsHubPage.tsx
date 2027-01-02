@@ -26,7 +26,11 @@ import {
   type LocalWatchJob,
 } from "@/apis/mobileAgentBridge";
 import { ROUTES } from "@/constants/routes";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MOBILE_PAGE_GUTTER,
+  SUB_WIDE_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { buildLmsReminderTitle, getLmsDeadlineMeta } from "@/utils/lmsFormat";
@@ -841,8 +845,8 @@ const Container = styled.div`
   box-sizing: border-box;
   padding: 16px ${MOBILE_PAGE_GUTTER} calc(88px + ${SAFE_AREA.BOTTOM});
 
-  @media ${DESKTOP_MEDIA} {
-    max-width: 1200px;
+  @media ${TABLET_MEDIA} {
+    max-width: ${SUB_WIDE_MAX_WIDTH};
     padding: 24px 0 calc(88px + ${SAFE_AREA.BOTTOM});
   }
 `;

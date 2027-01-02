@@ -15,7 +15,11 @@ import { mapFilterToOfferingFilters, mapCourseOfferingToCourseResult } from "@/u
 import CourseResultList from "@/components/mobile/timetable/CourseResultList";
 import type { CourseResult } from "@/components/mobile/timetable/CourseResultList";
 import { formatSemester, pickCurrentSemester } from "@/utils/semester";
-import { DESKTOP_MEDIA } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
 import EmptyState from "@/components/common/EmptyState";
 import Skeleton from "@/components/common/Skeleton";
@@ -467,6 +471,10 @@ const FloatingActionsContainer = styled.div`
   align-items: center;
   pointer-events: none;
   box-sizing: border-box;
+
+  @media ${TABLET_MEDIA} {
+    max-width: calc(${SUB_READING_MAX_WIDTH} - 48px);
+  }
 `;
 
 const FilterButton = styled.button<{

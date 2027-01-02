@@ -3,7 +3,7 @@ import styled from "styled-components";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueries } from "@tanstack/react-query";
 import { useHeader } from "@/context/HeaderContext";
-import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import { MOBILE_PAGE_GUTTER, TABLET_MEDIA } from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { ROUTES } from "@/constants/routes";
 import { getFriends } from "@/apis/friends";
@@ -1929,6 +1929,10 @@ const FloatingShareButton = styled.button`
 
   &:active {
     transform: scale(0.92);
+  }
+
+  @media ${TABLET_MEDIA} {
+    right: max(24px, calc(50% - 560px + 24px));
   }
 `;
 
