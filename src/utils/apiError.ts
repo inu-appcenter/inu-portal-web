@@ -2,6 +2,7 @@
  * Axios/서버 응답 에러(unknown)에서 안전하게 메시지와 HTTP 상태 코드를 추출한다.
  */
 interface ApiErrorLike {
+  isAxiosError?: unknown;
   message?: unknown;
   response?: {
     status?: unknown;
@@ -36,7 +37,8 @@ export function getApiErrorMessage(error: unknown, fallback = "요청 처리에 
     if (typeof dataMsg === "string" && dataMsg.trim().length > 0) {
       return dataMsg;
     }
-    if (typeof err.message === "string" && err.message.trim().length > 0) {
+    const isAxios = Boolean(err.isAxiosError) || err.response !== undefined;
+    if (!isAxios && typeof err.message === "string" && err.message.trim().length > 0) {
       return err.message;
     }
   }
