@@ -2,7 +2,12 @@ import { ChangeEvent, useRef } from "react";
 import styled from "styled-components";
 import Icon from "@/components/common/Icon";
 import AnonymousCheck from "@/components/mobile/write/AnonymousCheck";
-import { DESKTOP_CONTENT_MAX_WIDTH, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MAIN_PAGE_GUTTER,
+  MOBILE_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
 
 interface WriteBottomBarProps {
@@ -75,10 +80,14 @@ const BottomBarWrapper = styled.div`
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+  max-width: ${SUB_READING_MAX_WIDTH};
   background: var(--bg-base);
   border-top: 1px solid var(--border-default);
   padding: 12px ${MOBILE_PAGE_GUTTER} calc(12px + ${SAFE_AREA.BOTTOM});
+
+  @media ${TABLET_MEDIA} {
+    padding: 12px ${MAIN_PAGE_GUTTER} calc(12px + ${SAFE_AREA.BOTTOM});
+  }
   box-sizing: border-box;
   display: flex;
   align-items: center;

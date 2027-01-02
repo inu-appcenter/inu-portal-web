@@ -209,6 +209,34 @@ export const router = createBrowserRouter([
           { path: ROUTES.UNIFIED_SEARCH, element: <MobileUnifiedSearchPage /> },
           { path: "/m/search", element: <MobileUnifiedSearchPage /> },
           { path: ROUTES.BOARD.ALERT, element: <MobileAlertPage /> },
+          {
+            path: ROUTES.BOARD.TIPS,
+            children: [
+              { index: true, element: <MobileTipsPage /> },
+              {
+                path: "category/:category",
+                element: <MobileTipsCategoryPage />,
+              },
+              { path: ":id", element: <MobilePostDetailPage /> },
+            ],
+          },
+          { path: ROUTES.BOARD.TIPS_WRITE, element: <MobileWritePage /> },
+          {
+            path: `${ROUTES.BOARD.TIPS_WRITE}/:id`,
+            element: <MobileWritePage />,
+          },
+          {
+            path: ROUTES.BOARD.NOTICE,
+            children: [
+              { index: true, element: <MobileSchoolNoticePage /> },
+              { path: ":id", element: <MobileSchoolNoticeDetailPage /> },
+            ],
+          },
+          {
+            path: ROUTES.BOARD.DEPT_NOTICE,
+            element: <MobileDeptNoticePage />,
+          },
+          { path: ROUTES.DETAIL.POST, element: <MobilePostDetailPage /> },
         ],
       },
       {
@@ -364,33 +392,6 @@ export const router = createBrowserRouter([
 
           // 게시판
           {
-            path: ROUTES.BOARD.TIPS,
-            children: [
-              { index: true, element: <MobileTipsPage /> },
-              {
-                path: "category/:category",
-                element: <MobileTipsCategoryPage />,
-              },
-              { path: ":id", element: <MobilePostDetailPage /> },
-            ],
-          },
-          { path: ROUTES.BOARD.TIPS_WRITE, element: <MobileWritePage /> },
-          {
-            path: `${ROUTES.BOARD.TIPS_WRITE}/:id`,
-            element: <MobileWritePage />,
-          },
-          {
-            path: ROUTES.BOARD.NOTICE,
-            children: [
-              { index: true, element: <MobileSchoolNoticePage /> },
-              { path: ":id", element: <MobileSchoolNoticeDetailPage /> },
-            ],
-          },
-          {
-            path: ROUTES.BOARD.DEPT_NOTICE,
-            element: <MobileDeptNoticePage />,
-          },
-          {
             path: ROUTES.BOARD.DEPT_SETTING,
             element: <AlarmSettingPage />,
           },
@@ -405,7 +406,6 @@ export const router = createBrowserRouter([
           },
 
           // 상세
-          { path: ROUTES.DETAIL.POST, element: <MobilePostDetailPage /> },
           {
             path: ROUTES.DETAIL.COUNCIL_NOTICE,
             element: <MobileCouncilNoticeDetailPage />,

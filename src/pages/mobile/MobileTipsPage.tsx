@@ -11,8 +11,8 @@ import { ROUTES } from "@/constants/routes";
 import PostItem from "@/components/mobile/notice/PostItem";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
-  DESKTOP_MEDIA,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
 } from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
 import MobileWriteButton from "@/components/mobile/tips/MobileWriteButton";
@@ -373,8 +373,8 @@ const MobileTipsPageWrapper = styled.div`
     transition: height 0ms !important;
   }
 
-  @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+  @media ${TABLET_MEDIA} {
+    width: min(100%, ${SUB_READING_MAX_WIDTH});
     margin: 0 auto;
   }
 `;
@@ -384,7 +384,7 @@ const ListContainer = styled.div`
   padding: 0 0 calc(96px + ${SAFE_AREA.BOTTOM});
   box-sizing: border-box;
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     padding: 0 0 120px;
   }
 `;
