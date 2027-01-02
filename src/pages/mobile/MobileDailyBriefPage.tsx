@@ -4,7 +4,6 @@ import { SAFE_AREA } from "@/styles/safeArea";
 import { useNavigate, useNavigationType } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
-import { trackPageView } from "@/utils/mixpanel";
 import {
   useDailyBriefPresentation,
   DailyBriefCardType,
@@ -189,8 +188,6 @@ export default function MobileDailyBriefPage() {
   }, []);
 
   useEffect(() => {
-    trackPageView("Daily Brief 메인");
-
     // 최초 진입 시 모달이 띄워지는 경우 확인 버튼을 누를 때 로딩 시작
     if (isFirstEverVisit) {
       return;

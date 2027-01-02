@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { safeLocalStorage } from "@/utils/safeStorage";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 /**
  * 포털 정보 불러오기(휴대폰이 학교 포털·이러닝·도서관에 대신 접속하는 기능) 동의.
@@ -129,16 +130,18 @@ let resolvePending: ((agreed: boolean) => void) | null = null;
  * 필수 동의가 있으면 바로 true. 없으면 동의 시트를 띄우고 사용자의 선택을 기다린다.
  * 동시에 여러 번 불려도 시트는 하나만 뜬다. 시트를 그릴 호스트가 없으면 false.
  */
-export function requestPortalSyncConsent(): Promise<boolean> {
+export function requestPortalSyncConsent(sourceAction?: string): Promise<boolean> {
   if (hasPortalSyncConsent()) return Promise.resolve(true);
   if (pendingRequest) return pendingRequest;
   if (!usePortalSyncConsentStore.getState().hostMounted) {
+    mixpanelTrack.portalConsentSheetEvent("거부", sourceAction ?? "호스트_미마운트");
     return Promise.resolve(false);
   }
 
   pendingRequest = new Promise<boolean>((resolve) => {
     resolvePending = resolve;
   });
+  mixpanelTrack.portalConsentSheetEvent("노출", sourceAction);
   usePortalSyncConsentStore.setState({ requestOpen: true });
   return pendingRequest;
 }
@@ -150,6 +153,12 @@ export function settlePortalSyncConsentRequest(
 ): void {
   if (agreed) {
     recordPortalSyncConsent(choice);
+    mixpanelTrack.portalConsentSheetEvent(
+      "동의",
+      choice.aiChat ? "포털+AI채팅" : "포털만",
+    );
+  } else {
+    mixpanelTrack.portalConsentSheetEvent("거부", "사용자_닫기");
   }
   usePortalSyncConsentStore.setState({ requestOpen: false });
   resolvePending?.(agreed);
