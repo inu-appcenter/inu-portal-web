@@ -237,7 +237,7 @@ export default function MemberListDrawer({
           {/* Panel Body */}
           <PanelBody>
             {/* 1. 참여자 카드 */}
-            <Card>
+            <MembersCard>
               <SectionHeader>
                 <SectionTitle>대화 상대 {members.length}</SectionTitle>
                 {roomInfo?.type === "PERSONAL" && (
@@ -331,7 +331,7 @@ export default function MemberListDrawer({
                   })
                 )}
               </MemberList>
-            </Card>
+            </MembersCard>
 
             {/* 2. 챗불이 AI 카드 */}
             <ChatbotCard
@@ -648,6 +648,7 @@ const HeaderIconButton = styled.button`
 
 const PanelBody = styled.div`
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -667,6 +668,14 @@ const Card = styled.div`
   border-radius: 16px;
   box-sizing: border-box;
   overflow: hidden;
+  flex-shrink: 0;
+`;
+
+const MembersCard = styled(Card)`
+  flex: 0 1 auto;
+  min-height: 160px;
+  display: flex;
+  flex-direction: column;
 `;
 
 const SectionHeader = styled.div`
@@ -675,6 +684,7 @@ const SectionHeader = styled.div`
   justify-content: space-between;
   height: 36px;
   padding: 12px 16px 4px;
+  flex-shrink: 0;
 `;
 
 const SectionTitle = styled.span`
@@ -704,6 +714,11 @@ const InvitationButton = styled.button`
 `;
 
 const MemberList = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
   padding: 4px 0 8px;
