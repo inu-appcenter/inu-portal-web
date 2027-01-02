@@ -6,7 +6,14 @@ import InputField from "@/components/common/InputField";
 import CourseTimeSelector, {
   CourseTimeSlot,
 } from "@/components/mobile/timetable/CourseTimeSelector";
-import { MOBILE_PAGE_GUTTER, TABLET_MEDIA } from "@/styles/responsive";
+import {
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
+import TimetableGrid, {
+  type ClassItem,
+} from "@/components/mobile/timetable/TimetableGrid";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useTimetableStore } from "@/stores/useTimetableStore";
 import CapsuleButton from "@/components/common/CapsuleButton";
@@ -23,6 +30,10 @@ import { toCustomScheduleMeetings } from "@/utils/customSchedule";
 
 // 서버가 "HH:mm:ss"로 내려주더라도 시간 선택기가 쓰는 "HH:mm"으로 맞춘다
 const toHourMinute = (time: string) => time.slice(0, 5);
+const parseTimeToHours = (time: string) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  return (hours || 0) + (minutes || 0) / 60;
+};
 
 const MobileCourseAddPage = () => {
   const navigate = useNavigate();
@@ -81,6 +92,52 @@ const MobileCourseAddPage = () => {
   const [timeSlots, setTimeSlots] = useState<CourseTimeSlot[]>([
     { id: "slot-1", dayIndices: [0], startTime: "15:00", endTime: "16:30" },
   ]);
+
+  const [isWideDesktop, setIsWideDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia(WIDE_DESKTOP_MEDIA).matches
+      : false,
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(WIDE_DESKTOP_MEDIA);
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsWideDesktop(event.matches);
+    };
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
+  const existingEvents = useMemo(() => {
+    const events = activeTimetable?.events ?? [];
+    if (!isEditMode || editingScheduleId === null) return events;
+    return events.filter((item) => item.customScheduleId !== editingScheduleId);
+  }, [activeTimetable?.events, isEditMode, editingScheduleId]);
+
+  const previewEvents = useMemo<ClassItem[]>(() => {
+    const label = courseName.trim() || "새 일정";
+    const items: ClassItem[] = [];
+    let previewId = -1;
+    timeSlots.forEach((slot) => {
+      if (slot.endTime <= slot.startTime) return;
+      const startTime = parseTimeToHours(slot.startTime);
+      const endTime = parseTimeToHours(slot.endTime);
+      const room = slot.location?.trim() || memo.trim();
+      slot.dayIndices.forEach((day) => {
+        items.push({
+          id: previewId--,
+          name: label,
+          room,
+          day,
+          startTime,
+          endTime,
+          isPreview: true,
+          isCustom: true,
+        });
+      });
+    });
+    return items;
+  }, [courseName, memo, timeSlots]);
 
   // Ref 관리
   const courseNameRef = useRef<HTMLInputElement>(null);
@@ -257,56 +314,72 @@ const MobileCourseAddPage = () => {
 
   return (
     <PageWrapper>
-      {/* 일정 정보 */}
-      <FormSection>
-        <SectionTitle>일정 정보</SectionTitle>
-        <FormFields>
-          <StyledInputField
-            ref={courseNameRef as any}
-            label="이름 *"
-            required
-            placeholder="이름 입력"
-            value={courseName}
-            onChange={(val) => {
-              setCourseName(val);
-              if (val.trim()) setNameError("");
-            }}
-            error={nameError}
+      {isWideDesktop && (
+        <PreviewColumn>
+          <TimetableGrid
+            events={existingEvents}
+            previewEvents={previewEvents}
           />
-          <StyledInputField
-            label="메모"
-            placeholder="메모 입력"
-            value={memo}
-            onChange={setMemo}
-          />
-        </FormFields>
-      </FormSection>
+          <PreviewCaption>
+            {isEditMode
+              ? "점선 블록이 수정될 일정 위치예요"
+              : "점선 블록이 추가될 일정 위치예요"}
+          </PreviewCaption>
+        </PreviewColumn>
+      )}
 
-      {/* 일정 시간 */}
-      <FormSection style={{ gap: "12px" }}>
-        {timeSlots.map((slot, index) => (
-          <CourseTimeSelector
-            key={slot.id}
-            slot={slot}
-            index={index}
-            onChange={handleTimeSlotChange}
-            onAdd={handleAddTimeSlot}
-            onRemove={() => handleRemoveTimeSlot(slot.id)}
-          />
-        ))}
-      </FormSection>
+      <FormColumn>
+        {/* 일정 정보 */}
+        <FormSection>
+          <SectionTitle>일정 정보</SectionTitle>
+          <FormFields>
+            <StyledInputField
+              ref={courseNameRef as any}
+              label="이름 *"
+              required
+              placeholder="이름 입력"
+              value={courseName}
+              onChange={(val) => {
+                setCourseName(val);
+                if (val.trim()) setNameError("");
+              }}
+              error={nameError}
+            />
+            <StyledInputField
+              label="메모"
+              placeholder="메모 입력"
+              value={memo}
+              onChange={setMemo}
+            />
+          </FormFields>
+        </FormSection>
 
-      {/* 저장하기 버튼 */}
-      <SubmitButtonContainer>
-        <CapsuleButton
-          variant="primary"
-          fullWidth
-          onClick={handleSave}
-          disabled={isPending}
-        >
-          저장하기
-        </CapsuleButton>
-      </SubmitButtonContainer>
+        {/* 일정 시간 */}
+        <FormSection style={{ gap: "12px" }}>
+          {timeSlots.map((slot, index) => (
+            <CourseTimeSelector
+              key={slot.id}
+              slot={slot}
+              index={index}
+              onChange={handleTimeSlotChange}
+              onAdd={handleAddTimeSlot}
+              onRemove={() => handleRemoveTimeSlot(slot.id)}
+            />
+          ))}
+        </FormSection>
+
+        {/* 저장하기 버튼 */}
+        <SubmitButtonContainer>
+          <CapsuleButton
+            variant="primary"
+            fullWidth
+            onClick={handleSave}
+            disabled={isPending}
+          >
+            저장하기
+          </CapsuleButton>
+        </SubmitButtonContainer>
+      </FormColumn>
     </PageWrapper>
   );
 };
@@ -327,6 +400,38 @@ const PageWrapper = styled.div`
 
   @media ${TABLET_MEDIA} {
     padding: 0 16px 120px;
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    gap: 24px;
+    align-items: start;
+    padding: 8px 0 48px;
+    background-color: transparent;
+  }
+`;
+
+const PreviewColumn = styled.div`
+  min-width: 0;
+  width: 100%;
+`;
+
+const PreviewCaption = styled.p`
+  margin: 10px 4px 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+`;
+
+const FormColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    position: sticky;
+    top: calc(var(--header-height, 64px) + 16px);
   }
 `;
 
