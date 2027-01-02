@@ -8,6 +8,7 @@
 - `npm run build` — `tsc && vite build`
 - `npm run lint` — ESLint (max-warnings 0)
 - `npm run verify:navigation` — 멀티 웹뷰 `location.state` 전달 및 `useCourseOfferings` 누락 정적 검사
+- `npm run verify:mixpanel` — Mixpanel 매니페스트·라우트 매핑·한국어 이벤트/속성 키·중복 `trackPageView`·PII·순환참조 정적 검사
 
 ## 공유 브릿지 — git 서브모듈 (npm 패키지 아님)
 
@@ -62,3 +63,26 @@
 
 4. **브라우저 검증 시 스크린샷 직접 확인**
    - 브라우저 서브에이전트로 UI를 확인한 뒤에는 텍스트 보고만 믿지 말고 `BROWSER_HOST_FACTS`의 `latest_screenshot`을 `read_file`로 직접 열어 시각적으로 검수한 뒤 보고한다.
+
+## Mixpanel 계측 불변 원칙
+
+1. **한국어 이벤트명·속성 키·속성값 통일**
+   - 새 페이지·컴포넌트·기능을 추가하거나 인터랙션을 수정할 때는 반드시 한국어 Mixpanel 계측을 함께 추가한다 (`[도메인] 대상 행동`, 속성 키·속성값도 모두 한국어 + 밑줄 조합).
+   - 동적 값(날짜, 과목명, 제목, ID)은 이벤트명에 넣지 않고 속성으로 분리한다.
+
+2. **전역 `페이지 조회` 단일화**
+   - `src/router.tsx`에 새 라우트를 추가하면 반드시 `src/utils/mixpanelPageMap.ts`에 한국어 화면명·도메인을 등록한다.
+   - `RootLayout.tsx` 외의 개별 페이지·컴포넌트에서 `trackPageView()`를 중복 호출하지 않는다.
+
+3. **App Bridge 및 클라이언트 직접 실행 오류 디버깅 수집**
+   - 포털·이러닝(LMS)·도서관·신입생 로그인·온보딩·기숙사·스마트 감시·나우바·에이전트·네이티브 유틸 등 서버 로그에 남지 않는 기능의 실패·예외 분기에는 `buildBridgeDebugProps` + `classifyBridgeFailureStage`로 `실패_단계`, `오류_코드`, `오류_메시지`(마스킹), `소요_시간_ms`, `타임아웃_여부` 등을 기록한다.
+
+4. **개인정보(PII) 전송 금지 및 순환 참조(TDZ) 방지**
+   - 학번 원문, 비밀번호, 수험번호 원문, 주민번호, 실명, 게시글/채팅 본문, 액세스/리프레시 토큰은 절대 전송하지 않는다. 에러 메시지는 `sanitizeErrorMessage`를 거쳐 마스킹·200자 절삭한다.
+   - `src/utils/mixpanel.ts`는 `bridgeChannel.ts`에서 정적 import되므로 `useUserStore`, `bridgeChannel`, `appBridgeAdapter`, `getMobilePlatform`, `@/apis/*`를 정적 import하지 않는 leaf 모듈로 유지한다.
+
+5. **제외 대상**
+   - 관리자 페이지(`/admin`, `/admin/*`, `src/pages/mobile/Admin/*`, `src/components/admin/*`, `src/components/mobile/admin/*`)와 제거 예정 페이지(`src/pages/AgentPage.tsx`, `/agent`, `/assistant`)는 일반 사용자 지표 오염 방지를 위해 수집하지 않는다.
+
+6. **작업 마감 검증 필수**
+   - 페이지·컴포넌트·브릿지 파일을 추가·수정·삭제한 뒤에는 `docs/mixpanel-manifest.json`을 갱신하고 `npm run verify:mixpanel`을 실행해 오류 0건으로 통과시켜야 한다.

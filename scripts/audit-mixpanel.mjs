@@ -180,21 +180,43 @@ if (!fs.existsSync(MANIFEST_PATH)) {
   );
 }
 
-// 2. 라우트 매핑 검사
+// 2. 라우트 매핑 검사 (리터럴 경로 + ROUTES.* 참조 경로)
 const pageMapSrc = fs.readFileSync(PAGE_MAP_PATH, "utf8");
 const mappedPatterns = new Set();
 for (const m of pageMapSrc.matchAll(/entry\(\s*"([^"]+)"/g)) {
   mappedPatterns.add(m[1]);
 }
 const routesSrc = fs.readFileSync(ROUTES_PATH, "utf8");
-const routeConstants = {};
-for (const m of routesSrc.matchAll(/(\w+):\s*"(\/[^"]*)"/g)) {
-  routeConstants[m[1]] = m[2];
+const routesObjMatch = routesSrc.match(/export const ROUTES = (\{[\s\S]*?\}) as const;/);
+const routeValueByPath = new Map();
+if (routesObjMatch) {
+  const lines = routesObjMatch[1].split(/\r?\n/);
+  const stack = [];
+  for (const line of lines) {
+    const openMatch = line.match(/^\s*(\w+):\s*\{/);
+    if (openMatch) {
+      stack.push(openMatch[1]);
+      continue;
+    }
+    if (/^\s*\},?\s*$/.test(line)) {
+      stack.pop();
+      continue;
+    }
+    const strMatch = line.match(/^\s*(\w+):\s*"(\/[^"]*)"/);
+    if (strMatch) {
+      const fullKey = ["ROUTES", ...stack, strMatch[1]].join(".");
+      routeValueByPath.set(fullKey, strMatch[2]);
+    }
+  }
 }
 const routerSrc = fs.readFileSync(ROUTER_PATH, "utf8");
 const literalPaths = new Set();
 for (const m of routerSrc.matchAll(/path:\s*"(\/[^"]+)"/g)) {
   literalPaths.add(m[1]);
+}
+for (const m of routerSrc.matchAll(/path:\s*(ROUTES(?:\.\w+)+)/g)) {
+  const resolved = routeValueByPath.get(m[1]);
+  if (resolved) literalPaths.add(resolved);
 }
 for (const lp of literalPaths) {
   if (!mappedPatterns.has(lp)) {
@@ -259,11 +281,18 @@ for (const rel of allSrcFiles) {
     }
   }
 
-  // 다른 파일에서 직접 trackEvent 호출 시 한국어 체크
+  // 다른 파일에서 직접 trackEvent 호출 시 한국어 이벤트명·속성 키 체크
   if (rel !== "src/utils/mixpanel.ts") {
     for (const m of content.matchAll(/\btrackEvent\(\s*(["'`])([^"'`]+)\1/g)) {
       if (!hasHangul(m[2])) {
         errors.push(`[영문 직접 trackEvent] ${rel}: "${m[2]}"`);
+      }
+    }
+    for (const m of content.matchAll(/\btrackEvent\(\s*(?:["'`][^"'`]*["'`]|[^,]+)\s*,\s*\{([^{}]*)\}/g)) {
+      for (const km of m[1].matchAll(/(?:^|[,{\n]\s*)([A-Za-z_][A-Za-z0-9_]*)\s*:/gm)) {
+        if (!ENGLISH_PROP_KEY_ALLOW.has(km[1])) {
+          errors.push(`[영문 직접 속성 키] ${rel}: "${km[1]}"`);
+        }
       }
     }
   }
