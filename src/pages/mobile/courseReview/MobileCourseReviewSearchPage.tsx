@@ -26,6 +26,7 @@ import RecentReviewsFeedSection from "@/components/mobile/courseReview/RecentRev
 import useUserStore from "@/stores/useUserStore";
 import { showToast } from "@/stores/useToastStore";
 import type { Term } from "@/types/timetables";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const EXPANDED_STORAGE_KEY = "COURSE_REVIEWS_EXPANDED_ID";
 
@@ -66,6 +67,9 @@ export default function MobileCourseReviewSearchPage() {
 
   const setActiveTab = useCallback(
     (newTab: string) => {
+      mixpanelTrack.courseReviewAction("필터_변경", {
+        탭_이름: newTab === "all" ? "전체 강의" : "둘러보기",
+      });
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);

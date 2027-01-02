@@ -13,6 +13,7 @@ import {
   heartEmpty as heartEmptyImg,
   heartFilled as heartFilledImg,
 } from "@/resources/assets/icons/posts";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobilePetitionDetailPage() {
   const { triggerReload } = useReloadKeyStore();
@@ -30,6 +31,9 @@ export default function MobilePetitionDetailPage() {
       setPetition(response.data);
       setLikeState(response.data.like);
       setIsLikedState(response.data.isLiked);
+      mixpanelTrack.councilAction("청원_조회", {
+        청원_id: id,
+      });
     } catch (error) {
       console.error("청원 가져오기 실패", error);
       // refreshError가 아닌 경우 처리

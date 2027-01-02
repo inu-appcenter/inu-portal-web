@@ -25,6 +25,7 @@ import {
 import { getPollErrorMessage } from "@/utils/schedulePollError";
 import { showToast } from "@/utils/toast";
 import { typography } from "@/styles/typography";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 /**
  * 참여자 초대 (PRD 5-2 개설자 3단계). 조건 설정 바로 다음 화면이다.
@@ -50,11 +51,13 @@ export default function SchedulePollInvitePage() {
   useSystemBack(onBack);
   useBrowserBack(onBack);
 
-  const goToInput = () =>
+  const goToInput = () => {
+    mixpanelTrack.featureClicked("초대 건너뛰고 일정 입력", "시간 맞추기 초대");
     navigate(ROUTES.SCHEDULE_POLL.INPUT(pollId), {
       replace: true,
       state: pollBackState([...trail, `${pathname}${search}`]),
     });
+  };
 
   if (isLoading) {
     return (

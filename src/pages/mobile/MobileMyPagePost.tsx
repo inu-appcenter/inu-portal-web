@@ -7,6 +7,7 @@ import Empty from "@/components/mobile/mypage/Empty";
 import { Post } from "@/types/posts";
 import MobileHeader from "../../containers/mobile/common/MobileHeader.tsx";
 import { useHeader } from "@/context/HeaderContext";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileMyPagePost() {
   const [postPost, setPostPost] = useState<Post[]>([]);
@@ -19,6 +20,7 @@ export default function MobileMyPagePost() {
     try {
       const response = await getMembersPosts("date");
       setPostPost(response.data);
+      mixpanelTrack.mypageMenuClicked("내가 쓴 글 조회");
     } catch (error) {
       console.error("회원이 작성한 모든 글 가져오기 실패", error);
     }
