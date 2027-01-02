@@ -21,7 +21,6 @@ import {
   type AllMenuCustomIconName,
   type AllMenuServiceItem,
 } from "@/constants/allMenuCatalog";
-import { SUPPORT_FORM_URL, SUPPORT_MAILTO } from "@/constants/support";
 import { useHeader } from "@/context/HeaderContext";
 import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import { usePollEntryEnabled } from "@/hooks/usePollAuth";
@@ -34,7 +33,6 @@ import {
   getRecentServiceIds,
   recordRecentService,
 } from "@/utils/recentServices";
-import BottomSheet from "@/components/common/BottomSheet";
 import Icon from "@/components/common/Icon";
 import type { FontelloIconName } from "@/components/common/fontelloIcons";
 import Ripple from "@/components/common/Ripple";
@@ -155,7 +153,6 @@ export default function MobileMyPage() {
   const [recentIds, setRecentIds] = useState<string[]>(() =>
     getRecentServiceIds(),
   );
-  const [isSupportSheetOpen, setIsSupportSheetOpen] = useState(false);
 
   useHeader({
     visible: false,
@@ -313,13 +310,6 @@ export default function MobileMyPage() {
           <TopUtilityActions>
             <TopUtilityButton
               type="button"
-              onClick={() => setIsSupportSheetOpen(true)}
-            >
-              문의
-            </TopUtilityButton>
-            <UtilityDivider aria-hidden="true" />
-            <TopUtilityButton
-              type="button"
               onClick={() => navigate(ROUTES.MYPAGE.SETTINGS)}
             >
               설정
@@ -460,51 +450,6 @@ export default function MobileMyPage() {
           </>
         )}
       </Body>
-
-      <BottomSheet
-        open={isSupportSheetOpen}
-        onOpenChange={setIsSupportSheetOpen}
-      >
-        <SupportSheetContent>
-          <SupportSheetTitle>도움이 필요하신가요?</SupportSheetTitle>
-          <MenuGroup>
-            <MenuItem
-              title="의견 보내기"
-              icon="chat-dots"
-              description="앱 개선 제안이나 불편한 점을 남겨주세요."
-              onClick={() => {
-                setIsSupportSheetOpen(false);
-                if (!isLoggedIn) {
-                  navigate(
-                    `${ROUTES.LOGIN}?redirect=${encodeURIComponent(ROUTES.MYPAGE.SUGGESTION_WRITE)}`,
-                  );
-                  return;
-                }
-                mixpanelTrack.suggestionFormOpened("all-tab");
-                navigate(ROUTES.MYPAGE.SUGGESTION_WRITE);
-              }}
-            />
-            <MenuItem
-              title="문의하기"
-              icon="question-mark-circle"
-              description="Google 설문으로 빠르게 문의할 수 있어요."
-              onClick={() => {
-                setIsSupportSheetOpen(false);
-                window.open(SUPPORT_FORM_URL);
-              }}
-            />
-            <MenuItem
-              title="개발자에게 메일 보내기"
-              icon="mail"
-              description="부적절한 콘텐츠·악성 사용자 신고 (24시간 이내 처리)"
-              onClick={() => {
-                setIsSupportSheetOpen(false);
-                window.location.href = SUPPORT_MAILTO;
-              }}
-            />
-          </MenuGroup>
-        </SupportSheetContent>
-      </BottomSheet>
     </Page>
   );
 }
@@ -605,12 +550,6 @@ const TopUtilityButton = styled.button`
   &:active {
     opacity: 0.6;
   }
-`;
-
-const UtilityDivider = styled.span`
-  width: 1px;
-  height: 12px;
-  background: var(--border-default);
 `;
 
 const SearchBox = styled.div`
@@ -889,18 +828,4 @@ const UnifiedSearchButton = styled.button`
   &:active {
     opacity: 0.75;
   }
-`;
-
-const SupportSheetContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 4px 16px 20px;
-`;
-
-const SupportSheetTitle = styled.h2`
-  margin: 0 4px;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-primary);
 `;

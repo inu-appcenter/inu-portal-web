@@ -264,7 +264,14 @@ export default function UserModify() {
       alert("성공적으로 수정되었습니다.");
 
       // 이름 설정으로 강제 이동되어 온 경우에는 원래 보던 화면으로 돌려보낸다.
-      navigate(consumePendingReturnPath() ?? "/mypage");
+      const pendingReturnPath = consumePendingReturnPath();
+      if (pendingReturnPath) {
+        navigate(pendingReturnPath);
+      } else if (window.history.length > 1) {
+        navigate(-1);
+      } else {
+        navigate(ROUTES.MYPAGE.ROOT, { replace: true });
+      }
     } catch (error: unknown) {
       console.error("회원정보 수정 실패", error);
       const errorResponse =
@@ -290,6 +297,23 @@ export default function UserModify() {
 
   return (
     <UserModifyWrapper>
+      <PreviewCard>
+        <PreviewAvatar>
+          <img
+            src={getProfileImageUrl(selectedFireId)}
+            alt="선택한 프로필 이미지"
+          />
+        </PreviewAvatar>
+        <PreviewText>
+          <strong>{trimmedRealName || trimmedNickname || "이름 없음"}</strong>
+          <span>
+            {trimmedRealName
+              ? `${trimmedNickname || "닉네임 없음"} · ${departmentName || "학과 미선택"}`
+              : departmentName || "학과를 아직 선택하지 않았어요."}
+          </span>
+        </PreviewText>
+      </PreviewCard>
+
       <SectionCard>
         <SectionTop>
           <div>
@@ -323,7 +347,7 @@ export default function UserModify() {
         <SectionTop>
           <div>
             <h3>닉네임</h3>
-            <p>커뮤니티와 마이페이지에 표시되는 이름이에요.</p>
+            <p>커뮤니티와 프로필에 표시되는 이름이에요.</p>
           </div>
           <Counter>
             {nicknameLength}/{MAX_NICKNAME_LENGTH}
@@ -371,21 +395,6 @@ export default function UserModify() {
             <h3>프로필 이미지</h3>
           </div>
         </SectionTop>
-
-        <PreviewCard>
-          <PreviewAvatar>
-            <img
-              src={getProfileImageUrl(selectedFireId)}
-              alt="선택한 프로필 이미지"
-            />
-          </PreviewAvatar>
-          <PreviewText>
-            <strong>{trimmedNickname || "닉네임 없음"}</strong>
-            <span>
-              {departmentName || "학과를 아직 선택하지 않았어요."}
-            </span>
-          </PreviewText>
-        </PreviewCard>
 
         <ImageSelection>
           {PROFILE_IMAGE_IDS.map((id) => {

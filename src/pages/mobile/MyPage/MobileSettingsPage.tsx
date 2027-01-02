@@ -4,20 +4,21 @@ import styled from "styled-components";
 
 import { ROUTES } from "@/constants/routes";
 import useUserStore from "@/stores/useUserStore";
-import Icon from "@/components/common/Icon";
 import Modal from "@/components/common/Modal";
-import Ripple from "@/components/common/Ripple";
-import ProfileImage from "@/components/mobile/common/ProfileImage";
 import BlockedUsersModal from "@/components/mobile/chat/BlockedUsersModal";
-import { MenuGroup, MenuItem } from "@/components/mobile/mypage/MenuGroup";
+import {
+  MenuGroup,
+  MenuGroupTitle,
+  MenuItem,
+} from "@/components/mobile/mypage/MenuGroup";
 import {
   MyPageAccountMenu,
   MyPageAdminMenu,
+  MyPageNotificationMenu,
   MyPageSupportMenu,
   MyPageSystemMenu,
   type MyPageMenuItem,
 } from "@/resources/strings/m-mypage";
-import { loginMascotFace } from "@/resources/assets/illustrations/login";
 import { useHeader } from "@/context/HeaderContext";
 import { deleteFcmToken } from "@/apis/members";
 import { mixpanelTrack } from "@/utils/mixpanel";
@@ -105,7 +106,7 @@ export default function MobileSettingsPage() {
         break;
       case "개발자에게 메일 보내기":
         // 부적절한 콘텐츠·악성 사용자 신고를 위한 개발자 직통 연락처
-        window.location.href = SUPPORT_MAILTO;
+        window.location.assign(SUPPORT_MAILTO);
         break;
       case "인천대학교 IT Innovation LAB":
         window.open(APPCENTER_URL);
@@ -127,8 +128,9 @@ export default function MobileSettingsPage() {
     }
   };
 
-  const renderGroup = (items: MyPageMenuItem[]) => (
+  const renderGroup = (title: string, items: MyPageMenuItem[]) => (
     <MenuGroup>
+      <MenuGroupTitle>{title}</MenuGroupTitle>
       {items.map((item) => (
         <MenuItem
           key={item.title}
@@ -139,6 +141,24 @@ export default function MobileSettingsPage() {
     </MenuGroup>
   );
 
+  const profileSummary = [
+    userInfo.realName || userInfo.nickname,
+    userInfo.department,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const accountMenu: MyPageMenuItem[] = isLoggedIn
+    ? [
+        {
+          title: "프로필 수정",
+          icon: "edit-pencil-01",
+          info: profileSummary || undefined,
+        },
+        ...MyPageAccountMenu,
+      ]
+    : [];
+
   const systemMenu = isAdmin
     ? [...MyPageSystemMenu, MyPageAdminMenu]
     : MyPageSystemMenu;
@@ -147,50 +167,22 @@ export default function MobileSettingsPage() {
     <Page>
       <Body>
         {isLoggedIn ? (
-          <ProfileCard>
-            <ProfileHeader onClick={() => handleClick("프로필 수정")}>
-              <Ripple />
-              <Avatar>
-                <ProfileImage fireId={userInfo.fireId} clickable={false} />
-              </Avatar>
-              <ProfileText>
-                <Nickname>{userInfo.realName || userInfo.nickname}</Nickname>
-                {userInfo.realName && (
-                  <SubNickname>{userInfo.nickname}</SubNickname>
-                )}
-                <Department>
-                  {userInfo.department || "학과 정보 없음"}
-                </Department>
-              </ProfileText>
-              <Icon
-                name="chevron-right"
-                size={24}
-                color="var(--text-tertiary)"
-              />
-            </ProfileHeader>
-          </ProfileCard>
+          renderGroup("계정", accountMenu)
         ) : (
-          <LoginCard>
-            <LoginCopy>
-              <LoginTitle>
-                로그인 하시면
-                <br />
-                다양한 기능을 사용할 수 있어요.
-              </LoginTitle>
-              <LoginSubtitle>
-                인천대학교 포털 시스템 계정으로 시작하세요.
-              </LoginSubtitle>
-            </LoginCopy>
-            <MascotFace src={loginMascotFace} alt="" aria-hidden="true" />
-            <LoginButton type="button" onClick={() => navigate(ROUTES.LOGIN)}>
-              로그인
-            </LoginButton>
-          </LoginCard>
+          <MenuGroup>
+            <MenuGroupTitle>계정</MenuGroupTitle>
+            <MenuItem
+              title="로그인하기"
+              icon="user-circle"
+              description="인천대학교 포털 계정으로 시작"
+              onClick={() => navigate(ROUTES.LOGIN)}
+            />
+          </MenuGroup>
         )}
 
-        {isLoggedIn && renderGroup(MyPageAccountMenu)}
-        {renderGroup(MyPageSupportMenu)}
-        {renderGroup(systemMenu)}
+        {isLoggedIn && renderGroup("알림 및 차단", MyPageNotificationMenu)}
+        {renderGroup("지원 및 정보", MyPageSupportMenu)}
+        {renderGroup("시스템", systemMenu)}
 
         {isLoggedIn && (
           <FooterActions>
@@ -256,172 +248,8 @@ const Body = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
-  padding: 20px 16px;
-`;
-
-const Card = styled.div`
-  width: 100%;
-  box-sizing: border-box;
-  background: var(--bg-base);
-  border: 1px solid var(--border-default);
-  border-radius: 20px;
-`;
-
-const ProfileCard = styled(Card)`
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  overflow: clip;
-`;
-
-const ProfileHeader = styled.button`
-  position: relative;
-  display: flex;
-  align-items: center;
   gap: 16px;
-  width: 100%;
-  padding: 20px;
-  box-sizing: border-box;
-  border: none;
-  background: transparent;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  overflow: hidden;
-
-  &.active-touch {
-    background: var(--bg-muted);
-  }
-`;
-
-const Avatar = styled.div`
-  width: 60px;
-  height: 60px;
-  flex-shrink: 0;
-  border-radius: var(--radius-full);
-  overflow: hidden;
-  background: var(--border-brand-subtle);
-
-  img {
-    width: 100%;
-    height: 100%;
-    border: none;
-    object-fit: cover;
-  }
-`;
-
-const ProfileText = styled.div`
-  flex: 1 0 0;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-`;
-
-const Nickname = styled.span`
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--text-secondary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const SubNickname = styled.span`
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const Department = styled.span`
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.6;
-  color: var(--text-tertiary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
-const LoginCard = styled(Card)`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 100px;
-  padding: 40px 20px 20px;
-  overflow: clip;
-`;
-
-const LoginCopy = styled.div`
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 0 8px;
-  box-sizing: border-box;
-  color: var(--text-secondary);
-  word-break: keep-all;
-`;
-
-const LoginTitle = styled.p`
-  margin: 0;
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 28px;
-  letter-spacing: -0.2px;
-`;
-
-const LoginSubtitle = styled.p`
-  margin: 0;
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-`;
-
-const MascotFace = styled.img`
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  bottom: 66px;
-  transform: translateX(-50%);
-  width: 100px;
-  height: 50px;
-  object-fit: contain;
-  pointer-events: none;
-`;
-
-const LoginButton = styled.button`
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px 24px;
-  box-sizing: border-box;
-  border: none;
-  border-radius: var(--radius-full);
-  background: var(--blue-800);
-  color: var(--text-on-brand);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 24px;
-  letter-spacing: -0.2px;
-  cursor: pointer;
-  transition: background 0.2s ease;
-
-  &:active {
-    background: var(--blue-700);
-  }
+  padding: 20px 16px;
 `;
 
 const FooterActions = styled.div`

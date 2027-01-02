@@ -1,5 +1,4 @@
 import styled from "styled-components";
-import UserInfo from "@/containers/mobile/mypage/UserInfo";
 import UserModify from "@/containers/mobile/mypage/UserModify";
 import useUserStore from "@/stores/useUserStore";
 import { hasAgreedToTerms } from "@/components/common/TermsAgreement";
@@ -20,12 +19,6 @@ export default function MobileProfilePage() {
   return (
     <MobileProfilePageWrapper>
       <ContentShell>
-        <TopSection>
-          <UserWrapper>
-            {userInfo.id && <UserInfo clickable={false} />}
-          </UserWrapper>
-        </TopSection>
-
         <FormSection>
           <UserModify />
         </FormSection>
@@ -49,23 +42,6 @@ const ContentShell = styled.div`
   @media ${DESKTOP_MEDIA} {
     padding-top: 28px;
     padding-bottom: 48px;
-  }
-`;
-
-const TopSection = styled.section`
-  margin-bottom: 16px;
-
-  @media ${DESKTOP_MEDIA} {
-    margin-bottom: 20px;
-  }
-`;
-
-const UserWrapper = styled.div`
-  width: 100%;
-
-  > div {
-    width: 100%;
-    max-width: 100%;
   }
 `;
 
