@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { like as ListImg } from "@/resources/assets/icons/mypage";
 import Icon from "@/components/common/Icon";
@@ -76,8 +77,8 @@ export default function MobileFolderListDropDowns({
       중복_건수: alreadyExistsCount,
       오류_건수: errorCount,
     });
-    alert(
-      `담기 결과:\n- 이미 담겨있는 폴더: ${alreadyExistsCount}개\n- 담기 성공: ${successCount}개\n- 에러: ${errorCount}개`,
+    void showAlert(
+      `담기 결과:\n- 이미 담겨있는 폴더: ${alreadyExistsCount}개\n- 담기 성공: ${successCount}개\n- 오류: ${errorCount}개`,
     );
     setSelectedFolderIds([]);
     handleAddPosts();

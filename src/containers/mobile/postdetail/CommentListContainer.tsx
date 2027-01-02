@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import { Reply } from "@/types/posts";
 import { useNavigate } from "react-router-dom";
 import ReplyLikeButton from "@/components/desktop/posts/ReplyLikeButton";
@@ -61,10 +62,14 @@ export default function CommentListMobile({
     }));
 
   const handleDeleteReply = async (replyId: number) => {
-    if (window.confirm("정말 삭제하시겠습니까?")) {
+    const confirmed = await showConfirm("이 댓글을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (confirmed) {
       try {
         await deleteReply(replyId);
-        alert("댓글이 삭제되었습니다.");
+        void showAlert("댓글이 삭제되었어요.");
         setActiveMenuId(null);
         onCommentUpdate();
       } catch (error) {
@@ -77,13 +82,13 @@ export default function CommentListMobile({
         ) {
           switch (error.response.status) {
             case 403:
-              alert("이 댓글의 수정/삭제에 대한 권한이 없습니다.");
+              void showAlert("이 댓글의 수정/삭제 권한이 없어요.");
               break;
             case 404:
-              alert("존재하지 않는 회원 또는 댓글입니다.");
+              void showAlert("존재하지 않는 회원 또는 댓글이에요.");
               break;
             default:
-              alert("댓글 삭제 실패");
+              void showAlert("댓글 삭제에 실패했어요.");
               break;
           }
         }

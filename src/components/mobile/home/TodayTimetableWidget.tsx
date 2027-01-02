@@ -174,29 +174,30 @@ export default function TodayTimetableWidget({
         ) : !isCustomMode && (isTimetablesLoading || isDetailLoading) ? (
           <EmptyClassItem>시간표를 불러오고 있어요.</EmptyClassItem>
         ) : displayClasses.length > 0 ? (
-          displayClasses.map((classItem: any, idx: number) => {
-            let isCurrent = Boolean(classItem.isCurrent);
+          displayClasses.map((classItem, idx: number) => {
+            const item = classItem as TimetableClassItem & TimetableClassDto;
+            let isCurrent = Boolean(item.isCurrent);
             let timeStr = "";
 
-            if (typeof classItem.startTime === "number") {
-              const startMinutes = toMinutes(classItem.startTime);
-              const endMinutes = toMinutes(classItem.endTime);
+            if (typeof item.startTime === "number" && typeof item.endTime === "number") {
+              const startMinutes = toMinutes(item.startTime);
+              const endMinutes = toMinutes(item.endTime);
               isCurrent = startMinutes <= nowMinutes && nowMinutes < endMinutes;
-              timeStr = `${formatHoursToTime(classItem.startTime)}~${formatHoursToTime(classItem.endTime)}`;
-            } else if (typeof classItem.startTime === "string") {
-              timeStr = `${classItem.startTime}~${classItem.endTime}`;
+              timeStr = `${formatHoursToTime(item.startTime)}~${formatHoursToTime(item.endTime)}`;
+            } else if (typeof item.startTime === "string") {
+              timeStr = `${item.startTime}~${item.endTime ?? ""}`;
             }
 
             return (
               <ClassItem
-                key={classItem.id || classItem.itemId || idx}
+                key={item.id || item.itemId || idx}
                 $current={isCurrent}
               >
-                <ClassName>{classItem.name}</ClassName>
+                <ClassName>{item.name}</ClassName>
                 <ClassInfo>
                   <ClassDetail>{timeStr}</ClassDetail>
-                  {classItem.room && (
-                    <ClassRoom>{formatRoom(classItem.room)}</ClassRoom>
+                  {item.room && (
+                    <ClassRoom>{formatRoom(item.room)}</ClassRoom>
                   )}
                 </ClassInfo>
               </ClassItem>

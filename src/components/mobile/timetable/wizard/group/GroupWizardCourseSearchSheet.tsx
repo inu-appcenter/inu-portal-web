@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -66,7 +67,7 @@ const SYLLABUS_UNAVAILABLE_MESSAGE =
 
 const openLectureReview = (
   row: CourseRow,
-  navigate: (path: string, options?: any) => void,
+  navigate: (path: string, options?: { replace?: boolean; state?: unknown }) => void,
   year?: number,
   term?: number | string,
 ) => {
@@ -494,7 +495,7 @@ const GroupWizardCourseSearchSheet = () => {
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   if (row.offeringId === undefined) {
-                                    alert(SYLLABUS_UNAVAILABLE_MESSAGE);
+                                    void showAlert(SYLLABUS_UNAVAILABLE_MESSAGE);
                                     return;
                                   }
                                   navigate(

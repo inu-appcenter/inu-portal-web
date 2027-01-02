@@ -418,6 +418,10 @@ export const NOTIFICATION_ROUTE_EXCLUDED: Array<{
     reason: "기획 목업 갤러리 — 알림 랜딩 대상 아님",
   },
   {
+    pattern: "/app-download",
+    reason: "앱 다운로드 QR·스토어 안내 페이지 — 알림 랜딩 대상 아님",
+  },
+  {
     pattern: "/labs/portal/dormitory/card",
     reason: "/dormitory/card와 동일 페이지의 실험실 경로",
   },

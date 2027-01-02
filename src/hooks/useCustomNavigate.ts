@@ -35,7 +35,7 @@ export function useCustomNavigate() {
 
   const navigateCustom = (
     path: string | number,
-    options?: { replace?: boolean; state?: any }
+    options?: { replace?: boolean; state?: unknown }
   ) => {
     // 1. 숫자가 전달된 경우 (예: -1) 뒤로가기 동작으로 간주
     if (typeof path === "number") {

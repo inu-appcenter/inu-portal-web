@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useHeader } from "@/context/HeaderContext";
@@ -220,8 +221,10 @@ const MobileSyllabusPage = () => {
 
   const handleReviewClick = () => {
     if (!isLoggedIn) {
-      alert("로그인 후 이용할 수 있어요.");
-      navigate(ROUTES.LOGIN);
+      void (async () => {
+        await showAlert("로그인 후 이용할 수 있어요.");
+        navigate(ROUTES.LOGIN);
+      })();
       return;
     }
     if (targetCourseId) {
@@ -241,12 +244,12 @@ const MobileSyllabusPage = () => {
       window.open(url, "_blank", "noopener,noreferrer");
       return;
     }
-    alert("해당 강의의 강의평 정보를 찾을 수 없어요.");
+    void showAlert("해당 강의의 강의평 정보를 찾을 수 없어요.");
   };
 
   const handleAddToTimetable = async () => {
     if (!isLoggedIn) {
-      alert("로그인이 필요한 기능입니다.");
+      await showAlert("로그인이 필요한 기능이에요.");
       navigate(ROUTES.LOGIN);
       return;
     }
@@ -256,7 +259,7 @@ const MobileSyllabusPage = () => {
     const targetTimetable =
       timetables.find((t) => t.isPrimary) ?? timetables[0];
     if (!targetTimetable) {
-      alert("먼저 시간표를 만든 뒤 강의를 추가해 주세요.");
+      await showAlert("먼저 시간표를 만든 뒤 강의를 추가해 주세요.");
       navigate(ROUTES.TIMETABLE.LIST);
       return;
     }
@@ -269,7 +272,7 @@ const MobileSyllabusPage = () => {
       navigate(`${ROUTES.TIMETABLE.ROOT}?id=${targetTimetable.id}`, { replace: true });
     } catch (error) {
       const msg = (error as { response?: { data?: { msg?: string } } })?.response?.data?.msg;
-      alert(msg || "시간표에 강의를 추가하지 못했어요. 시간 중복 여부를 확인해 주세요.");
+      void showAlert(msg || "시간표에 강의를 추가하지 못했어요. 시간 중복 여부를 확인해 주세요.");
     }
   };
 

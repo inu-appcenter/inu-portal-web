@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import {
   Plus,
@@ -338,9 +339,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   const handleDelete = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    if (window.confirm("이 대화방을 삭제할까요?")) {
-      onDeleteRoom(id);
-    }
+    void (async () => {
+      const confirmed = await showConfirm("이 대화방을 삭제할까요?", {
+        confirmText: "삭제",
+        confirmVariant: "danger",
+      });
+      if (confirmed) {
+        onDeleteRoom(id);
+      }
+    })();
   };
 
   return (

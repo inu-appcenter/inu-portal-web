@@ -1,4 +1,6 @@
 import { useMemo, useCallback, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
 import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
@@ -82,8 +84,8 @@ export default function MobileTimeTableListPage() {
           });
           setRenameTarget(null);
         },
-        onError: (error: any) => {
-          alert(error.response?.data?.msg || "시간표 이름 변경에 실패했습니다.");
+        onError: (error: unknown) => {
+          void showAlert(getApiErrorMessage(error, "시간표 이름 변경에 실패했어요."));
         },
       },
     );
@@ -99,8 +101,8 @@ export default function MobileTimeTableListPage() {
         });
         setDeleteTarget(null);
       },
-      onError: (error: any) => {
-        alert(error.response?.data?.msg || "시간표 삭제에 실패했습니다.");
+      onError: (error: unknown) => {
+        void showAlert(getApiErrorMessage(error, "시간표 삭제에 실패했어요."));
       },
     });
   };
@@ -116,8 +118,8 @@ export default function MobileTimeTableListPage() {
           course_count: t.events.length,
         });
       },
-      onError: (error: any) => {
-        alert(error.response?.data?.msg || "대표 시간표 변경에 실패했습니다.");
+      onError: (error: unknown) => {
+        void showAlert(getApiErrorMessage(error, "대표 시간표 변경에 실패했어요."));
       },
     });
   };

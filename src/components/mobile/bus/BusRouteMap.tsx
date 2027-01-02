@@ -11,7 +11,7 @@ interface BusRouteMapProps {
 export default function BusRouteMap({ path, stopMarker }: BusRouteMapProps) {
   const { loading, error } = useKakaoMapLoader();
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const [map, setMap] = useState<any>(null);
+  const [map, setMap] = useState<kakao.maps.Map | null>(null);
 
   // 1. 지도 초기화 및 컨트롤 마운트
   useEffect(() => {

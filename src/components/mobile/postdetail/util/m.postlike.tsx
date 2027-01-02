@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import { useNavigate } from "react-router-dom";
 import { Heart } from "lucide-react";
 import styled from "styled-components";
@@ -28,13 +29,14 @@ export default function PostLike({ id, like, isLikedProp }: PostLikeProps) {
     setIsLikedState(isLikedProp);
   }, [like, isLikedProp]);
 
-  const confirmLoginRedirect = () => {
+  const confirmLoginRedirect = async () => {
     if (isLoggedIn) {
       return true;
     }
 
-    const shouldMoveLoginPage = window.confirm(
-      "로그인이 필요해요. 로그인페이지로 이동할까요?",
+    const shouldMoveLoginPage = await showConfirm(
+      "로그인이 필요해요. 로그인 페이지로 이동할까요?",
+      { confirmText: "이동" },
     );
 
     if (shouldMoveLoginPage) {
@@ -45,7 +47,7 @@ export default function PostLike({ id, like, isLikedProp }: PostLikeProps) {
   };
 
   const handleLike = async () => {
-    if (!confirmLoginRedirect()) {
+    if (!(await confirmLoginRedirect())) {
       return;
     }
 
@@ -74,13 +76,13 @@ export default function PostLike({ id, like, isLikedProp }: PostLikeProps) {
       ) {
         switch (error.response.status) {
           case 400:
-            alert("자신의 게시글에는 추천을 할 수 없습니다.");
+            void showAlert("자신의 게시글에는 추천할 수 없어요.");
             break;
           case 404:
-            alert("존재하지 않는 회원입니다. / 존재하지 않는 게시글입니다.");
+            void showAlert("존재하지 않는 회원 또는 게시글이에요.");
             break;
           default:
-            alert("게시글 좋아요 여부 변경 실패");
+            void showAlert("게시글 좋아요 변경에 실패했어요.");
             break;
         }
       }

@@ -10,7 +10,7 @@ export const MAX_REGENERATE_COUNT = 3;
 
 export const useTimeTableEvaluation = (
   timetableId: number | null | undefined,
-  eventsDependency?: any,
+  eventsDependency?: unknown,
 ) => {
   const queryClient = useQueryClient();
   const [evaluationText, setEvaluationText] = useState<string>("");

@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { useTimetableStore, getCachedTimetableState } from "../useTimetableStore";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useTimetableStore } from "../useTimetableStore";
 import useUserStore from "../useUserStore";
 import { queryClient } from "../../lib/queryClient";
 import { TIMETABLES_QUERY_KEY } from "../useTimetableStore";

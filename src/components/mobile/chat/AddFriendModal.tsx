@@ -1,4 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled, { keyframes } from "styled-components";
 import Icon from "@/components/common/Icon";
 import { useState } from "react";
@@ -46,8 +48,8 @@ export default function AddFriendModal({
     onSuccess: (res) => {
       setSearchResult(res.data);
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "유저를 찾을 수 없습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "유저를 찾을 수 없어요."));
     },
     onSettled: () => {
       setIsSearching(false);
@@ -58,14 +60,14 @@ export default function AddFriendModal({
     mutationFn: (nickname: string) => requestFriend(nickname),
     onSuccess: () => {
       mixpanelTrack.friendActionClicked("친구 요청 전송");
-      alert("친구 요청을 보냈습니다.");
+      void showAlert("친구 요청을 보냈어요.");
       setNicknameInput("");
       setSearchResult(null);
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "친구 요청에 실패했습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "친구 요청에 실패했어요."));
     },
   });
 

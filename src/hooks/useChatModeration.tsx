@@ -6,6 +6,7 @@ import ChatReportModal, {
   ChatReportTarget,
 } from "@/components/mobile/moderation/ChatReportModal";
 import useHiddenContentStore from "@/stores/useHiddenContentStore";
+import { showAlert } from "@/stores/useDialogStore";
 import { getChatRoomMemberProfile } from "@/apis/chat";
 import { blockChatMember, blockUser } from "@/apis/blocks";
 
@@ -98,7 +99,9 @@ export default function useChatModeration(
           );
           const memberId = profile.data?.memberId;
           if (!memberId) {
-            alert("차단 대상을 확인할 수 없습니다. 잠시 후 다시 시도해주세요.");
+            void showAlert(
+              "차단 대상을 확인할 수 없어요. 잠시 후 다시 시도해 주세요.",
+            );
             return;
           }
           await blockUser(memberId);
@@ -109,15 +112,17 @@ export default function useChatModeration(
       hideMessage(blockTarget.messageId);
       queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
-      alert(
-        "차단했습니다.\n차단한 사용자의 메시지와 게시글은 더 이상 보이지 않습니다.",
+      void showAlert(
+        "차단했어요.\n차단한 사용자의 메시지와 게시글은 더 이상 보이지 않아요.",
       );
       setBlockTarget(null);
     } catch (error) {
       console.error("채팅 사용자 차단 실패", error);
       const message = (error as { response?: { data?: { msg?: string } } })
         ?.response?.data?.msg;
-      alert(message || "차단에 실패했습니다. 잠시 후 다시 시도해주세요.");
+      void showAlert(
+        message || "차단에 실패했어요. 잠시 후 다시 시도해 주세요.",
+      );
     } finally {
       setIsBlocking(false);
     }

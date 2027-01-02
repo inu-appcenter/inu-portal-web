@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { showAlert } from "@/stores/useDialogStore";
 import styled, { keyframes } from "styled-components";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
 import { isWithdrawnNickname } from "@/utils/withdrawnMember";
@@ -57,7 +58,7 @@ export default function ChatModerationSheet({
   const handleCopy = () => {
     if (content) {
       navigator.clipboard.writeText(content);
-      alert("메시지가 복사되었습니다.");
+      void showAlert("메시지가 복사되었어요.");
     }
     onOpenChange(false);
   };

@@ -1,4 +1,6 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { SAFE_AREA } from "@/styles/safeArea";
 import {
   MAIN_PAGE_GUTTER,
@@ -246,8 +248,8 @@ export default function ChattingPage() {
       try {
         await pinChatRoomNotice(roomId, messageId);
         refreshRoom();
-      } catch (err: any) {
-        alert(err?.response?.data?.msg || "공지 등록에 실패했어요.");
+      } catch (err: unknown) {
+        void showAlert(getApiErrorMessage(err, "공지 등록에 실패했어요."));
       }
     },
     [roomId, refreshRoom],
@@ -258,8 +260,8 @@ export default function ChattingPage() {
     try {
       await clearChatRoomNotice(roomId);
       refreshRoom();
-    } catch (err: any) {
-      alert(err?.response?.data?.msg || "공지 해제에 실패했어요.");
+    } catch (err: unknown) {
+      void showAlert(getApiErrorMessage(err, "공지 해제에 실패했어요."));
     }
   }, [roomId, refreshRoom]);
 
@@ -268,7 +270,7 @@ export default function ChattingPage() {
       `[data-message-id="${targetMessageId}"]`,
     );
     if (!el) {
-      alert("이전 대화에 있어 바로 이동할 수 없어요.");
+      void showAlert("이전 대화에 있어 바로 이동할 수 없어요.");
       return;
     }
     el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -413,13 +415,13 @@ export default function ChattingPage() {
 
   const handleUpdateTitle = () => {
     if (roomInfo?.isOfficial) {
-      alert("공식 채팅방의 이름은 변경할 수 없습니다.");
+      void showAlert("공식 채팅방의 이름은 변경할 수 없어요.");
       return;
     }
 
     // 오픈채팅인 경우 방장 또는 어드민만 가능
     if (roomInfo?.type === "OPEN" && !roomInfo.owner && !isAdmin) {
-      alert("오픈채팅방 이름은 방장 또는 관리자만 변경할 수 있습니다.");
+      void showAlert("오픈채팅방 이름은 방장 또는 관리자만 변경할 수 있어요.");
       return;
     }
 
@@ -432,10 +434,9 @@ export default function ChattingPage() {
       mixpanelTrack.chatRoomMenuClicked("채팅방 이름 변경", roomId ?? "");
       await updateChatRoomTitle(Number(roomId), newTitle);
       refreshRoom();
-    } catch (err: any) {
-      const errorMsg =
-        err.response?.data?.msg || "방 이름 변경에 실패했습니다.";
-      alert(errorMsg);
+    } catch (err: unknown) {
+      const errorMsg = getApiErrorMessage(err, "방 이름 변경에 실패했어요.");
+      void showAlert(errorMsg);
       throw err;
     }
   };
@@ -443,8 +444,16 @@ export default function ChattingPage() {
   // 에러 처리 useEffect 추가
   useEffect(() => {
     if (error) {
-      alert(error); // 에러 메시지 표시
-      navigate(ROUTES.CHAT.LIST, { replace: true }); // 채팅 목록 페이지로 이동
+      let cancelled = false;
+      void (async () => {
+        await showAlert(error); // 에러 메시지 표시
+        if (!cancelled) {
+          navigate(ROUTES.CHAT.LIST, { replace: true }); // 채팅 목록 페이지로 이동
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
   }, [error, navigate]);
 
@@ -694,7 +703,7 @@ export default function ChattingPage() {
     // 욕설·혐오·성적 표현은 전송 전에 차단한다 (커뮤니티 무관용 정책)
     const profanity = checkProfanity(trimmed);
     if (profanity.hasProfanity) {
-      alert(buildProfanityAlertMessage(profanity.matched));
+      void showAlert(buildProfanityAlertMessage(profanity.matched));
       return;
     }
 
@@ -1357,7 +1366,7 @@ export default function ChattingPage() {
           text: "변경하기",
           onClick: async () => {
             if (!editTitle.trim()) {
-              alert("이름을 입력해주세요.");
+              void showAlert("이름을 입력해 주세요.");
               return;
             }
             await handleConfirmTitleUpdate(editTitle.trim());

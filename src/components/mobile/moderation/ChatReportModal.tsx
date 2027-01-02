@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import Modal from "@/components/common/Modal";
 import {
@@ -45,7 +46,7 @@ export default function ChatReportModal({
   const handleSubmit = async () => {
     if (!target || isSubmitting) return;
     if (!selectedReason) {
-      alert("신고 사유를 선택해주세요.");
+      void showAlert("신고 사유를 선택해 주세요.");
       return;
     }
 
@@ -67,8 +68,8 @@ export default function ChatReportModal({
         신고_사유: selectedReason,
       });
       hideMessage(target.messageId);
-      alert(
-        "신고가 접수되었습니다.\n해당 메시지는 회원님의 화면에서 즉시 숨겨지며,\n운영자가 24시간 이내에 검토 후 조치할 예정이에요.",
+      void showAlert(
+        "신고가 접수되었어요.\n해당 메시지는 회원님의 화면에서 바로 숨겨지며,\n운영자가 24시간 이내에 검토 후 조치할 예정이에요.",
       );
       onClose();
       onReported?.(target);
@@ -88,10 +89,10 @@ export default function ChatReportModal({
           신고_유형: target.messageId ? "메시지_폴백" : "채팅방_폴백",
           신고_사유: selectedReason,
         });
-        alert(
+        void showAlert(
           target.messageId
-            ? "해당 메시지는 회원님의 화면에서 즉시 숨겨졌습니다.\n신고 내용이 채워진 접수 메일이 열립니다.\n그대로 보내주시면 운영자가 24시간 이내에 검토합니다."
-            : "신고 내용이 채워진 접수 메일이 열립니다.\n그대로 보내주시면 운영자가 24시간 이내에 검토합니다.",
+            ? "해당 메시지는 회원님의 화면에서 바로 숨겨졌어요.\n신고 내용이 채워진 접수 메일이 열려요.\n그대로 보내주시면 운영자가 24시간 이내에 검토해요."
+            : "신고 내용이 채워진 접수 메일이 열려요.\n그대로 보내주시면 운영자가 24시간 이내에 검토해요.",
         );
         onClose();
         onReported?.(target);
@@ -103,7 +104,7 @@ export default function ChatReportModal({
         오류_메시지: sanitizeErrorMessage(error),
       });
       console.error("채팅 신고 실패", error);
-      alert("신고 접수에 실패했습니다. 잠시 후 다시 시도해주세요.");
+      void showAlert("신고 접수에 실패했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       setIsSubmitting(false);
     }

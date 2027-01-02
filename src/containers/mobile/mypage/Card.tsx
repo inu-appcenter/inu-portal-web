@@ -13,6 +13,7 @@ import { Fragment } from "react";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { formatTimeAgo } from "@/utils/date";
 import usePostModeration from "@/hooks/usePostModeration";
+import { showAlert } from "@/stores/useDialogStore";
 
 interface TipsCardContainerProps {
   post: Post[];
@@ -50,18 +51,18 @@ export default function Card({ post, onUpdate, type }: TipsCardContainerProps) {
         if (type === "post") {
           // 글 삭제
           await deletePost(activePostId);
-          alert("게시글이 성공적으로 삭제되었습니다.");
+          void showAlert("게시글이 삭제되었어요.");
           triggerReset();
           onUpdate(); // 콜백 함수 호출하여 목록 갱신
         } else if (type === "like") {
           // 좋아요 삭제
           await putLike(activePostId);
-          alert("좋아요가 성공적으로 삭제되었습니다.");
+          void showAlert("좋아요가 삭제되었어요.");
           onUpdate(); // 콜백 함수 호출하여 목록 갱신
         }
       } catch (error) {
         console.error("작업 중 오류 발생:", error);
-        alert("작업 중 오류가 발생했습니다.");
+        void showAlert("작업 중 오류가 발생했어요.");
       } finally {
         handleCancel(); // 작업 후 모달 닫기
       }

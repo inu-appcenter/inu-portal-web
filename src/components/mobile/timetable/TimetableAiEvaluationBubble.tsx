@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { createPortal } from "react-dom";
 import styled, { keyframes } from "styled-components";
 import { motion, AnimatePresence, Variants } from "framer-motion";
@@ -18,7 +19,7 @@ interface TimetableAiEvaluationBubbleProps {
   timetableId: number | null | undefined;
   timetableName?: string;
   hasEvents: boolean;
-  eventsKey?: any;
+  eventsKey?: unknown;
 }
 
 const TimetableAiEvaluationBubble = ({
@@ -47,7 +48,7 @@ const TimetableAiEvaluationBubble = ({
     if (!timetableId) return;
 
     if (!hasEvents) {
-      alert("시간표에 강의나 일정을 먼저 등록해주세요!");
+      void showAlert("시간표에 강의나 일정을 먼저 등록해 주세요.");
       return;
     }
 
@@ -94,8 +95,8 @@ const TimetableAiEvaluationBubble = ({
     if (isStreaming || isLoading) return;
 
     if (remainingCount <= 0) {
-      alert(
-        "동일한 시간표에서는 최대 3회까지만 다시 생성할 수 있어! 시간표 강의나 일정을 변경하면 새롭게 평가받을 수 있어 🔥",
+      void showAlert(
+        "동일한 시간표에서는 최대 3회까지만 다시 생성할 수 있어요. 시간표 강의나 일정을 변경하면 새롭게 평가받을 수 있어요.",
       );
       return;
     }

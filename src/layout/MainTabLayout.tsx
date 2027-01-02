@@ -86,7 +86,7 @@ export default function MainTabLayout({
           <HeaderInner>
             <MobileHeader
               ref={headerRef}
-              targetPath={location.pathname as any}
+              targetPath={location.pathname}
               contained
               hideLogoOnDesktop
             />

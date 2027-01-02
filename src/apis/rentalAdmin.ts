@@ -119,9 +119,9 @@ export const updateItem = async (
   }
 };
 
-export const deleteItem = async (itemId: number): Promise<ApiResponse<{}>> => {
+export const deleteItem = async (itemId: number): Promise<ApiResponse<object>> => {
   try {
-    const response = await tokenInstance.delete<ApiResponse<{}>>(
+    const response = await tokenInstance.delete<ApiResponse<object>>(
       `/api/items/${itemId}`,
     );
     console.log(response);
@@ -152,10 +152,10 @@ export const getItemReservations = async (
 export const setConfirmReject = async (
   reservationId: number | null, // 예약 ID
   status: string, // 상태 (CONFIRM 또는 REJECTED)
-): Promise<ApiResponse<any>> => {
+): Promise<ApiResponse<unknown>> => {
   try {
     // API 요청
-    const response = await tokenInstance.post<ApiResponse<any>>(
+    const response = await tokenInstance.post<ApiResponse<unknown>>(
       `/api/reservations/${reservationId}/confirm`,
       null, // 요청 본문은 없으므로 null
       {

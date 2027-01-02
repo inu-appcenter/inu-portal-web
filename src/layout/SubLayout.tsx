@@ -132,7 +132,7 @@ export default function SubLayout({
             <MobileHeader
               ref={headerRef}
               contained
-              targetPath={location.pathname as any}
+              targetPath={location.pathname}
               subHeaderMaxWidth={subHeaderMaxWidth}
             />
           </HeaderFloating>

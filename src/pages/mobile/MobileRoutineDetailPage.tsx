@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { useParams, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
@@ -81,7 +82,12 @@ export interface RoutinePreset {
   targetTime: string;
   repeatType: AgentReminderRepeatType;
   targetTools: string[];
-  toolParams?: Record<string, any>;
+  toolParams?: {
+    triggers?: RoutineTriggerCondition[];
+    actions?: RoutineActionBlock[];
+    cafeteria?: string;
+    [key: string]: unknown;
+  };
   iconType: string;
   iconBg: string;
   whenTitle: string;
@@ -557,7 +563,9 @@ export default function MobileRoutineDetailPage() {
             if (parsed.iconBg) customColorVal = parsed.iconBg;
             if (parsed.triggers && Array.isArray(parsed.triggers)) parsedTriggers = parsed.triggers;
             if (parsed.actions && Array.isArray(parsed.actions)) parsedActions = parsed.actions;
-          } catch (ignored) {}
+          } catch {
+            // 무시: 스토리지 접근 실패
+          }
         }
 
         const fallback = getDefaultIconAndBgForTools(rem.targetTool);
@@ -590,7 +598,9 @@ export default function MobileRoutineDetailPage() {
                   },
                 };
               });
-            } catch (ignored) {}
+            } catch {
+            // 무시: 스토리지 접근 실패
+          }
           } else if (rem.targetTime) {
             const parts = rem.targetTime.split(":");
             const rawHour = parseInt(parts[0] || "8", 10);
@@ -740,9 +750,9 @@ export default function MobileRoutineDetailPage() {
                 id: `act-${idx + 1}`,
                 type: "BUS",
                 title: "버스 도착 알림",
-                subtitle: pre.toolParams?.stopName || "인천대입구역 1번출구",
+                subtitle: String(pre.toolParams?.stopName || "인천대입구역 1번출구"),
                 iconBg: "rgb(255, 122, 0)",
-                busParams: { stopName: pre.toolParams?.stopName || "인천대입구역 1번출구" },
+                busParams: { stopName: String(pre.toolParams?.stopName || "인천대입구역 1번출구") },
               };
             }
             if (tool === "CAFETERIA") {
@@ -753,8 +763,12 @@ export default function MobileRoutineDetailPage() {
                 subtitle: `${pre.toolParams?.cafeteria || "전체"} • ${pre.toolParams?.mealType === "DINNER" ? "석식" : "중식"}`,
                 iconBg: "rgb(34, 197, 94)",
                 cafeteriaParams: {
-                  restaurant: pre.toolParams?.cafeteria || "전체",
-                  mealType: pre.toolParams?.mealType || "LUNCH",
+                  restaurant: String(pre.toolParams?.cafeteria || "전체"),
+                  mealType:
+                    pre.toolParams?.mealType === "AUTO" ||
+                    pre.toolParams?.mealType === "DINNER"
+                      ? pre.toolParams.mealType
+                      : "LUNCH",
                 },
               };
             }
@@ -1198,7 +1212,7 @@ export default function MobileRoutineDetailPage() {
   // 시간 트리거 모달 저장
   const handleSaveTimeConditionModal = () => {
     if (modalSelectedDays.length === 0) {
-      alert("최소 1개 이상의 요일을 선택해 주세요.");
+      void showAlert("최소 1개 이상의 요일을 선택해 주세요.");
       return;
     }
 
@@ -1518,7 +1532,7 @@ export default function MobileRoutineDetailPage() {
   // 학과 공지 동작 저장 (학과 선택 + 독립 키워드 설정)
   const handleSaveDeptActionModal = () => {
     if (!tempDeptName || tempDeptName === "학과 선택") {
-      alert("공지사항을 수신할 학과를 선택해 주세요.");
+      void showAlert("공지사항을 수신할 학과를 선택해 주세요.");
       return;
     }
 
@@ -1775,15 +1789,15 @@ export default function MobileRoutineDetailPage() {
 
   const handleSaveEdit = async () => {
     if (!title.trim()) {
-      alert("루틴 이름을 입력해 주세요.");
+      void showAlert("루틴 이름을 입력해 주세요.");
       return;
     }
     if (triggers.length === 0) {
-      alert("언제 알림을 받을지 조건을 최소 1개 이상 추가해 주세요.");
+      void showAlert("언제 알림을 받을지 조건을 최소 1개 이상 추가해 주세요.");
       return;
     }
     if (actions.length === 0) {
-      alert("실행할 동작을 최소 1개 이상 추가해 주세요.");
+      void showAlert("실행할 동작을 최소 1개 이상 추가해 주세요.");
       return;
     }
 
@@ -1799,18 +1813,18 @@ export default function MobileRoutineDetailPage() {
             const finalTime = `${String(rawHour).padStart(2, "0")}:${timeTrig.timeParams.minute.padStart(2, "0")}`;
             await updateDailyBriefSettings({ timetableDailyBriefTime: finalTime });
           }
-          alert("당일 시간표 브리핑 설정을 저장했어요!");
+          void showAlert("당일 시간표 브리핑 설정을 저장했어요.");
         } else if (systemType === "timetable-pre") {
           const preTrig = triggers.find((t) => t.type === "BEFORE_CLASS");
           if (preTrig && preTrig.beforeClassParams) {
             await updateDailyBriefSettings({ timetablePreAlertMinutes: preTrig.beforeClassParams.minutes });
           }
-          alert("강의 시작 전 알림 설정을 저장했어요!");
+          void showAlert("강의 시작 전 알림 설정을 저장했어요.");
         } else if (systemType === "timetable-nowbar") {
           const preTrig = triggers.find((t) => t.type === "BEFORE_CLASS");
           const lead = preTrig?.beforeClassParams?.minutes || 15;
           await setTimetableNowBarSettings({ leadTimeMinutes: lead, enabled: true });
-          alert("실시간 시간표 Now Bar 설정을 저장했어요!");
+          void showAlert("실시간 시간표 Now Bar 설정을 저장했어요.");
         } else if (systemType === "schedule") {
           const timeTrig = triggers.find((t) => t.type === "TIME");
           const schedAct = actions.find((a) => a.type === "SCHEDULE");
@@ -1825,20 +1839,20 @@ export default function MobileRoutineDetailPage() {
             scheduleDailyBriefTime: finalTime,
             scheduleScope: schedAct?.scheduleParams?.scope || "ALL",
           });
-          alert("학사일정 알림 설정을 저장했어요!");
+          void showAlert("학사일정 알림 설정을 저장했어요.");
         }
         notifyRoutineUpdated();
         setIsEditing(false);
       } catch (error) {
         console.error("시스템 루틴 저장 실패:", error);
-        alert("설정을 저장하지 못했어요.");
+        void showAlert("설정을 저장하지 못했어요.");
       } finally {
         setIsSaving(false);
       }
       return;
     }
 
-    const toolParams: Record<string, any> = {
+    const toolParams: Record<string, unknown> = {
       iconType: selectedIcon,
       iconBg: selectedColor,
       triggers,
@@ -1847,7 +1861,7 @@ export default function MobileRoutineDetailPage() {
 
     const cafeAction = actions.find((a) => a.type === "CAFETERIA");
     if (cafeAction && cafeAction.cafeteriaParams) {
-      toolParams.cafeteria = cafeAction.cafeteriaParams.restaurant || (cafeAction.cafeteriaParams as any).cafeteria;
+      toolParams.cafeteria = cafeAction.cafeteriaParams.restaurant || (cafeAction.cafeteriaParams as { cafeteria?: string }).cafeteria;
       toolParams.mealType = cafeAction.cafeteriaParams.mealType;
     }
     const busAction = actions.find((a) => a.type === "BUS");
@@ -1893,7 +1907,7 @@ export default function MobileRoutineDetailPage() {
           bodyTemplate: "",
           route: "/home",
         });
-        alert(`'${title.trim()}' 루틴을 저장했어요!`);
+        void showAlert(`'${title.trim()}' 루틴을 저장했어요.`);
         trackEvent("[데일리 브리프] 맞춤 루틴 생성", {
           루틴_제목_길이: title.trim().length,
         });
@@ -1912,7 +1926,7 @@ export default function MobileRoutineDetailPage() {
           schedulesJson,
           enabled: reminder.enabled,
         });
-        alert(`'${title.trim()}' 루틴을 수정했어요!`);
+        void showAlert(`'${title.trim()}' 루틴을 수정했어요.`);
         trackEvent("[데일리 브리프] 맞춤 루틴 수정", {
           루틴_id: reminder.id,
           루틴_제목_길이: title.trim().length,
@@ -1923,7 +1937,7 @@ export default function MobileRoutineDetailPage() {
       }
     } catch (error) {
       console.error("루틴 저장 실패:", error);
-      alert("루틴 저장에 실패했어요. 다시 시도해 주세요.");
+      void showAlert("루틴 저장에 실패했어요. 다시 시도해 주세요.");
     } finally {
       setIsSaving(false);
     }
@@ -1963,7 +1977,7 @@ export default function MobileRoutineDetailPage() {
         bodyTemplate: "",
         route: "/home",
       });
-      alert(`'${preset.title}' 루틴을 내 루틴에 등록했어요!`);
+      void showAlert(`'${preset.title}' 루틴을 내 루틴에 등록했어요.`);
       trackEvent("[데일리 브리프] 프리셋 루틴 등록", {
         프리셋_제목: preset.title,
       });
@@ -1974,7 +1988,7 @@ export default function MobileRoutineDetailPage() {
       navigate(-1);
     } catch (error) {
       console.error("루틴 등록 실패:", error);
-      alert("루틴을 등록하지 못했어요.");
+      void showAlert("루틴을 등록하지 못했어요.");
     }
   };
 
@@ -1998,7 +2012,7 @@ export default function MobileRoutineDetailPage() {
         navigate(-1);
       } catch (error) {
         console.error("시스템 루틴 해제 실패:", error);
-        alert("루틴을 해제하지 못했어요.");
+        void showAlert("루틴을 해제하지 못했어요.");
       }
       return;
     }
@@ -2014,7 +2028,7 @@ export default function MobileRoutineDetailPage() {
       navigate(-1);
     } catch (error) {
       console.error("루틴 삭제 실패:", error);
-      alert("루틴을 삭제하지 못했어요.");
+      void showAlert("루틴을 삭제하지 못했어요.");
     }
   };
 
@@ -2046,9 +2060,9 @@ export default function MobileRoutineDetailPage() {
             minutes: 75,
           });
           if (ok) {
-            alert("테스트 Now Bar & Dynamic Island가 실행되었습니다!\n(휴대폰 잠금화면, AOD 또는 상단 상태표시줄을 확인해 보세요)");
+            void showAlert("테스트 Now Bar & Dynamic Island가 실행되었어요.\n(휴대폰 잠금화면, AOD 또는 상단 상태표시줄을 확인해 보세요)");
           } else {
-            alert("모바일 앱(INTIP 앱) 환경에서만 실시간 Now Bar를 띄울 수 있습니다.");
+            void showAlert("모바일 앱(INTIP 앱) 환경에서만 실시간 Now Bar를 띄울 수 있어요.");
           }
           return;
         } else if (systemType === "schedule") {
@@ -2060,13 +2074,13 @@ export default function MobileRoutineDetailPage() {
             route: "/schedule",
           });
         }
-        alert("테스트 알림을 발송했어요!\n(기기 상단 알림창을 확인해 보세요)");
+        void showAlert("테스트 알림을 발송했어요.\n(기기 상단 알림창을 확인해 보세요)");
         return;
       }
 
       if (reminder) {
         await testAgentReminder(reminder.id);
-        alert(`'${reminder.title}' 테스트 알림을 보냈어요!\n(기기 상단 알림창을 확인해 보세요)`);
+        void showAlert(`'${reminder.title}' 테스트 알림을 보냈어요.\n(기기 상단 알림창을 확인해 보세요)`);
         trackEvent("[데일리 브리프] 맞춤 루틴 테스트 발송", {
           루틴_id: reminder.id,
         });
@@ -2076,13 +2090,13 @@ export default function MobileRoutineDetailPage() {
       // 프리셋 또는 저장 전 루틴인 경우 현재 구성된 데이터로 즉시 발송
       const targetToolsList = actions.map((a) => a.type);
       const targetTool = targetToolsList.join(",") || preset?.targetTools?.join(",") || "TIMETABLE";
-      const toolParams: Record<string, any> = {
+      const toolParams: Record<string, unknown> = {
         triggers,
         actions,
       };
       const cafeAction = actions.find((a) => a.type === "CAFETERIA");
       if (cafeAction && cafeAction.cafeteriaParams) {
-        toolParams.cafeteria = cafeAction.cafeteriaParams.restaurant || (cafeAction.cafeteriaParams as any).cafeteria;
+        toolParams.cafeteria = cafeAction.cafeteriaParams.restaurant || (cafeAction.cafeteriaParams as { cafeteria?: string }).cafeteria;
         toolParams.mealType = cafeAction.cafeteriaParams.mealType;
       }
       const busAction = actions.find((a) => a.type === "BUS");
@@ -2099,10 +2113,10 @@ export default function MobileRoutineDetailPage() {
         route: "/home",
       });
 
-      alert(`'${title.trim() || preset?.title || "AI 맞춤 알림"}' 테스트 알림을 보냈어요!\n(기기 상단 알림창을 확인해 보세요)`);
+      void showAlert(`'${title.trim() || preset?.title || "AI 맞춤 알림"}' 테스트 알림을 보냈어요.\n(기기 상단 알림창을 확인해 보세요)`);
     } catch (error) {
       console.error("테스트 발송 실패:", error);
-      alert("테스트 알림 발송 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.");
+      void showAlert("테스트 알림 발송 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       setIsTesting(false);
     }
@@ -2124,6 +2138,7 @@ export default function MobileRoutineDetailPage() {
 
   // Helper for rendering action icons
   const renderActionIcon = (type: RoutineActionType, _iconBg?: string) => {
+    void _iconBg;
     switch (type) {
       case "DEPT_NOTICE":
         return <Building2 size={24} color="rgb(255, 122, 0)" />;
@@ -3279,7 +3294,7 @@ export default function MobileRoutineDetailPage() {
           </InlineSelect>
 
           <ModalSectionLabel style={{ marginTop: "14px" }}>식사 유형</ModalSectionLabel>
-          <InlineSelect value={tempMealType} onChange={(e) => setTempMealType(e.target.value as any)}>
+          <InlineSelect value={tempMealType} onChange={(e) => setTempMealType(e.target.value as Parameters<typeof setTempMealType>[0])}>
             <option value="AUTO">시간대별 자동 (아침/점심/저녁)</option>
             <option value="LUNCH">중식 (점심 메뉴)</option>
             <option value="DINNER">석식 (저녁 메뉴)</option>
@@ -3305,7 +3320,7 @@ export default function MobileRoutineDetailPage() {
       >
         <ModalFormSection>
           <ModalSectionLabel>안내 대상 범위</ModalSectionLabel>
-          <InlineSelect value={tempScheduleScope} onChange={(e) => setTempScheduleScope(e.target.value as any)}>
+          <InlineSelect value={tempScheduleScope} onChange={(e) => setTempScheduleScope(e.target.value as Parameters<typeof setTempScheduleScope>[0])}>
             {SCHEDULE_SCOPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}

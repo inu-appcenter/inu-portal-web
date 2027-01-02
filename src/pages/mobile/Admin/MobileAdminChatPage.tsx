@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -174,10 +175,10 @@ const MobileAdminChatPage = () => {
         `"${room.title}" 동기화 완료: 신규 ${res.data?.addedCount ?? 0}명 추가, 기존/퇴장 ${res.data?.skippedCount ?? 0}명 건너뜀`,
       );
       await refreshRooms();
-    } catch (error: any) {
+    } catch (error: unknown) {
       showNotice(
         "error",
-        error?.response?.data?.msg || "대상자 동기화에 실패했어요.",
+        getApiErrorMessage(error, "대상자 동기화에 실패했어요."),
       );
     } finally {
       setBusyRoomId(null);
@@ -194,10 +195,10 @@ const MobileAdminChatPage = () => {
         `"${room.title}" 자동참여가 ${res.data ? "켜졌어요" : "꺼졌어요"}.`,
       );
       await refreshRooms();
-    } catch (error: any) {
+    } catch (error: unknown) {
       showNotice(
         "error",
-        error?.response?.data?.msg || "자동참여 설정을 바꾸지 못했어요.",
+        getApiErrorMessage(error, "자동참여 설정을 바꾸지 못했어요."),
       );
     } finally {
       setBusyRoomId(null);
@@ -213,10 +214,10 @@ const MobileAdminChatPage = () => {
       showNotice("info", `"${closeTarget.title}" 방을 폐쇄했어요.`);
       setCloseTarget(null);
       await refreshRooms();
-    } catch (error: any) {
+    } catch (error: unknown) {
       showNotice(
         "error",
-        error?.response?.data?.msg || "채팅방을 폐쇄하지 못했어요.",
+        getApiErrorMessage(error, "채팅방을 폐쇄하지 못했어요."),
       );
     } finally {
       setBusyRoomId(null);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled, { css, keyframes } from "styled-components";
 import { RefreshCcw, Clock, X as XIcon } from "lucide-react";
 import Icon from "@/components/common/Icon";
@@ -172,7 +173,11 @@ export default function MobileAdminNotificationPage() {
   }, [tokenInfo.accessToken, userInfo.role]);
 
   const handleCancelScheduled = async (item: ScheduledNotificationData) => {
-    if (!window.confirm(`"${item.title}" 예약을 취소할까요?`)) return;
+    const confirmed = await showConfirm(`"${item.title}" 예약을 취소할까요?`, {
+      confirmText: "예약 취소",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       setCancelingId(item.id);
       await cancelScheduledNotification(item.id);
@@ -180,8 +185,8 @@ export default function MobileAdminNotificationPage() {
     } catch (error) {
       const message =
         (error as { response?: { data?: { msg?: string } } })?.response?.data
-          ?.msg ?? "이미 발송이 시작되었거나 종결된 예약이라 취소할 수 없습니다.";
-      alert(message);
+          ?.msg ?? "이미 발송이 시작되었거나 종결된 예약이라 취소할 수 없어요.";
+      void showAlert(message);
       await fetchScheduled();
     } finally {
       setCancelingId(null);
@@ -200,7 +205,7 @@ export default function MobileAdminNotificationPage() {
 
   const handleRetry = async (log: FcmAdminLogData) => {
     // 재발송은 실패한 사람에게만 나가지만, 관리자가 무엇을 하는지는 분명히 알고 눌러야 한다.
-    const confirmed = window.confirm(
+    const confirmed = await showConfirm(
       `"${log.title}"을(를) 다시 보낼까요?\n\n` +
         `전달에 실패한 ${log.retryableCount}명에게만 재발송하며, ` +
         `이미 받은 ${log.sendCount}명에게는 다시 가지 않습니다.`,
@@ -220,8 +225,8 @@ export default function MobileAdminNotificationPage() {
     } catch (error) {
       const message =
         (error as { response?: { data?: { msg?: string } } })?.response?.data
-          ?.msg ?? "재발송에 실패했습니다.";
-      alert(message);
+          ?.msg ?? "재발송에 실패했어요.";
+      void showAlert(message);
       await fetchLogs();
     } finally {
       setRetryingId(null);
@@ -259,7 +264,7 @@ export default function MobileAdminNotificationPage() {
       await fetchLogs();
     } catch (error) {
       console.error(error);
-      alert("전송 실패");
+      void showAlert("전송에 실패했어요.");
     } finally {
       setSending(false);
       setSendMessage("");

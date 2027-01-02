@@ -1,3 +1,5 @@
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
+import { getApiErrorMessage, getApiErrorStatus } from "@/utils/apiError";
 import {
   getAlreadyProcessedFriendRequestNotice,
   isFriendRequestAlreadyProcessed,
@@ -360,30 +362,30 @@ export default function UserProfileModal({
   const deleteMutation = useMutation({
     mutationFn: (targetFriendId: number) => deleteFriend(targetFriendId),
     onSuccess: () => {
-      alert("친구를 삭제했습니다.");
+      void showAlert("친구를 삭제했어요.");
       onOpenChange(false);
       queryClient.removeQueries({ queryKey: ["userProfile"] });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
       queryClient.invalidateQueries({ queryKey: ["pendingFriends"] });
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     },
-    onError: (err: any) => {
-      alert(err.response?.data?.msg || "친구 삭제에 실패했습니다.");
+    onError: (err: unknown) => {
+      void showAlert(getApiErrorMessage(err, "친구 삭제에 실패했어요."));
     },
   });
 
   const blockMutation = useMutation({
     mutationFn: (targetId: number) => blockUser(targetId),
     onSuccess: () => {
-      alert("유저를 차단했습니다.");
+      void showAlert("사용자를 차단했어요.");
       onOpenChange(false);
       queryClient.removeQueries({ queryKey: ["userProfile"] });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
       queryClient.invalidateQueries({ queryKey: ["pendingFriends"] });
       queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "차단에 실패했습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "차단에 실패했어요."));
     },
   });
 
@@ -405,7 +407,7 @@ export default function UserProfileModal({
     queryClient.invalidateQueries({ queryKey: ["pendingFriends"] });
     queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     const notice = getAlreadyProcessedFriendRequestNotice(err);
-    if (notice) alert(notice);
+    if (notice) void showAlert(notice);
   };
 
   const handleRequestRemovalError = (err: unknown, fallback: string) => {
@@ -419,14 +421,14 @@ export default function UserProfileModal({
     }
     const msg = (err as { response?: { data?: { msg?: string } } }).response
       ?.data?.msg;
-    alert(msg || fallback);
+    void showAlert(msg || fallback);
   };
 
   // 잠금 해제는 모달이 닫혀도 실행되도록 useMutation 옵션에 둔다.
   const cancelRequestMutation = useMutation({
     mutationFn: (targetFriendId: number) => cancelFriendRequest(targetFriendId),
     onSuccess: () => {
-      alert("친구 요청을 취소했습니다.");
+      void showAlert("친구 요청을 취소했어요.");
       closeAfterRequestRemoved();
     },
     onError: (err: unknown) =>
@@ -438,7 +440,7 @@ export default function UserProfileModal({
   const rejectRequestMutation = useMutation({
     mutationFn: (targetFriendId: number) => rejectFriendRequest(targetFriendId),
     onSuccess: () => {
-      alert("친구 요청을 거절했습니다.");
+      void showAlert("친구 요청을 거절했어요.");
       closeAfterRequestRemoved();
     },
     onError: (err: unknown) =>
@@ -492,11 +494,10 @@ export default function UserProfileModal({
   // 에러 처리 (차단된 유저 등 404 에러 시 안전하게 닫기)
   useEffect(() => {
     if (isError && isOpen && !isDeletingOrBlocking) {
-      const err = error as any;
-      if (err.response?.status === 404) {
-        alert("존재하지 않거나 차단된 사용자입니다.");
+      if (getApiErrorStatus(error) === 404) {
+        void showAlert("존재하지 않거나 차단된 사용자예요.");
       } else {
-        alert(err.response?.data?.msg || "친구 정보를 확인할 수 없습니다.");
+        void showAlert(getApiErrorMessage(error, "친구 정보를 확인할 수 없어요."));
       }
       onOpenChange(false);
     }
@@ -509,12 +510,12 @@ export default function UserProfileModal({
         | { chatRoomMemberId?: number; targetMemberId?: number; nickname?: string },
     ) => requestFriend(target),
     onSuccess: () => {
-      alert("친구 요청을 보냈습니다.");
+      void showAlert("친구 요청을 보냈어요.");
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     },
-    onError: (err: any) => {
-      alert(err.response?.data?.msg || "친구 요청에 실패했습니다.");
+    onError: (err: unknown) => {
+      void showAlert(getApiErrorMessage(err, "친구 요청에 실패했어요."));
     },
   });
 
@@ -533,7 +534,7 @@ export default function UserProfileModal({
         location: "프로필 모달",
         friendId,
       });
-      alert("친구 요청을 수락했습니다.");
+      void showAlert("친구 요청을 수락했어요.");
       refreshAfterAccept();
     },
     onError: (err: unknown) => {
@@ -543,7 +544,7 @@ export default function UserProfileModal({
       }
       const msg = (err as { response?: { data?: { msg?: string } } }).response
         ?.data?.msg;
-      alert(msg || "친구 요청을 수락하지 못했어요.");
+      void showAlert(msg || "친구 요청을 수락하지 못했어요.");
     },
     onSettled: (_data, _err, friendId) => unlockFriendRequest(friendId),
   });
@@ -552,12 +553,12 @@ export default function UserProfileModal({
     mutationFn: ({ friendId, alias }: { friendId: number; alias: string }) =>
       updateFriendAlias(friendId, alias),
     onSuccess: () => {
-      alert("별명이 수정되었습니다.");
+      void showAlert("별명이 수정되었어요.");
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
     },
-    onError: (err: any) => {
-      alert(err.response?.data?.msg || "별명 수정에 실패했습니다.");
+    onError: (err: unknown) => {
+      void showAlert(getApiErrorMessage(err, "별명 수정에 실패했어요."));
     },
   });
 
@@ -589,20 +590,29 @@ export default function UserProfileModal({
         }
         break;
       case "PENDING":
-        if (confirm("친구 요청을 취소할까요?")) {
-          const targetId = profile.friendId;
-          if (targetId && tryLockFriendRequest(targetId)) {
-            cancelRequestMutation.mutate(targetId);
+        void (async () => {
+          const confirmed = await showConfirm("친구 요청을 취소할까요?", {
+            confirmText: "취소하기",
+            confirmVariant: "danger",
+          });
+          if (confirmed) {
+            const targetId = profile.friendId;
+            if (targetId && tryLockFriendRequest(targetId)) {
+              cancelRequestMutation.mutate(targetId);
+            }
           }
-        }
+        })();
         break;
       case "RECEIVED":
-        if (confirm("친구 요청을 수락할까요?")) {
-          const targetId = profile.friendId;
-          if (targetId && tryLockFriendRequest(targetId)) {
-            acceptMutation.mutate(targetId);
+        void (async () => {
+          const confirmed = await showConfirm("친구 요청을 수락할까요?");
+          if (confirmed) {
+            const targetId = profile.friendId;
+            if (targetId && tryLockFriendRequest(targetId)) {
+              acceptMutation.mutate(targetId);
+            }
           }
-        }
+        })();
         break;
       case "ACCEPTED":
         setDeleteConfirmOpen(true);
@@ -610,9 +620,14 @@ export default function UserProfileModal({
     }
   };
 
-  const handleReject = () => {
+  const handleReject = async () => {
     const targetId = profile?.friendId;
-    if (targetId && confirm("친구 요청을 거절할까요?")) {
+    if (!targetId) return;
+    const confirmed = await showConfirm("친구 요청을 거절할까요?", {
+      confirmText: "거절",
+      confirmVariant: "danger",
+    });
+    if (confirmed) {
       if (tryLockFriendRequest(targetId)) rejectRequestMutation.mutate(targetId);
     }
   };
@@ -629,8 +644,8 @@ export default function UserProfileModal({
       const roomId = res.data.id;
       navigate(`/chat/${roomId}`);
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "1대1 채팅방 생성에 실패했습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "1대1 채팅방 생성에 실패했어요."));
     },
   });
 
@@ -644,14 +659,14 @@ export default function UserProfileModal({
     mutationFn: (targetChatRoomMemberId: number) =>
       kickMember(roomContext!.roomId, targetChatRoomMemberId),
     onSuccess: () => {
-      alert("멤버를 강퇴했습니다.");
+      void showAlert("멤버를 강퇴했어요.");
       queryClient.invalidateQueries({
         queryKey: ["chatMembers", roomContext?.roomId],
       });
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "강퇴에 실패했습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "강퇴에 실패했어요."));
     },
   });
 
@@ -659,15 +674,15 @@ export default function UserProfileModal({
     mutationFn: (newOwnerChatRoomMemberId: number) =>
       delegateOwner(roomContext!.roomId, newOwnerChatRoomMemberId),
     onSuccess: () => {
-      alert("방장을 위임했습니다.");
+      void showAlert("방장을 위임했어요.");
       queryClient.invalidateQueries({
         queryKey: ["chatMembers", roomContext?.roomId],
       });
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "위임에 실패했습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "위임에 실패했어요."));
     },
   });
 
@@ -686,27 +701,31 @@ export default function UserProfileModal({
     if (!profile) return;
     const blockTargetId = profile.memberId || friendId || chatRoomMemberId;
     if (!blockTargetId) {
-      alert("차단 대상 식별자를 찾을 수 없습니다.");
+      void showAlert("차단 대상을 찾을 수 없어요.");
       return;
     }
     blockMutation.mutate(blockTargetId);
     setBlockConfirmOpen(false);
   };
 
-  const handleKick = () => {
+  const handleKick = async () => {
     if (!profile || !roomContext || !chatRoomMemberId) return;
-    if (confirm(`'${profile.nickname}'님을 강퇴할까요?`)) {
+    const confirmed = await showConfirm(`'${profile.nickname}'님을 강퇴할까요?`, {
+      confirmText: "강퇴",
+      confirmVariant: "danger",
+    });
+    if (confirmed) {
       kickMutation.mutate(chatRoomMemberId);
     }
   };
 
-  const handleDelegate = () => {
+  const handleDelegate = async () => {
     if (!profile || !roomContext || !chatRoomMemberId) return;
-    if (
-      confirm(
-        `'${profile.nickname}'님에게 방장을 위임할까요?\n위임 후에는 방장 권한이 상실됩니다.`,
-      )
-    ) {
+    const confirmed = await showConfirm(
+      `'${profile.nickname}'님에게 방장을 위임할까요?\n위임하면 방장 권한이 넘어가요.`,
+      { confirmText: "위임" },
+    );
+    if (confirmed) {
       delegateMutation.mutate(chatRoomMemberId);
     }
   };

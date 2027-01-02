@@ -28,7 +28,7 @@ export default function MobileUtilPage() {
 
   const location = useLocation();
   const params = new URLSearchParams(location.search);
-  let type = params.get("type") || "book";
+  const type = params.get("type") || "book";
 
   const { reloadKey, triggerReload } = useReloadKeyStore();
   const [isBookUploadOpen, setIsBookUploadOpen] = useState(false);

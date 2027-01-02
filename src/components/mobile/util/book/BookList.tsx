@@ -27,7 +27,7 @@ export default function BookList({ reloadKey }: { reloadKey: number }) {
   const [show, setShow] = useState(false); //모달창 열림 여부
 
   const params = new URLSearchParams(location.search);
-  let query = params.get("search") || "";
+  const query = params.get("search") || "";
   const navigate = useNavigate();
 
   // 리스트를 가져오는 함수

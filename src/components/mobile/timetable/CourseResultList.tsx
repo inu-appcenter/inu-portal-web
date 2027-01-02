@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { MessagesSquare, SearchX } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -49,8 +50,8 @@ const SYLLABUS_UNAVAILABLE_MESSAGE =
 
 const openLectureReview = (
   course: CourseResult,
-  navigate: (path: string, options?: any) => void,
-  allCourses: any[] = [],
+  navigate: (path: string, options?: { replace?: boolean; state?: unknown }) => void,
+  allCourses: Array<{ id?: number | string; title?: string }> = [],
   year?: number,
   term?: Term | number | string,
 ) => {
@@ -60,8 +61,10 @@ const openLectureReview = (
     로그인_여부: Boolean(token),
   });
   if (!token) {
-    alert("로그인 후 이용할 수 있어요.");
-    navigate(ROUTES.LOGIN);
+    void (async () => {
+      await showAlert("로그인 후 이용할 수 있어요.");
+      navigate(ROUTES.LOGIN);
+    })();
     return;
   }
 
@@ -88,7 +91,7 @@ const openLectureReview = (
     return;
   }
 
-  alert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
+  void showAlert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
 };
 
 export interface CourseResultListProps {
@@ -333,7 +336,7 @@ const CourseResultList = ({
                             onClick={(e) => {
                               e.stopPropagation();
                               if (course.id === undefined) {
-                                alert(SYLLABUS_UNAVAILABLE_MESSAGE);
+                                void showAlert(SYLLABUS_UNAVAILABLE_MESSAGE);
                                 return;
                               }
                               const matchedCourse = allCourses.find((c) => c.title?.trim() === course.name?.trim());

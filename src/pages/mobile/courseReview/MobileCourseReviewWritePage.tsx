@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { getApiErrorMessage, getApiErrorStatus } from "@/utils/apiError";
 import { useParams, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { ChevronDown } from "lucide-react";
@@ -124,7 +125,7 @@ export default function MobileCourseReviewWritePage() {
 
   // 강의평 작성 가능한 학기 목록: 계절학기 포함 모든 정규/계절 학기를 올바른 라벨로 정렬하고 중복 방지
   const availableSemesters = useMemo(() => {
-    const getTermNumber = (t: any): number => {
+    const getTermNumber = (t: string | number | undefined): number => {
       if (t === "FIRST" || t === "1" || t === 1) return 1;
       if (t === "SECOND" || t === "2" || t === 2) return 2;
       if (t === "SUMMER" || t === "3" || t === 3) return 3;
@@ -359,12 +360,14 @@ export default function MobileCourseReviewWritePage() {
             { replace: true },
           );
         },
-        onError: (err: any) => {
+        onError: (err: unknown) => {
           setIsSubmitConfirmOpen(false);
-          const serverMsg =
-            err.response?.data?.msg ||
-            err.response?.data?.message ||
-            (err.response?.status === 400 ? "입력값을 다시 확인해주세요" : "강의평 등록에 실패했어요");
+          const serverMsg = getApiErrorMessage(
+            err,
+            getApiErrorStatus(err) === 400
+              ? "입력값을 다시 확인해주세요"
+              : "강의평 등록에 실패했어요",
+          );
           showToast(serverMsg);
         },
       },

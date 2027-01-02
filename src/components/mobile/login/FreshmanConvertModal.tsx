@@ -8,6 +8,7 @@ import {
 import { hasPortalSyncConsent } from "@/utils/portalSyncConsent";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import useUserStore from "@/stores/useUserStore";
+import { showAlert } from "@/stores/useDialogStore";
 import InputField from "@/components/common/InputField";
 
 interface FreshmanConvertModalProps {
@@ -63,7 +64,9 @@ export default function FreshmanConvertModal({
       });
 
       onClose();
-      alert("정식 학번 계정으로 전환되었어요. 기존 데이터는 그대로 이어집니다.");
+      void showAlert(
+        "정식 학번 계정으로 전환되었어요. 기존 데이터는 그대로 이어져요.",
+      );
     } catch (err: unknown) {
       const errObj =
         typeof err === "object" && err !== null

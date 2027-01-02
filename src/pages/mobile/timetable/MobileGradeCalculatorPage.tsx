@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { SUB_WIDE_MAX_WIDTH, TABLET_MEDIA } from "@/styles/responsive";
@@ -517,8 +518,8 @@ export default function MobileGradeCalculatorPage() {
     const invalidKey = findSemesterWithBlankSubjectName();
     if (invalidKey) {
       setSelectedSemesterKey(invalidKey);
-      alert(
-        `"${formatSemesterKeyLabel(invalidKey)}"에 과목명이 비어 있는 과목이 있어요. 입력 후 다시 저장해주세요.`,
+      void showAlert(
+        `"${formatSemesterKeyLabel(invalidKey)}"에 과목명이 비어 있는 과목이 있어요. 입력 후 다시 저장해 주세요.`,
       );
       return;
     }
@@ -606,13 +607,13 @@ export default function MobileGradeCalculatorPage() {
       setSavedTargetCredits(targetCredits);
 
       if (failed.length > 0) {
-        alert(
-          `${failed.map((f) => formatSemesterKeyLabel(f.key)).join(", ")} 성적을 저장하지 못했어요. 다시 저장을 눌러주세요.`,
+        void showAlert(
+          `${failed.map((f) => formatSemesterKeyLabel(f.key)).join(", ")} 성적을 저장하지 못했어요. 다시 저장을 눌러 주세요.`,
         );
       }
     } catch (e) {
       console.error(`Failed to save grades: ${e instanceof Error ? e.message : String(e)}`);
-      alert("성적 저장에 실패했어요. 잠시 후 다시 시도해주세요.");
+      void showAlert("성적 저장에 실패했어요. 잠시 후 다시 시도해 주세요.");
     } finally {
       savingRef.current = false;
       setIsSaving(false);
@@ -724,14 +725,18 @@ export default function MobileGradeCalculatorPage() {
     setShowAddSemesterModal(false);
   };
 
-  const handleDeleteSemesterEntry = (key: string) => {
+  const handleDeleteSemesterEntry = async (key: string) => {
     const subjects = semestersData[key] ?? [];
     const label = formatSemesterKeyLabel(key);
     const confirmMessage =
       subjects.length > 0
-        ? `"${label}"에 입력된 ${subjects.length}개 과목이 모두 삭제됩니다. 계속할까요?`
+        ? `"${label}"에 입력된 ${subjects.length}개 과목이 모두 삭제돼요. 계속할까요?`
         : `"${label}"을(를) 목록에서 삭제할까요?`;
-    if (!window.confirm(confirmMessage)) return;
+    const confirmed = await showConfirm(confirmMessage, {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
 
     setSemestersData((prev) => {
       const next = { ...prev };
@@ -788,8 +793,12 @@ export default function MobileGradeCalculatorPage() {
     updateSubjects(updated);
   };
 
-  const handleResetSubjects = () => {
-    if (window.confirm("이 학기의 입력된 모든 과목 정보를 초기화할까요?")) {
+  const handleResetSubjects = async () => {
+    const confirmed = await showConfirm(
+      "이 학기의 입력된 모든 과목 정보를 초기화할까요?",
+      { confirmText: "초기화", confirmVariant: "danger" },
+    );
+    if (confirmed) {
       updateSubjects([]);
     }
   };
@@ -1105,7 +1114,7 @@ export default function MobileGradeCalculatorPage() {
     });
 
     if (courseEvents.length === 0) {
-      alert("이 시간표에는 불러올 과목이 없어요.");
+      void showAlert("이 시간표에는 불러올 과목이 없어요.");
       return;
     }
 
@@ -1113,14 +1122,14 @@ export default function MobileGradeCalculatorPage() {
     const targetLabel = formatSemesterKeyLabel(semesterKey(targetEntry));
     const existingCount = (semestersData[semesterKey(targetEntry)] ?? []).length;
 
-    if (
-      window.confirm(
-        `"${tb.semester} (${tb.name})" 시간표의 과목 ${courseEvents.length}개를 ${targetLabel}에 불러올까요?` +
-          (existingCount > 0
-            ? `\n${targetLabel}에 작성 중인 과목 ${existingCount}개는 덮어씌워집니다.`
-            : ""),
-      )
-    ) {
+    const confirmed = await showConfirm(
+      `"${tb.semester} (${tb.name})" 시간표의 과목 ${courseEvents.length}개를 ${targetLabel}에 불러올까요?` +
+        (existingCount > 0
+          ? `\n${targetLabel}에 작성 중인 과목 ${existingCount}개는 덮어씌워져요.`
+          : ""),
+      { confirmText: "불러오기" },
+    );
+    if (confirmed) {
       setShowTimetableSheet(false);
       // 시간표 응답에는 이수구분이 없어서 개설강의에서 찾는다(전공 체크·졸업요건 판정용).
       const courseTypes = await resolveTimetableCourseTypes(
@@ -1178,7 +1187,7 @@ export default function MobileGradeCalculatorPage() {
   // 시트가 감지한 기본 학기(source) 또는 지금 보고 있는 학기로 보낸다. 계산기에 아직
   // 없는 학기면 새로 만든다 — 그래야 여러 학기를 한 번에 저장(핸들세이브의 일괄 저장)
   // 흐름에 그대로 태울 수 있다.
-  const handleApplyImportedGrades = (
+  const handleApplyImportedGrades = async (
     rows: ResolvedGradeRow[],
     source: { year: number; term: Term } | null,
   ) => {
@@ -1224,11 +1233,11 @@ export default function MobileGradeCalculatorPage() {
             semestersData[Array.from(groups.keys())[0]]?.length ?? 0
           }개 과목을 불러온 ${totalSubjects}개 과목으로 바꿀까요?`;
 
-    if (
-      (overwrittenKeys.length > 0 || groups.size > 1) &&
-      !window.confirm(confirmMessage)
-    ) {
-      return;
+    if (overwrittenKeys.length > 0 || groups.size > 1) {
+      const confirmed = await showConfirm(confirmMessage, {
+        confirmText: "불러오기",
+      });
+      if (!confirmed) return;
     }
 
     setSemestersData((prev) => {

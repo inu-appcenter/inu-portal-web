@@ -1,4 +1,6 @@
 import styled, { css } from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { useHeader } from "@/context/HeaderContext";
 import TimetableGrid, {
   ClassItem,
@@ -433,7 +435,7 @@ const MobileTimeTablePage = () => {
   const headerTitle = useMemo(() => {
     const handleHeaderTitleClick = () => {
       if (!isLoggedIn) {
-        alert(LOGIN_REQUIRED_MESSAGE);
+        void showAlert(LOGIN_REQUIRED_MESSAGE);
         return;
       }
       navigate(ROUTES.TIMETABLE.LIST);
@@ -544,16 +546,16 @@ const MobileTimeTablePage = () => {
   };
 
   // 모의 수강신청 버튼 클릭 처리 핸들러
-  const handleSimulatorClick = () => {
+  const handleSimulatorClick = async () => {
     mixpanelTrack.timetableFeatureClicked("모의 수강신청", "시간표 홈");
-    alert(
-      "PC에서 접속 시 PC용으로, 모바일에서 접속 시 모바일 앱 모의 수강신청으로 이동합니다.\nhttps://intip.inuappcenter.kr",
+    await showAlert(
+      "PC에서 접속하면 PC용으로, 모바일에서 접속하면 모바일 앱 모의 수강신청으로 이동해요.\nhttps://intip.inuappcenter.kr",
     );
     navigate(ROUTES.TIMETABLE.SIMULATOR);
   };
 
   const handleLoginRequiredClick = () => {
-    alert(LOGIN_REQUIRED_MESSAGE);
+    void showAlert(LOGIN_REQUIRED_MESSAGE);
   };
 
   const timetableEvents = activeTimetable?.events || [];
@@ -679,10 +681,8 @@ const MobileTimeTablePage = () => {
           );
           setDeleteItemTarget(null);
         },
-        onError: (error: any) => {
-          alert(
-            error.response?.data?.msg || "시간표 요소 삭제에 실패했습니다.",
-          );
+        onError: (error: unknown) => {
+          void showAlert(getApiErrorMessage(error, "시간표 요소 삭제에 실패했어요."));
           setDeleteItemTarget(null);
         },
       },
@@ -739,11 +739,8 @@ const MobileTimeTablePage = () => {
                       });
                       setIsRenameModalOpen(false);
                     },
-                    onError: (error: any) => {
-                      alert(
-                        error.response?.data?.msg ||
-                          "시간표 이름 변경에 실패했습니다.",
-                      );
+                    onError: (error: unknown) => {
+                      void showAlert(getApiErrorMessage(error, "시간표 이름 변경에 실패했어요."));
                     },
                   },
                 );
@@ -781,11 +778,8 @@ const MobileTimeTablePage = () => {
                     });
                     setIsDeleteModalOpen(false);
                   },
-                  onError: (error: any) => {
-                    alert(
-                      error.response?.data?.msg ||
-                        "시간표 삭제에 실패했습니다.",
-                    );
+                  onError: (error: unknown) => {
+                    void showAlert(getApiErrorMessage(error, "시간표 삭제에 실패했어요."));
                   },
                 });
               },

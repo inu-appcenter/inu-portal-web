@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import {
@@ -61,9 +62,9 @@ export default function MobileAdminBusPage() {
   const [message, setMessage] = useState<string | null>(null);
 
   // 데이터 목록
-  const [routeSections, setRouteSections] = useState<any[]>([]);
-  const [targetRules, setTargetRules] = useState<any[]>([]);
-  const [stopAliases, setStopAliases] = useState<any[]>([]);
+  const [routeSections, setRouteSections] = useState<Array<Record<string, unknown> & { id: number; routeNo?: string | number; sectionName?: string; category?: string; tabName?: string; startBstopName?: string; endBstopName?: string; stops?: unknown[]; busNotice?: string; routeNotice?: string }>>([]);
+  const [targetRules, setTargetRules] = useState<Array<Record<string, unknown> & { id: number; category?: string; tabName?: string; startBstopId?: string; startStopName?: string; startStopAlias?: string; endBstopId?: string; endBstopName?: string; endStopName?: string; endStopAlias?: string }>>([]);
+  const [stopAliases, setStopAliases] = useState<Array<Record<string, unknown> & { id: number; bstopId: string; bstopName: string; stopAlias: string; stopNotice?: string; memo?: string }>>([]);
 
   // 1. 규칙 등록/수정 폼 상태
   const [editingRuleId, setEditingRuleId] = useState<number | null>(null);
@@ -82,12 +83,12 @@ export default function MobileAdminBusPage() {
     "start" | "end" | "alias"
   >("start");
   const [searchKeyword, setSearchKeyword] = useState("");
-  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [searchResults, setSearchResults] = useState<Array<{ bstopId?: string; bstopName?: string; bstopNo?: string; adminNm?: string; stopAlias?: string; [key: string]: unknown }>>([]);
   const [searching, setSearching] = useState(false);
 
   // 3. 노선 수정 모달 상태
   const [editModalOpen, setEditModalOpen] = useState(false);
-  const [editingSection, setEditingSection] = useState<any | null>(null);
+  const [editingSection, setEditingSection] = useState<(Record<string, unknown> & { id: number; sectionName?: string; category?: string; tabName?: string; busNotice?: string; routeNotice?: string }) | null>(null);
   const [editForm, setEditForm] = useState({
     sectionName: "",
     category: "go-school",
@@ -108,8 +109,8 @@ export default function MobileAdminBusPage() {
   // 기존 등록된 고유 탭명 및 별칭 목록 (오타 방지용 제안 칩)
   const existingTabNames = Array.from(
     new Set([
-      ...targetRules.map((r) => r.tabName).filter(Boolean),
-      ...routeSections.map((s) => s.tabName).filter(Boolean),
+      ...targetRules.map((r) => r.tabName).filter((v): v is string => Boolean(v)),
+      ...routeSections.map((s) => s.tabName).filter((v): v is string => Boolean(v)),
       "인입런",
       "지정단런",
       "인천대 정문",
@@ -121,8 +122,8 @@ export default function MobileAdminBusPage() {
 
   const existingAliases = Array.from(
     new Set([
-      ...stopAliases.map((a) => a.stopAlias).filter(Boolean),
-      ...targetRules.map((r) => r.startStopAlias).filter(Boolean),
+      ...stopAliases.map((a) => a.stopAlias).filter((v): v is string => Boolean(v)),
+      ...targetRules.map((r) => r.startStopAlias).filter((v): v is string => Boolean(v)),
       ...targetRules.flatMap((r) => (r.endStopAlias || "").split(",")).map((s: string) => s.trim()).filter(Boolean),
       "인입",
       "지정단",
@@ -156,9 +157,9 @@ export default function MobileAdminBusPage() {
         getAdminStopAliases(),
         getAdminBusServiceStatus(),
       ]);
-      setRouteSections(routesRes.data ?? []);
-      setTargetRules(rulesRes.data ?? []);
-      setStopAliases(aliasesRes.data ?? []);
+      setRouteSections((routesRes.data ?? []) as typeof routeSections);
+      setTargetRules((rulesRes.data ?? []) as typeof targetRules);
+      setStopAliases((aliasesRes.data ?? []) as typeof stopAliases);
       if (typeof statusRes.data === "boolean") {
         setServiceStatus(statusRes.data);
       }
@@ -176,7 +177,8 @@ export default function MobileAdminBusPage() {
       ? "버스 실시간 도착 정보 수집 및 서비스를 활성화(ON)하시겠습니까?"
       : "버스 실시간 수집 및 API 조회를 일시 중단(OFF)하시겠습니까?\n(중단 시 30초 주기 폴링이 정지되며 DB에 상태가 영구 저장됩니다.)";
 
-    if (!confirm(confirmMsg)) return;
+    const confirmed = await showConfirm(confirmMsg);
+    if (!confirmed) return;
 
     setTogglingStatus(true);
     try {
@@ -187,7 +189,7 @@ export default function MobileAdminBusPage() {
       }
     } catch (e) {
       console.error(e);
-      alert("서비스 상태 변경에 실패했습니다.");
+      void showAlert("서비스 상태 변경에 실패했어요.");
     } finally {
       setTogglingStatus(false);
     }
@@ -197,17 +199,17 @@ export default function MobileAdminBusPage() {
   const handleSearchStops = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!searchKeyword.trim()) {
-      alert("검색어를 입력해주세요.");
+      void showAlert("검색어를 입력해 주세요.");
       return;
     }
 
     setSearching(true);
     try {
       const res = await searchAdminBusStops(searchKeyword.trim());
-      setSearchResults(res.data ?? []);
+      setSearchResults((res.data ?? []) as typeof searchResults);
     } catch (err) {
       console.error(err);
-      alert("정류소 검색에 실패했습니다.");
+      void showAlert("정류소 검색에 실패했어요.");
     } finally {
       setSearching(false);
     }
@@ -222,7 +224,7 @@ export default function MobileAdminBusPage() {
   };
 
   // 검색된 정류장 선택 시 적용
-  const handleSelectStop = (stop: any) => {
+  const handleSelectStop = (stop: { bstopId?: string; bstopName?: string; stopAlias?: string }) => {
     if (searchTargetType === "start") {
       setRuleForm((prev) => ({
         ...prev,
@@ -282,7 +284,7 @@ export default function MobileAdminBusPage() {
   const handleRuleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ruleForm.startBstopId.trim() || !ruleForm.startStopName.trim()) {
-      alert("출발 정류장 ID와 정류장명을 지정해주세요.");
+      void showAlert("출발 정류장 ID와 정류장명을 지정해 주세요.");
       return;
     }
 
@@ -305,7 +307,7 @@ export default function MobileAdminBusPage() {
         setMessage(`탐색 규칙 (#${editingRuleId})이 성공적으로 수정되었습니다!`);
         setEditingRuleId(null);
       } else {
-        await addAdminTargetRule(payload as any);
+        await addAdminTargetRule(payload as Parameters<typeof addAdminTargetRule>[0]);
         setMessage("자동 탐색 타겟 규칙이 성공적으로 추가되었습니다!");
       }
       setRuleForm({
@@ -319,14 +321,14 @@ export default function MobileAdminBusPage() {
       loadData();
     } catch (err) {
       console.error(err);
-      alert("자동 탐색 타겟 규칙 저장 실패.");
+      void showAlert("자동 탐색 타깃 규칙 저장에 실패했어요.");
     } finally {
       setLoading(false);
     }
   };
 
   // 룰 수정 모드 진입
-  const handleEditRule = (rule: any) => {
+  const handleEditRule = (rule: Record<string, unknown> & { id: number; endBstopId?: string; endBstopName?: string; endStopName?: string; endStopAlias?: string; category?: string; tabName?: string; startBstopId?: string; startStopName?: string; startStopAlias?: string }) => {
     setEditingRuleId(rule.id);
 
     const ids = (rule.endBstopId || "").split(",").map((s: string) => s.trim()).filter(Boolean);
@@ -370,24 +372,28 @@ export default function MobileAdminBusPage() {
 
   // 룰 삭제
   const handleDeleteRule = async (id: number) => {
-    if (!confirm("이 탐색 규칙을 삭제하시겠습니까?")) return;
+    const confirmed = await showConfirm("이 탐색 규칙을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteAdminTargetRule(id);
       setMessage("탐색 규칙이 삭제되었습니다.");
       loadData();
     } catch (err) {
       console.error(err);
-      alert("탐색 규칙 삭제 실패.");
+      void showAlert("탐색 규칙 삭제에 실패했어요.");
     }
   };
 
   // 전체 노선 자동 탐색 & 슬라이싱 동기화
   const handleAutoSync = async () => {
-    if (
-      !confirm(
-        "등록된 규칙에 따라 공공데이터포털에서 전체 노선을 탐색하고 정밀 슬라이싱하여 동기화하시겠습니까?",
-      )
-    ) {
+    const confirmed = await showConfirm(
+      "등록된 규칙에 따라 공공데이터포털에서 전체 노선을 탐색하고 정밀 슬라이싱하여 동기화할까요?",
+      { confirmText: "동기화" },
+    );
+    if (!confirmed) {
       return;
     }
     setLoading(true);
@@ -398,14 +404,14 @@ export default function MobileAdminBusPage() {
       loadData();
     } catch (err) {
       console.error(err);
-      alert("자동 노선 동기화 실패.");
+      void showAlert("자동 노선 동기화에 실패했어요.");
     } finally {
       setLoading(false);
     }
   };
 
   // 노선 수정 모달 열기
-  const openEditModal = (sec: any) => {
+  const openEditModal = (sec: Record<string, unknown> & { id: number; sectionName?: string; category?: string; tabName?: string; busNotice?: string; routeNotice?: string }) => {
     setEditingSection(sec);
     setEditForm({
       sectionName: sec.sectionName || "",
@@ -430,7 +436,7 @@ export default function MobileAdminBusPage() {
       loadData();
     } catch (err) {
       console.error(err);
-      alert("노선 수정에 실패했습니다.");
+      void showAlert("노선 수정에 실패했어요.");
     } finally {
       setLoading(false);
     }
@@ -438,14 +444,18 @@ export default function MobileAdminBusPage() {
 
   // 노선 삭제
   const handleDeleteRouteSection = async (id: number) => {
-    if (!confirm("정말 이 노선 구간을 삭제하시겠습니까?")) return;
+    const confirmed = await showConfirm("이 노선 구간을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteAdminRouteSection(id);
       setMessage("노선 구간이 삭제되었습니다.");
       loadData();
     } catch (err) {
       console.error(err);
-      alert("노선 구간 삭제 실패.");
+      void showAlert("노선 구간 삭제에 실패했어요.");
     }
   };
 
@@ -457,7 +467,7 @@ export default function MobileAdminBusPage() {
       !aliasForm.bstopName.trim() ||
       !aliasForm.stopAlias.trim()
     ) {
-      alert("정류소 ID, 정류장명, 별칭을 모두 입력해주세요.");
+      void showAlert("정류소 ID, 정류장명, 별칭을 모두 입력해 주세요.");
       return;
     }
 
@@ -471,13 +481,13 @@ export default function MobileAdminBusPage() {
       loadData();
     } catch (err) {
       console.error(err);
-      alert("정류장 별칭 저장 실패.");
+      void showAlert("정류장 별칭 저장에 실패했어요.");
     } finally {
       setLoading(false);
     }
   };
 
-  const handleEditAlias = (a: any) => {
+  const handleEditAlias = (a: { bstopId: string; bstopName: string; stopAlias: string; stopNotice?: string; memo?: string }) => {
     setAliasForm({
       bstopId: a.bstopId,
       bstopName: a.bstopName,
@@ -491,14 +501,18 @@ export default function MobileAdminBusPage() {
   // 별칭 삭제
   const handleDeleteAlias = async (id: number) => {
 
-    if (!confirm("이 정류장 별칭을 삭제하시겠습니까?")) return;
+    const confirmed = await showConfirm("이 정류장 별칭을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteAdminStopAlias(id);
       setMessage("별칭이 삭제되었습니다.");
       loadData();
     } catch (err) {
       console.error(err);
-      alert("별칭 삭제 실패.");
+      void showAlert("별칭 삭제에 실패했어요.");
     }
   };
 
@@ -658,7 +672,7 @@ export default function MobileAdminBusPage() {
                               type="button"
                               isSelected={ruleForm.tabName === t}
                               onClick={() =>
-                                setRuleForm((prev) => ({ ...prev, tabName: t }))
+                                setRuleForm((prev) => ({ ...prev, tabName: t ?? "" }))
                               }
                             >
                               {t}

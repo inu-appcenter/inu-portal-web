@@ -1,4 +1,5 @@
 import { useNavigate } from "react-router-dom";
+import { showAlert } from "@/stores/useDialogStore";
 // AiGenerate.tsx
 import styled from "styled-components";
 import { postFiresPredict } from "@/apis/fires";
@@ -43,7 +44,7 @@ export default function AiGenerate() {
   const translate = async (koreanText: string): Promise<string> => {
     const apiKey = import.meta.env.VITE_API_KEY;
     if (!apiKey) {
-      alert("번역 기능을 사용할 수 없어요. 영어로 직접 입력해주세요.");
+      void showAlert("번역 기능을 사용할 수 없어요. 영어로 직접 입력해 주세요.");
       return koreanText;
     }
 
@@ -69,12 +70,12 @@ export default function AiGenerate() {
       const data = await response.json();
       const translatedText = data.data.translations[0].translatedText;
 
-      alert(translatedText + "(으)로 번역되어 횃불이 이미지가 생성됩니다.");
+      void showAlert(translatedText + "(으)로 번역되어 횃불이 이미지가 생성돼요.");
 
       return translatedText;
     } catch (error) {
       console.error("Error:", error);
-      alert("번역하는 중 오류가 발생했어요! 영어로 직접 입력해주세요.");
+      void showAlert("번역하는 중 오류가 발생했어요. 영어로 직접 입력해 주세요.");
       return "";
     }
   };
@@ -82,11 +83,11 @@ export default function AiGenerate() {
   const handleGenerateClick = async () => {
     if (loading) return;
     if (inputRef.current && !inputRef.current.value.trim()) {
-      alert("명령어를 입력해주세요.");
+      void showAlert("명령어를 입력해 주세요.");
       return;
     }
     if (!tokenInfo.accessToken) {
-      alert("로그인이 필요합니다.");
+      void showAlert("로그인이 필요해요.");
       return;
     }
     mixpanelTrack.agentEvent("AI 이미지 생성 시도", {});
@@ -97,8 +98,8 @@ export default function AiGenerate() {
     if (inputRef.current) {
       inputValue = inputRef.current.value;
       if (inputValue === "횃불이") {
-        alert(
-          "‘횃불이’ 키워드는 사용할 수 없습니다. 예를 들어, '즐겁게 피아노 치는'과 같이 묘사해 주세요.",
+        void showAlert(
+          "‘횃불이’ 키워드는 사용할 수 없어요. 예를 들어, '즐겁게 피아노 치는'과 같이 묘사해 주세요.",
         );
         return; // '횃불이'만 입력된 경우 리턴
       }
@@ -106,7 +107,7 @@ export default function AiGenerate() {
       const cleanedValue = inputValue.replace(/횃불이/g, ""); // '횃불이'를 제거
       if (koreanRegex.test(cleanedValue)) {
         if (inputValue.length > 30) {
-          alert("한글은 30글자를 초과할 수 없습니다.");
+          void showAlert("한글은 30글자를 초과할 수 없어요.");
           return; // 30글자를 초과하는 경우 리턴
         }
         const result = await translate(cleanedValue);
@@ -115,8 +116,6 @@ export default function AiGenerate() {
         } else {
           translatedValue = result;
         }
-        // alert("한글은 지원되지 않습니다.");
-        // return;
       }
     }
 
@@ -146,8 +145,7 @@ export default function AiGenerate() {
         !(error as AxiosError & { isRefreshError?: boolean }).isRefreshError &&
         error.response
       ) {
-        //  alert("이미지 생성 요청 실패");
-        alert("AI 이미지 서비스 점검 중입니다.");
+        void showAlert("AI 이미지 서비스 점검 중이에요.");
       }
       setLoading(false);
     }
@@ -174,7 +172,7 @@ export default function AiGenerate() {
         setLoading(false);
         setCanRefresh(false);
       } else {
-        alert("이미지 생성에 실패했습니다.");
+        void showAlert("이미지 생성에 실패했어요.");
         setLoading(false);
       }
     } catch (error) {

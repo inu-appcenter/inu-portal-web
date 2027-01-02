@@ -133,8 +133,6 @@ export function savePortalGradesToCalculatorStorage(
     ? { ...existingSemestersData }
     : { ...incomingData };
 
-  let totalSubjects = 0;
-
   if (options?.merge) {
     Object.entries(incomingData).forEach(([semKey, incomingSubjects]) => {
       if (!finalData[semKey]) {
@@ -157,10 +155,6 @@ export function savePortalGradesToCalculatorStorage(
       }
     });
   }
-
-  Object.values(finalData).forEach((subs) => {
-    totalSubjects += subs.length;
-  });
 
   // 로컬스토리지에 직렬화 저장
   localStorage.setItem(

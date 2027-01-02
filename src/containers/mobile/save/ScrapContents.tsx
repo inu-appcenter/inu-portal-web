@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import TipsCard from "@/components/mobile/tips/TipsCard";
 import { deleteFoldersPosts, getFoldersPosts } from "@/apis/folders";
@@ -178,7 +179,7 @@ export default function ScrapContents({ folders, folder }: ScrapContentsProps) {
 
   const handleShowDropDown = () => {
     if (selectedPosts.length === 0) {
-      alert("선택된 게시물이 없습니다.");
+      void showAlert("선택된 게시물이 없어요.");
       return;
     }
     setIsDropdownVisible(true);
@@ -193,7 +194,7 @@ export default function ScrapContents({ folders, folder }: ScrapContentsProps) {
   const handleRemovePosts = () => {
     if (!folder) return;
     if (selectedPosts.length === 0) {
-      alert("선택된 게시물이 없습니다.");
+      void showAlert("선택된 게시물이 없어요.");
       return;
     }
     setShowConfirmModal(true);
@@ -221,7 +222,7 @@ export default function ScrapContents({ folders, folder }: ScrapContentsProps) {
         !(error as AxiosError & { isRefreshError?: boolean }).isRefreshError &&
         error.response
       ) {
-        alert("스크랩폴더에서 게시글 빼기 실패");
+        void showAlert("스크랩 폴더에서 게시글을 빼지 못했어요.");
       }
     }
     setShowConfirmModal(false);
@@ -255,7 +256,7 @@ export default function ScrapContents({ folders, folder }: ScrapContentsProps) {
         !(error as AxiosError & { isRefreshError?: boolean }).isRefreshError &&
         error.response
       ) {
-        alert("스크랩폴더에서 게시글 빼기 실패");
+        void showAlert("스크랩 폴더에서 게시글을 빼지 못했어요.");
       }
     }
     setShowConfirmModal(false);

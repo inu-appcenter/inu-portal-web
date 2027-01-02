@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled, { keyframes } from "styled-components";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getSentPendingFriends, cancelFriendRequest } from "@/apis/friends";
@@ -50,7 +51,7 @@ export default function SentRequestsModal({
     mutationFn: cancelFriendRequest,
     onSuccess: () => {
       mixpanelTrack.friendActionClicked("보낸 요청 취소");
-      alert("요청이 취소되었습니다.");
+      void showAlert("요청이 취소되었어요.");
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
     },
@@ -60,20 +61,24 @@ export default function SentRequestsModal({
         queryClient.invalidateQueries({ queryKey: ["friends"] });
         queryClient.invalidateQueries({ queryKey: ["userProfile"] });
         const notice = getAlreadyProcessedFriendRequestNotice(error);
-        if (notice) alert(notice);
+        if (notice) void showAlert(notice);
         return;
       }
       const msg = (error as { response?: { data?: { msg?: string } } })
         .response?.data?.msg;
-      alert(msg || "요청 취소에 실패했습니다.");
+      void showAlert(msg || "요청 취소에 실패했어요.");
     },
     onSettled: (_data: unknown, _error: unknown, friendId: number) => {
       unlockFriendRequest(friendId);
     },
   });
 
-  const handleCancel = (friendId: number) => {
-    if (!confirm("보낸 친구 요청을 취소하시겠습니까?")) return;
+  const handleCancel = async (friendId: number) => {
+    const confirmed = await showConfirm("보낸 친구 요청을 취소할까요?", {
+      confirmText: "취소하기",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     // 연타·다른 화면(프로필)에서의 동시 취소를 동기 잠금으로 막는다.
     if (!tryLockFriendRequest(friendId)) return;
     cancelMutation.mutate(friendId);

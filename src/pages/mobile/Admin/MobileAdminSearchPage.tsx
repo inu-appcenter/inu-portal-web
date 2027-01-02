@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { useNavigate } from "react-router-dom";
 import styled, { css, keyframes } from "styled-components";
 import {
@@ -139,7 +141,10 @@ export default function MobileAdminSearchPage() {
       ? "⚠️ [인덱스 재생성 포함 전체 재색인]\n기존 7개 인덱스를 모두 삭제하고 settings.json(동의어/복합명사 사전)을 새로 반영하여 다시 색인합니다.\n\n진행하시겠습니까? (약 15~30초 소요)"
       : "기존 인덱스 설정을 유지하고 전체 RDB 데이터만 Elasticsearch로 재색인합니다.\n\n진행하시겠습니까?";
 
-    if (!window.confirm(confirmMessage)) {
+    const confirmed = await showConfirm(confirmMessage, {
+      confirmText: "재색인",
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -157,10 +162,10 @@ export default function MobileAdminSearchPage() {
         message: msg,
         elapsedMs,
       });
-      alert(`✅ 재색인 성공!\n${msg} (${(elapsedMs / 1000).toFixed(1)}초 소요)`);
-    } catch (err: any) {
+      void showAlert(`재색인을 마쳤어요.\n${msg} (${(elapsedMs / 1000).toFixed(1)}초 소요)`);
+    } catch (err: unknown) {
       const elapsedMs = Math.round(performance.now() - startTime);
-      const errorMsg = err?.message || "재색인 중 오류가 발생했습니다.";
+      const errorMsg = getApiErrorMessage(err, "재색인 중 오류가 발생했습니다.");
       addLog({
         type: "ALL",
         target: "전체 재색인",
@@ -168,7 +173,7 @@ export default function MobileAdminSearchPage() {
         message: errorMsg,
         elapsedMs,
       });
-      alert(`❌ 재색인 실패\n${errorMsg}`);
+      void showAlert(`재색인에 실패했어요.\n${errorMsg}`);
     } finally {
       setIsFullReindexing(false);
     }
@@ -177,7 +182,11 @@ export default function MobileAdminSearchPage() {
   const handleDomainReindex = async (domain: DomainItem) => {
     if (isFullReindexing || loadingDomain) return;
 
-    if (!window.confirm(`'${domain.name}' (${domain.id}) 데이터를 재색인하시겠습니까?`)) {
+    const confirmed = await showConfirm(
+      `'${domain.name}' (${domain.id}) 데이터를 재색인할까요?`,
+      { confirmText: "재색인" },
+    );
+    if (!confirmed) {
       return;
     }
 
@@ -195,10 +204,10 @@ export default function MobileAdminSearchPage() {
         message: msg,
         elapsedMs,
       });
-      alert(`✅ ${domain.name} 재색인 완료!\n${msg} (${(elapsedMs / 1000).toFixed(1)}초 소요)`);
-    } catch (err: any) {
+      void showAlert(`${domain.name} 재색인을 마쳤어요.\n${msg} (${(elapsedMs / 1000).toFixed(1)}초 소요)`);
+    } catch (err: unknown) {
       const elapsedMs = Math.round(performance.now() - startTime);
-      const errorMsg = err?.message || "도메인 재색인 실패";
+      const errorMsg = getApiErrorMessage(err, "도메인 재색인 실패");
       addLog({
         type: "DOMAIN",
         target: domain.name,
@@ -206,7 +215,7 @@ export default function MobileAdminSearchPage() {
         message: errorMsg,
         elapsedMs,
       });
-      alert(`❌ ${domain.name} 재색인 실패\n${errorMsg}`);
+      void showAlert(`${domain.name} 재색인에 실패했어요.\n${errorMsg}`);
     } finally {
       setLoadingDomain(null);
     }

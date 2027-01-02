@@ -1,4 +1,5 @@
 import { postPetitions, putPetitions } from "@/apis/petitions";
+import { showAlert } from "@/stores/useDialogStore";
 import axios, { AxiosError } from "axios";
 import { useEffect, useState } from "react";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
@@ -13,7 +14,7 @@ export default function UploadPetition({
   onClose,
 }: {
   onUploaded: () => void;
-  initialData?: any;
+  initialData?: { id: number; title?: string; content?: string; isPrivate?: boolean; price?: boolean };
   isOpen: boolean;
   onClose: () => void;
 }) {
@@ -28,9 +29,9 @@ export default function UploadPetition({
   useEffect(() => {
     // 초기 데이터를 변경 시 필드 업데이트
     if (initialData) {
-      setTitle(initialData.title);
-      setContent(initialData.content);
-      setIsPrivate(initialData.price || false);
+      setTitle(initialData.title ?? "");
+      setContent(initialData.content ?? "");
+      setIsPrivate(Boolean(initialData.price));
     }
   }, [initialData]);
 
@@ -45,7 +46,7 @@ export default function UploadPetition({
   // 청원 등록 핸들러
   const handlePost = async () => {
     if (!title || !content) {
-      alert("모든 필드를 입력해주세요.");
+      void showAlert("모든 필드를 입력해 주세요.");
       return;
     }
 
@@ -62,14 +63,14 @@ export default function UploadPetition({
           isPrivate,
           selectedImages,
         );
-        alert("청원이 수정되었습니다!");
+        void showAlert("청원이 수정되었어요.");
       } else {
         await postPetitions(title, content, isPrivate, selectedImages);
         mixpanelTrack.contentCreated("council", "petition", {
           is_private: isPrivate,
           image_count: selectedImages.length,
         });
-        alert("청원이 등록되었습니다!");
+        void showAlert("청원이 등록되었어요.");
       }
       resetForm();
       onUploaded();
@@ -86,13 +87,13 @@ export default function UploadPetition({
       ) {
         switch (error.response.status) {
           case 403:
-            alert("이 게시글의 수정/삭제에 대한 권한이 없습니다.");
+            void showAlert("이 게시글의 수정/삭제 권한이 없어요.");
             break;
           case 404:
-            alert("존재하지 않는 게시글입니다.");
+            void showAlert("존재하지 않는 게시글이에요.");
             break;
           default:
-            alert("청원 등록 중 오류가 발생했습니다.");
+            void showAlert("청원 등록 중 오류가 발생했어요.");
             break;
         }
       }

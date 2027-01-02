@@ -1,9 +1,12 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { getFriends } from "@/apis/friends";
+import type { FriendResponseDto } from "@/types/friends";
 import { getChatRoomMembers, inviteFriendsToChatRoom } from "@/apis/chat";
 import { useHeader } from "@/context/HeaderContext";
 import {
@@ -23,7 +26,7 @@ export default function InviteChatMembersPage() {
   const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFriendIds, setSelectedFriendIds] = useState<number[]>([]);
-  const [filteredFriends, setFilteredFriends] = useState<any[]>([]);
+  const [filteredFriends, setFilteredFriends] = useState<FriendResponseDto[]>([]);
 
   const { data: membersRes } = useQuery({
     queryKey: ["chatMembers", roomId],
@@ -73,8 +76,8 @@ export default function InviteChatMembersPage() {
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       navigate(-1);
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "초대에 실패했습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "초대에 실패했어요."));
     },
   });
 

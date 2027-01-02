@@ -15,7 +15,7 @@ export function useUnreadNotification() {
       try {
         const response = await getUnreadStatus();
         return Boolean(response.data);
-      } catch (error) {
+      } catch {
         return false;
       }
     },

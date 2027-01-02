@@ -1,4 +1,5 @@
 import { postCouncilNotices, putCouncilNotices } from "@/apis/councilNotices";
+import { showAlert } from "@/stores/useDialogStore";
 import axios, { AxiosError } from "axios";
 import { useEffect, useState } from "react";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
@@ -64,7 +65,7 @@ export default function UploadNotice({
   // 등록 핸들러
   const handlePost = async () => {
     if (!title || !content || selectedImages.length < 1) {
-      alert("모든 필드를 입력하고 이미지를 선택하세요.");
+      void showAlert("모든 필드를 입력하고 이미지를 선택해 주세요.");
       return;
     }
 
@@ -79,13 +80,13 @@ export default function UploadNotice({
           공지_id: initialData.id,
           이미지_개수: selectedImages.length,
         });
-        alert("총학생회 공지사항이 수정되었습니다!");
+        void showAlert("총학생회 공지사항이 수정되었어요.");
       } else {
         await postCouncilNotices(title, content, selectedImages);
         trackEvent("[총학생회] 공지사항 등록 완료", {
           이미지_개수: selectedImages.length,
         });
-        alert("총학생회 공지사항이 등록되었습니다!");
+        void showAlert("총학생회 공지사항이 등록되었어요.");
       }
       resetForm();
       onUploaded();
@@ -106,13 +107,13 @@ export default function UploadNotice({
       ) {
         switch (error.response.status) {
           case 403:
-            alert("이 게시글의 수정/삭제에 대한 권한이 없습니다.");
+            void showAlert("이 게시글의 수정/삭제 권한이 없어요.");
             break;
           case 404:
-            alert("존재하지 않는 게시글입니다.");
+            void showAlert("존재하지 않는 게시글이에요.");
             break;
           default:
-            alert("총학생회 공지사항 등록 중 오류가 발생했습니다.");
+            void showAlert("총학생회 공지사항 등록 중 오류가 발생했어요.");
             break;
         }
       }

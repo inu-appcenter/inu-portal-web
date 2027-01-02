@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import Icon from "@/components/common/Icon";
 import PostUtilContainer from "../../../../containers/mobile/postdetail/PostUtilContainer";
 
@@ -34,9 +35,9 @@ export default function PostActionBar({
     } else {
       try {
         await navigator.clipboard.writeText(window.location.href);
-        alert("링크가 복사되었습니다.");
-      } catch (e) {
-        alert("링크 복사 실패");
+        void showAlert("링크가 복사되었어요.");
+      } catch {
+        void showAlert("링크 복사에 실패했어요.");
       }
     }
   };

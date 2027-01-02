@@ -1,4 +1,5 @@
 import { postBooks, putBooks } from "@/apis/books.ts";
+import { showAlert } from "@/stores/useDialogStore";
 import { useEffect, useState } from "react";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
 import "react-spring-bottom-sheet/dist/style.css";
@@ -12,7 +13,7 @@ export default function UploadBook({
   onClose,
 }: {
   onUploaded: () => void;
-  initialData?: any;
+  initialData?: { id: number; name?: string; author?: string; content?: string; price?: number };
   isOpen: boolean;
   onClose: () => void;
 }) {
@@ -26,9 +27,9 @@ export default function UploadBook({
   useEffect(() => {
     // 초기 데이터를 변경 시 필드 업데이트
     if (initialData) {
-      setName(initialData.name);
-      setAuthor(initialData.author);
-      setContent(initialData.content);
+      setName(initialData.name ?? "");
+      setAuthor(initialData.author ?? "");
+      setContent(initialData.content ?? "");
       setPrice(initialData.price || "");
     }
   }, [initialData]);
@@ -44,7 +45,7 @@ export default function UploadBook({
   // 등록 핸들러
   const handlePost = async () => {
     if (!name || !author || !content || !price || selectedImages.length < 1) {
-      alert("모든 필드를 입력하고 이미지를 선택하세요.");
+      void showAlert("모든 필드를 입력하고 이미지를 선택해 주세요.");
       return;
     }
 
@@ -62,13 +63,13 @@ export default function UploadBook({
           Number(price),
           selectedImages,
         );
-        alert("책이 수정되었습니다!");
+        void showAlert("책이 수정되었어요.");
       } else {
         await postBooks(name, author, content, Number(price), selectedImages);
         mixpanelTrack.contentCreated("util", "book", {
           image_count: selectedImages.length,
         });
-        alert("책이 등록되었습니다!");
+        void showAlert("책이 등록되었어요.");
       }
       resetForm();
       onUploaded();
@@ -77,7 +78,7 @@ export default function UploadBook({
     } catch (error) {
       setIsLoading(false);
       console.error("Error posting book:", error);
-      alert("책 등록 중 오류가 발생했습니다.");
+      void showAlert("책 등록 중 오류가 발생했어요.");
     }
   };
 

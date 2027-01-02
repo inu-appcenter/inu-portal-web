@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { showAlert } from "@/stores/useDialogStore";
 import Icon from "@/components/common/Icon";
 import { useEffect, useMemo, useState } from "react";
 import { useInView } from "react-intersection-observer";
@@ -89,8 +90,18 @@ const MobileDeptNoticePage = () => {
       !userInfo.department &&
       !deptParam
     ) {
-      alert("학과 정보가 없습니다. 프로필 설정에서 학과 정보를 입력해 주세요.");
-      navigate(ROUTES.MYPAGE.ROOT);
+      let cancelled = false;
+      void (async () => {
+        await showAlert(
+          "학과 정보가 없어요. 프로필 설정에서 학과 정보를 입력해 주세요.",
+        );
+        if (!cancelled) {
+          navigate(ROUTES.MYPAGE.ROOT);
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
   }, [
     deptParam,

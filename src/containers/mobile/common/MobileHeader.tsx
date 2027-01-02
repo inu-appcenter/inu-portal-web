@@ -12,6 +12,7 @@ import BackButton from "@/components/mobile/login/BackButton";
 import TopRightDropdownMenu from "@/components/desktop/common/TopRightDropdownMenu";
 import { useHeaderConfig } from "@/context/HeaderContext";
 import useUserStore from "@/stores/useUserStore";
+import { showAlert } from "@/stores/useDialogStore";
 import { isAdminUser } from "@/types/admin";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import Ripple from "@/components/common/Ripple";
@@ -28,10 +29,10 @@ const NotificationBell = ({ hasNew }: { hasNew: boolean }) => {
   const navigate = useNavigate();
   const { tokenInfo } = useUserStore();
 
-  const handleNotiBtnClick = () => {
+  const handleNotiBtnClick = async () => {
     mixpanelTrack.featureClicked("Notification Bell", "Header");
     if (!tokenInfo.accessToken) {
-      alert("로그인해주세요.");
+      await showAlert("로그인해 주세요.");
       navigate(ROUTES.LOGIN);
       return;
     }

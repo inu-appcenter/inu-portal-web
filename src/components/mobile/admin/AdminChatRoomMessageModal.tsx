@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import styled from "styled-components";
 import { sendAdminChatRoomMessage } from "@/apis/adminChat";
+import { getApiErrorMessage } from "@/utils/apiError";
 
 const MAX_LENGTH = 1000;
 
@@ -54,9 +55,9 @@ export default function AdminChatRoomMessageModal({
       });
       onSent?.(pinAsNotice);
       onClose();
-    } catch (error: any) {
+    } catch (error: unknown) {
       setErrorMessage(
-        error?.response?.data?.msg || "운영자 메시지를 보내지 못했어요.",
+        getApiErrorMessage(error, "운영자 메시지를 보내지 못했어요."),
       );
     } finally {
       setIsSubmitting(false);

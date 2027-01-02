@@ -16,7 +16,7 @@ export default function useMobileNavigate() {
 
   const mobileNavigate = (
     pathOrSteps: string | number,
-    options?: { replace?: boolean; state?: any },
+    options?: { replace?: boolean; state?: unknown },
   ) => {
     if (typeof pathOrSteps === "number") {
       if (window.AndroidBridge && window.AndroidBridge.goBack) {

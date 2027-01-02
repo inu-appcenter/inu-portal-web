@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import axios, { AxiosError } from "axios";
 import Modal from "@/components/common/Modal";
@@ -45,7 +46,7 @@ export default function ReportModal({
   const handleSubmit = async () => {
     if (!target || isSubmitting) return;
     if (!selectedReason) {
-      alert("신고 사유를 선택해주세요.");
+      void showAlert("신고 사유를 선택해 주세요.");
       return;
     }
 
@@ -72,8 +73,8 @@ export default function ReportModal({
         hidePost(target.postId);
       }
 
-      alert(
-        "신고가 접수되었습니다.\n해당 게시물은 회원님의 화면에서 즉시 숨겨지며,\n운영자가 24시간 이내에 검토 후 조치할 예정이에요.",
+      void showAlert(
+        "신고가 접수되었어요.\n해당 게시물은 회원님의 화면에서 바로 숨겨지며,\n운영자가 24시간 이내에 검토 후 조치할 예정이에요.",
       );
       onClose();
       onReported?.(target);
@@ -87,20 +88,20 @@ export default function ReportModal({
         switch (error.response.status) {
           case 401:
           case 403:
-            alert("로그인 후 신고할 수 있습니다.");
+            void showAlert("로그인 후 신고할 수 있어요.");
             break;
           case 404:
-            alert("이미 삭제되었거나 존재하지 않는 게시물입니다.");
+            void showAlert("이미 삭제되었거나 존재하지 않는 게시물이에요.");
             break;
           case 409:
-            alert("이미 신고한 게시물입니다.");
+            void showAlert("이미 신고한 게시물이에요.");
             break;
           default:
-            alert("신고 접수에 실패했습니다. 잠시 후 다시 시도해주세요.");
+            void showAlert("신고 접수에 실패했어요. 잠시 후 다시 시도해 주세요.");
             break;
         }
       } else {
-        alert("신고 접수에 실패했습니다. 잠시 후 다시 시도해주세요.");
+        void showAlert("신고 접수에 실패했어요. 잠시 후 다시 시도해 주세요.");
       }
     } finally {
       setIsSubmitting(false);

@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
 import TimetableGrid from "@/components/mobile/timetable/TimetableGrid";
@@ -400,13 +401,13 @@ const MobileTimeTableEditPage = () => {
             result_count: searchResults.length,
           });
         },
-        onError: (error: any) => {
+        onError: (error: unknown) => {
           setPendingAddedOfferingIds((prev) => {
             const next = new Set(prev);
             next.delete(newCourse.id);
             return next;
           });
-          showToast(error.response?.data?.msg || "강의 추가에 실패했습니다.");
+          showToast(getApiErrorMessage(error, "강의 추가에 실패했습니다."));
         },
       },
     );

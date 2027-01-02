@@ -26,7 +26,7 @@ export async function getBusArrival(bstopId: string): Promise<BusArrivalItem[]> 
   });
 
   const dataList = response.data?.data ?? [];
-  return dataList.map((item: any) => ({
+  return dataList.map((item: Record<string, unknown>) => ({
     observedAt: item.observedAt,
     ARRIVALESTIMATETIME: String(item.arrivalEstimateTime ?? ""),
     BSTOPID: String(item.bstopId ?? ""),

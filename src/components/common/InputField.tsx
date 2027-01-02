@@ -37,12 +37,12 @@ const InputField = forwardRef<
     const generatedId = useId();
     const inputId = props.id ?? generatedId;
 
-    const handleFocus = (e: React.FocusEvent<any>) => {
+    const handleFocus = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setIsFocused(true);
       if (onFocus) onFocus(e);
     };
 
-    const handleBlur = (e: React.FocusEvent<any>) => {
+    const handleBlur = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
       setIsFocused(false);
       if (onBlur) onBlur(e);
     };
@@ -91,7 +91,7 @@ const InputField = forwardRef<
             onFocus={handleFocus}
             onBlur={handleBlur}
             rows={rows}
-            {...(props as any)}
+            {...(props as React.TextareaHTMLAttributes<HTMLTextAreaElement>)}
             id={inputId}
           />
         ) : (
@@ -101,7 +101,7 @@ const InputField = forwardRef<
             onChange={handleChange}
             onFocus={handleFocus}
             onBlur={handleBlur}
-            {...(props as any)}
+            {...(props as React.InputHTMLAttributes<HTMLInputElement>)}
             id={inputId}
           />
         )}

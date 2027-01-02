@@ -148,12 +148,22 @@ export async function getReadingRooms(): Promise<LibrarySeatRoom[]> {
         params: { branchGroupId: 1, smufMethodCode: 'PC' },
       },
     });
-    const list = res.data?.list || res.data?.data?.list || (Array.isArray(res.data) ? res.data : []);
+    const list = unwrapLibraryList(res.data) as unknown as LibrarySeatRoom[];
     if (list.length > 0) {
       return list;
     }
   }
 
+  return [];
+}
+
+function unwrapLibraryList(data: unknown): Record<string, unknown>[] {
+  if (Array.isArray(data)) return data as Record<string, unknown>[];
+  if (typeof data === "object" && data !== null) {
+    const obj = data as { list?: unknown; data?: { list?: unknown } };
+    if (Array.isArray(obj.list)) return obj.list as Record<string, unknown>[];
+    if (Array.isArray(obj.data?.list)) return obj.data.list as Record<string, unknown>[];
+  }
   return [];
 }
 
@@ -165,7 +175,7 @@ export async function getRoomSeats(roomId: number, hopeDate?: string): Promise<{
     return { success: false, seats: [], errorCode: 'NOT_IN_APP', errorMessage: '모바일 앱 환경에서만 조회 가능합니다.' };
   }
 
-  const params: Record<string, any> = {};
+  const params: Record<string, string> = {};
   if (hopeDate) params.hopeDate = hopeDate;
 
   const startedAt = Date.now();
@@ -198,9 +208,9 @@ export async function getRoomSeats(roomId: number, hopeDate?: string): Promise<{
   }
 
   // 데이터 언래핑: res.data가 { list: [...] } 이거나 { data: { list: [...] } } 이거나 배열일 수 있음
-  const rawList: any[] = res.data?.list || res.data?.data?.list || (Array.isArray(res.data) ? res.data : []);
+  const rawList = unwrapLibraryList(res.data);
 
-  const seats = rawList.map((s: any) => {
+  const seats = rawList.map((s) => {
     const isOccupied = Boolean(s.isOccupied) || s.seatChargeState === 'CHARGE';
     const isActive = s.isActive !== false;
     // 학산도서관 열람실은 당일 현장 즉시 배정 방식이므로 API상 isReservable이 false라도
@@ -208,13 +218,13 @@ export async function getRoomSeats(roomId: number, hopeDate?: string): Promise<{
     const isReservable = Boolean(s.isReservable) || (!isOccupied && isActive);
 
     return {
-      id: s.id,
-      code: s.code || String(s.id),
-      name: s.name || s.code,
+      id: Number(s.id),
+      code: String(s.code || s.id || ''),
+      name: String(s.name || s.code || ''),
       isActive,
       isReservable,
       isOccupied,
-      remainingTime: s.remainingTime,
+      remainingTime: s.remainingTime as number | undefined,
     };
   });
 
@@ -233,7 +243,7 @@ export async function reserveSeat(
     return { success: false, message: '모바일 앱 환경에서만 좌석 배정이 가능합니다.', errorCode: 'NOT_IN_APP' };
   }
 
-  const body: Record<string, any> = {
+  const body: Record<string, unknown> = {
     seatId,
     smufMethodCode: 'MOBILE',
   };
@@ -289,7 +299,9 @@ export async function checkinSeat(seatChargeId: number, roomId?: number): Promis
           body: { methodCode: 'GATE' },
         },
       });
-    } catch {}
+    } catch {
+      // 파싱/옵션 조회 실패 시 기본값 사용
+    }
   }
 
   const startedAt = Date.now();
@@ -347,17 +359,22 @@ export async function getStudyRooms(): Promise<LibraryStudyRoom[]> {
         params: { branchGroupId: 1 },
       },
     });
-    const rawList: any[] = res.data?.list || res.data?.data?.list || (Array.isArray(res.data) ? res.data : []);
+    const rawList = unwrapLibraryList(res.data);
     if (res.success && rawList.length > 0) {
-      return rawList.map((r: any) => ({
-        id: r.id,
-        name: r.name,
-        location: r.building?.name ? `${r.building.name} ${r.floor?.label || ''}` : (r.floor?.label || '중앙관'),
-        quota: r.quota || (r.minQuota && r.maxQuota ? `${r.minQuota}~${r.maxQuota}명` : '정원 문의'),
-        minQuota: r.minQuota,
-        maxQuota: r.maxQuota,
-        tags: r.equipments ? r.equipments.map((e: any) => e.name) : ['화이트보드'],
-      }));
+      return rawList.map((r) => {
+        const building = r.building as { name?: string } | undefined;
+        const floor = r.floor as { label?: string } | undefined;
+        const equipments = Array.isArray(r.equipments) ? (r.equipments as Array<{ name?: string }>) : [];
+        return {
+          id: Number(r.id),
+          name: String(r.name ?? ""),
+          location: building?.name ? `${building.name} ${floor?.label || ""}` : (floor?.label || "중앙관"),
+          quota: String(r.quota || (r.minQuota && r.maxQuota ? `${r.minQuota}~${r.maxQuota}명` : "정원 문의")),
+          minQuota: r.minQuota as number | undefined,
+          maxQuota: r.maxQuota as number | undefined,
+          tags: equipments.length > 0 ? equipments.map((e) => String(e.name ?? "")) : ["화이트보드"],
+        };
+      });
     }
   }
 
@@ -402,16 +419,17 @@ export async function getStudyRoomDetail(roomId: number, hopeDate: string): Prom
     };
   }
 
-  const d = res.data?.id ? res.data : (res.data?.data?.id ? res.data.data : null);
-  if (d) {
+  const rawD = res.data?.id ? res.data : (res.data?.data?.id ? res.data.data : null);
+  const d = rawD as Partial<StudyRoomDetail> | null;
+  if (d && typeof d.id === "number") {
     return {
       success: true,
       detail: {
         id: d.id,
-        name: d.name,
-        minQuota: d.minQuota,
-        maxQuota: d.maxQuota,
-        quota: d.quota,
+        name: d.name ?? "",
+        minQuota: d.minQuota ?? 0,
+        maxQuota: d.maxQuota ?? 0,
+        quota: d.quota ?? "",
         floor: d.floor,
         building: d.building,
         description: d.description,
@@ -499,8 +517,15 @@ export async function checkCompanionPatron(
     });
   }
 
-  const patronData = res.data?.id ? res.data : (res.data?.data?.id ? res.data.data : null);
-  if (res.success && patronData) {
+  const rawPatron = res.data?.id ? res.data : (res.data?.data?.id ? res.data.data : null);
+  const patronData = rawPatron as {
+    id?: number;
+    name?: string;
+    memberNo?: string;
+    department?: { name?: string };
+    patronType?: { name?: string };
+  } | null;
+  if (res.success && patronData && typeof patronData.id === "number") {
     return {
       success: true,
       patron: {
@@ -630,28 +655,32 @@ export async function getMyStudyRoomReservations(): Promise<StudyRoomReservation
     return [];
   }
 
-  const rawList: any[] = res.data?.list || res.data?.data?.list || (Array.isArray(res.data) ? res.data : []);
+  const rawList = unwrapLibraryList(res.data);
 
   if (rawList.length > 0) {
     return rawList
-      .filter((r: any) => {
+      .filter((r) => {
         // 1. 좌석 정보(seat)가 있거나 열람실 좌석 배정 건인 경우 스터디룸 예약에서 제외
         if (r.seat || r.seatCharge) return false;
         // 2. 방 이름이 '열람실'인 경우 제외
-        const name = r.room?.name || '';
+        const name = (r.room as { name?: string } | undefined)?.name || '';
         if (name.includes('열람실')) return false;
         return true;
       })
-      .map((r: any) => ({
-        id: r.id,
-        roomId: r.room?.id,
-        roomName: r.room?.name || '스터디룸',
-        beginTime: r.beginTime,
-        endTime: r.endTime,
-        status: r.state?.name || r.status || 'RESERVED',
-        companionCnt: r.companionCnt,
-        patronMessage: r.patronMessage,
-      }));
+      .map((r) => {
+        const room = r.room as { id?: number; name?: string } | undefined;
+        const state = r.state as { name?: string } | undefined;
+        return {
+          id: Number(r.id),
+          roomId: Number(room?.id ?? 0),
+          roomName: room?.name || '스터디룸',
+          beginTime: String(r.beginTime ?? ''),
+          endTime: String(r.endTime ?? ''),
+          status: state?.name || String(r.status || 'RESERVED'),
+          companionCnt: r.companionCnt as number | undefined,
+          patronMessage: r.patronMessage as string | undefined,
+        };
+      });
   }
 
   return [];
@@ -922,23 +951,23 @@ export async function getFavoriteSeats(): Promise<LibrarySeat[]> {
     },
   });
 
-  const rawList: any[] = res.data?.list || res.data?.data?.list || (Array.isArray(res.data) ? res.data : []);
-  return rawList.map((s: any) => {
+  const rawList = unwrapLibraryList(res.data);
+  return rawList.map((s) => {
     const isOccupied = Boolean(s.isOccupied) || s.seatChargeState === 'CHARGE';
     const isActive = s.isActive !== false;
-    const roomName = s.room?.name || '';
-    const seatCode = s.code || String(s.id);
+    const roomName = (s.room as { name?: string } | undefined)?.name || '';
+    const seatCode = String(s.code || s.id || '');
     const fullName = roomName ? `${roomName} ${seatCode}번` : `${seatCode}번`;
 
     return {
-      id: s.id,
+      id: Number(s.id),
       code: seatCode,
       name: fullName,
       isActive,
       isReservable: !isOccupied && isActive,
       isOccupied,
-      remainingTime: s.remainingTime,
-      roomId: s.room?.id,
+      remainingTime: s.remainingTime as number | undefined,
+      roomId: (s.room as { id?: number } | undefined)?.id,
       roomName: roomName || undefined,
     };
   });

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
@@ -121,7 +122,7 @@ const BasicInfoPage = () => {
   // 모바일 앱 브릿지를 통해 직접 학적 정보 가져오기
   const fetchAcademicDataFromBridge = async () => {
     if (!isMobileAppEnvironment()) {
-      alert("포털 학적 정보 조회는 INTIP 모바일 앱 환경에서만 가능해요.");
+      void showAlert("포털 학적 정보 조회는 INTIP 모바일 앱 환경에서만 가능해요.");
       return;
     }
 
@@ -151,7 +152,7 @@ const BasicInfoPage = () => {
           window.scrollTo({ top: 0, behavior: "smooth" });
         }, 300);
 
-        alert("성공적으로 학적 정보를 가져왔어요.");
+        void showAlert("학적 정보를 가져왔어요.");
       } else {
         mixpanelTrack.portalScrapingFailed("실험실 학적 조회 실패", {
           bridgeAction: "fetchAcademicInfo",
@@ -171,16 +172,16 @@ const BasicInfoPage = () => {
         if (isCredError) {
           await deletePortalAccount().catch(() => {});
           setIsPortalLinked(false);
-          alert("포털 계정 정보가 올바르지 않아요. 마이페이지에서 다시 연동해 주세요.");
+          await showAlert("포털 계정 정보가 올바르지 않아요. 마이페이지에서 다시 연동해 주세요.");
           navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT);
         } else {
-          alert(`학적 정보를 가져오는 데 실패했어요: ${errText}`);
+          void showAlert(`학적 정보를 가져오는 데 실패했어요: ${errText}`);
         }
       }
     } catch (error: unknown) {
       console.error("학적 조회 실패:", error);
       const msg = error instanceof Error ? error.message : "학적 정보를 가져오는 중 오류가 발생했어요.";
-      alert(msg);
+      void showAlert(msg);
     } finally {
       setIsLoading(false);
       setLoadingMessage("");
@@ -189,7 +190,7 @@ const BasicInfoPage = () => {
 
   const handleMainAction = async () => {
     if (!isMobileAppEnvironment()) {
-      alert("포털 학적 정보 연동은 INTIP 모바일 앱 환경에서만 지원돼요.");
+      void showAlert("포털 학적 정보 연동은 INTIP 모바일 앱 환경에서만 지원돼요.");
       return;
     }
 
@@ -215,13 +216,17 @@ const BasicInfoPage = () => {
       items.push({
         label: "캐시된 학적 데이터 삭제",
         onClick: async () => {
-          if (window.confirm("기기에 캐시된 학적 정보를 삭제할까요?")) {
+          const confirmed = await showConfirm("기기에 캐시된 학적 정보를 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (confirmed) {
             secureStorage.removeItem("portal_student_info");
             localStorage.removeItem("portal_info_last_updated");
             setStudentInfo(null);
             setLastUpdated(null);
             setIsFetched(false);
-            alert("캐시 데이터가 삭제되었어요.");
+            void showAlert("캐시 데이터가 삭제되었어요.");
           }
         },
       });

@@ -38,7 +38,7 @@ export interface AgentExpandPayload {
 
 interface UseAgentBridgeOptions {
   onClose?: () => void;
-  onStateChange?: (state: AIState, payload?: any) => void;
+  onStateChange?: (state: AIState, payload?: unknown) => void;
   closeOnInternalNavigate?: boolean;
   onExpandToFullscreen?: (payload: AgentExpandPayload) => void;
 }
@@ -52,9 +52,9 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
   const [isPortalModalOpen, setIsPortalModalOpen] = useState(false);
   const [aiState, setAiState] = useState<AIState>("closed");
   const [recognizedText, setRecognizedText] = useState<string>("");
-  const pendingContextPromiseRef = useRef<Promise<Record<string, any>> | null>(null);
-  const cachedClientContextRef = useRef<Record<string, any> | null>(null);
-  const pendingAuthActionRef = useRef<{ requestId?: string; instruction: any } | null>(null);
+  const pendingContextPromiseRef = useRef<Promise<Record<string, unknown>> | null>(null);
+  const cachedClientContextRef = useRef<Record<string, unknown> | null>(null);
+  const pendingAuthActionRef = useRef<{ requestId?: string; instruction: unknown } | null>(null);
   const optionsRef = useRef(options);
   optionsRef.current = options;
   const aiStateRef = useRef(aiState);
@@ -64,7 +64,7 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
    * 에이전트 iframe에 보낸다. 받는 곳을 iframe이 띄운 에이전트 웹 origin으로 고정해,
    * iframe이 다른 사이트로 넘어갔을 때 토큰·클라이언트 정보가 그쪽으로 새지 않게 한다.
    */
-  const postToIframe = useCallback((message: Record<string, any>) => {
+  const postToIframe = useCallback((message: Record<string, unknown>) => {
     const frame = iframeRef.current;
     if (!frame?.contentWindow) return;
     let targetOrigin: string;
@@ -78,7 +78,7 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
   }, []);
 
   const postActionResultToIframe = useCallback(
-    (requestId: string | undefined, result: any) => {
+    (requestId: string | undefined, result: unknown) => {
       postToIframe({
         type: "AGENT_ACTION_RESULT",
         requestId,
@@ -240,7 +240,9 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
               for (const key of PORTAL_UNLINK_CACHE_KEYS) {
                 try {
                   localStorage.removeItem(key);
-                } catch {}
+                } catch {
+                  // 무시: JSON 파싱 실패 시 원문 처리
+                }
               }
               await sendClientContextToIframe(true);
             }
@@ -250,12 +252,13 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
               success: Boolean(res.success),
               errorMessage: res.errorMessage,
             });
-          } catch (unlinkErr: any) {
+          } catch (unlinkErr: unknown) {
             postToIframe({
               type: "UNLINK_PORTAL_ACCOUNT_RESULT",
               requestId: data.requestId,
               success: false,
-              errorMessage: unlinkErr?.message || "포털 연동 해제에 실패했어요.",
+              errorMessage:
+                unlinkErr instanceof Error ? unlinkErr.message : "포털 연동 해제에 실패했어요.",
             });
           }
         } else if (data.type === "EXECUTE_AGENT_ACTION" && data.instruction) {
@@ -311,7 +314,7 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
               });
             }
             postActionResultToIframe(data.requestId, result);
-          } catch (relayErr: any) {
+          } catch (relayErr: unknown) {
             mixpanelTrack.agentBridgeFailed("에이전트 액션 릴레이 예외", {
               bridgeAction: String(data.instruction?.actionId || "executeAgentAction"),
               stage: "알_수_없음",
@@ -322,7 +325,10 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
             postActionResultToIframe(data.requestId, {
               success: false,
               errorCode: "BRIDGE_RELAY_ERROR",
-              errorMessage: relayErr?.message || "기기 브릿지 중계 중 오류가 발생했습니다.",
+              errorMessage:
+                relayErr instanceof Error
+                  ? relayErr.message
+                  : "기기 브릿지 중계 중 오류가 발생했습니다.",
             });
           }
         } else if (data.type === "AGENT_BROWSER_VIEWER" && data.command) {
@@ -338,7 +344,9 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
           console.log("[useAgentBridge] Cancelling local watch job:", data.id);
           await cancelLocalWatchJobInApp(data.id);
         }
-      } catch {}
+      } catch {
+        // 무시: cleanup 중 오류
+      }
     };
 
     window.addEventListener("message", handleMessage);
@@ -362,7 +370,7 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
     postToIframe({
       type: "PORTAL_AUTH_COMPLETED",
       linked: true,
-      studentId: ctx?.portal?.studentId || "",
+      studentId: (ctx?.portal as { studentId?: string } | undefined)?.studentId || "",
     });
     const pending = pendingAuthActionRef.current;
     if (pending) {
@@ -376,11 +384,14 @@ export function useAgentBridge(options?: UseAgentBridgeOptions) {
           executeAgentActionBridge(pending.instruction)
         );
         postActionResultToIframe(pending.requestId, retryResult);
-      } catch (relayErr: any) {
+      } catch (relayErr: unknown) {
         postActionResultToIframe(pending.requestId, {
           success: false,
           errorCode: "BRIDGE_RELAY_ERROR",
-          errorMessage: relayErr?.message || "포털 연동 후 재실행 중 오류가 발생했습니다.",
+          errorMessage:
+            relayErr instanceof Error
+              ? relayErr.message
+              : "포털 연동 후 재실행 중 오류가 발생했습니다.",
         });
       }
     }

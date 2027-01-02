@@ -6,6 +6,7 @@ import DeleteConfirmModal from "@/components/mobile/save/DeleteConfirmModal";
 import axios, { AxiosError } from "axios";
 import { Folder } from "@/types/folders";
 import { mixpanelTrack } from "@/utils/mixpanel";
+import { showAlert } from "@/stores/useDialogStore";
 
 interface ManageFolderProps {
   folders: Folder[];
@@ -26,7 +27,7 @@ export default function ManageFolder({
 
   const handleAddFolder = async () => {
     if (newFolderName.trim() === "") {
-      alert("폴더 이름을 입력해주세요.");
+      void showAlert("폴더 이름을 입력해 주세요.");
       return;
     }
     try {
@@ -42,14 +43,14 @@ export default function ManageFolder({
         !(error as AxiosError & { isRefreshError?: boolean }).isRefreshError &&
         error.response
       ) {
-        alert("폴더 생성 실패");
+        void showAlert("폴더 생성에 실패했어요.");
       }
     }
   };
 
   const handleEditFolder = async (folderId: number) => {
     if (editingFolderName.trim() === "") {
-      alert("폴더 이름을 입력해주세요.");
+      void showAlert("폴더 이름을 입력해 주세요.");
       return;
     }
     try {
@@ -66,7 +67,7 @@ export default function ManageFolder({
         !(error as AxiosError & { isRefreshError?: boolean }).isRefreshError &&
         error.response
       ) {
-        alert("폴더 수정 실패");
+        void showAlert("폴더 수정에 실패했어요.");
       }
     }
   };
@@ -83,7 +84,7 @@ export default function ManageFolder({
         !(error as AxiosError & { isRefreshError?: boolean }).isRefreshError &&
         error.response
       ) {
-        alert("폴더 삭제 실패");
+        void showAlert("폴더 삭제에 실패했어요.");
       }
     }
   };

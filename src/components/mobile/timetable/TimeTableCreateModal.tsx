@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled from "styled-components";
 import Modal from "@/components/common/Modal";
 import InputField from "@/components/common/InputField";
@@ -102,8 +104,8 @@ export default function TimeTableCreateModal({
           onClose();
           onSuccess?.(created);
         },
-        onError: (error: any) => {
-          alert(error.response?.data?.msg || "시간표 생성에 실패했습니다.");
+        onError: (error: unknown) => {
+          void showAlert(getApiErrorMessage(error, "시간표 생성에 실패했어요."));
         },
       },
     );

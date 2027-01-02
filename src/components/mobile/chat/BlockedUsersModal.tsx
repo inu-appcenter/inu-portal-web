@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { showAlert } from "@/stores/useDialogStore";
 import styled, { keyframes } from "styled-components";
 import Icon from "@/components/common/Icon";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export default function BlockedUsersModal({
     mutationFn: unblockUser,
     onSuccess: () => {
       mixpanelTrack.friendActionClicked("차단 해제");
-      alert("차단이 해제되었습니다.");
+      void showAlert("차단이 해제되었어요.");
       queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
     },
   });

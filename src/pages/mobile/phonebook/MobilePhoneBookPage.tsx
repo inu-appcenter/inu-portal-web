@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { motion, AnimatePresence } from "framer-motion";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
@@ -157,7 +158,7 @@ const MobilePhoneBookPage = () => {
     const nextQuery = inputValue.trim();
 
     if (nextQuery.length < MIN_PHONEBOOK_QUERY_LENGTH) {
-      window.alert(PHONEBOOK_MIN_QUERY_MESSAGE);
+      void showAlert(PHONEBOOK_MIN_QUERY_MESSAGE);
       return;
     }
 

@@ -185,15 +185,15 @@ const preprocessMarkdown = (rawText: string): string => {
 
   // 7. 마크다운 볼드(**) 내부의 따옴표나 괄호가 CommonMark flanking 규칙을 깨뜨리지 않도록 보정
   text = text.replace(
-    /\*\*([`'""‘’“”\(\[\{<])([^*]+?)([`'""‘’“”\)\]\}>])\*\*/g,
+    /\*\*([`'""‘’“”([{<])([^*]+?)([`'""‘’“”)\]}>])\*\*/g,
     "$1**$2**$3",
   );
   text = text.replace(
-    /\*\*([^*]+?)([`'""‘’“”\)\]\}]+)\*\*([가-힣a-zA-Z0-9])/g,
+    /\*\*([^*]+?)([`'""‘’“”)\]}]+)\*\*([가-힣a-zA-Z0-9])/g,
     "**$1**$2$3",
   );
   text = text.replace(
-    /([가-힣a-zA-Z0-9])\*\*([`'""‘’“”\(\[\{<]+)([^*]+?)\*\*/g,
+    /([가-힣a-zA-Z0-9])\*\*([`'""‘’“”([{<]+)([^*]+?)\*\*/g,
     "$1$2**$3**",
   );
 
@@ -230,23 +230,23 @@ const renderLinkText = (children: React.ReactNode, href?: string) => {
   return children;
 };
 
-const markdownComponents: any = {
-  p: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
-  li: ({ children }: { children: React.ReactNode }) => <li>{children}</li>,
-  strong: ({ children }: { children: React.ReactNode }) => (
+const markdownComponents = {
+  p: ({ children }: { children?: React.ReactNode }) => <p>{children}</p>,
+  li: ({ children }: { children?: React.ReactNode }) => <li>{children}</li>,
+  strong: ({ children }: { children?: React.ReactNode }) => (
     <strong>{children}</strong>
   ),
-  em: ({ children }: { children: React.ReactNode }) => <em>{children}</em>,
-  h1: ({ children }: { children: React.ReactNode }) => <h1>{children}</h1>,
-  h2: ({ children }: { children: React.ReactNode }) => <h2>{children}</h2>,
-  h3: ({ children }: { children: React.ReactNode }) => <h3>{children}</h3>,
-  h4: ({ children }: { children: React.ReactNode }) => <h4>{children}</h4>,
-  h5: ({ children }: { children: React.ReactNode }) => <h5>{children}</h5>,
-  h6: ({ children }: { children: React.ReactNode }) => <h6>{children}</h6>,
-  blockquote: ({ children }: { children: React.ReactNode }) => (
+  em: ({ children }: { children?: React.ReactNode }) => <em>{children}</em>,
+  h1: ({ children }: { children?: React.ReactNode }) => <h1>{children}</h1>,
+  h2: ({ children }: { children?: React.ReactNode }) => <h2>{children}</h2>,
+  h3: ({ children }: { children?: React.ReactNode }) => <h3>{children}</h3>,
+  h4: ({ children }: { children?: React.ReactNode }) => <h4>{children}</h4>,
+  h5: ({ children }: { children?: React.ReactNode }) => <h5>{children}</h5>,
+  h6: ({ children }: { children?: React.ReactNode }) => <h6>{children}</h6>,
+  blockquote: ({ children }: { children?: React.ReactNode }) => (
     <blockquote>{children}</blockquote>
   ),
-  table: ({ children, ...props }: any) => (
+  table: ({ children, ...props }: React.TableHTMLAttributes<HTMLTableElement>) => (
     <div style={{ overflowX: "auto", margin: "8px 0" }}>
       <table {...props}>{children}</table>
     </div>
@@ -255,11 +255,7 @@ const markdownComponents: any = {
     children,
     href,
     ...props
-  }: {
-    children: React.ReactNode;
-    href?: string;
-    [key: string]: any;
-  }) => {
+  }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
     if (!href || !href.trim()) {
       return null;
     }

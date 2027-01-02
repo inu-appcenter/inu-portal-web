@@ -9,7 +9,7 @@ import { motionTokens } from "@/styles/motion";
 export interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
-  title: string;
+  title?: string;
   description?: ReactNode | string;
   children?: ReactNode;
   primaryButton?: {
@@ -30,6 +30,8 @@ export interface ModalProps {
   };
   closeOnOverlayClick?: boolean;
   closeOnBack?: boolean;
+  /** 기존 모달·바텀시트 위에서 열어야 하는 전역 다이얼로그용 z-index 상승 옵션 */
+  elevated?: boolean;
 }
 
 export default function Modal({
@@ -42,6 +44,7 @@ export default function Modal({
   secondaryButton,
   closeOnOverlayClick = true,
   closeOnBack = true,
+  elevated = false,
 }: ModalProps) {
   useSheetBackHandler(isOpen, onClose, closeOnBack);
 
@@ -53,8 +56,9 @@ export default function Modal({
       }}
     >
       <Dialog.Portal>
-        <ModalOverlay />
+        <ModalOverlay $elevated={elevated} />
         <ModalContainer
+          $elevated={elevated}
           onPointerDownOutside={(e) => {
             if (!closeOnOverlayClick) {
               e.preventDefault();
@@ -73,7 +77,16 @@ export default function Modal({
               )}
             </HeaderContainer>
           ) : (
-            <Dialog.Title style={{ display: "none" }}>{title || "Modal"}</Dialog.Title>
+            <>
+              <Dialog.Title style={{ display: "none" }}>안내</Dialog.Title>
+              {description && (
+                <HeaderContainer>
+                  <Dialog.Description asChild>
+                    <ModalMessageOnly>{description}</ModalMessageOnly>
+                  </Dialog.Description>
+                </HeaderContainer>
+              )}
+            </>
           )}
 
           {children && <ModalSlot>{children}</ModalSlot>}
@@ -143,12 +156,12 @@ const scaleDown = keyframes`
   }
 `;
 
-const ModalOverlay = styled(Dialog.Overlay)`
+const ModalOverlay = styled(Dialog.Overlay)<{ $elevated?: boolean }>`
   position: fixed;
   inset: 0;
   background-color: var(--bg-dim);
   ${effects.dim}
-  z-index: 19999;
+  z-index: ${({ $elevated }) => ($elevated ? 30000 : 19999)};
   &[data-state="open"] {
     animation: ${fadeIn} 0.2s ${motionTokens.easeOut} forwards;
   }
@@ -161,7 +174,7 @@ const ModalOverlay = styled(Dialog.Overlay)`
   }
 `;
 
-const ModalContainer = styled(Dialog.Content)`
+const ModalContainer = styled(Dialog.Content)<{ $elevated?: boolean }>`
   position: fixed;
   top: 50%;
   left: 50%;
@@ -177,7 +190,7 @@ const ModalContainer = styled(Dialog.Content)`
   display: flex;
   flex-direction: column;
   gap: 24px;
-  z-index: 20000;
+  z-index: ${({ $elevated }) => ($elevated ? 30001 : 20000)};
   outline: none;
   &[data-state="open"] {
     animation: ${scaleUp} 0.25s ${motionTokens.easeOut} forwards;
@@ -221,6 +234,19 @@ const ModalDescription = styled.div`
   font-weight: var(--body-2-font-weight);
   line-height: var(--body-2-line-height);
   color: var(--text-tertiary);
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  white-space: pre-wrap;
+  width: 100%;
+`;
+
+const ModalMessageOnly = styled.div`
+  font-size: var(--body-1-font-size, 16px);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-primary);
   text-align: center;
   word-break: keep-all;
   overflow-wrap: break-word;

@@ -28,7 +28,15 @@ function normalizeCoordinate(lat?: number, lng?: number): LatLng {
 
   // 1. 카카오맵 SDK 내장 Coords 변환기 사용 (100% 완벽 일치)
   try {
-    const kakaoMaps = (window as any).kakao?.maps;
+    const kakaoMaps = (window as unknown as {
+      kakao?: {
+        maps?: {
+          Coords?: new (x: number, y: number) => {
+            toLatLng: () => { getLat: () => number; getLng: () => number };
+          };
+        };
+      };
+    }).kakao?.maps;
     if (kakaoMaps?.Coords) {
       const coord = new kakaoMaps.Coords(x, y);
       const latLng = coord.toLatLng();
@@ -38,7 +46,7 @@ function normalizeCoordinate(lat?: number, lng?: number): LatLng {
         return { lat: kLat, lng: kLng };
       }
     }
-  } catch (e) {
+  } catch {
     // fallback
   }
 
@@ -179,7 +187,7 @@ export function useDynamicBusRoutes(type: string | null) {
   const getDynamicStopNotice = useCallback(
     (bstopId?: string): string | undefined => {
       if (!bstopId || !stopAliases || stopAliases.length === 0) return undefined;
-      const aliasObj = stopAliases.find((a: any) => a.bstopId === bstopId);
+      const aliasObj = stopAliases.find((a: { bstopId?: string; stopNotice?: string }) => a.bstopId === bstopId);
       return aliasObj?.stopNotice || undefined;
     },
     [stopAliases]
@@ -188,7 +196,7 @@ export function useDynamicBusRoutes(type: string | null) {
   const getDynamicStopName = useCallback(
     (bstopId?: string, fallbackName?: string): string => {
       if (!bstopId || !stopAliases || stopAliases.length === 0) return fallbackName || "";
-      const aliasObj = stopAliases.find((a: any) => a.bstopId === bstopId);
+      const aliasObj = stopAliases.find((a: { bstopId?: string; stopAlias?: string; bstopName?: string }) => a.bstopId === bstopId);
       return aliasObj?.stopAlias || aliasObj?.bstopName || fallbackName || "";
     },
     [stopAliases]
@@ -221,14 +229,14 @@ export function useDynamicBusRoutes(type: string | null) {
 
       // 2. 버스 경로 및 마커 생성
       const validStops = (route.stops || []).filter(
-        (s: any) => s.latitude && s.longitude
+        (s: { latitude?: number; longitude?: number; bstopName?: string }) => s.latitude && s.longitude
       );
 
-      const path: LatLng[] = validStops.map((s: any) =>
+      const path: LatLng[] = validStops.map((s: { latitude: number; longitude: number }) =>
         normalizeCoordinate(s.latitude, s.longitude)
       );
 
-      const stopMarker = validStops.map((s: any) => {
+      const stopMarker = validStops.map((s: { latitude: number; longitude: number; bstopName: string }) => {
         const coord = normalizeCoordinate(s.latitude, s.longitude);
         return {
           name: s.bstopName,
@@ -242,7 +250,7 @@ export function useDynamicBusRoutes(type: string | null) {
         : DEFAULT_INU_COORD;
 
 
-      const routeNames = validStops.map((s: any) => s.bstopName);
+      const routeNames = validStops.map((s: { bstopName: string }) => s.bstopName);
 
       const busData: BusData = {
         id: route.id,

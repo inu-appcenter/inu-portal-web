@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { showAlert } from "@/stores/useDialogStore";
 import styled, { keyframes } from "styled-components";
 import BottomButtonGroup from "@/components/common/BottomButtonGroup";
 import { useState, useEffect } from "react";
@@ -80,7 +81,7 @@ export default function EditChatModal({
 
   const handleUpdate = async () => {
     if (!title.trim()) {
-      alert("방 제목을 입력해주세요.");
+      void showAlert("방 제목을 입력해 주세요.");
       return;
     }
 
@@ -101,7 +102,7 @@ export default function EditChatModal({
         참여_마감_여부: joinClosed,
         썸네일_변경_여부: Boolean(thumbnail),
       });
-      alert("채팅방 정보가 수정되었습니다.");
+      void showAlert("채팅방 정보가 수정되었어요.");
       queryClient.invalidateQueries({ queryKey: ["chatMessages", roomId] });
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       queryClient.invalidateQueries({ queryKey: ["openChatRoomsDiscovery"] });
@@ -113,7 +114,7 @@ export default function EditChatModal({
         오류_메시지: sanitizeErrorMessage(error),
       });
       console.error("채팅방 수정 실패:", error);
-      alert("채팅방 수정에 실패했습니다.");
+      void showAlert("채팅방 수정에 실패했어요.");
     } finally {
       setIsLoading(false);
     }

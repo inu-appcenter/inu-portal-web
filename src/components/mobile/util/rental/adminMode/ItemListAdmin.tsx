@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { Items } from "@/apis/rental.ts";
 import {
@@ -11,10 +12,6 @@ import EditItem from "./EditItem.tsx";
 import ChangeStatusModal from "./ChangeStatusModal.tsx";
 import ItemCard from "./ItemCard.tsx";
 import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
-
-interface ApiResponse<T> {
-  contents: T;
-}
 
 const ItemListAdmin = () => {
   const [items, setItems] = useState<Items[]>([]);
@@ -45,26 +42,25 @@ const ItemListAdmin = () => {
           for (const item of data.data) {
             try {
               if (item.id !== undefined) {
-                // @ts-ignore
-                const reservationData: ApiResponse<Reservation[]> =
-                  await getItemReservations(item.id, 1);
+                const reservationData =
+                  (await getItemReservations(item.id, 1)) as unknown as {
+                    contents?: Reservation[];
+                  };
                 if (reservationData && reservationData.contents) {
-                  // @ts-ignore
                   setReservations((prev) => ({
                     ...prev,
-                    // @ts-ignore
-                    [item.id]: reservationData.contents,
+                    [item.id as number]: reservationData.contents as Reservation[],
                   }));
                 }
               }
             } catch (error) {
-              alert("예약 리스트를 가져오는 중 오류가 발생하였습니다.");
+              void showAlert("예약 리스트를 가져오는 중 오류가 발생했어요.");
               console.error("예약 리스트를 가져오는 중 오류 발생:", error);
             }
           }
         }
       } catch (error) {
-        alert("아이템 리스트를 가져오는 중 오류가 발생하였습니다.");
+        void showAlert("아이템 리스트를 가져오는 중 오류가 발생했어요.");
         console.error("아이템 목록을 가져오는 중 오류 발생:", error);
       } finally {
         setLoading(false);
@@ -99,7 +95,7 @@ const ItemListAdmin = () => {
       console.log("Reservation status updated:", response);
 
       // 성공 시 alert 띄우고 모달 닫기
-      alert("예약 승인 상태가 성공적으로 업데이트되었습니다.");
+      void showAlert("예약 승인 상태가 업데이트되었어요.");
       setShowModal(false);
       setIsChanged(!isChanged);
     } catch (error) {
@@ -111,7 +107,7 @@ const ItemListAdmin = () => {
       console.error("Error updating reservation status:", error);
 
       // 실패 시 alert 띄우기
-      alert("예약 승인 상태 업데이트에 실패했습니다.");
+      void showAlert("예약 승인 상태 업데이트에 실패했어요.");
     }
   };
 

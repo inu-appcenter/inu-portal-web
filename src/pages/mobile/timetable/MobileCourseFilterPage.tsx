@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { showConfirm } from "@/stores/useDialogStore";
 import { flushSync } from "react-dom";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
@@ -289,8 +290,12 @@ export default function MobileCourseFilterPage() {
   });
 
   // 초기화 핸들러
-  const handleReset = () => {
-    if (!window.confirm("선택된 필터를 초기화할까요?")) return;
+  const handleReset = async () => {
+    const confirmed = await showConfirm("선택된 필터를 초기화할까요?", {
+      confirmText: "초기화",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     mixpanelTrack.timetableCourseSearchAction("필터 초기화", {
       scope: "전체",
     });

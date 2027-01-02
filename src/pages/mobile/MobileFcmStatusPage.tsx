@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import { useEffect, useState } from "react";
 import { useHeader } from "@/context/HeaderContext";
@@ -54,7 +55,7 @@ export default function MobileFcmStatusPage() {
     if (fcmToken) {
       navigator.clipboard.writeText(fcmToken);
       mixpanelTrack.nativeUtilEvent("FCM 토큰 복사 클릭", {});
-      alert("FCM 토큰이 복사되었습니다.");
+      void showAlert("FCM 토큰이 복사되었어요.");
     }
   };
 

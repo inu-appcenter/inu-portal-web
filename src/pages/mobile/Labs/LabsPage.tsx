@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showConfirm } from "@/stores/useDialogStore";
 import { useHeader } from "@/context/HeaderContext";
 import Box from "@/components/common/Box";
 import Divider from "@/components/common/Divider";
@@ -186,17 +187,19 @@ const LabsPage = () => {
                   title="내 기본 학적 정보 가져오기"
                   description="인천대학교 포털 사이트에서 내 기본 학적 정보를 가져와요."
                   onClick={() => {
-                    if (!tokenInfo.accessToken) {
-                      if (
-                        window.confirm(
+                    void (async () => {
+                      if (!tokenInfo.accessToken) {
+                        const confirmed = await showConfirm(
                           "INTIP 로그인이 필요해요. 로그인 페이지로 이동할까요?",
-                        )
-                      ) {
-                        navigate(ROUTES.LOGIN);
+                          { confirmText: "이동" },
+                        );
+                        if (confirmed) {
+                          navigate(ROUTES.LOGIN);
+                        }
+                      } else {
+                        navigate(ROUTES.LABS.PORTAL.BASIC_INFO);
                       }
-                    } else {
-                      navigate(ROUTES.LABS.PORTAL.BASIC_INFO);
-                    }
+                    })();
                   }}
                 />
                 <Divider margin="0" />
@@ -205,17 +208,19 @@ const LabsPage = () => {
                   title="포털 시간표 및 성적 종합 가져오기"
                   description="포털 개인학적조회에서 수강 시간표, 학기·과목별 성적, 이수학점, 장학금을 한 번에 가져와요."
                   onClick={() => {
-                    if (!tokenInfo.accessToken) {
-                      if (
-                        window.confirm(
+                    void (async () => {
+                      if (!tokenInfo.accessToken) {
+                        const confirmed = await showConfirm(
                           "INTIP 로그인이 필요해요. 로그인 페이지로 이동할까요?",
-                        )
-                      ) {
-                        navigate(ROUTES.LOGIN);
+                          { confirmText: "이동" },
+                        );
+                        if (confirmed) {
+                          navigate(ROUTES.LOGIN);
+                        }
+                      } else {
+                        navigate(ROUTES.LABS.PORTAL.TIMETABLE);
                       }
-                    } else {
-                      navigate(ROUTES.LABS.PORTAL.TIMETABLE);
-                    }
+                    })();
                   }}
                 />
                 <Divider margin="0" />
@@ -224,17 +229,19 @@ const LabsPage = () => {
                   title="생활원 사생정보 조회"
                   description="포털 생활원 시스템에서 배정 호실, 침대, 입·퇴사일, 상벌점 내역 및 식수 현황을 가져와요."
                   onClick={() => {
-                    if (!tokenInfo.accessToken) {
-                      if (
-                        window.confirm(
+                    void (async () => {
+                      if (!tokenInfo.accessToken) {
+                        const confirmed = await showConfirm(
                           "INTIP 로그인이 필요해요. 로그인 페이지로 이동할까요?",
-                        )
-                      ) {
-                        navigate(ROUTES.LOGIN);
+                          { confirmText: "이동" },
+                        );
+                        if (confirmed) {
+                          navigate(ROUTES.LOGIN);
+                        }
+                      } else {
+                        navigate(ROUTES.LABS.PORTAL.DORMITORY);
                       }
-                    } else {
-                      navigate(ROUTES.LABS.PORTAL.DORMITORY);
-                    }
+                    })();
                   }}
                 />
               </ItemListContainer>

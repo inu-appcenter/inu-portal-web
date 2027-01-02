@@ -8,6 +8,7 @@ import {
   previewAdminChatEligibleCount,
 } from "@/apis/adminChat";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import { getApiErrorMessage } from "@/utils/apiError";
 
 export interface DeptOption {
   code: string;
@@ -185,9 +186,9 @@ export default function AdminChatRoomCreateModal({
       setYearAxis("ALL_YEARS");
       onOpenChange(false);
       onCreated(`"${res.data?.room.title ?? title.trim()}" 방을 만들었어요. (신규 자동참여 ${added}명)`);
-    } catch (error: any) {
+    } catch (error: unknown) {
       setSubmitError(
-        error?.response?.data?.msg || "채팅방을 만들지 못했어요. 다시 시도해주세요.",
+        getApiErrorMessage(error, "채팅방을 만들지 못했어요. 다시 시도해주세요."),
       );
     } finally {
       setIsSubmitting(false);

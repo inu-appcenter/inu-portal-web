@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage, getApiErrorStatus } from "@/utils/apiError";
 import styled, { keyframes } from "styled-components";
 import { RefreshCw, Info } from "lucide-react";
 import Icon from "@/components/common/Icon";
@@ -121,14 +123,16 @@ export default function NearbyFriendInfoSheet({
           발견_인원_수: res.data.length,
           수동_조회_여부: showLocatingPhase,
         });
-      } catch (err: any) {
-        const msg = err?.response?.data?.msg || "";
+      } catch (err: unknown) {
+        const msg = getApiErrorMessage(err, "");
+        const status = getApiErrorStatus(err);
+        const geoErr = err as { code?: number; PERMISSION_DENIED?: number } | null;
         if (
           msg.includes("동의") ||
-          (err?.response?.status === 400 && msg.includes("노출"))
+          (status === 400 && msg.includes("노출"))
         ) {
           setPhase("consent");
-        } else if (err?.code === 1 || err?.PERMISSION_DENIED === 1) {
+        } else if (geoErr?.code === 1 || geoErr?.PERMISSION_DENIED === 1) {
           trackEvent("[친구] 내 주변 친구 위치 권한 거부");
           if (showLocatingPhase) setPhase("denied");
         } else {
@@ -198,8 +202,8 @@ export default function NearbyFriendInfoSheet({
       setUserInfo({ ...userInfo, nearbyVisibility: true });
       // 이미 백그라운드에서 prefetchLocation()으로 좌표를 수집해두었으므로 즉시 locate 완료됨
       locate(true);
-    } catch (err: any) {
-      alert(err?.response?.data?.msg || "위치 노출 설정에 실패했습니다.");
+    } catch (err: unknown) {
+      void showAlert(getApiErrorMessage(err, "위치 노출 설정에 실패했어요."));
     }
   };
 
@@ -213,8 +217,8 @@ export default function NearbyFriendInfoSheet({
       trackEvent("[친구] 내 주변 친구 요청 전송 완료");
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "친구 요청에 실패했습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "친구 요청에 실패했어요."));
     },
   });
 

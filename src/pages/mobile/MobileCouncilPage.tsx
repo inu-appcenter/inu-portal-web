@@ -26,7 +26,7 @@ export default function MobileCouncilPage() {
 
   const location = useLocation();
   const params = new URLSearchParams(location.search);
-  let type = params.get("type") || "notice";
+  const type = params.get("type") || "notice";
 
   const { reloadKey, triggerReload } = useReloadKeyStore();
   const [isNoticeUploadOpen, setIsNoticeUploadOpen] = useState(false);

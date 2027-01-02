@@ -1,4 +1,5 @@
 import { Drawer } from "vaul";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { ClassItem } from "./TimetableGrid";
@@ -177,13 +178,13 @@ export default function ClassDetailBottomSheet({
 
   if (!liveClass) return null;
 
-  const handleLectureReviewClick = () => {
+  const handleLectureReviewClick = async () => {
     trackEvent("[시간표] 수업 상세 강의평 클릭", {
       강의_id: targetCourseId,
       로그인_여부: isLoggedIn,
     });
     if (!isLoggedIn) {
-      alert("로그인 후 이용할 수 있어요.");
+      await showAlert("로그인 후 이용할 수 있어요.");
       navigate(ROUTES.LOGIN);
       return;
     }
@@ -206,7 +207,7 @@ export default function ClassDetailBottomSheet({
       window.open(url, "_blank", "noopener,noreferrer");
       return;
     }
-    alert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
+    void showAlert("교수명 정보가 없어 강의평을 바로 찾을 수 없어요.");
   };
 
   const matchingClasses = allEvents
@@ -292,7 +293,7 @@ export default function ClassDetailBottomSheet({
   const handleSaveMemo = async () => {
     if (activeTimetableId === null || !activeTimetable) return;
     if (memoItemId === null) {
-      alert("메모를 저장할 수 없는 항목이에요. 새로고침 후 다시 시도해주세요.");
+      void showAlert("메모를 저장할 수 없는 항목이에요. 새로고침 후 다시 시도해 주세요.");
       return;
     }
 
@@ -318,7 +319,7 @@ export default function ClassDetailBottomSheet({
       // 실패하면 되돌린다. 단, 그 사이 다른 값으로 바뀌었으면(재조회·다른 저장)
       // 그 값이 더 새 것이므로 건드리지 않는다.
       setItemMemoInStore(timeTableId, itemId, previousMemo, memo);
-      alert("메모 저장에 실패했어요. 잠시 후 다시 시도해주세요.");
+      void showAlert("메모 저장에 실패했어요. 잠시 후 다시 시도해 주세요.");
     }
   };
 
@@ -519,7 +520,7 @@ export default function ClassDetailBottomSheet({
                       const syllabusOfferingId =
                         liveClass.courseOfferingId ?? offering?.id;
                       if (syllabusOfferingId === undefined) {
-                        alert(SYLLABUS_UNAVAILABLE_MESSAGE);
+                        void showAlert(SYLLABUS_UNAVAILABLE_MESSAGE);
                         return;
                       }
                       navigate(

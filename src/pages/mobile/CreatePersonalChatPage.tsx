@@ -1,4 +1,6 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { ShieldCheck } from "lucide-react";
 import { useHeader } from "@/context/HeaderContext";
@@ -41,14 +43,14 @@ export default function CreatePersonalChatPage() {
     onSuccess: (res) => {
       const user = res.data;
       if (searchedUsers.some((u) => u.friendId === user.friendId)) {
-        alert("이미 목록에 있는 유저입니다.");
+        void showAlert("이미 목록에 있는 사용자예요.");
         return;
       }
       setSearchedUsers((prev) => [user, ...prev]);
       setSearchTerm("");
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "유저를 찾을 수 없습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "유저를 찾을 수 없어요."));
     },
   });
 
@@ -62,17 +64,17 @@ export default function CreatePersonalChatPage() {
       title?: string;
       adminMode?: boolean;
     }) => createPersonalChatRoom(friendIds, title, adminMode),
-    onSuccess: (res: any) => {
+    onSuccess: (res: { data?: { id?: string }; id?: string }) => {
       const roomId = res.data?.id || res.id;
       mixpanelTrack.featureClicked("개인 채팅방 생성 완료", "대화 상대 선택");
       if (roomId) {
         navigate(`${ROUTES.CHAT.ROOT}/${roomId}`);
       } else {
-        alert("채팅방 생성은 완료되었으나 이동에 실패했습니다.");
+        void showAlert("채팅방은 만들었지만 이동에 실패했어요.");
       }
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "채팅방 생성에 실패했습니다.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "채팅방 생성에 실패했어요."));
     },
   });
 
@@ -128,7 +130,7 @@ export default function CreatePersonalChatPage() {
 
   const handleCreate = () => {
     if (selectedFriendIds.length === 0) {
-      alert("대화 상대를 한 명 이상 선택해주세요.");
+      void showAlert("대화 상대를 한 명 이상 선택해 주세요.");
       return;
     }
     createMutation.mutate({

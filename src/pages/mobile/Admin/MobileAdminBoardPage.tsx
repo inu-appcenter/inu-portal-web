@@ -130,7 +130,7 @@ const MobileAdminBoardPage = () => {
     board: AdminBoardCategory,
     field: "botPostEnabled" | "aiPostEnabled",
   ) => {
-    const nextVal = !Boolean(board[field]);
+    const nextVal = !board[field];
     const prevBoards = boards;
     setPolicyUpdatingId(board.id);
     setBoards((curr) =>

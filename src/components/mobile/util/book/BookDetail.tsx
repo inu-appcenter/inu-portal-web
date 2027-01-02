@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
 import "react-spring-bottom-sheet/dist/style.css";
 import styled from "styled-components";
@@ -52,7 +53,7 @@ export default function BookDetail({ bookId, onClose }: BookDetailProps) {
   const handleToggleAvailability = async () => {
     try {
       await postBooksAvailable(bookId);
-      alert("판매 상태가 변경되었습니다.");
+      await showAlert("판매 상태가 변경되었어요.");
       triggerReload();
       onClose();
     } catch (error) {
@@ -64,7 +65,7 @@ export default function BookDetail({ bookId, onClose }: BookDetailProps) {
   const handleDelete = async () => {
     try {
       await deleteBooks(bookId);
-      alert("책이 삭제되었습니다.");
+      await showAlert("책이 삭제되었어요.");
       triggerReload();
       onClose();
     } catch (error) {

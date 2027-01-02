@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { agentRecipeGoal, isAgentRecipe } from "@/utils/agentRecipe";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
@@ -80,7 +81,7 @@ export interface RoutinePreset {
   targetTime: string;
   repeatType: AgentReminderRepeatType;
   targetTools: string[];
-  toolParams?: Record<string, any>;
+  toolParams?: Record<string, unknown>;
   iconType: string;
   iconBg: string;
   whenTitle: string;
@@ -400,7 +401,7 @@ export default function MobileAgentReminderSetting() {
       notifyRoutineUpdated();
     } catch {
       setDailyBriefSettings((prev) => ({ ...prev, timetableDailyBriefEnabled: !next }));
-      alert("설정을 변경하지 못했어요.");
+      void showAlert("설정을 변경하지 못했어요.");
     }
   };
 
@@ -424,7 +425,7 @@ export default function MobileAgentReminderSetting() {
       notifyRoutineUpdated();
     } catch {
       setDailyBriefSettings((prev) => ({ ...prev, timetablePreAlertEnabled: !next }));
-      alert("설정을 변경하지 못했어요.");
+      void showAlert("설정을 변경하지 못했어요.");
     }
   };
 
@@ -438,7 +439,7 @@ export default function MobileAgentReminderSetting() {
       notifyRoutineUpdated();
     } catch {
       setDailyBriefSettings((prev) => ({ ...prev, scheduleAlertEnabled: !next }));
-      alert("설정을 변경하지 못했어요.");
+      void showAlert("설정을 변경하지 못했어요.");
     }
   };
 
@@ -469,7 +470,7 @@ export default function MobileAgentReminderSetting() {
       notifyRoutineUpdated();
     } catch (e) {
       console.error(e);
-      alert("설정을 저장하지 못했어요.");
+      void showAlert("설정을 저장하지 못했어요.");
     }
   };
 
@@ -510,7 +511,7 @@ export default function MobileAgentReminderSetting() {
       notifyRoutineUpdated();
     } catch (e) {
       console.error(e);
-      alert("설정을 저장하지 못했어요.");
+      void showAlert("설정을 저장하지 못했어요.");
     }
   };
 
@@ -552,7 +553,7 @@ export default function MobileAgentReminderSetting() {
       notifyRoutineUpdated();
     } catch (e) {
       console.error(e);
-      alert("설정을 저장하지 못했어요.");
+      void showAlert("설정을 저장하지 못했어요.");
     }
   };
 
@@ -572,7 +573,7 @@ export default function MobileAgentReminderSetting() {
       setReminders((prev) =>
         prev.map((r) => (r.id === id ? { ...r, enabled: currentEnabled } : r)),
       );
-      alert("루틴 상태를 변경하지 못했어요.");
+      void showAlert("루틴 상태를 변경하지 못했어요.");
     }
   };
 
@@ -587,7 +588,9 @@ export default function MobileAgentReminderSetting() {
         if (parsed.iconType && parsed.iconBg) {
           return { iconId: parsed.iconType, bg: parsed.iconBg };
         }
-      } catch (ignored) {}
+      } catch {
+        // 무시: 로컬 캐시 동기화 실패
+      }
     }
     return getDefaultIconAndBgForTools(reminder.targetTool);
   };
@@ -749,7 +752,7 @@ export default function MobileAgentReminderSetting() {
                     <RowRightAction data-no-ripple="true" onClick={(e) => e.stopPropagation()}>
                       <Switch
                         checked={dailyBriefSettings.timetableDailyBriefEnabled}
-                        onCheckedChange={() => handleToggleTimetableBrief({ stopPropagation: () => {} } as any)}
+                        onCheckedChange={() => handleToggleTimetableBrief({ stopPropagation: () => {} } as React.MouseEvent)}
                       />
                     </RowRightAction>
                   </GroupRow>
@@ -777,7 +780,7 @@ export default function MobileAgentReminderSetting() {
                     <RowRightAction data-no-ripple="true" onClick={(e) => e.stopPropagation()}>
                       <Switch
                         checked={dailyBriefSettings.timetablePreAlertEnabled}
-                        onCheckedChange={() => handleTogglePreClass({ stopPropagation: () => {} } as any)}
+                        onCheckedChange={() => handleTogglePreClass({ stopPropagation: () => {} } as React.MouseEvent)}
                       />
                     </RowRightAction>
                   </GroupRow>
@@ -803,7 +806,7 @@ export default function MobileAgentReminderSetting() {
                     <RowRightAction data-no-ripple="true" onClick={(e) => e.stopPropagation()}>
                       <Switch
                         checked={dailyBriefSettings.scheduleAlertEnabled}
-                        onCheckedChange={() => handleToggleSchedule({ stopPropagation: () => {} } as any)}
+                        onCheckedChange={() => handleToggleSchedule({ stopPropagation: () => {} } as React.MouseEvent)}
                       />
                     </RowRightAction>
                   </GroupRow>
@@ -1218,7 +1221,7 @@ export default function MobileAgentReminderSetting() {
           <ModalSectionLabel style={{ marginTop: "12px" }}>안내 대상 범위</ModalSectionLabel>
           <InlineSelect
             value={tempScheduleScope}
-            onChange={(e) => setTempScheduleScope(e.target.value as any)}
+            onChange={(e) => setTempScheduleScope(e.target.value as Parameters<typeof setTempScheduleScope>[0])}
           >
             {SCHEDULE_SCOPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>

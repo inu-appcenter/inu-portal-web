@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import ItemList from "@/components/mobile/util/rental/userMode/ItemList.tsx";
 import RentalTab from "@/components/mobile/util/rental/RentalTab.tsx";
@@ -14,7 +15,7 @@ import { mixpanelTrack } from "@/utils/mixpanel";
 export default function RentalPage({
   isOpen: isOpenAdminPage,
 }: {
-  isOpen: any;
+  isOpen: boolean;
 }) {
   const [selectedTab, setSelectedTab] = useState<string>("broadcast_equipment");
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -29,7 +30,7 @@ export default function RentalPage({
         const data = await getItemsList();
         setItems(data.data);
       } catch (error) {
-        alert("물품 목록을 가져오는 중 오류가 발생하였습니다.");
+        void showAlert("물품 목록을 가져오는 중 오류가 발생했어요.");
         console.error("데이터를 가져오는 중 오류 발생:", error);
       } finally {
         setLoading(false);

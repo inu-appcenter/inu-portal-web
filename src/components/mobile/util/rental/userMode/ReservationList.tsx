@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import {
   getReservations,
-  Reservation,
   ReservationContent,
 } from "@/apis/rental.ts";
 import ReservationItem from "./ReservationItem.tsx";
@@ -16,8 +15,9 @@ const ReservationList = () => {
   useEffect(() => {
     const fetchReservations = async () => {
       try {
-        // @ts-ignore
-        const data: ApiResponse<Reservation> = await getReservations(1);
+        const data = (await getReservations(1)) as unknown as {
+          contents: ReservationContent[];
+        };
         console.log(data);
         setReservations(data.contents);
         trackEvent("[물품대여] 예약 목록 조회 완료", {

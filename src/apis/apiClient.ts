@@ -3,7 +3,7 @@ const apiClient = async (
   url: string,
   method: string,
   token: string,
-  body?: any,
+  body?: unknown,
   responseType: "json" | "blob" | "url" = "json",
 ) => {
   const headers: HeadersInit = {};
