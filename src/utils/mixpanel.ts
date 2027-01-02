@@ -96,22 +96,29 @@ export const initMixpanel = () => {
     return;
   }
 
-  mixpanel.init(MIXPANEL_TOKEN, {
-    debug: import.meta.env.DEV,
-    track_pageview: false, // SPA이므로 RootLayout에서 수동 단일 추적
-    persistence: "localStorage",
-    record_sessions_percent: 100,
-  });
+  try {
+    mixpanel.init(MIXPANEL_TOKEN, {
+      debug: import.meta.env.DEV,
+      track_pageview: false, // SPA이므로 RootLayout에서 수동 단일 추적
+      persistence: "localStorage",
+      record_sessions_percent: 100,
+    });
 
-  const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  mixpanel.register({
-    플랫폼: detectPlatformLabel(),
-    앱_환경: detectAppEnvironment(),
-    앱_버전: parseAppVersion(userAgent) ?? "없음",
-    브릿지_채널: detectBridgeChannel(),
-    서비스명: "INTIP",
-    디자인_버전: DESIGN_VERSION,
-  });
+    const userAgent =
+      typeof navigator !== "undefined" ? navigator.userAgent : "";
+    mixpanel.register({
+      플랫폼: detectPlatformLabel(),
+      앱_환경: detectAppEnvironment(),
+      앱_버전: parseAppVersion(userAgent) ?? "없음",
+      브릿지_채널: detectBridgeChannel(),
+      서비스명: "INTIP",
+      디자인_버전: DESIGN_VERSION,
+    });
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      console.warn("[Mixpanel] 초기화 중 오류:", error);
+    }
+  }
 };
 
 /**
@@ -121,8 +128,13 @@ export const trackEvent = (
   eventName: string,
   properties?: Record<string, unknown>,
 ) => {
-  if (MIXPANEL_TOKEN) {
+  if (!MIXPANEL_TOKEN) return;
+  try {
     mixpanel.track(eventName, properties);
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      console.warn("[Mixpanel] 이벤트 전송 중 오류:", eventName, error);
+    }
   }
 };
 
@@ -135,16 +147,22 @@ export const identifyUser = (
   traitsOnce?: Record<string, unknown>,
 ) => {
   if (!MIXPANEL_TOKEN) return;
-  // 같은 사용자로 반복 호출돼도 안전하다. 익명 이벤트와의 병합은 identify가 처음
-  // 불리는 시점에 일어나므로, 회원가입 이벤트는 반드시 identify 뒤에 보낸다.
-  if (mixpanel.get_property("$user_id") !== userId) {
-    mixpanel.identify(userId);
-  }
-  if (traits) {
-    mixpanel.people.set(traits);
-  }
-  if (traitsOnce) {
-    mixpanel.people.set_once(traitsOnce);
+  try {
+    // 같은 사용자로 반복 호출돼도 안전하다. 익명 이벤트와의 병합은 identify가 처음
+    // 불리는 시점에 일어나므로, 회원가입 이벤트는 반드시 identify 뒤에 보낸다.
+    if (mixpanel.get_property("$user_id") !== userId) {
+      mixpanel.identify(userId);
+    }
+    if (traits) {
+      mixpanel.people.set(traits);
+    }
+    if (traitsOnce) {
+      mixpanel.people.set_once(traitsOnce);
+    }
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      console.warn("[Mixpanel] 사용자 식별 중 오류:", error);
+    }
   }
 };
 
@@ -344,8 +362,13 @@ export const trackFeatureFirstUsed = (featureName: string) => {
  * 로그아웃 시 사용자 정보 초기화
  */
 export const resetMixpanel = () => {
-  if (MIXPANEL_TOKEN) {
+  if (!MIXPANEL_TOKEN) return;
+  try {
     mixpanel.reset();
+  } catch (error) {
+    if (import.meta.env.DEV) {
+      console.warn("[Mixpanel] 초기화 해제 중 오류:", error);
+    }
   }
 };
 

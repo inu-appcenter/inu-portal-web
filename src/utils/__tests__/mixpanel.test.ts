@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildBridgeDebugProps,
   classifyBridgeFailureStage,
@@ -124,5 +124,100 @@ describe("resolvePageMeta", () => {
     expect(resolvePageMeta("/admin/unknown-sub").제외_여부).toBe(true);
     expect(resolvePageMeta("/agent").제외_여부).toBe(true);
     expect(resolvePageMeta("/assistant").제외_여부).toBe(true);
+  });
+});
+
+describe("Mixpanel SDK 예외 격리", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    vi.restoreAllMocks();
+  });
+
+  const loadWithThrowingSdk = async () => {
+    vi.stubEnv("VITE_MIXPANEL_TOKEN", "test-token");
+    vi.resetModules();
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const quotaError = new Error("QuotaExceededError");
+    vi.doMock("mixpanel-browser", () => ({
+      default: {
+        init: vi.fn(() => {
+          throw quotaError;
+        }),
+        register: vi.fn(() => {
+          throw quotaError;
+        }),
+        track: vi.fn(() => {
+          throw quotaError;
+        }),
+        get_property: vi.fn(() => null),
+        identify: vi.fn(() => {
+          throw quotaError;
+        }),
+        people: {
+          set: vi.fn(() => {
+            throw quotaError;
+          }),
+          set_once: vi.fn(() => {
+            throw quotaError;
+          }),
+        },
+        reset: vi.fn(() => {
+          throw quotaError;
+        }),
+      },
+    }));
+    const mod = await import("../mixpanel");
+    return { mod, warnSpy };
+  };
+
+  it("initMixpanel은 SDK 예외를 호출부로 전파하지 않는다", async () => {
+    const { mod, warnSpy } = await loadWithThrowingSdk();
+    expect(() => mod.initMixpanel()).not.toThrow();
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
+  it("trackEvent는 SDK 예외를 호출부로 전파하지 않는다", async () => {
+    const { mod, warnSpy } = await loadWithThrowingSdk();
+    expect(() =>
+      mod.trackEvent("[테스트] 이벤트", { 테스트_키: "값" }),
+    ).not.toThrow();
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
+  it("identifyUser는 SDK 예외를 호출부로 전파하지 않는다", async () => {
+    const { mod, warnSpy } = await loadWithThrowingSdk();
+    expect(() =>
+      mod.identifyUser("user-1", { 학과: "컴퓨터공학부" }),
+    ).not.toThrow();
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
+  it("resetMixpanel은 SDK 예외를 호출부로 전파하지 않는다", async () => {
+    const { mod, warnSpy } = await loadWithThrowingSdk();
+    expect(() => mod.resetMixpanel()).not.toThrow();
+    expect(warnSpy).toHaveBeenCalled();
+  });
+
+  it("mixpanel.init이 성공하고 register만 실패해도 initMixpanel은 예외를 전파하지 않는다", async () => {
+    vi.stubEnv("VITE_MIXPANEL_TOKEN", "test-token");
+    vi.resetModules();
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.doMock("mixpanel-browser", () => ({
+      default: {
+        init: vi.fn(),
+        register: vi.fn(() => {
+          throw new Error("register failed");
+        }),
+        track: vi.fn(),
+        get_property: vi.fn(() => null),
+        identify: vi.fn(),
+        people: { set: vi.fn(), set_once: vi.fn() },
+        reset: vi.fn(),
+      },
+    }));
+    const mod = await import("../mixpanel");
+    expect(() => mod.initMixpanel()).not.toThrow();
+    expect(warnSpy).toHaveBeenCalled();
   });
 });
