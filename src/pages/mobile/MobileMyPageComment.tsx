@@ -5,7 +5,6 @@ import styled from "styled-components";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import Empty from "@/components/mobile/mypage/Empty";
 import CardComment from "@/containers/mobile/mypage/CardComment";
-import MobileHeader from "../../containers/mobile/common/MobileHeader.tsx";
 import { useHeader } from "@/context/HeaderContext";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
@@ -33,7 +32,6 @@ export default function MobileMyPageComment() {
 
   return (
     <MobileMyPageCommentWrapper>
-      <MobileHeader />
       {replyPost.length === 0 ? (
         <Empty />
       ) : (
