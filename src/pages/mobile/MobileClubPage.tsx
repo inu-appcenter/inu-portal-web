@@ -19,9 +19,14 @@ import { Swiper as SwiperClass } from "swiper";
 import "swiper/css";
 import {
   DESKTOP_MEDIA,
+  MAIN_PAGE_GUTTER,
   MOBILE_PAGE_GUTTER,
   SUB_WIDE_MAX_WIDTH,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
+import { Plus } from "lucide-react";
+import PrimaryFloatingButton from "@/components/common/PrimaryFloatingButton";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { resetScrollToTop } from "@/utils/scroll";
 import { SEEN_PROMOTIONS, promotionSeenStorage } from "@/utils/promotion/seenStorage";
@@ -330,16 +335,15 @@ export default function MobileClubPage() {
         </div>
       )}
 
-      <StickyBottomWrapper>
-        {userInfo.role === "admin" && !isClubAdminOpen && (
-          <button
-            className="upload-button"
+      {userInfo.role === "admin" && !isClubAdminOpen && (
+        <FloatingButtonPositioner>
+          <PrimaryFloatingButton
+            icon={<Plus size={20} color="white" />}
+            label="모집공고 등록"
             onClick={() => setIsClubAdminOpen(true)}
-          >
-            관리자-모집공고
-          </button>
-        )}
-      </StickyBottomWrapper>
+          />
+        </FloatingButtonPositioner>
+      )}
 
       {/* 가로 스와이프 안내 시각 가이드 (스와이프 조작을 한 번도 안 한 최초 진입 시에만 노출) */}
       {!isClubAdminOpen && (
@@ -366,24 +370,6 @@ const MobileClubPageWrapper = styled.div`
     transition: height 0ms !important;
   }
 
-  .upload-button {
-    position: sticky;
-    right: 20px;
-    bottom: calc(100px + ${SAFE_AREA.BOTTOM});
-    z-index: 9999;
-    color: var(--text-inverse);
-    background-color: rgba(64, 113, 185, 1);
-    border-radius: 100%;
-    width: 64px;
-    height: 64px;
-    border: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-evenly;
-    font-size: 12px;
-  }
-
   @media ${DESKTOP_MEDIA} {
     width: min(100%, ${SUB_WIDE_MAX_WIDTH});
     margin: 0 auto;
@@ -391,11 +377,22 @@ const MobileClubPageWrapper = styled.div`
   }
 `;
 
-const StickyBottomWrapper = styled.div`
-  position: sticky;
-  bottom: 0;
-  z-index: 100;
-  width: 100%;
+const FloatingButtonPositioner = styled.div`
+  position: fixed;
+  bottom: calc(30px + ${SAFE_AREA.BOTTOM});
+  right: 16px;
+  z-index: 9999;
+
+  @media ${TABLET_MEDIA} {
+    right: max(
+      ${MAIN_PAGE_GUTTER},
+      calc((100vw - ${SUB_WIDE_MAX_WIDTH}) / 2 + ${MAIN_PAGE_GUTTER})
+    );
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    bottom: calc(40px + ${SAFE_AREA.BOTTOM});
+  }
 `;
 
 const ClubList = styled.div`

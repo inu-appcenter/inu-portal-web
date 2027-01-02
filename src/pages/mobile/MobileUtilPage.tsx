@@ -11,12 +11,15 @@ import useUserStore from "@/stores/useUserStore";
 
 import useReloadKeyStore from "@/stores/useReloadKeyStore";
 import Rental from "../../components/desktop/rental/Rental.tsx";
+import { Plus, SlidersHorizontal } from "lucide-react";
+import PrimaryFloatingButton from "@/components/common/PrimaryFloatingButton";
 import {
   DESKTOP_MEDIA,
   MAIN_PAGE_GUTTER,
   MOBILE_PAGE_GUTTER,
   SUB_READING_MAX_WIDTH,
   TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
 
 export default function MobileUtilPage() {
@@ -51,12 +54,13 @@ export default function MobileUtilPage() {
         {type === "book" && (
           <>
             {userInfo.role == "admin" && !isBookUploadOpen && (
-              <button
-                className="upload-button"
-                onClick={() => setIsBookUploadOpen(true)}
-              >
-                관리자-책 등록
-              </button>
+              <FloatingButtonPositioner>
+                <PrimaryFloatingButton
+                  icon={<Plus size={20} color="white" />}
+                  label="책 등록"
+                  onClick={() => setIsBookUploadOpen(true)}
+                />
+              </FloatingButtonPositioner>
             )}
             <UploadBook
               isOpen={isBookUploadOpen}
@@ -71,12 +75,13 @@ export default function MobileUtilPage() {
         {type === "lost" && (
           <>
             {userInfo.role == "admin" && !isLostUploadOpen && (
-              <button
-                className="upload-button"
-                onClick={() => setIsLostUploadOpen(true)}
-              >
-                관리자-분실물 등록
-              </button>
+              <FloatingButtonPositioner>
+                <PrimaryFloatingButton
+                  icon={<Plus size={20} color="white" />}
+                  label="분실물 등록"
+                  onClick={() => setIsLostUploadOpen(true)}
+                />
+              </FloatingButtonPositioner>
             )}
             <UploadLost
               isOpen={isLostUploadOpen}
@@ -91,14 +96,13 @@ export default function MobileUtilPage() {
         {type === "rental" && (
           <>
             {userInfo.role == "admin" && (
-              <button
-                className="upload-button"
-                onClick={() => setIsRentalAdminOpen(!isRentalAdminOpen)}
-              >
-                관리자
-                <br />
-                열기/닫기
-              </button>
+              <FloatingButtonPositioner>
+                <PrimaryFloatingButton
+                  icon={<SlidersHorizontal size={18} color="white" />}
+                  label={isRentalAdminOpen ? "관리자 닫기" : "관리자 열기"}
+                  onClick={() => setIsRentalAdminOpen(!isRentalAdminOpen)}
+                />
+              </FloatingButtonPositioner>
             )}
             <Rental isOpen={isRentalAdminOpen} />
           </>
@@ -114,35 +118,23 @@ const MobileUtilPageWrapper = styled.div`
   align-items: center;
   gap: 16px;
   width: 100%;
+`;
 
-  .upload-button {
-    position: fixed;
-    right: 20px;
-    bottom: calc(100px + ${SAFE_AREA.BOTTOM});
-    z-index: 999999;
-    color: var(--text-inverse);
-    background-color: rgba(64, 113, 185, 1);
-    border-radius: 100%;
-    width: 64px;
-    height: 64px;
-    border: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-evenly;
+const FloatingButtonPositioner = styled.div`
+  position: fixed;
+  bottom: calc(30px + ${SAFE_AREA.BOTTOM});
+  right: 16px;
+  z-index: 9999;
 
-    img {
-      height: 24px;
-    }
+  @media ${TABLET_MEDIA} {
+    right: max(
+      ${MAIN_PAGE_GUTTER},
+      calc((100vw - ${SUB_READING_MAX_WIDTH}) / 2 + ${MAIN_PAGE_GUTTER})
+    );
+  }
 
-    font-size: 12px;
-
-    @media ${TABLET_MEDIA} {
-      right: max(
-        ${MAIN_PAGE_GUTTER},
-        calc((100vw - ${SUB_READING_MAX_WIDTH}) / 2 + ${MAIN_PAGE_GUTTER})
-      );
-    }
+  @media ${WIDE_DESKTOP_MEDIA} {
+    bottom: calc(40px + ${SAFE_AREA.BOTTOM});
   }
 `;
 
