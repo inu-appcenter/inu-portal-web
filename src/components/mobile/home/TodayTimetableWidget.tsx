@@ -9,6 +9,7 @@ import { formatHoursToTime } from "@/utils/timetable";
 import { formatRoom } from "@/components/mobile/timetable/TimetableGrid";
 import { ROUTES } from "@/constants/routes";
 import CapsuleButton from "@/components/common/CapsuleButton";
+import { WIDE_DESKTOP_MEDIA } from "@/styles/responsive";
 
 const getTodayTimetableDay = (date: Date) => (date.getDay() + 6) % 7;
 const getMinutesFromStartOfDay = (date: Date) =>
@@ -58,6 +59,7 @@ interface TodayTimetableWidgetProps {
   customStatusText?: string;
   customClasses?: TimetableClassDto[];
   customEmptyText?: string;
+  fillHeight?: boolean;
   onClick?: () => void;
 }
 
@@ -66,6 +68,7 @@ export default function TodayTimetableWidget({
   customStatusText,
   customClasses,
   customEmptyText,
+  fillHeight = false,
   onClick,
 }: TodayTimetableWidgetProps) {
   const navigate = useNavigate();
@@ -152,7 +155,7 @@ export default function TodayTimetableWidget({
   const displayClasses = isCustomMode ? customClasses || [] : todayClasses;
 
   return (
-    <TodayTimetableCard onClick={handleClick}>
+    <TodayTimetableCard onClick={handleClick} $fillHeight={fillHeight}>
       <WidgetHeader>
         <WidgetTitle>{title}</WidgetTitle>
         <WidgetSubTitle>{statusText}</WidgetSubTitle>
@@ -222,7 +225,7 @@ export default function TodayTimetableWidget({
   );
 }
 
-const TodayTimetableCard = styled.div`
+const TodayTimetableCard = styled.div<{ $fillHeight?: boolean }>`
   background-color: var(--bg-base);
   border-radius: 20px;
   padding: 16px;
@@ -236,6 +239,17 @@ const TodayTimetableCard = styled.div`
 
   &:active {
     transform: scale(0.975);
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    ${({ $fillHeight }) =>
+      $fillHeight
+        ? css`
+            height: 100%;
+            margin-bottom: 0;
+            box-sizing: border-box;
+          `
+        : ""}
   }
 `;
 
@@ -271,6 +285,7 @@ const WidgetSubTitle = styled.span`
 const ClassList = styled.div`
   display: flex;
   flex-direction: column;
+  flex: 1;
 `;
 
 const ClassItem = styled.div<{ $current: boolean }>`

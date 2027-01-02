@@ -99,35 +99,34 @@ export default function MobileHomePageV2() {
     <V2Wrapper>
       <UpperSection>
         <SectionInner>
-          <HeroGrid>
-            <HeroPrimaryColumn>
-              <DailyBriefGreetingEntry
-                onClick={() => navigate(ROUTES.DAILY_BRIEF.ROOT)}
-                role="button"
-                tabIndex={0}
-                aria-label="Daily Brief 바로가기"
-              >
-                <GreetingTextGroup>
-                  <GreetingMainTitle>
-                    <StreamingFadeText text={dailyBrief.title} />
-                  </GreetingMainTitle>
-                  <GreetingSubTitle>
-                    <StreamingFadeText
-                      text={dailyBrief.entrySubtitle}
-                      startDelayMs={
-                        dailyBrief.title.trim().split(/\s+/).length * 70 + 100
-                      }
-                    />
-                  </GreetingSubTitle>
-                </GreetingTextGroup>
-                <GreetingChevron>
-                  <Icon name="chevron-right" size={20} color="var(--text-disabled)" />
-                </GreetingChevron>
-              </DailyBriefGreetingEntry>
+          <DailyBriefGreetingEntry
+            onClick={() => navigate(ROUTES.DAILY_BRIEF.ROOT)}
+            role="button"
+            tabIndex={0}
+            aria-label="Daily Brief 바로가기"
+          >
+            <GreetingTextGroup>
+              <GreetingMainTitle>
+                <StreamingFadeText text={dailyBrief.title} />
+              </GreetingMainTitle>
+              <GreetingSubTitle>
+                <StreamingFadeText
+                  text={dailyBrief.entrySubtitle}
+                  startDelayMs={
+                    dailyBrief.title.trim().split(/\s+/).length * 70 + 100
+                  }
+                />
+              </GreetingSubTitle>
+            </GreetingTextGroup>
+            <GreetingChevron>
+              <Icon name="chevron-right" size={20} color="var(--text-disabled)" />
+            </GreetingChevron>
+          </DailyBriefGreetingEntry>
 
-              <AcademicSyncBanner />
-              <TodayTimetableWidget />
-            </HeroPrimaryColumn>
+          <AcademicSyncBanner />
+
+          <HeroGrid>
+            <TodayTimetableWidget fillHeight />
 
             <GridWidgets>
               <SwipeBusWidget />
@@ -328,14 +327,8 @@ const HeroGrid = styled.div`
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
     gap: 20px;
-    align-items: start;
+    align-items: stretch;
   }
-`;
-
-const HeroPrimaryColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 `;
 
 const GridWidgets = styled.div`

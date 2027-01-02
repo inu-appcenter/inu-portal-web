@@ -4,7 +4,7 @@ import styled from "styled-components";
 // import { intipLogoMascot as intipLogo } from "@/resources/assets/illustrations/brand";
 import { intipLogoWordmark as intipLogo } from "@/resources/assets/illustrations/brand";
 import { useLocation, useNavigate } from "react-router-dom";
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import { useCustomNavigate } from "@/hooks/useCustomNavigate";
 
 import Icon from "@/components/common/Icon";
@@ -142,6 +142,24 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
       currentPath === ROUTES.HOME_V2 ||
       currentPath === ROUTES.MOBILE_ROOT;
     const shouldShowBack = Boolean(hasback) && !isHome;
+    const [isWideDesktop, setIsWideDesktop] = useState(() =>
+      typeof window !== "undefined"
+        ? window.matchMedia(WIDE_DESKTOP_MEDIA).matches
+        : false,
+    );
+
+    useEffect(() => {
+      const mediaQuery = window.matchMedia(WIDE_DESKTOP_MEDIA);
+      const handleChange = (event: MediaQueryListEvent) => {
+        setIsWideDesktop(event.matches);
+      };
+      mediaQuery.addEventListener("change", handleChange);
+      return () => mediaQuery.removeEventListener("change", handleChange);
+    }, []);
+
+    const showInlineHomeSearch =
+      Boolean(isHome && hideLogoOnDesktop && showSearch && isWideDesktop);
+    const showRightSearchIcon = Boolean(showSearch && !showInlineHomeSearch);
 
     const handleLogoClick = () => {
       mixpanelTrack.featureClicked("Logo", "Header");
@@ -192,6 +210,19 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
                   src={intipLogo}
                   alt="INTIP"
                 />
+                {showInlineHomeSearch && (
+                  <DesktopHomeSearchBar
+                    type="button"
+                    aria-label="통합 검색"
+                    onClick={() => {
+                      mixpanelTrack.featureClicked("Search Button", "Header");
+                      navigate(searchPath || ROUTES.UNIFIED_SEARCH);
+                    }}
+                  >
+                    <Icon name="search" size={16} color="var(--text-tertiary)" />
+                    <span>공지, 게시글, 강의, 학식 검색</span>
+                  </DesktopHomeSearchBar>
+                )}
               </TitleWrapper>
             </TitleArea>
           ) : (
@@ -215,19 +246,19 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
             </TitleArea>
           )}
 
-          {(showAlarm || showSearch || hasMenuItems || rightArea) && (
+          {(showAlarm || showRightSearchIcon || hasMenuItems || rightArea) && (
             <IconBackgroundWrapper
               $isScrolled={isScrolled}
               $isCircle={
                 rightAreaNotCircle
                   ? false
-                  : [showAlarm, showSearch, hasMenuItems, rightArea].filter(Boolean)
+                  : [showAlarm, showRightSearchIcon, hasMenuItems, rightArea].filter(Boolean)
                       .length === 1
               }
               $marginRight={MOBILE_PAGE_GUTTER}
             >
               {rightArea}
-              {showSearch && <SearchButton searchPath={searchPath} />}
+              {showRightSearchIcon && <SearchButton searchPath={searchPath} />}
               {showAlarm && <NotificationBell hasNew={hasUnreadNotification} />}
               {hasMenuItems && <TopRightDropdownMenu items={menuItems!} />}
             </IconBackgroundWrapper>
@@ -509,4 +540,31 @@ const FloatingWrapper = styled.div`
   align-items: center;
   overflow: hidden;
   pointer-events: auto;
+`;
+
+const DesktopHomeSearchBar = styled.button`
+  display: inline-flex;
+  pointer-events: auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-tertiary);
+  font-family: "Pretendard", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-brand-subtle);
+    color: var(--text-secondary);
+  }
 `;
