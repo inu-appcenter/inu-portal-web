@@ -2,7 +2,7 @@ import React, { useRef } from "react";
 import styled from "styled-components";
 import { useNavigate } from "react-router-dom";
 import Icon from "@/components/common/Icon";
-import { TimetableShareExtraData } from "@/types/chat";
+import { TimetableShareExtraData, TimetableShareTimeSlot } from "@/types/chat";
 import { ROUTES } from "@/constants/routes";
 import { useFriendCompareExposure } from "@/hooks/useFriendCompareExposure";
 
@@ -10,6 +10,7 @@ interface TimetableShareCardProps {
   extraData?: string | null;
   content?: string;
   isMe?: boolean;
+  roomId?: string | number;
 }
 
 const DAYS_SHORT_KOREAN = ["월", "화", "수", "목", "금", "토", "일"];
@@ -33,6 +34,7 @@ const formatDuration = (hours: number) => {
 export default function TimetableShareCard({
   extraData,
   isMe,
+  roomId,
 }: TimetableShareCardProps) {
   const navigate = useNavigate();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -54,6 +56,12 @@ export default function TimetableShareCard({
   const handleNavigate = (e: React.MouseEvent) => {
     e.stopPropagation();
     const queryParams = new URLSearchParams();
+    if (roomId != null && String(roomId).trim() !== "") {
+      queryParams.set("roomId", String(roomId));
+    }
+    if (parsedData?.semesterId != null) {
+      queryParams.set("semesterId", String(parsedData.semesterId));
+    }
     if (memberIds.length > 0) {
       queryParams.set("memberIds", memberIds.join(","));
     } else if (friendIds.length > 0) {
@@ -63,15 +71,12 @@ export default function TimetableShareCard({
     navigate(`${ROUTES.TIMETABLE.COMPARE}?${queryParams.toString()}`);
   };
 
-  const getSlotCountLabel = (slot: any, index: number) => {
+  const getSlotCountLabel = (slot: TimetableShareTimeSlot) => {
     if (typeof slot.count === "number") {
       return `${slot.count}명`;
     }
     if (typeof slot.peopleCount === "number") {
       return `${slot.peopleCount}명`;
-    }
-    if (memberIds.length > 0) {
-      return `${Math.max(1, memberIds.length - (index > 0 ? index : 0))}명`;
     }
     return formatDuration(slot.duration);
   };
@@ -92,7 +97,7 @@ export default function TimetableShareCard({
                 <TimeText>{`${formatTime(slot.startTime)} ~ ${formatTime(slot.endTime)}`}</TimeText>
               </TimeInfoGroup>
               <CountBadge $isTop={index === 0}>
-                {getSlotCountLabel(slot, index)}
+                {getSlotCountLabel(slot)}
               </CountBadge>
             </TimeItem>
           ))}

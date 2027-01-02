@@ -5,7 +5,6 @@ import { useQuery, useMutation, useQueries } from "@tanstack/react-query";
 import { useHeader } from "@/context/HeaderContext";
 import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
-import { typography } from "@/styles/typography";
 import { ROUTES } from "@/constants/routes";
 import { getFriends } from "@/apis/friends";
 import {
@@ -25,7 +24,18 @@ import {
   calculateCommonFreeSlots,
 } from "@/utils/timetable";
 import { mixpanelTrack } from "@/utils/mixpanel";
-import { isAnySelectedFriendTimetableLoading } from "@/utils/timetableCompare";
+import {
+  ME_FRIEND_ID,
+  buildShareModalDescription,
+  buildTimetableNotices,
+  evaluateFreeSlotComparison,
+  getUnavailableReasonLabel,
+  isAnySelectedTimetableLoading,
+  isUnavailableFriendState,
+  resolveFriendTimetableState,
+  resolveMyTimetableState,
+  type FriendTimetableState,
+} from "@/utils/timetableCompare";
 import type { TimeTableDetail, Term } from "@/types/timetables";
 import { useSemesters } from "@/hooks/useSemesters";
 import {
@@ -46,14 +56,6 @@ import TimetableGrid, {
 import Icon from "@/components/common/Icon";
 
 const DAYS_KOREAN = ["월요일", "화요일", "수요일", "목요일", "금요일"];
-
-type FriendTimetableState =
-  | "LOADING"
-  | "PUBLIC"
-  | "PROTECTED"
-  | "PRIVATE"
-  | "NOT_FOUND"
-  | "ERROR";
 
 const isProtectedTimetable = (detail: TimeTableDetail) =>
   detail.items.some((item) => {
@@ -109,7 +111,7 @@ export default function MobileTimeTableComparePage() {
   const chipScrollRef = useRef<HTMLDivElement | null>(null);
   const [hasHorizontalOverflow, setHasHorizontalOverflow] = useState(false);
 
-  useTimeTables();
+  const myTimeTablesQuery = useTimeTables();
   const { semesters } = useSemesters();
   const nonUpcomingSemesters = useMemo(
     () => semesters.filter((semester) => semester.status !== "UPCOMING"),
@@ -120,7 +122,12 @@ export default function MobileTimeTableComparePage() {
     [nonUpcomingSemesters],
   );
   const [selectedSemesterId, setSelectedSemesterId] = useState<number | null>(
-    null,
+    () => {
+      const param = searchParams.get("semesterId");
+      if (!param) return null;
+      const parsed = Number(param);
+      return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+    },
   );
 
   // 2. 친구 목록 로드
@@ -250,7 +257,7 @@ export default function MobileTimeTableComparePage() {
     );
   }, [timetables, activeTimetableId, targetSemester]);
 
-  useTimeTableDetail(activeTimetable?.id);
+  const myTimeTableDetailQuery = useTimeTableDetail(activeTimetable?.id);
 
   const myClasses = useMemo(
     () =>
@@ -259,6 +266,24 @@ export default function MobileTimeTableComparePage() {
         color: item.color,
       })),
     [activeTimetable?.events],
+  );
+
+  const myTimetableState = useMemo(
+    () =>
+      resolveMyTimetableState({
+        isListPending: myTimeTablesQuery.isPending,
+        hasCachedList: timetables.length > 0,
+        hasActiveTimetable: activeTimetable != null,
+        isDetailPending: activeTimetable != null && myTimeTableDetailQuery.isPending,
+        courseCount: myClasses.length,
+      }),
+    [
+      myTimeTablesQuery.isPending,
+      timetables.length,
+      activeTimetable,
+      myTimeTableDetailQuery.isPending,
+      myClasses.length,
+    ],
   );
 
   const queriedFriends = useMemo(() => {
@@ -312,10 +337,11 @@ export default function MobileTimeTableComparePage() {
       const detail = originRoomId
         ? chatRoomTimetablesQuery.data?.find((member) => member.memberId === friend.friendMemberId)?.timeTable
         : friendTimetableQueries[index]?.data;
-      // 학기가 어긋난 응답은 그리드에도 올리지 않는다 - 상태만 ERROR로 감춰도
-      // 이 맵에서 걸러지지 않으면 블록은 그대로 그려진다.
+      // 학기가 어긋나거나 수업이 0개인 응답은 그리드에도 올리지 않는다.
       const classes =
-        detail && !isSemesterMismatch(detail, targetSemester)
+        detail &&
+        !isSemesterMismatch(detail, targetSemester) &&
+        detail.items.length > 0
           ? mapDetailItemsToClassItems(detail.items)
           : [];
       return [friend.friendId, classes] as const;
@@ -327,17 +353,14 @@ export default function MobileTimeTableComparePage() {
   const friendTimetableStatesByFriendId = useMemo(() => {
     const entries = queriedFriends.map((friend, index) => {
       const query = friendTimetableQueries[index];
-      const chatMember = chatRoomTimetablesQuery.data?.find((member) => member.memberId === friend.friendMemberId);
+      const chatMember = chatRoomTimetablesQuery.data?.find(
+        (member) => member.memberId === friend.friendMemberId,
+      );
       const detail = originRoomId ? chatMember?.timeTable : query?.data;
-      let state: FriendTimetableState;
-
-      if (originRoomId && chatRoomTimetablesQuery.isPending) {
-        state = "LOADING";
-      } else if (originRoomId && chatMember?.visibility === "PRIVATE") {
-        state = "PRIVATE";
-      } else if (query?.isPending) {
-        state = "LOADING";
-      } else if (detail && isSemesterMismatch(detail, targetSemester)) {
+      const semesterMismatch = Boolean(
+        detail && isSemesterMismatch(detail, targetSemester),
+      );
+      if (semesterMismatch && detail) {
         console.warn(
           "친구 대표 시간표 응답이 요청한 학기와 다릅니다(server #328 관련 방어 로직, #267):",
           {
@@ -346,14 +369,18 @@ export default function MobileTimeTableComparePage() {
             received: { year: detail.year, term: detail.term },
           },
         );
-        state = "ERROR";
-      } else if (detail) {
-        state = isProtectedTimetable(detail) ? "PROTECTED" : "PUBLIC";
-      } else {
-        const status = getErrorStatus(query?.error);
-        state =
-          status === 403 ? "PRIVATE" : status === 404 ? "NOT_FOUND" : "ERROR";
       }
+      const state: FriendTimetableState = resolveFriendTimetableState({
+        isChatRoomMode: Boolean(originRoomId),
+        isChatRoomPending: chatRoomTimetablesQuery.isPending,
+        chatMemberVisibility: chatMember?.visibility ?? null,
+        isQueryPending: Boolean(query?.isPending),
+        hasDetail: Boolean(detail),
+        itemCount: detail?.items.length ?? 0,
+        isSemesterMismatch: semesterMismatch,
+        isProtected: detail ? isProtectedTimetable(detail) : false,
+        errorStatus: getErrorStatus(query?.error),
+      });
 
       return [friend.friendId, state] as const;
     });
@@ -420,6 +447,27 @@ export default function MobileTimeTableComparePage() {
     return comparisonIds.length === 1;
   }, [comparisonIds]);
 
+  // 다중 선택된 친구 ID 목록 상태 (초기값으로 비교 탭은 "나"만 지정, 공강 탭이면 전체 지정)
+  const [selectedFriendIdsState, setSelectedFriendIdsState] = useState<
+    number[]
+  >(() => {
+    const currentTab = searchParams.get("tab") || "compare";
+    if (currentTab === "free") {
+      return [ME_FRIEND_ID, ...comparisonIds];
+    }
+    if (isSingleFriendMode && comparisonIds[0] != null) {
+      return [comparisonIds[0]];
+    }
+    return [ME_FRIEND_ID];
+  });
+
+  // 공강 시간 선택 상태 (시간표에 하이라이트 표시용)
+  const [highlightedSlot, setHighlightedSlot] = useState<{
+    day: number;
+    startTime: number;
+    endTime: number;
+  } | null>(null);
+
   // subHeader 정의 (대분류 탭을 고정 헤더 영역으로 이동)
   const subHeader = useMemo(
     () => (
@@ -432,19 +480,19 @@ export default function MobileTimeTableComparePage() {
         onChange={(id) => {
           mixpanelTrack.timetableCompareAction("탭 전환", {
             to_tab: id,
-            friend_count: selectedFriendIds.length,
+            friend_count: comparisonIds.length,
           });
           const newParams = new URLSearchParams(searchParams);
           newParams.set("tab", id);
           setSearchParams(newParams, { replace: true });
 
           if (id === "free") {
-            setSelectedFriendIdsState([99999, ...comparisonIds]);
+            setSelectedFriendIdsState([ME_FRIEND_ID, ...comparisonIds]);
           } else if (id === "compare") {
             if (comparisonIds.length === 1) {
               setSelectedFriendIdsState([comparisonIds[0]]);
             } else {
-              setSelectedFriendIdsState([99999]);
+              setSelectedFriendIdsState([ME_FRIEND_ID]);
             }
           }
         }}
@@ -454,8 +502,7 @@ export default function MobileTimeTableComparePage() {
   );
 
   // 학기 선택은 네이티브 select를 투명하게 덮어 OS 기본 피커를 쓴다.
-  // 수업 탭은 하단 가운데 플로팅 칩(Figma 7958:32840), 공강 탭은 하단을 겹치는 공강
-  // 바텀시트가 차지하므로 헤더 우상단에 둔다.
+  // 겹쳐보기와 공강 두 탭 모두 우상단 헤더에 통일해 배치한다.
   const semesterSelect = useMemo(() => {
     if (selectableSemesters.length <= 1 || !targetSemester) return null;
     return (
@@ -478,19 +525,28 @@ export default function MobileTimeTableComparePage() {
   }, [selectableSemesters, targetSemester]);
 
   const headerRight = useMemo(() => {
-    if (!semesterSelect || !targetSemester || activeTabUpper !== "free") {
+    if (!targetSemester) {
       return undefined;
+    }
+    const label = formatSemesterShortLines(
+      targetSemester.year,
+      targetSemester.term,
+    ).join(" ");
+    if (!semesterSelect) {
+      return (
+        <SemesterStaticWrap aria-label={`현재 학기 ${formatSemester(targetSemester.year, targetSemester.term)}`}>
+          <SemesterLabel>{label}</SemesterLabel>
+        </SemesterStaticWrap>
+      );
     }
     return (
       <SemesterSelectWrap>
-        <SemesterLabel aria-hidden="true">
-          {formatSemesterShortLines(targetSemester.year, targetSemester.term).join(" ")}
-        </SemesterLabel>
-        <SemesterChevron aria-hidden="true">⌵</SemesterChevron>
+        <SemesterLabel aria-hidden="true">{label}</SemesterLabel>
+        <Icon name="chevron-down" size={16} color="var(--text-secondary)" />
         {semesterSelect}
       </SemesterSelectWrap>
     );
-  }, [semesterSelect, targetSemester, activeTabUpper]);
+  }, [semesterSelect, targetSemester]);
 
   // 1. 헤더 설정
   useHeader({
@@ -502,32 +558,19 @@ export default function MobileTimeTableComparePage() {
     floatingSubHeader: false,
   });
 
-  // 다중 선택된 친구 ID 목록 상태 (초기값으로 비교 탭은 "나"만 지정, 공강 탭이면 전체 지정)
-  const [selectedFriendIdsState, setSelectedFriendIdsState] = useState<
-    number[]
-  >(() => {
-    const currentTab = searchParams.get("tab") || "compare";
-    if (currentTab === "free") {
-      return [99999, ...comparisonIds];
-    }
-    if (isSingleFriendMode) {
-      return [comparisonIds[0]];
-    }
-    return [99999];
-  });
-
   // URL 또는 단체톡 참여자 목록이 변경되면 선택 상태를 동기화
-  useEffect(() => {
+  const syncKey = `${activeTabUpper}:${comparisonIds.join(",")}`;
+  const [prevSyncKey, setPrevSyncKey] = useState(syncKey);
+  if (prevSyncKey !== syncKey) {
+    setPrevSyncKey(syncKey);
     if (activeTabUpper === "free") {
-      setSelectedFriendIdsState([99999, ...comparisonIds]);
+      setSelectedFriendIdsState([ME_FRIEND_ID, ...comparisonIds]);
+    } else if (comparisonIds.length === 1 && comparisonIds[0] != null) {
+      setSelectedFriendIdsState([comparisonIds[0]]);
     } else {
-      if (comparisonIds.length === 1) {
-        setSelectedFriendIdsState([comparisonIds[0]]);
-      } else {
-        setSelectedFriendIdsState([99999]); // 비교 탭에서는 "나"만 선택된 상태로 리셋
-      }
+      setSelectedFriendIdsState([ME_FRIEND_ID]); // 비교 탭에서는 "나"만 선택된 상태로 리셋
     }
-  }, [comparisonIds, activeTabUpper, isSingleFriendMode]);
+  }
 
   const handleFriendChipClick = (friendId: number) => {
     mixpanelTrack.timetableCompareAction("친구 선택", {
@@ -540,10 +583,10 @@ export default function MobileTimeTableComparePage() {
       const isAllSelected =
         selectedFriendIdsState.length === activeFriends.length;
       if (isAllSelected) {
-        if (isSingleFriendMode) {
-          setSelectedFriendIdsState([selectedFriendIds[0]]);
+        if (isSingleFriendMode && comparisonIds[0] != null) {
+          setSelectedFriendIdsState([comparisonIds[0]]);
         } else {
-          setSelectedFriendIdsState([99999]); // 나만 선택
+          setSelectedFriendIdsState([ME_FRIEND_ID]); // 나만 선택
         }
       } else {
         setSelectedFriendIdsState(activeFriends.map((f) => f.friendId)); // 모두 선택
@@ -575,13 +618,6 @@ export default function MobileTimeTableComparePage() {
       return friendTimetablesByFriendId.get(friend.friendId) ?? [];
     };
   }, [friendTimetablesByFriendId]);
-
-  // 공강 시간 선택 상태 (시간표에 하이라이트 표시용)
-  const [highlightedSlot, setHighlightedSlot] = useState<{
-    day: number;
-    startTime: number;
-    endTime: number;
-  } | null>(null);
 
   const handleSlotClick = (slot: {
     day: number;
@@ -743,51 +779,88 @@ export default function MobileTimeTableComparePage() {
     }
   };
 
-  // 선택한 친구 중 시간표를 아직 받는 중인 사람이 있으면, 그 친구를 빈 시간표로
-  // 계산해 "공강"을 잘못 보여주게 된다(응답이 도착하면 목록이 줄어든다). 다 받을
-  // 때까지 계산을 미룬다. 더는 친구가 아닌 ID처럼 영영 로드되지 않을 대상은 제외한다.
-  const isSelectedFriendTimetableLoading = useMemo(
+  // 선택한 인원(나 + 친구/채팅방 참여자) 중 아직 시간표를 받는 중인 사람이 있으면 계산을 보류한다.
+  const isSelectedTimetableLoading = useMemo(
     () =>
-      isAnySelectedFriendTimetableLoading(
-        selectedFriendIdsState,
-        friendTimetableStatesByFriendId,
-        !originRoomId && isFriendsPending,
-      ),
+      isAnySelectedTimetableLoading({
+        selectedIds: selectedFriendIdsState,
+        myState: myTimetableState,
+        friendStates: friendTimetableStatesByFriendId,
+        isFriendListPending: !originRoomId && isFriendsPending,
+        isChatRoomPending: Boolean(originRoomId) && chatRoomTimetablesQuery.isPending,
+      }),
     [
       selectedFriendIdsState,
+      myTimetableState,
       friendTimetableStatesByFriendId,
       originRoomId,
       isFriendsPending,
+      chatRoomTimetablesQuery.isPending,
     ],
   );
 
-  // 공동 공강 목록 계산 (나 + 선택된 모든 친구들)
+  const isFreeTab = activeTabUpper === "free";
+  const selectedFriendStates = useMemo(
+    () =>
+      selectedFriendIdsState
+        .filter((id) => id !== ME_FRIEND_ID)
+        .map((id) => ({
+          id,
+          name:
+            queriedFriends.find((friend) => friend.friendId === id)?.friendAlias ||
+            queriedFriends.find((friend) => friend.friendId === id)?.nickname ||
+            "친구",
+          state: friendTimetableStatesByFriendId.get(id) ?? "LOADING",
+        })),
+    [selectedFriendIdsState, queriedFriends, friendTimetableStatesByFriendId],
+  );
+
+  const freeComparison = useMemo(
+    () =>
+      evaluateFreeSlotComparison({
+        isSingleFriendMode,
+        selectedIds: selectedFriendIdsState,
+        myState: myTimetableState,
+        selectedFriends: selectedFriendStates,
+        isLoading: isSelectedTimetableLoading,
+      }),
+    [
+      isSingleFriendMode,
+      selectedFriendIdsState,
+      myTimetableState,
+      selectedFriendStates,
+      isSelectedTimetableLoading,
+    ],
+  );
+
+  // 공동 공강 목록 계산 (유효한 시간표를 가진 인원만 포함 — 없는/빈 시간표는 절대 []로 넣지 않음)
   const freeSlotsList = useMemo(() => {
-    if (selectedFriendIdsState.length === 0 || isSelectedFriendTimetableLoading) {
+    if (!freeComparison.canCalculate) {
       return [];
     }
 
-    // 선택된 사람들(나 포함)의 수업을 모두 모은다. 시간표를 아직 알 수 없는
-    // 친구(비공개·미존재·에러·로딩)는 getFriendTimetable이 빈 배열을 돌려줘
-    // 계산에서 자연히 제외된다 - "그 친구는 항상 비어있다"고 잘못 단정하지
-    // 않도록, 상태는 timetableNotice에서 별도로 안내한다.
     const busyByPerson: { day: number; startTime: number; endTime: number }[][] = [];
 
-    if (selectedFriendIdsState.includes(99999)) {
+    if (freeComparison.eligibleIds.includes(ME_FRIEND_ID)) {
       busyByPerson.push(myClasses);
     }
 
-    selectedFriendIdsState
-      .filter((id) => id !== 99999)
+    freeComparison.eligibleIds
+      .filter((id) => id !== ME_FRIEND_ID)
       .forEach((friendId) => {
         const friend = queriedFriends.find((f) => f.friendId === friendId);
-        busyByPerson.push(friend ? getFriendTimetable(friend) : []);
+        if (friend) {
+          busyByPerson.push(getFriendTimetable(friend));
+        }
       });
+
+    if (busyByPerson.length === 0) {
+      return [];
+    }
 
     return calculateCommonFreeSlots(busyByPerson);
   }, [
-    selectedFriendIdsState,
-    isSelectedFriendTimetableLoading,
+    freeComparison,
     queriedFriends,
     getFriendTimetable,
     myClasses,
@@ -861,69 +934,142 @@ export default function MobileTimeTableComparePage() {
     myClasses,
   ]);
 
-  const isFreeTab = activeTabUpper === "free";
-  const selectedFriendStates = useMemo(
+  const selectedMe = selectedFriendIdsState.includes(ME_FRIEND_ID);
+
+  const timetableNotices = useMemo(
     () =>
-      selectedFriendIdsState
-        .filter((id) => id !== 99999)
-        .map((id) => ({
-          id,
-          name:
-            queriedFriends.find((friend) => friend.friendId === id)?.friendAlias ||
-            queriedFriends.find((friend) => friend.friendId === id)?.nickname ||
-            "친구",
-          state: friendTimetableStatesByFriendId.get(id) ?? "LOADING",
-        })),
-    [selectedFriendIdsState, queriedFriends, friendTimetableStatesByFriendId],
+      buildTimetableNotices({
+        selectedMe,
+        myState: myTimetableState,
+        selectedFriends: selectedFriendStates,
+        isFreeTab,
+      }),
+    [selectedMe, myTimetableState, selectedFriendStates, isFreeTab],
   );
 
-  const timetableNotice = useMemo(() => {
-    if (selectedFriendStates.length === 0) return null;
-
-    if (selectedFriendStates.some(({ state }) => state === "LOADING")) {
-      return { kind: "loading", text: "친구 시간표를 불러오고 있어요." };
-    }
-
-    const privateNames = selectedFriendStates
-      .filter(({ state }) => state === "PRIVATE")
-      .map(({ name }) => name);
-    if (privateNames.length > 0) {
-      return {
-        kind: "blocked",
-        text: `${privateNames.join(", ")}님의 시간표는 비공개예요.`,
-      };
-    }
-
-    const missingNames = selectedFriendStates
-      .filter(({ state }) => state === "NOT_FOUND")
-      .map(({ name }) => name);
-    if (missingNames.length > 0) {
-      return {
-        kind: "empty",
-        text: `${missingNames.join(", ")}님의 해당 학기 대표 시간표가 없어요.`,
-      };
-    }
-
-    if (selectedFriendStates.some(({ state }) => state === "ERROR")) {
-      return { kind: "error", text: "친구 시간표를 불러오지 못했어요." };
-    }
-
-    if (selectedFriendStates.some(({ state }) => state === "PROTECTED")) {
-      if (isFreeTab) return null;
-      return {
-        kind: "protected",
-        text: "상대방이 강의 시간만 공개하여 강의 정보는 볼 수 없어요.",
-      };
-    }
-
-    return null;
-  }, [selectedFriendStates, isFreeTab]);
-
-  const shouldHideGrid =
+  const isSingleCompareBlocked =
+    !isFreeTab &&
     isSingleFriendMode &&
-    selectedFriendStates.some(({ state }) =>
-      ["LOADING", "PRIVATE", "NOT_FOUND", "ERROR"].includes(state),
-    );
+    ((selectedFriendStates.length > 0 &&
+      selectedFriendStates.every(({ state }) =>
+        ["LOADING", "PRIVATE", "NOT_FOUND", "EMPTY_COURSES", "ERROR"].includes(
+          state,
+        ),
+      )) ||
+      (selectedFriendStates.length === 0 &&
+        selectedMe &&
+        ["LOADING", "NOT_FOUND", "EMPTY_COURSES"].includes(myTimetableState)));
+
+  const shouldHideGrid = isFreeTab
+    ? !freeComparison.canCalculate
+    : isSingleCompareBlocked;
+
+  const isFreeSheetOpen = isFreeTab && freeComparison.canCalculate;
+
+  const canShare =
+    freeComparison.canCalculate &&
+    freeSlotsList.length > 0 &&
+    !isSelectedTimetableLoading;
+
+  const semesterDisplayName = targetSemester
+    ? formatSemester(targetSemester.year, targetSemester.term)
+    : "해당 학기";
+
+  const canSwitchSemester = selectableSemesters.length > 1;
+
+  const freeBlockContent = useMemo(() => {
+    if (!isFreeTab || freeComparison.canCalculate) return null;
+
+    switch (freeComparison.blockReason) {
+      case "LOADING":
+        return {
+          title: "시간표를 불러오고 있어요",
+          description: "잠시만 기다려 주세요.",
+          actionLabel: null,
+          onAction: null,
+        };
+      case "NO_SELECTION":
+        return {
+          title: "비교할 대상을 선택해 주세요",
+          description: "상단 칩에서 공강을 맞춰볼 사람을 고르면 겹치는 시간을 계산해요.",
+          actionLabel: null,
+          onAction: null,
+        };
+      case "MY_TIMETABLE_MISSING":
+        return {
+          title: `${semesterDisplayName} 내 시간표가 없어요`,
+          description: canSwitchSemester
+            ? "시간표를 만들거나 우상단에서 다른 학기를 선택해 주세요."
+            : "내 시간표를 만들면 친구와 겹치는 공강을 바로 확인할 수 있어요.",
+          actionLabel: "내 시간표 만들기",
+          onAction: () => navigate(ROUTES.TIMETABLE.ROOT),
+        };
+      case "MY_TIMETABLE_EMPTY":
+        return {
+          title: "내 시간표에 등록된 수업이 없어요",
+          description: "수업을 추가해야 정확한 공강 시간을 계산할 수 있어요.",
+          actionLabel: "강의 추가하기",
+          onAction: () => navigate(ROUTES.TIMETABLE.ROOT),
+        };
+      case "SINGLE_FRIEND_UNAVAILABLE": {
+        const target = selectedFriendStates[0];
+        const targetName = target?.name ?? "친구";
+        let title = `${targetName}님의 시간표를 불러오지 못했어요`;
+        if (target?.state === "PRIVATE") {
+          title = `${targetName}님의 시간표는 비공개예요`;
+        } else if (target?.state === "NOT_FOUND") {
+          title = `${targetName}님의 ${semesterDisplayName} 대표 시간표가 없어요`;
+        } else if (target?.state === "EMPTY_COURSES") {
+          title = `${targetName}님의 시간표에 등록된 수업이 없어요`;
+        }
+        return {
+          title,
+          description: canSwitchSemester
+            ? "우상단에서 다른 학기를 선택하거나 다른 친구와 비교해 보세요."
+            : "다른 친구를 선택하면 겹치는 공강을 확인할 수 있어요.",
+          actionLabel: originRoomId ? null : "다른 친구 선택하기",
+          onAction: originRoomId
+            ? null
+            : () => navigate(ROUTES.FRIEND.LIST),
+        };
+      }
+      case "NO_VALID_FRIENDS": {
+        const excludedSummary = freeComparison.excludedParticipants
+          .map((item) => `${item.name}(${getUnavailableReasonLabel(item.reason)})`)
+          .join(", ");
+        return {
+          title: "비교할 수 있는 친구 시간표가 없어요",
+          description: excludedSummary
+            ? `${excludedSummary}. ${canSwitchSemester ? "우상단에서 다른 학기를 선택해 보세요." : "다른 친구를 선택해 보세요."}`
+            : "시간표가 공개된 친구를 선택해 주세요.",
+          actionLabel: originRoomId ? null : "다른 친구 선택하기",
+          onAction: originRoomId
+            ? null
+            : () => navigate(ROUTES.FRIEND.LIST),
+        };
+      }
+      default:
+        return null;
+    }
+  }, [
+    isFreeTab,
+    freeComparison,
+    semesterDisplayName,
+    canSwitchSemester,
+    selectedFriendStates,
+    originRoomId,
+    navigate,
+  ]);
+
+  const excludedSummaryText = useMemo(() => {
+    if (!freeComparison.canCalculate || freeComparison.excludedParticipants.length === 0) {
+      return null;
+    }
+    const excludedNames = freeComparison.excludedParticipants
+      .map((item) => `${item.name}(${getUnavailableReasonLabel(item.reason)})`)
+      .join(", ");
+    return `${excludedNames} 제외 · ${freeComparison.eligibleIds.length}명 기준`;
+  }, [freeComparison]);
 
   // --- Mixpanel: 비교 시작·완료, 친구 시간표 조회 ---
   const compareEntry = originRoomId ? "채팅방" : "친구";
@@ -981,94 +1127,122 @@ export default function MobileTimeTableComparePage() {
   const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
 
   const confirmModalDescription = useMemo(() => {
-    let targetIds = selectedFriendIdsState.filter((id) => id !== 99999);
+    let targetIds = selectedFriendIdsState.filter((id) => id !== ME_FRIEND_ID);
     if (targetIds.length === 0) {
-      const idsParam = searchParams.get("ids");
-      if (idsParam) {
-        targetIds = idsParam
+      const param = originRoomId
+        ? searchParams.get("memberIds")
+        : searchParams.get("ids");
+      if (param) {
+        targetIds = param
           .split(",")
           .map(Number)
-          .filter((id) => Boolean(id) && id !== 99999);
+          .filter((id) => Boolean(id) && id !== ME_FRIEND_ID);
       }
     }
 
-    const names = targetIds
-      .map((id) => {
-        const friend = friendsMap.find((f: any) => f.friendId === id);
-        return friend ? friend.friendAlias || friend.nickname : "";
-      })
-      .filter(Boolean);
-
-    if (names.length === 0) {
-      return "선택한 인원의 단체톡방에 공유할까요?";
-    }
-    if (names.length === 1) {
-      return `선택한 ${names[0]} 님과의 채팅방에 공유할까요?`;
-    }
-    if (names.length <= 3) {
-      return `선택한 ${names.join(", ")} 님 단체톡방에 공유할까요?`;
-    }
-    const topNames = names.slice(0, 3).join(", ");
-    const extraCount = names.length - 3;
-    return `선택한 ${topNames} 님 외 ${extraCount}명 단체톡방에 공유할까요?`;
-  }, [selectedFriendIdsState, searchParams, friendsMap]);
+    return buildShareModalDescription({
+      originRoomId,
+      targetIds,
+      queriedFriends,
+      friendsMap,
+    });
+  }, [selectedFriendIdsState, searchParams, originRoomId, queriedFriends, friendsMap]);
 
   const buildTimetableSharePayload = (
     targetFriendIds: number[],
-  ): TimetableShareExtraData => ({
-    title: "시간표 겹쳐보기 & 공강 공유",
-    friendIds: originRoomId ? [] : targetFriendIds,
-    memberIds: [
-      userInfo.id,
-      ...targetFriendIds
-        .map((friendId) => originRoomId
-          ? friendId
-          : friendsMap.find((friend) => friend.friendId === friendId)?.friendMemberId)
-        .filter((memberId): memberId is number => memberId != null),
-    ].filter(
-      (memberId, index, ids) => memberId > 0 && ids.indexOf(memberId) === index,
-    ),
-    topFreeTimes: goodMeetingTimes.slice(0, 3).map((slot) => ({
-      day: slot.day,
-      startTime: slot.startTime,
-      endTime: slot.endTime,
-      duration: slot.duration,
-    })),
-  });
+  ): TimetableShareExtraData => {
+    const eligibleSet = new Set(freeComparison.eligibleIds);
+    const eligibleFriendIds = targetFriendIds.filter((id) =>
+      eligibleSet.has(id),
+    );
+    const includeMe = eligibleSet.has(ME_FRIEND_ID);
+    const shareSlots = (
+      goodMeetingTimes.length > 0 ? goodMeetingTimes : shortFreeTimes
+    ).slice(0, 3);
+    const participantCount = freeComparison.eligibleIds.length;
+
+    return {
+      title: "시간표 겹쳐보기 & 공강 공유",
+      friendIds: originRoomId ? [] : eligibleFriendIds,
+      memberIds: [
+        ...(includeMe ? [userInfo.id] : []),
+        ...eligibleFriendIds
+          .map((friendId) =>
+            originRoomId
+              ? friendId
+              : friendsMap.find((friend) => friend.friendId === friendId)
+                  ?.friendMemberId,
+          )
+          .filter((memberId): memberId is number => memberId != null),
+      ].filter(
+        (memberId, index, ids) =>
+          memberId > 0 && ids.indexOf(memberId) === index,
+      ),
+      semesterId: targetSemester?.id,
+      topFreeTimes: shareSlots.map((slot) => ({
+        day: slot.day,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        duration: slot.duration,
+        count: participantCount,
+      })),
+    };
+  };
 
   const shareMutation = useMutation({
     mutationFn: async (targetFriendIds: number[]) =>
       createPersonalChatRoom(targetFriendIds),
-    onSuccess: (res: any, variables: number[]) => {
+    onSuccess: (res, variables: number[]) => {
       setIsConfirmModalOpen(false);
       mixpanelTrack.timetableCompareAction("공유", {
         friend_count: variables.length,
         free_slot_count: goodMeetingTimes.length,
       });
-      const roomData = res.data || res;
-      const roomId = roomData.id || roomData.roomId;
+      const responseRecord = res as {
+        data?: { id?: number; roomId?: number };
+        id?: number;
+        roomId?: number;
+      };
+      const roomData = responseRecord.data ?? responseRecord;
+      const roomId = roomData.id ?? roomData.roomId;
       if (roomId) {
         const payload = buildTimetableSharePayload(variables);
         const payloadStr = encodeURIComponent(JSON.stringify(payload));
         navigate(`${ROUTES.CHAT.ROOT}/${roomId}?sharePayload=${payloadStr}`);
       }
     },
-    onError: (error: any) => {
-      alert(error.response?.data?.msg || "채팅방 생성/이동에 실패했습니다.");
+    onError: (error: unknown) => {
+      const msg = (
+        error as { response?: { data?: { msg?: string } } }
+      )?.response?.data?.msg;
+      alert(msg || "채팅방 생성/이동에 실패했습니다.");
     },
   });
 
-  const handleShareButtonClick = () => {
-    let targetIds = selectedFriendIdsState.filter((id) => id !== 99999);
+  const resolveShareTargetIds = () => {
+    let targetIds = selectedFriendIdsState.filter((id) => id !== ME_FRIEND_ID);
     if (targetIds.length === 0) {
-      const idsParam = searchParams.get("ids");
-      if (idsParam) {
-        targetIds = idsParam
+      const param = originRoomId
+        ? searchParams.get("memberIds")
+        : searchParams.get("ids");
+      if (param) {
+        targetIds = param
           .split(",")
           .map(Number)
-          .filter((id) => Boolean(id) && id !== 99999);
+          .filter((id) => Boolean(id) && id !== ME_FRIEND_ID);
       }
     }
+    if (targetIds.length === 0 && originRoomId) {
+      targetIds = queriedFriends.map((friend) => friend.friendId);
+    }
+    return targetIds;
+  };
+
+  const handleShareButtonClick = () => {
+    if (!canShare) {
+      return;
+    }
+    const targetIds = resolveShareTargetIds();
 
     if (targetIds.length === 0) {
       alert("공유할 친구가 선택되지 않았습니다.");
@@ -1079,16 +1253,7 @@ export default function MobileTimeTableComparePage() {
   };
 
   const handleExecuteShare = () => {
-    let targetIds = selectedFriendIdsState.filter((id) => id !== 99999);
-    if (targetIds.length === 0) {
-      const idsParam = searchParams.get("ids");
-      if (idsParam) {
-        targetIds = idsParam
-          .split(",")
-          .map(Number)
-          .filter((id) => Boolean(id) && id !== 99999);
-      }
-    }
+    const targetIds = resolveShareTargetIds();
 
     // 채팅방 "공강 맞추기" 버튼으로 들어온 경우, 새 채팅방을 만들지 않고 원래
     // 있던 그 방으로 바로 공유한다(#264 목표 상태의 마지막 항목).
@@ -1111,57 +1276,57 @@ export default function MobileTimeTableComparePage() {
 
   return (
     <PageWrapper
-      $isFreeTab={isFreeTab}
+      $isFreeTab={isFreeSheetOpen}
       $snapHeight={typeof snap === "number" ? snap : 0.45}
     >
       <ContentArea>
-        {/* 2. 친구 필터 칩 목록 노출 */}
-        {activeTabUpper === "compare" && (
-          <ChipSection data-vaul-no-drag="">
-            <ChipScrollArea
-              ref={chipScrollRef}
-              $hasHorizontalOverflow={hasHorizontalOverflow}
-              data-vaul-no-drag=""
-            >
-              <DayChip
-                key="all"
-                label="모두"
-                isSelected={
-                  selectedFriendIdsState.length === activeFriends.length
-                }
-                onClick={() => handleFriendChipClick(-1)}
-              />
-              {activeFriends.map((friend) => {
-                const name = friend.friendAlias || friend.nickname;
-                const isSelected =
-                  !isSingleFriendMode &&
-                  activeTabUpper === "compare" &&
-                  friend.friendId === 99999
-                    ? true
-                    : selectedFriendIdsState.includes(friend.friendId);
-                return (
+        {/* 2. 친구 필터 칩 목록 노출 (겹쳐보기·공강 탭 모두 유지) */}
+        <ChipSection data-vaul-no-drag="">
+          <ChipScrollArea
+            ref={chipScrollRef}
+            $hasHorizontalOverflow={hasHorizontalOverflow}
+            data-vaul-no-drag=""
+          >
+            <DayChip
+              key="all"
+              label="모두"
+              isSelected={
+                selectedFriendIdsState.length === activeFriends.length
+              }
+              onClick={() => handleFriendChipClick(-1)}
+            />
+            {activeFriends.map((friend) => {
+              const name = friend.friendAlias || friend.nickname;
+              const isMe = friend.friendId === ME_FRIEND_ID;
+              const isSelected =
+                !isSingleFriendMode && activeTabUpper === "compare" && isMe
+                  ? true
+                  : selectedFriendIdsState.includes(friend.friendId);
+              const isUnavailable = isMe
+                ? myTimetableState === "NOT_FOUND" ||
+                  myTimetableState === "EMPTY_COURSES"
+                : (() => {
+                    const state = friendTimetableStatesByFriendId.get(
+                      friend.friendId,
+                    );
+                    return state ? isUnavailableFriendState(state) : false;
+                  })();
+              return (
+                <ChipItemWrap key={friend.friendId} $unavailable={isUnavailable}>
                   <DayChip
-                    key={friend.friendId}
                     label={name}
                     isSelected={isSelected}
                     onClick={() => handleFriendChipClick(friend.friendId)}
                   />
-                );
-              })}
-            </ChipScrollArea>
+                </ChipItemWrap>
+              );
+            })}
+          </ChipScrollArea>
+          {!originRoomId && (
             <RightActionGroup data-vaul-no-drag="">
               <AddFriendButton
+                type="button"
                 onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  const allFriendIds = searchParams.get("ids") || "";
-                  navigate(
-                    allFriendIds
-                      ? `${ROUTES.FRIEND.LIST}?ids=${allFriendIds}`
-                      : ROUTES.FRIEND.LIST,
-                  );
-                }}
-                onTouchEnd={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
                   const allFriendIds = searchParams.get("ids") || "";
@@ -1176,8 +1341,8 @@ export default function MobileTimeTableComparePage() {
                 <Icon name="add-plus-sm" size={18} />
               </AddFriendButton>
             </RightActionGroup>
-          </ChipSection>
-        )}
+          )}
+        </ChipSection>
 
         {/* 4. 시간표 영역 */}
         {!shouldHideGrid && (
@@ -1194,27 +1359,44 @@ export default function MobileTimeTableComparePage() {
           </GridSection>
         )}
 
-        {timetableNotice && (
-          <TimetableNotice $kind={timetableNotice.kind}>
-            {timetableNotice.text}
-          </TimetableNotice>
+        {freeBlockContent ? (
+          <EmptyStateCard>
+            <EmptyStateTitle>{freeBlockContent.title}</EmptyStateTitle>
+            <EmptyStateDescription>
+              {freeBlockContent.description}
+            </EmptyStateDescription>
+            {freeBlockContent.actionLabel && freeBlockContent.onAction && (
+              <EmptyStateButton
+                type="button"
+                onClick={freeBlockContent.onAction}
+              >
+                {freeBlockContent.actionLabel}
+              </EmptyStateButton>
+            )}
+          </EmptyStateCard>
+        ) : (
+          !isFreeTab &&
+          timetableNotices.map((notice, idx) => (
+            <TimetableNotice key={`${notice.kind}-${idx}`} $kind={notice.kind}>
+              <span>{notice.text}</span>
+              {notice.action && (
+                <NoticeActionButton
+                  type="button"
+                  onClick={() => navigate(ROUTES.TIMETABLE.ROOT)}
+                >
+                  {notice.action === "CREATE_TIMETABLE"
+                    ? "시간표 만들기"
+                    : "강의 추가하기"}
+                </NoticeActionButton>
+              )}
+            </TimetableNotice>
+          ))
         )}
       </ContentArea>
 
-      {/* 수업 탭 학기 선택 플로팅 칩 */}
-      {!isFreeTab && semesterSelect && targetSemester && (
-        <FloatingSemesterChip>
-          <FloatingSemesterLabel aria-hidden="true">
-            {formatSemester(targetSemester.year, targetSemester.term)}
-          </FloatingSemesterLabel>
-          <Icon name="chevron-down" size={16} color="var(--text-secondary)" />
-          {semesterSelect}
-        </FloatingSemesterChip>
-      )}
-
-      {/* 5. 겹치는 공강 바텀시트 (대분류가 공강일 때만 상시 노출) */}
+      {/* 5. 겹치는 공강 바텀시트 (공강 탭 + 유효 비교 가능 상태일 때만 노출) */}
       <BottomSheet
-        open={isFreeTab}
+        open={isFreeSheetOpen}
         modal={false}
         dismissible={false}
         snapPoints={[0.12, 0.45, 0.85]}
@@ -1224,7 +1406,6 @@ export default function MobileTimeTableComparePage() {
         height="100%"
         zIndex={200}
       >
-        {/*<SectionTitleBottomSheet>겹치는 공강</SectionTitleBottomSheet>*/}
         <ScrollableBody
           $snapHeight={typeof snap === "number" ? snap : 0.45}
           data-vaul-no-drag=""
@@ -1233,6 +1414,10 @@ export default function MobileTimeTableComparePage() {
           onTouchEnd={handleTouchEnd}
           onTouchCancel={handleTouchEnd}
         >
+          {excludedSummaryText && (
+            <ExcludedSummaryBanner>{excludedSummaryText}</ExcludedSummaryBanner>
+          )}
+
           {goodMeetingTimes.length > 0 && (
             <TimeGroup>
               <GroupTitle className="good">
@@ -1298,40 +1483,30 @@ export default function MobileTimeTableComparePage() {
             </TimeGroup>
           )}
 
-          {selectedFriendIdsState.length === 0 ? (
-            <EmptyStateText>
-              공강을 비교할 대상을 상단 칩에서 선택해 주세요.
-            </EmptyStateText>
-          ) : isSelectedFriendTimetableLoading ? (
-            <EmptyStateText>친구 시간표를 불러오고 있어요.</EmptyStateText>
-          ) : (
-            freeSlotsList.length === 0 && (
-              <EmptyStateText>겹치는 공강 시간이 없습니다.</EmptyStateText>
-            )
+          {freeSlotsList.length === 0 && (
+            <EmptyStateText>겹치는 공강 시간이 없습니다.</EmptyStateText>
           )}
         </ScrollableBody>
       </BottomSheet>
 
-      {/* 6. 결과 공유 플로팅 버튼 */}
-      <FloatingShareButton
-        aria-label="결과 공유"
-        onClick={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          handleShareButtonClick();
-        }}
-        onPointerDown={(e) => {
-          e.stopPropagation();
-        }}
-        onTouchEnd={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          handleShareButtonClick();
-        }}
-        data-vaul-no-drag=""
-      >
-        <Icon name="paper-plane" size={24} color="var(--text-on-brand)" />
-      </FloatingShareButton>
+      {/* 6. 결과 공유 플로팅 버튼 (유효한 공강 결과가 있을 때만 노출) */}
+      {canShare && (
+        <FloatingShareButton
+          type="button"
+          aria-label="결과 공유"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleShareButtonClick();
+          }}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+          }}
+          data-vaul-no-drag=""
+        >
+          <Icon name="paper-plane" size={24} color="var(--text-on-brand)" />
+        </FloatingShareButton>
+      )}
 
       {/* 7. 공유 확인 모달 */}
       <Modal
@@ -1366,8 +1541,7 @@ const PageWrapper = styled.div<{ $isFreeTab?: boolean; $snapHeight?: number }>`
     ${({ $isFreeTab, $snapHeight }) =>
       $isFreeTab && typeof $snapHeight === "number"
         ? `calc(${$snapHeight * 100}dvh + 32px + ${SAFE_AREA.BOTTOM})`
-        : // 하단 플로팅 학기 칩(40px)에 시간표 끝이 가리지 않도록
-          `calc(72px + ${SAFE_AREA.BOTTOM})`};
+        : `calc(24px + ${SAFE_AREA.BOTTOM})`};
 `;
 
 const ContentArea = styled.div`
@@ -1468,18 +1642,104 @@ const GridSection = styled.div`
   //margin-top: 8px;
 `;
 
+const ChipItemWrap = styled.div<{ $unavailable?: boolean }>`
+  display: inline-flex;
+  flex-shrink: 0;
+  opacity: ${({ $unavailable }) => ($unavailable ? 0.55 : 1)};
+`;
+
 const TimetableNotice = styled.div<{ $kind: string }>`
-  padding: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
   border-radius: 12px;
   background: ${({ $kind }) =>
-    $kind === "protected"
-      ? "var(--bg-warn)"
-      : "var(--bg-muted)"};
+    $kind === "protected" ? "var(--bg-warn)" : "var(--bg-muted)"};
   color: var(--text-secondary);
   font-size: 14px;
   font-weight: 500;
   line-height: 20px;
+  text-align: left;
+`;
+
+const NoticeActionButton = styled.button`
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  padding: 4px 0;
+  color: var(--text-brand);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:active {
+    opacity: 0.7;
+  }
+`;
+
+const EmptyStateCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 20px;
+  margin-top: 12px;
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
   text-align: center;
+`;
+
+const EmptyStateTitle = styled.p`
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--text-primary);
+`;
+
+const EmptyStateDescription = styled.p`
+  margin: 0;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--text-tertiary);
+`;
+
+const EmptyStateButton = styled.button`
+  margin-top: 12px;
+  padding: 10px 20px;
+  border-radius: 12px;
+  border: none;
+  background: var(--interactive-primary);
+  color: var(--text-on-brand);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+
+  &:active {
+    transform: scale(0.97);
+  }
+`;
+
+const ExcludedSummaryBanner = styled.div`
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
 `;
 
 const TimeGroup = styled.div`
@@ -1676,6 +1936,7 @@ const SemesterSelectWrap = styled.div`
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 4px;
   background: transparent;
   border: none;
@@ -1685,6 +1946,14 @@ const SemesterSelectWrap = styled.div`
   &:active {
     opacity: 0.7;
   }
+`;
+
+const SemesterStaticWrap = styled.div`
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 4px;
+  flex-shrink: 0;
 `;
 
 const SemesterLabel = styled.span`
@@ -1703,39 +1972,4 @@ const SemesterSelect = styled.select`
   height: 100%;
   opacity: 0;
   cursor: pointer;
-`;
-
-// Figma Compare/SemesterChip. 홈 인디케이터 바로 위, 가운데.
-const FloatingSemesterChip = styled.div`
-  position: fixed;
-  left: 50%;
-  bottom: max(${SAFE_AREA.BOTTOM}, var(--space-4));
-  transform: translateX(-50%);
-  z-index: 100;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-full);
-  background: var(--bg-blur);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-
-  &:active {
-    opacity: 0.7;
-  }
-`;
-
-const FloatingSemesterLabel = styled.span`
-  ${typography.label1}
-  color: var(--text-primary);
-  white-space: nowrap;
-`;
-
-const SemesterChevron = styled.span`
-  font-size: 12px;
-  line-height: 1;
-  color: var(--text-secondary);
-  transform: translateY(-1px);
 `;
