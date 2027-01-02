@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { Bot, MessageSquare, Trash2 } from "lucide-react";
@@ -46,7 +47,7 @@ export default function AgentRecipeRoutineView({
         오류_메시지: sanitizeErrorMessage(err),
       });
       onChange(reminder);
-      alert("작업 상태를 바꾸지 못했어요.");
+      void showAlert("작업 상태를 바꾸지 못했어요.");
     } finally {
       setBusy(false);
     }
@@ -66,7 +67,7 @@ export default function AgentRecipeRoutineView({
         작업_id: reminder.id,
         오류_메시지: sanitizeErrorMessage(err),
       });
-      alert("작업을 삭제하지 못했어요.");
+      void showAlert("작업을 삭제하지 못했어요.");
     }
   };
 

@@ -1,4 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { showAlert } from "@/stores/useDialogStore";
 import styled, { keyframes } from "styled-components";
 import Box from "@/components/common/Box";
 import BottomButtonGroup from "@/components/common/BottomButtonGroup";
@@ -38,7 +39,7 @@ export default function EditChatRoomTitleModal({
 
   const handleUpdate = async () => {
     if (!title.trim()) {
-      alert("이름을 입력해주세요.");
+      void showAlert("이름을 입력해 주세요.");
       return;
     }
 

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
 import "react-spring-bottom-sheet/dist/style.css";
 import styled from "styled-components";
@@ -51,10 +52,10 @@ export default function LostDetail({ lostId, onClose }: LostDetailProps) {
         ) {
           switch (error.response.status) {
             case 403:
-              alert("비밀글입니다.");
+              void showAlert("비밀글이에요.");
               break;
             default:
-              alert("분실물 가져오기 실패");
+              void showAlert("분실물을 불러오지 못했어요.");
               break;
           }
         }
@@ -68,7 +69,7 @@ export default function LostDetail({ lostId, onClose }: LostDetailProps) {
   const handleDelete = async () => {
     try {
       await deleteLost(lostId);
-      alert("분실물이 삭제되었습니다.");
+      await showAlert("분실물이 삭제되었어요.");
       triggerReload();
       onClose();
     } catch (error) {

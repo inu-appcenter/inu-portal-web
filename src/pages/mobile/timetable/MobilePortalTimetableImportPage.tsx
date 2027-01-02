@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import {
@@ -311,7 +312,7 @@ export default function MobilePortalTimetableImportPage() {
 
   const handleStartFetch = async () => {
     if (!isMobileAppEnvironment()) {
-      alert("포털 시간표 가져오기는 인팁 모바일 앱 환경에서 지원됩니다.");
+      void showAlert("포털 시간표 가져오기는 인팁 모바일 앱 환경에서 지원돼요.");
       return;
     }
 
@@ -386,7 +387,7 @@ export default function MobilePortalTimetableImportPage() {
       .filter((g) => g.selectedCourses.length > 0);
 
     if (groupsWithSelections.length === 0) {
-      alert("등록할 강의를 선택해 주세요.");
+      void showAlert("등록할 강의를 선택해 주세요.");
       return;
     }
 
@@ -500,18 +501,20 @@ export default function MobilePortalTimetableImportPage() {
       const errorMsg =
         apiMsg ||
         (err instanceof Error ? err.message : "강의 등록에 실패했어요.");
-      alert(errorMsg);
+      void showAlert(errorMsg);
       setStep("REVIEW");
     }
   };
 
   const handleSkipGrade = () => {
-    alert(
-      savedTimetableResult.totalSkipped > 0
-        ? `총 ${savedTimetableResult.totalAdded}개 강의를 시간표에 등록했어요. (중복 ${savedTimetableResult.totalSkipped}개 제외)`
-        : `총 ${savedTimetableResult.totalAdded}개 강의를 시간표에 등록했어요.`,
-    );
-    navigate(ROUTES.TIMETABLE.ROOT);
+    void (async () => {
+      await showAlert(
+        savedTimetableResult.totalSkipped > 0
+          ? `총 ${savedTimetableResult.totalAdded}개 강의를 시간표에 등록했어요. (중복 ${savedTimetableResult.totalSkipped}개 제외)`
+          : `총 ${savedTimetableResult.totalAdded}개 강의를 시간표에 등록했어요.`,
+      );
+      navigate(ROUTES.TIMETABLE.ROOT);
+    })();
   };
 
   const handleImportGrades = async () => {
@@ -536,8 +539,8 @@ export default function MobilePortalTimetableImportPage() {
     } catch (err: unknown) {
       console.error("성적 불러오기 오류:", err);
       const errorMsg =
-        err instanceof Error ? err.message : "성적 정보를 불러오지 못했습니다.";
-      alert(errorMsg);
+        err instanceof Error ? err.message : "성적 정보를 불러오지 못했어요.";
+      void showAlert(errorMsg);
       handleSkipGrade();
     }
   };

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { School, ScanLine, ChevronRight } from "lucide-react";
@@ -39,11 +40,11 @@ export default function MobileTimetableImportHubPage() {
   const handlePortalImportClick = async () => {
     mixpanelTrack.timetableFeatureClicked("포털 가져오기 선택", "시간표 가져오기 허브");
     if (!isMobileAppEnvironment()) {
-      if (
-        window.confirm(
-          "포털 시간표 가져오기는 INTIP 모바일 앱에서만 이용할 수 있어요. 앱을 열거나 설치할까요?",
-        )
-      ) {
+      const confirmed = await showConfirm(
+        "포털 시간표 가져오기는 INTIP 모바일 앱에서만 이용할 수 있어요. 앱을 열거나 설치할까요?",
+        { confirmText: "열기" },
+      );
+      if (confirmed) {
         openIntipAppOrStore("timetable/import");
       }
       return;

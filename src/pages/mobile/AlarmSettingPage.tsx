@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showConfirm } from "@/stores/useDialogStore";
 import { useEffect, useMemo, useState, useCallback } from "react";
 import RegisteredKeywordItem from "../../components/desktop/notice/RegisteredKeywordItem.tsx";
 import { Keyword } from "@/types/notices";
@@ -168,7 +169,11 @@ export function MobileSchoolAlarmSetting({
 
   const handleDeleteKeyword = async (keywordId: number) => {
     const targetKeyword = keywords.find((k) => k.keywordId === keywordId);
-    if (!window.confirm("키워드를 삭제할까요?")) return;
+    const confirmed = await showConfirm("키워드를 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteKeyword(keywordId);
       if (targetKeyword) {
@@ -424,7 +429,11 @@ function MobileDeptAlarmSetting({
 
   const handleDeleteKeyword = async (keywordId: number) => {
     const targetKeyword = keywords.find((k) => k.keywordId === keywordId);
-    if (!window.confirm("키워드를 삭제할까요?")) {
+    const confirmed = await showConfirm("키워드를 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) {
       return;
     }
 

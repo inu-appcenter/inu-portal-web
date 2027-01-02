@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 
@@ -158,7 +159,7 @@ const MobileAdminCommunityBotPage = () => {
       setOverview((curr) => (curr ? { ...curr, flags: res.data } : curr));
     } catch {
       setOverview(prev);
-      alert("마스터 스위치 변경에 실패했어요.");
+      void showAlert("마스터 스위치 변경에 실패했어요.");
     } finally {
       setFlagUpdating(null);
     }
@@ -169,9 +170,9 @@ const MobileAdminCommunityBotPage = () => {
     try {
       const res = await updateCommunityBotPolicy(next);
       setOverview((curr) => (curr ? { ...curr, policy: res.data } : curr));
-      alert("운영 정책을 저장했어요.");
+      void showAlert("운영 정책을 저장했어요.");
     } catch {
-      alert("운영 정책 저장에 실패했어요. 입력 값과 대상 게시판을 확인해 주세요.");
+      void showAlert("운영 정책 저장에 실패했어요. 입력 값과 대상 게시판을 확인해 주세요.");
     } finally {
       setPolicySaving(false);
     }
@@ -181,10 +182,10 @@ const MobileAdminCommunityBotPage = () => {
     setTriggering("post");
     try {
       const res = await triggerCommunityBotPost(false);
-      alert(formatTriggerStatus(String(res.data?.status ?? "")));
+      void showAlert(formatTriggerStatus(String(res.data?.status ?? "")));
       await loadAll();
     } catch {
-      alert("게시글 생성 실행에 실패했어요.");
+      void showAlert("게시글 생성 실행에 실패했어요.");
     } finally {
       setTriggering(null);
     }
@@ -198,7 +199,7 @@ const MobileAdminCommunityBotPage = () => {
       setPreviewResult(res.data);
       setPreviewOpen(true);
     } catch {
-      alert("글 미리보기 생성에 실패했어요.");
+      void showAlert("글 미리보기 생성에 실패했어요.");
     } finally {
       setTriggering(null);
     }
@@ -208,10 +209,10 @@ const MobileAdminCommunityBotPage = () => {
     setTriggering("reply");
     try {
       const res = await triggerCommunityBotReply(false);
-      alert(formatTriggerStatus(String(res.data?.status ?? "")));
+      void showAlert(formatTriggerStatus(String(res.data?.status ?? "")));
       await loadAll();
     } catch {
-      alert("댓글 생성 실행에 실패했어요.");
+      void showAlert("댓글 생성 실행에 실패했어요.");
     } finally {
       setTriggering(null);
     }
@@ -221,11 +222,11 @@ const MobileAdminCommunityBotPage = () => {
     setTriggering("ai");
     try {
       const res = await triggerAiCuration(false);
-      alert(formatTriggerStatus(String(res.data?.status ?? "")));
+      void showAlert(formatTriggerStatus(String(res.data?.status ?? "")));
       await loadAll();
       if (activeTab === "logs") await loadLogs();
     } catch {
-      alert("횃불이 AI 스캔 실행에 실패했어요.");
+      void showAlert("횃불이 AI 스캔 실행에 실패했어요.");
     } finally {
       setTriggering(null);
     }
@@ -239,7 +240,7 @@ const MobileAdminCommunityBotPage = () => {
       setPreviewResult(res.data);
       setPreviewOpen(true);
     } catch {
-      alert("횃불이 AI 미리보기 실행에 실패했어요.");
+      void showAlert("횃불이 AI 미리보기 실행에 실패했어요.");
     } finally {
       setTriggering(null);
     }
@@ -251,7 +252,7 @@ const MobileAdminCommunityBotPage = () => {
       const res = await seedDefaultCommunityBots();
       setBots(Array.isArray(res.data) ? res.data : []);
     } catch {
-      alert("기본 10종 페르소나 동기화에 실패했어요.");
+      void showAlert("기본 10종 페르소나 동기화에 실패했어요.");
     } finally {
       setSeeding(false);
     }
@@ -289,7 +290,7 @@ const MobileAdminCommunityBotPage = () => {
       !form.tonePrompt.trim() ||
       (!editingBot && !form.code?.trim())
     ) {
-      alert("코드, 이름, 역할, 말투 지침을 입력해 주세요.");
+      void showAlert("코드, 이름, 역할, 말투 지침을 입력해 주세요.");
       return;
     }
     setSubmitting(true);
@@ -310,7 +311,7 @@ const MobileAdminCommunityBotPage = () => {
       setFormOpen(false);
       await loadAll();
     } catch {
-      alert("봇 설정 저장에 실패했어요.");
+      void showAlert("봇 설정 저장에 실패했어요.");
     } finally {
       setSubmitting(false);
     }
@@ -321,7 +322,7 @@ const MobileAdminCommunityBotPage = () => {
       const res = await toggleCommunityBot(botId);
       setBots((curr) => curr.map((b) => (b.id === botId ? res.data : b)));
     } catch {
-      alert("봇 상태 변경에 실패했어요.");
+      void showAlert("봇 상태 변경에 실패했어요.");
     }
   };
 
@@ -333,7 +334,7 @@ const MobileAdminCommunityBotPage = () => {
       const res = await getCommunityBotActivity(botId);
       setActivity(res.data);
     } catch {
-      alert("활동 내역을 불러오지 못했어요.");
+      void showAlert("활동 내역을 불러오지 못했어요.");
       setActivityOpen(false);
     } finally {
       setActivityLoading(false);
@@ -341,7 +342,11 @@ const MobileAdminCommunityBotPage = () => {
   };
 
   const handleDeletePost = async (postId: number) => {
-    if (!window.confirm("이 게시글을 삭제할까요?")) return;
+    const confirmed = await showConfirm("이 게시글을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteCommunityBotPost(postId);
       setActivity((curr) =>
@@ -349,12 +354,16 @@ const MobileAdminCommunityBotPage = () => {
       );
       await loadAll();
     } catch {
-      alert("게시글 삭제에 실패했어요.");
+      void showAlert("게시글 삭제에 실패했어요.");
     }
   };
 
   const handleDeleteReply = async (replyId: number) => {
-    if (!window.confirm("이 댓글을 삭제할까요?")) return;
+    const confirmed = await showConfirm("이 댓글을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteCommunityBotReply(replyId);
       setActivity((curr) =>
@@ -364,7 +373,7 @@ const MobileAdminCommunityBotPage = () => {
       );
       await loadAll();
     } catch {
-      alert("댓글 삭제에 실패했어요.");
+      void showAlert("댓글 삭제에 실패했어요.");
     }
   };
 

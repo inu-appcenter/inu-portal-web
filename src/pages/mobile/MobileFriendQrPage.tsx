@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy, RefreshCw } from "lucide-react";
@@ -64,7 +65,7 @@ export default function MobileFriendQrPage() {
       setIsCopied(false);
     },
     onError: (error: any) => {
-      alert(error.response?.data?.msg || "링크를 새로 만들지 못했어요.");
+      void showAlert(error.response?.data?.msg || "링크를 새로 만들지 못했어요.");
     },
   });
 
@@ -76,7 +77,7 @@ export default function MobileFriendQrPage() {
       setIsCopied(true);
       window.setTimeout(() => setIsCopied(false), 2000);
     } catch {
-      alert("링크를 복사하지 못했어요. 주소를 길게 눌러 복사해주세요.");
+      void showAlert("링크를 복사하지 못했어요. 주소를 길게 눌러 복사해 주세요.");
     }
   }, [inviteUrl]);
 
@@ -99,10 +100,13 @@ export default function MobileFriendQrPage() {
   }, [inviteUrl, userInfo.nickname, handleCopy]);
 
   const handleRefresh = useCallback(() => {
-    const confirmed = window.confirm(
-      "새 링크를 만들면 지금까지 공유한 링크는 더 이상 쓸 수 없어요. 계속할까요?",
-    );
-    if (confirmed) refreshMutation.mutate();
+    void (async () => {
+      const confirmed = await showConfirm(
+        "새 링크를 만들면 지금까지 공유한 링크는 더 이상 쓸 수 없어요. 계속할까요?",
+        { confirmText: "새로 만들기" },
+      );
+      if (confirmed) refreshMutation.mutate();
+    })();
   }, [refreshMutation]);
 
   const safeFireId = normalizeProfileImageId(

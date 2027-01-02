@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import styled, { css, keyframes } from "styled-components";
@@ -85,12 +86,13 @@ export default function MobileAdminFeatureFlagsPage() {
   const createMutation = useMutation({
     mutationFn: createFeatureFlag,
     onSuccess: async (created) => {
-      alert(`${created.key} 플래그가 생성되었습니다.`);
+      void showAlert(`${created.key} 플래그가 생성되었어요.`);
       setIsCreateModalOpen(false);
       setCreateForm({ key: "", enabled: false, clientVisible: true, description: "" });
       await syncFeatureFlagQueries();
     },
-    onError: (err) => alert(err instanceof Error ? err.message : "생성 실패"),
+    onError: (err) =>
+      void showAlert(err instanceof Error ? err.message : "생성에 실패했어요."),
   });
 
   const updateMutation = useMutation({
@@ -98,11 +100,12 @@ export default function MobileAdminFeatureFlagsPage() {
       return updateFeatureFlag(key, body);
     },
     onSuccess: async (updated) => {
-      alert(`${updated.key} 플래그가 저장되었습니다.`);
+      void showAlert(`${updated.key} 플래그가 저장되었어요.`);
       setEditingFlag(null);
       await syncFeatureFlagQueries();
     },
-    onError: (err) => alert(err instanceof Error ? err.message : "저장 실패"),
+    onError: (err) =>
+      void showAlert(err instanceof Error ? err.message : "저장에 실패했어요."),
   });
 
   const handleToggleEnable = (flag: AdminFeatureFlag, checked: boolean) => {

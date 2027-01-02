@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
@@ -62,8 +63,8 @@ export default function MobileTimeTableVisibilityPage() {
           navigate(-1);
         },
         onError: (error: any) => {
-          alert(
-            error.response?.data?.msg || "공개 범위 변경에 실패했습니다.",
+          void showAlert(
+            error.response?.data?.msg || "공개 범위 변경에 실패했어요.",
           );
         },
       },

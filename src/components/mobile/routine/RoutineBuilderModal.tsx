@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import {
   Sun,
@@ -238,7 +239,7 @@ export default function RoutineBuilderModal({
     setSelectedTools((prev) => {
       if (prev.includes(toolId)) {
         if (prev.length === 1) {
-          alert("최소 1개 이상의 정보를 선택해야 해요.");
+          void showAlert("최소 1개 이상의 정보를 선택해야 해요.");
           return prev;
         }
         return prev.filter((id) => id !== toolId);
@@ -276,11 +277,11 @@ export default function RoutineBuilderModal({
 
   const handleSubmit = async () => {
     if (!title.trim()) {
-      alert("루틴 이름을 입력해 주세요.");
+      void showAlert("루틴 이름을 입력해 주세요.");
       return;
     }
     if (selectedTools.length === 0) {
-      alert("포함할 정보를 1개 이상 선택해 주세요.");
+      void showAlert("포함할 정보를 1개 이상 선택해 주세요.");
       return;
     }
 
@@ -349,7 +350,7 @@ export default function RoutineBuilderModal({
       onClose();
     } catch (error) {
       console.error("루틴 저장 실패:", error);
-      alert("루틴을 저장하지 못했어요. 다시 시도해 주세요.");
+      void showAlert("루틴을 저장하지 못했어요. 다시 시도해 주세요.");
     } finally {
       setIsSubmitting(false);
     }
@@ -357,14 +358,18 @@ export default function RoutineBuilderModal({
 
   const handleDelete = async () => {
     if (!initialData?.id) return;
-    if (!window.confirm(`'${title}' 루틴을 삭제할까요?`)) return;
+    const confirmed = await showConfirm(`'${title}' 루틴을 삭제할까요?`, {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteAgentReminder(initialData.id);
       onSuccess();
       onClose();
     } catch (error) {
       console.error("루틴 삭제 실패:", error);
-      alert("루틴을 삭제하지 못했어요.");
+      void showAlert("루틴을 삭제하지 못했어요.");
     }
   };
 

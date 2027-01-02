@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -69,7 +70,7 @@ export default function InviteChatMembersPage() {
       navigate(-1);
     },
     onError: (error: any) => {
-      alert(error.response?.data?.msg || "초대에 실패했습니다.");
+      void showAlert(error.response?.data?.msg || "초대에 실패했어요.");
     },
   });
 

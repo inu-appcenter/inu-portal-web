@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { flushSync } from "react-dom";
 import { isAxiosError } from "axios";
 import styled from "styled-components";
@@ -439,7 +440,7 @@ export default function MobileTimetableImageImportPage() {
       if (progressTimer) clearInterval(progressTimer);
       // 취소했거나 더 새 요청이 있으면 이 실패는 사용자에게 의미가 없다.
       if (isStale()) return;
-      alert(getImageAnalyzeErrorMessage(error));
+      void showAlert(getImageAnalyzeErrorMessage(error));
       setView("intro");
     } finally {
       if (analyzeRequestRef.current.controller === controller) {
@@ -450,11 +451,11 @@ export default function MobileTimetableImageImportPage() {
 
   const handleSave = async () => {
     if (!targetTimetableId) {
-      alert("등록할 시간표를 찾을 수 없습니다.");
+      void showAlert("등록할 시간표를 찾을 수 없어요.");
       return;
     }
     if (!matches.length || matches.some((match) => match.selectedId === null)) {
-      alert("모든 항목의 분반을 선택하거나 불필요한 항목을 제외해 주세요.");
+      void showAlert("모든 항목의 분반을 선택하거나 불필요한 항목을 제외해 주세요.");
       return;
     }
     const selectedOfferings = matches
@@ -477,7 +478,7 @@ export default function MobileTimetableImageImportPage() {
     );
 
     if (!uniqueOfferings.length) {
-      alert("선택한 강의는 이미 시간표에 등록되어 있습니다.");
+      void showAlert("선택한 강의는 이미 시간표에 등록되어 있어요.");
       return;
     }
 
@@ -536,24 +537,24 @@ export default function MobileTimetableImageImportPage() {
           skippedCount > 0
             ? ` 이미 등록되었거나 시간이 겹치는 ${skippedCount}개는 제외했습니다.`
             : "";
-        alert(`${addedCount}개 강의를 시간표에 추가했습니다.${skippedMessage}`);
+        await showAlert(`${addedCount}개 강의를 시간표에 추가했어요.${skippedMessage}`);
         navigate(-1);
         return;
       }
 
       if (skippedCount > 0) {
-        alert(
-          "선택한 강의가 이미 시간표에 등록되어 있거나 시간이 겹쳐 추가되지 않았습니다.",
+        await showAlert(
+          "선택한 강의가 이미 시간표에 등록되어 있거나 시간이 겹쳐 추가되지 않았어요.",
         );
         navigate(-1);
         return;
       }
 
-      alert("추가할 수 있는 강의가 없습니다.");
+      void showAlert("추가할 수 있는 강의가 없어요.");
       isSavingRef.current = false;
       setIsSaving(false);
     } catch (error: any) {
-      alert(
+      void showAlert(
         error.response?.data?.msg ||
           error.message ||
           "일부 강의를 추가하지 못했습니다.",
@@ -638,7 +639,7 @@ export default function MobileTimetableImageImportPage() {
           const file = event.target.files?.[0];
           if (file) {
             if (!file.type.startsWith("image/")) {
-              alert("이미지 파일만 업로드할 수 있어요. (PNG, JPG 등)");
+              void showAlert("이미지 파일만 업로드할 수 있어요. (PNG, JPG 등)");
             } else {
               void analyze(file);
             }

@@ -1,4 +1,5 @@
 import { SubmitHandler, useForm } from "react-hook-form";
+import { showAlert } from "@/stores/useDialogStore";
 import { addItem, ItemFormValues } from "@/apis/rentalAdmin.ts";
 import styled from "styled-components";
 import React, { useState } from "react";
@@ -26,7 +27,7 @@ const AddItem = () => {
         이미지_개수: images.length,
       });
       console.log("물품 등록 성공:", response);
-      alert(response.msg); // 서버 응답 메시지
+      void showAlert(response.msg); // 서버 응답 메시지
       // 등록 성공 시 폼 초기화
       reset(); // 폼 내용 초기화
       setImages([]); // 이미지 상태 초기화
@@ -36,7 +37,7 @@ const AddItem = () => {
         오류_메시지: sanitizeErrorMessage(error),
       });
       console.error("물품 등록 실패:", error);
-      alert("물품 등록 실패");
+      void showAlert("물품 등록에 실패했어요.");
     }
   };
 

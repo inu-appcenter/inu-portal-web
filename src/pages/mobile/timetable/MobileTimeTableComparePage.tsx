@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect, useLayoutEffect } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueries } from "@tanstack/react-query";
@@ -1215,7 +1216,7 @@ export default function MobileTimeTableComparePage() {
       const msg = (
         error as { response?: { data?: { msg?: string } } }
       )?.response?.data?.msg;
-      alert(msg || "채팅방 생성/이동에 실패했습니다.");
+      void showAlert(msg || "채팅방 생성/이동에 실패했어요.");
     },
   });
 
@@ -1245,7 +1246,7 @@ export default function MobileTimeTableComparePage() {
     const targetIds = resolveShareTargetIds();
 
     if (targetIds.length === 0) {
-      alert("공유할 친구가 선택되지 않았습니다.");
+      void showAlert("공유할 친구가 선택되지 않았어요.");
       return;
     }
 

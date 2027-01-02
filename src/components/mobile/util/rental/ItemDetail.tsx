@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
 import "react-spring-bottom-sheet/dist/style.css";
 import styled from "styled-components";
@@ -103,23 +104,23 @@ export default function ItemDetail({ itemId, onClose }: ItemDetailProps) {
 
   const handleReservation = async () => {
     if (!tokenInfo.accessToken) {
-      alert("로그인 후 이용해 주세요.");
+      void showAlert("로그인 후 이용해 주세요.");
       return;
     }
     if (!startDate || !endDate || !phoneNumber) {
-      alert("모든 입력칸을 채워주세요.");
+      void showAlert("모든 입력칸을 채워 주세요.");
       return;
     }
     if (quantity <= 0) {
-      alert("수량은 1개 이상이어야 합니다.");
+      void showAlert("수량은 1개 이상이어야 해요.");
       return;
     }
     if (Number(availableQuantity) < quantity) {
-      alert("선택하신 일자에 예약 가능한 수량보다 많습니다.");
+      void showAlert("선택한 일자에 예약 가능한 수량보다 많아요.");
       return;
     }
     if (!isPhoneNumberValid(phoneNumber)) {
-      alert("전화번호 형식을 확인해주세요.");
+      void showAlert("전화번호 형식을 확인해 주세요.");
       return;
     }
 
@@ -145,7 +146,7 @@ export default function ItemDetail({ itemId, onClose }: ItemDetailProps) {
       });
       mixpanelTrack.contentCreated("util", "rental_reservation", { quantity });
 
-      alert("예약이 성공적으로 등록되었습니다.");
+      void showAlert("예약이 등록되었어요.");
       onClose(); // 바텀시트 닫기
     } catch (err) {
       // @ts-ignore

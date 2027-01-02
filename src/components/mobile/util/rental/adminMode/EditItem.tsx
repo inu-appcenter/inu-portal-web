@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { deleteItem, updateItem } from "@/apis/rentalAdmin.ts";
 import { Items } from "@/apis/rental.ts";
@@ -35,7 +36,7 @@ const EditItemModal = ({
 
     // 유효성 검사: 모든 필수 입력값 확인
     if (!itemCategory || !name.trim() || !totalQuantity || !deposit) {
-      alert("모든 필수 항목을 입력해주세요.");
+      void showAlert("모든 필수 항목을 입력해 주세요.");
       return;
     }
 
@@ -47,24 +48,28 @@ const EditItemModal = ({
           카테고리: formData.itemCategory,
         });
         onSave(); // 리스트 갱신
-        alert("수정되었습니다.");
+        await showAlert("수정되었어요.");
         onClose();
       }
     } catch (error) {
-      alert("수정 중 오류가 발생하였습니다.");
+      void showAlert("수정 중 오류가 발생했어요.");
       console.error("수정 중 오류 발생:", error);
     }
   };
 
   const handleDelete = async () => {
-    if (window.confirm("정말로 삭제하시겠습니까?")) {
+    const confirmed = await showConfirm("이 물품을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (confirmed) {
       try {
         if (item.id != null) {
           await deleteItem(item.id);
           trackEvent("[물품대여] 물품 삭제 완료", {
             물품_id: item.id,
           });
-          alert("삭제되었습니다.");
+          void showAlert("삭제되었어요.");
         }
         onSave(); // 리스트 갱신
         onClose();

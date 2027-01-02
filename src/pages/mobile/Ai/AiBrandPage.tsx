@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import { useHeader } from "@/context/HeaderContext";
 import Box from "@/components/common/Box";
 import Ripple from "@/components/common/Ripple";
@@ -164,7 +165,7 @@ const AiBrandPage = () => {
           isPreparing: true,
           onClick: () => {
             mixpanelTrack.featureClicked("시간표 어시스트(준비중)", "횃불이 AI 허브");
-            alert("시간표 어시스트 서비스는 준비 중입니다!");
+            void showAlert("시간표 어시스트 서비스는 준비 중이에요.");
           },
         },
         {
@@ -189,7 +190,7 @@ const AiBrandPage = () => {
           isPreparing: true,
           onClick: () => {
             mixpanelTrack.featureClicked("횃불이 스튜디오(준비중)", "횃불이 AI 허브");
-            alert("횃불이 스튜디오 서비스는 준비 중입니다!");
+            void showAlert("횃불이 스튜디오 서비스는 준비 중이에요.");
             return;
             navigate(ROUTES.AI.IMAGE_GEN);
           },

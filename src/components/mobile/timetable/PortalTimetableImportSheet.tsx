@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import {
   Download,
@@ -262,12 +263,12 @@ export default function PortalTimetableImportSheet({
   // 시작 버튼 클릭
   const handleStartFetch = async () => {
     if (!isMobileAppEnvironment()) {
-      alert("포털 시간표 가져오기는 INTIP 모바일 앱 환경에서 이용할 수 있어요.");
+      void showAlert("포털 시간표 가져오기는 INTIP 모바일 앱 환경에서 이용할 수 있어요.");
       return;
     }
 
     if (selectedSemesterIds.length === 0) {
-      alert("가져올 학기를 하나 이상 선택해 주세요.");
+      void showAlert("가져올 학기를 하나 이상 선택해 주세요.");
       return;
     }
 
@@ -348,7 +349,7 @@ export default function PortalTimetableImportSheet({
       .filter((g) => g.selectedCourses.length > 0);
 
     if (groupsWithSelections.length === 0) {
-      alert("등록할 강의를 선택해 주세요.");
+      void showAlert("등록할 강의를 선택해 주세요.");
       return;
     }
 
@@ -438,7 +439,7 @@ export default function PortalTimetableImportSheet({
       setStep("ASK_GRADE_IMPORT");
     } catch (err: any) {
       console.error("시간표 일괄 등록 중 오류:", err);
-      alert(err?.response?.data?.msg || err?.message || "강의 등록에 실패했어요.");
+      void showAlert(err?.response?.data?.msg || err?.message || "강의 등록에 실패했어요.");
       setStep("REVIEW");
     }
   };
@@ -449,7 +450,7 @@ export default function PortalTimetableImportSheet({
         ? `총 ${savedTimetableResult.totalAdded}개 강의를 ${savedTimetableResult.semesterCount}개 학기 시간표에 등록했어요. (중복/충돌 ${savedTimetableResult.totalSkipped}개 제외)`
         : `총 ${savedTimetableResult.totalAdded}개 강의를 ${savedTimetableResult.semesterCount}개 학기 시간표에 등록했어요.`;
 
-    alert(message);
+    void showAlert(message);
     onSuccess?.(savedTimetableResult.totalAdded);
     onClose();
   };
@@ -475,7 +476,7 @@ export default function PortalTimetableImportSheet({
       setStep("GRADE_SUCCESS");
     } catch (err: any) {
       console.error("성적 불러오기 오류:", err);
-      alert(err?.message || "성적 정보를 불러오지 못했습니다.");
+      void showAlert(err?.message || "성적 정보를 불러오지 못했어요.");
       handleSkipGrade();
     }
   };
