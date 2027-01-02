@@ -1,7 +1,7 @@
 import { useState } from "react";
 import styled, { keyframes } from "styled-components";
 
-const SIMULATOR_URL = "https://ultimate-sugang-web.inuappcenter.kr";
+import { SUGANG_SIMULATOR_URL } from "@/constants/externalUrls";
 
 export default function MobileSugangSimulatorPage() {
   const [isLoading, setIsLoading] = useState(true);
@@ -15,7 +15,7 @@ export default function MobileSugangSimulatorPage() {
         </LoadingOverlay>
       )}
       <StyledIframe
-        src={SIMULATOR_URL}
+        src={SUGANG_SIMULATOR_URL}
         title="모의 수강 신청 시뮬레이터"
         allow="fullscreen"
         onLoad={() => setIsLoading(false)}
