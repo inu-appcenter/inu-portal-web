@@ -4,7 +4,6 @@ import { getClubRecruit } from "@/apis/club.ts";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 // import ManageClubRecruit from "../components/club/ManageClubRecruit.tsx";
-import MobileHeader from "../../containers/mobile/common/MobileHeader.tsx";
 import ClubContent from "@/components/mobile/club/clubcontent.tsx";
 import { useHeader } from "@/context/HeaderContext";
 // import UploadBook from "../util/book/UploadBook.tsx";
@@ -43,7 +42,6 @@ export default function MobileClubRecruitDetailPage() {
 
   return (
     <MobileClubPageWrapper>
-      <MobileHeader />
       {clubRecruitDetail ? (
         <ClubContent
           id={clubId || "0"}
