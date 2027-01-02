@@ -537,9 +537,9 @@ const MobileTimeTablePage = () => {
   };
 
   // 모의 수강신청 버튼 클릭 처리 핸들러
-  const handleSimulatorClick = () => {
+  const handleSimulatorClick = async () => {
     mixpanelTrack.timetableFeatureClicked("모의 수강신청", "시간표 홈");
-    void showAlert(
+    await showAlert(
       "PC에서 접속하면 PC용으로, 모바일에서 접속하면 모바일 앱 모의 수강신청으로 이동해요.\nhttps://intip.inuappcenter.kr",
     );
     navigate(ROUTES.TIMETABLE.SIMULATOR);

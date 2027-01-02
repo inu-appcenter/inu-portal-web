@@ -439,10 +439,16 @@ export default function ChattingPage() {
   // 에러 처리 useEffect 추가
   useEffect(() => {
     if (error) {
+      let cancelled = false;
       void (async () => {
         await showAlert(error); // 에러 메시지 표시
-        navigate(ROUTES.CHAT.LIST, { replace: true }); // 채팅 목록 페이지로 이동
+        if (!cancelled) {
+          navigate(ROUTES.CHAT.LIST, { replace: true }); // 채팅 목록 페이지로 이동
+        }
       })();
+      return () => {
+        cancelled = true;
+      };
     }
   }, [error, navigate]);
 

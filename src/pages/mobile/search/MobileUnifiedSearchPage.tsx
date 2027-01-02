@@ -632,8 +632,10 @@ export default function MobileUnifiedSearchPage() {
                                             e.stopPropagation();
                                             const token = useUserStore.getState().tokenInfo.accessToken;
                                             if (!token) {
-                                              void showAlert("로그인 후 이용할 수 있어요.");
-                                              navigate(ROUTES.LOGIN);
+                                              void (async () => {
+                                                await showAlert("로그인 후 이용할 수 있어요.");
+                                                navigate(ROUTES.LOGIN);
+                                              })();
                                               return;
                                             }
                                             navigate(

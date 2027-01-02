@@ -90,12 +90,18 @@ const MobileDeptNoticePage = () => {
       !userInfo.department &&
       !deptParam
     ) {
+      let cancelled = false;
       void (async () => {
         await showAlert(
           "학과 정보가 없어요. 프로필 설정에서 학과 정보를 입력해 주세요.",
         );
-        navigate(ROUTES.MYPAGE.ROOT);
+        if (!cancelled) {
+          navigate(ROUTES.MYPAGE.ROOT);
+        }
       })();
+      return () => {
+        cancelled = true;
+      };
     }
   }, [
     deptParam,

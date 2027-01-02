@@ -543,7 +543,7 @@ export default function MobileTimetableImageImportPage() {
       }
 
       if (skippedCount > 0) {
-        void showAlert(
+        await showAlert(
           "선택한 강의가 이미 시간표에 등록되어 있거나 시간이 겹쳐 추가되지 않았어요.",
         );
         navigate(-1);

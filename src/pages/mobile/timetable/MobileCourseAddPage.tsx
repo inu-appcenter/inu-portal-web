@@ -206,13 +206,12 @@ const MobileCourseAddPage = () => {
             );
             void (async () => {
               await showAlert(`"${title}" 일정이 수정되었어요.`);
-              navigate(-1); // 아래 주석 참고
+              // EDIT로 push하면 안 된다. 이 화면은 신 앱에서 별도 웹뷰로 열리므로
+              // 아래에 편집 화면 웹뷰가 그대로 살아 있고, 여기서 또 편집 화면을
+              // 그리면 같은 화면이 두 겹으로 쌓인다. 웹뷰를 닫아 원래 화면으로
+              // 돌아간다(router.tsx가 -1을 appBridge.goBack()으로 처리).
+              navigate(-1);
             })();
-            // EDIT로 push하면 안 된다. 이 화면은 신 앱에서 별도 웹뷰로 열리므로
-            // 아래에 편집 화면 웹뷰가 그대로 살아 있고, 여기서 또 편집 화면을
-            // 그리면 같은 화면이 두 겹으로 쌓인다. 웹뷰를 닫아 원래 화면으로
-            // 돌아간다(router.tsx가 -1을 appBridge.goBack()으로 처리).
-            navigate(-1);
           },
           onError: (error: any) => {
             void showAlert(
