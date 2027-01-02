@@ -408,6 +408,7 @@ export const NOTIFICATION_ROUTE_EXCLUDED: Array<{
 }> = [
   { pattern: "/", reason: "루트 인덱스 — /home과 같은 홈 화면" },
   { pattern: "/login", reason: "로그인 — 알림 랜딩 대상 아님" },
+  { pattern: "/app-download", reason: "앱 설치 유도 페이지 — 이미 앱을 쓰는 알림 수신자는 대상 아님" },
   { pattern: "/auth/agent-bridge", reason: "에이전트 인증 브릿지 — 알림 랜딩 대상 아님" },
   { pattern: "/agent", reason: "내부 에이전트 페이지" },
   { pattern: "/assistant", reason: "내부 에이전트 페이지" },
