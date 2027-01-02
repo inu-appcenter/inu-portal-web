@@ -221,10 +221,7 @@ const BusInfoPageWrapper = styled.div`
   }
 
   @media ${DESKTOP_MEDIA} {
-    height: 100%;
-    min-height: 0;
-    padding-bottom: 0;
-    overflow: hidden;
+    padding-bottom: 40px;
   }
 `;
 
@@ -235,10 +232,7 @@ const ContentWrapper = styled.div`
   flex-direction: column;
 
   @media ${DESKTOP_MEDIA} {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    padding: 8px 0 20px;
+    padding: 8px 0 24px;
   }
 `;
 

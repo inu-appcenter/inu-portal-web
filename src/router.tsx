@@ -299,6 +299,7 @@ export const router = createBrowserRouter([
             element: <SchedulePollResultPage />,
           },
           // 버스 상세 (reading 840px)
+          { path: ROUTES.BUS.INFO, element: <MobileBusInfoPage /> },
           { path: ROUTES.BUS.DETAIL, element: <MobileBusDetailPage /> },
           { path: ROUTES.BUS.STOP_INFO, element: <MobileBusStopPage /> },
           {
@@ -509,7 +510,6 @@ export const router = createBrowserRouter([
       {
         element: <SubLayout showNav={false} fillsViewportOnDesktop={true} />,
         children: [
-          { path: ROUTES.BUS.INFO, element: <MobileBusInfoPage /> },
           { path: ROUTES.BUS.INFO_MAP, element: <MobileBusMapPage /> },
         ],
       },
