@@ -62,3 +62,24 @@
 
 4. **브라우저 검증 시 스크린샷 직접 확인**
    - 브라우저 서브에이전트로 UI를 확인한 뒤에는 텍스트 보고만 믿지 말고 `BROWSER_HOST_FACTS`의 `latest_screenshot`을 `read_file`로 직접 열어 시각적으로 검수한 뒤 보고한다.
+
+## 태블릿·PC 반응형 레이아웃 불변 원칙
+
+1. **단일 브레이크포인트·폭 토큰 사용 (`src/styles/responsive.ts`)**
+   - 반응형 분기(`TABLET_MEDIA`, `TABLET_ONLY_MEDIA`, `WIDE_DESKTOP_MEDIA`), 사이드바/레일 폭(`TABLET_RAIL_WIDTH`, `DESKTOP_SIDEBAR_WIDTH`), 공통 여백(`MAIN_PAGE_GUTTER`), 컨테이너 최대 폭(`MAIN_*_MAX_WIDTH`)은 반드시 `src/styles/responsive.ts`에서 가져온다. 개별 페이지에 임의의 `760px`, `clamp(20px, 3vw, 32px)` 리터럴을 중복 선언하지 않는다.
+
+2. **모바일 DOM/시각 순서 보존**
+   - PC 2단 레이아웃을 위해 JSX를 좌·우 컬럼으로 묶을 때 모바일(`390px`)·태블릿(`834px`)에서 검색창이나 핵심 CTA의 노출 순서가 뒤로 밀리지 않아야 한다. 순서가 달라져야 하면 `<1024px`에서 `display: contents` + `order` 등으로 기존 모바일 순서를 유지한다.
+
+3. **`display: none` 기반 무거운 컴포넌트 중복 마운트 금지**
+   - 타이머(`useNow`), 쿼리, 스와이퍼가 들어 있는 보조 패널을 모바일/태블릿에서 `display: none`으로 숨긴 채 여러 슬라이드에 중복 마운트하지 않는다. `matchMedia` 조건부 렌더링 또는 `Swiper` 바깥 단일 마운트로 처리한다.
+
+4. **CSS `!important` 및 자식 내부 클래스 셀렉터 결합 금지**
+   - 인라인 `style`로 CSS 변수를 넣고 미디어쿼리에서 `!important`로 덮어쓰지 말고 styled-components prop으로 관리한다.
+   - 상위 레이아웃에서 자식 컴포넌트의 내부 클래스명(`.logo` 등)을 직접 제어하지 말고 명시적 prop(`hideLogoOnDesktop` 등)을 전달한다.
+
+5. **태블릿 전용 플로팅/오버레이 상태 자동 초기화**
+   - 태블릿(`768~1023px`)에서만 열리는 플로팅 메뉴·오버레이 상태(`isExpanded` 등)는 `matchMedia(WIDE_DESKTOP_MEDIA)` 전환 시 자동으로 초기화해 PC→태블릿 리사이즈 시 갑자기 펼쳐지는 현상을 막는다.
+
+6. **3개 뷰포트 실화면 검수**
+   - 반응형 레이아웃을 변경한 뒤에는 모바일(`390×844`), 태블릿(`834×1194`), PC(`1280×800`) 3개 뷰포트에서 가로 스크롤(`0px`), 헤더·사이드바 겹침, 텍스트 말줄임을 확인하고 스크린샷을 `read_file`로 직접 검수한다.
