@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
 import "react-spring-bottom-sheet/dist/style.css";
 import { Club } from "@/types/club";
@@ -47,7 +48,7 @@ export default function ManageClubRecruit({
   // 등록 핸들러
   const handlePost = async () => {
     if (isrecruiting && !content) {
-      alert("모든 필드를 입력하고 이미지를 선택하세요.");
+      void showAlert("모든 필드를 입력하고 이미지를 선택해 주세요.");
       return;
     }
 
@@ -63,7 +64,7 @@ export default function ManageClubRecruit({
           isrecruiting,
           selectedImages,
         );
-        alert("모집공고가 수정되었습니다!");
+        void showAlert("모집공고가 수정되었어요.");
       } else if (selectedClub) {
         await postClubRecruit(
           selectedClub.id,
@@ -74,7 +75,7 @@ export default function ManageClubRecruit({
         mixpanelTrack.contentCreated("club", "recruit_notice", {
           image_count: selectedImages.length,
         });
-        alert("모집공고가 등록되었습니다!");
+        void showAlert("모집공고가 등록되었어요.");
       }
       resetForm();
       onUploaded();
@@ -83,7 +84,7 @@ export default function ManageClubRecruit({
     } catch (error) {
       setIsLoading(false);
       console.error("Error posting:", error);
-      alert("모집공고 등록 중 오류가 발생했습니다.");
+      void showAlert("모집공고 등록 중 오류가 발생했어요.");
     }
   };
 

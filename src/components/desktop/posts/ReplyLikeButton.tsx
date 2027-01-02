@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { useQueryClient } from "@tanstack/react-query";
 import { heartEmpty, heartFilled } from "@/resources/assets/icons/posts";
@@ -47,13 +48,13 @@ export default function ReplyLikeButton({ id, like, isLiked }: Props) {
       ) {
         switch (error.response.status) {
           case 400:
-            alert("자신의 댓글에는 추천을 할 수 없습니다.");
+            void showAlert("자신의 댓글에는 추천할 수 없어요.");
             break;
           case 404:
-            alert("존재하지 않는 회원입니다. / 존재하지 않는 댓글입니다.");
+            void showAlert("존재하지 않는 회원 또는 댓글이에요.");
             break;
           default:
-            alert("댓글 좋아요 여부 변경 실패");
+            void showAlert("댓글 좋아요 변경에 실패했어요.");
             break;
         }
       }

@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import { useEffect, useMemo, useState } from "react";
 import { deletePost, getPostDetail } from "@/apis/posts";
 import PostContentContainer from "@/containers/mobile/postdetail/PostContentContainer";
@@ -139,11 +140,15 @@ export default function PostDetailPage() {
 
   const handleDeletePost = async () => {
     if (!post) return;
-    if (window.confirm("정말 게시글을 삭제하시겠습니까?")) {
+    const confirmed = await showConfirm("이 게시글을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (confirmed) {
       try {
         await deletePost(post.id);
         await queryClient.invalidateQueries({ queryKey: ["posts"] });
-        alert("게시글이 삭제되었습니다.");
+        await showAlert("게시글이 삭제되었어요.");
         navigate(-1);
       } catch (error) {
         console.error("게시글 삭제 실패", error);
@@ -155,11 +160,11 @@ export default function PostDetailPage() {
         ) {
           const status = error.response.status;
           if (status === 403) {
-            alert("해당 게시글을 삭제할 권한이 없습니다.");
+            void showAlert("해당 게시글을 삭제할 권한이 없어요.");
           } else if (status === 404) {
-            alert("존재하지 않는 회원 또는 게시글입니다.");
+            void showAlert("존재하지 않는 회원 또는 게시글이에요.");
           } else {
-            alert("게시글 삭제 중 오류가 발생했습니다.");
+            void showAlert("게시글 삭제 중 오류가 발생했어요.");
           }
         }
       }
@@ -167,32 +172,46 @@ export default function PostDetailPage() {
   };
 
   // 로그인이 필요한 동작(신고/차단) 앞에서 호출한다.
-  const requireLogin = () => {
+  const requireLogin = async () => {
     if (isLoggedIn) return true;
-    if (window.confirm("로그인이 필요해요. 로그인 페이지로 이동할까요?")) {
+    const confirmed = await showConfirm(
+      "로그인이 필요해요. 로그인 페이지로 이동할까요?",
+      { confirmText: "이동" },
+    );
+    if (confirmed) {
       navigate(ROUTES.LOGIN);
     }
     return false;
   };
 
   const handleReportPost = () => {
-    if (!post || !requireLogin()) return;
-    setReportTarget({ type: "POST", postId: post.id });
+    if (!post) return;
+    void (async () => {
+      if (!(await requireLogin())) return;
+      setReportTarget({ type: "POST", postId: post.id });
+    })();
   };
 
   const handleReportReply = (reply: Reply) => {
-    if (!post || !requireLogin()) return;
-    setReportTarget({ type: "REPLY", postId: post.id, replyId: reply.id });
+    if (!post) return;
+    void (async () => {
+      if (!(await requireLogin())) return;
+      setReportTarget({ type: "REPLY", postId: post.id, replyId: reply.id });
+    })();
   };
 
   const handleBlockPostAuthor = (postId: number, nickname: string) => {
-    if (!requireLogin()) return;
-    setBlockTarget({ postId, nickname });
+    void (async () => {
+      if (!(await requireLogin())) return;
+      setBlockTarget({ postId, nickname });
+    })();
   };
 
   const handleBlockReplyAuthor = (replyId: number, nickname: string) => {
-    if (!requireLogin()) return;
-    setBlockTarget({ replyId, nickname });
+    void (async () => {
+      if (!(await requireLogin())) return;
+      setBlockTarget({ replyId, nickname });
+    })();
   };
 
   const headerMenu = useMemo(() => {

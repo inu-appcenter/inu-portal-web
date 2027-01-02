@@ -1,4 +1,5 @@
 import { ROUTES } from "@/constants/routes";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import FontelloIcon from "@/components/common/Icon";
 import { useEffect, useState } from "react";
@@ -44,15 +45,15 @@ export default function MobilePetitionDetailPage() {
       ) {
         switch (error.response.status) {
           case 404:
-            alert("존재하지 않는 게시글입니다.");
+            await showAlert("존재하지 않는 게시글이에요.");
             navigate(-1);
             break;
           case 403:
-            alert("비밀글입니다.");
+            await showAlert("비밀글이에요.");
             navigate(-1);
             break;
           default:
-            alert("게시글 가져오기 실패");
+            await showAlert("게시글을 불러오지 못했어요.");
             navigate(-1);
             break;
         }
@@ -68,7 +69,10 @@ export default function MobilePetitionDetailPage() {
   }, [location.pathname]);
 
   const handleDelete = async () => {
-    const confirmDelete = window.confirm("정말 삭제하시겠습니까?");
+    const confirmDelete = await showConfirm("이 청원을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
     if (!confirmDelete) return;
 
     try {
@@ -86,13 +90,13 @@ export default function MobilePetitionDetailPage() {
       ) {
         switch (error.response.status) {
           case 403:
-            alert("이 게시글의 수정/삭제에 대한 권한이 없습니다.");
+            void showAlert("이 게시글의 수정/삭제 권한이 없어요.");
             break;
           case 404:
-            alert("존재하지 않는 게시글입니다.");
+            void showAlert("존재하지 않는 게시글이에요.");
             break;
           default:
-            alert("게시글 삭제 실패");
+            void showAlert("게시글 삭제에 실패했어요.");
             break;
         }
       }
@@ -124,13 +128,13 @@ export default function MobilePetitionDetailPage() {
       ) {
         switch (error.response.status) {
           case 400:
-            alert("자신의 게시글에는 추천을 할 수 없습니다.");
+            void showAlert("자신의 게시글에는 추천할 수 없어요.");
             break;
           case 404:
-            alert("존재하지 않는 회원입니다. / 존재하지 않는 게시글입니다.");
+            void showAlert("존재하지 않는 회원 또는 게시글이에요.");
             break;
           default:
-            alert("게시글 좋아요 여부 변경 실패");
+            void showAlert("게시글 좋아요 변경에 실패했어요.");
             break;
         }
       }

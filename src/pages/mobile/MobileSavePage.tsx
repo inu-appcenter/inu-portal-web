@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import { useEffect, useState } from "react";
 import ScrapFolders from "@/containers/mobile/save/ScrapFolders";
 import ScrapContents from "@/containers/mobile/save/ScrapContents";
@@ -36,7 +37,7 @@ export default function MobileSavePage() {
         !(error as AxiosError & { isRefreshError?: boolean }).isRefreshError &&
         error.response
       ) {
-        alert("회원의 모든 스크랩폴더 가져오기 실패");
+        void showAlert("스크랩 폴더 목록을 불러오지 못했어요.");
       }
     }
   };

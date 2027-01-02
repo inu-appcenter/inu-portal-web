@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useParams, useNavigate } from "react-router-dom";
@@ -87,9 +88,9 @@ export default function MobileSchoolNoticeDetailPage() {
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      alert("공지 링크가 클립보드에 복사되었습니다.");
+      void showAlert("공지 링크가 클립보드에 복사되었어요.");
     } catch {
-      alert("링크 복사에 실패했습니다.");
+      void showAlert("링크 복사에 실패했어요.");
     }
   };
 
@@ -98,7 +99,7 @@ export default function MobileSchoolNoticeDetailPage() {
     if (notice?.url) {
       window.open(notice.url, "_blank", "noopener,noreferrer");
     } else {
-      alert("원문 페이지 링크가 없습니다.");
+      void showAlert("원문 페이지 링크가 없어요.");
     }
   };
 

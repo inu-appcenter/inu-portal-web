@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import TitleContentInput from "@/components/mobile/write/TitleContentInput";
 import WriteBottomBar from "@/components/mobile/write/WriteBottomBar";
 import { useEffect, useState } from "react";
@@ -42,7 +43,7 @@ export default function WriteForm({ category, setCategory }: Props) {
       if (postId) {
         const response = await getPostDetail(postId);
         if (!response.data.hasAuthority) {
-          alert("수정 권한이 없습니다.");
+          await showAlert("수정 권한이 없어요.");
           navigate(ROUTES.BOARD.TIPS_WRITE, { replace: true });
           return;
         }
@@ -83,11 +84,11 @@ export default function WriteForm({ category, setCategory }: Props) {
       ) {
         switch (error.response.status) {
           case 404:
-            alert("존재하지 않는 게시글입니다.");
+            await showAlert("존재하지 않는 게시글이에요.");
             navigate(-1);
             break;
           default:
-            alert("게시글 가져오기 실패");
+            await showAlert("게시글을 불러오지 못했어요.");
             navigate(-1);
             break;
         }
@@ -118,24 +119,27 @@ export default function WriteForm({ category, setCategory }: Props) {
 
   // 업로드/수정 완료 버튼
   const handleSubmit = async () => {
-    if (loading) alert("업로드 진행 중");
+    if (loading) {
+      void showAlert("업로드 진행 중이에요.");
+      return;
+    }
     if (content.length > 1999) {
-      alert("내용은 2000자 이하로 작성해 주세요.");
+      void showAlert("내용은 2000자 이하로 작성해 주세요.");
       return;
     }
     if (!title.trim() || !content.trim()) {
-      alert("제목과 내용을 모두 작성해 주세요.");
+      void showAlert("제목과 내용을 모두 작성해 주세요.");
       return;
     }
     if (category.trim() === "") {
-      alert("카테고리를 선택해 주세요.");
+      void showAlert("카테고리를 선택해 주세요.");
       return;
     }
 
     // 욕설·혐오·성적 표현은 등록 전에 차단한다 (커뮤니티 무관용 정책)
     const profanity = checkProfanityInFields(title, content);
     if (profanity.hasProfanity) {
-      alert(buildProfanityAlertMessage(profanity.matched));
+      void showAlert(buildProfanityAlertMessage(profanity.matched));
       return;
     }
 
@@ -157,13 +161,13 @@ export default function WriteForm({ category, setCategory }: Props) {
         ) {
           switch (error.response.status) {
             case 403:
-              alert("이 게시글의 수정/삭제에 대한 권한이 없습니다.");
+              void showAlert("이 게시글의 수정/삭제 권한이 없어요.");
               break;
             case 404:
-              alert("존재하지 않는 회원입니다. / 존재하지 않는 게시글입니다.");
+              void showAlert("존재하지 않는 회원 또는 게시글이에요.");
               break;
             default:
-              alert("게시글 수정 실패");
+              void showAlert("게시글 수정에 실패했어요.");
               break;
           }
         }
@@ -192,15 +196,15 @@ export default function WriteForm({ category, setCategory }: Props) {
         ) {
           switch (error.response.status) {
             case 400:
-              alert(
-                "일정 시간 동안 같은 게시글이나 댓글을 작성할 수 없습니다.",
+              void showAlert(
+                "일정 시간 동안 같은 게시글이나 댓글을 작성할 수 없어요.",
               );
               break;
             case 404:
-              alert("존재하지 않는 회원입니다.");
+              void showAlert("존재하지 않는 회원이에요.");
               break;
             default:
-              alert("게시글 등록 실패");
+              void showAlert("게시글 등록에 실패했어요.");
               break;
           }
         }

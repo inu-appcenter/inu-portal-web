@@ -1,4 +1,5 @@
 import styled, { keyframes } from "styled-components";
+import { showAlert } from "@/stores/useDialogStore";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
@@ -83,13 +84,13 @@ export default function ReplyInput({
       if (mode === "edit") {
         switch (status) {
           case 403:
-            alert("해당 댓글을 수정할 권한이 없습니다.");
+            void showAlert("해당 댓글을 수정할 권한이 없어요.");
             return;
           case 404:
-            alert("존재하지 않는 회원 또는 댓글입니다.");
+            void showAlert("존재하지 않는 회원 또는 댓글이에요.");
             return;
           default:
-            alert("댓글 수정에 실패했습니다.");
+            void showAlert("댓글 수정에 실패했어요.");
             return;
         }
       }
@@ -97,20 +98,24 @@ export default function ReplyInput({
       if (mode === "reReply") {
         switch (status) {
           case 404:
-            alert("존재하지 않는 회원, 게시글 또는 댓글입니다.");
+            void showAlert("존재하지 않는 회원, 게시글 또는 댓글이에요.");
             return;
           default:
-            alert(error.response?.data?.msg || "대댓글 등록에 실패했습니다.");
+            void showAlert(
+              error.response?.data?.msg || "대댓글 등록에 실패했어요.",
+            );
             return;
         }
       }
 
       switch (status) {
         case 404:
-          alert("존재하지 않는 회원 또는 게시글입니다.");
+          void showAlert("존재하지 않는 회원 또는 게시글이에요.");
           return;
         default:
-          alert(error.response?.data?.msg || "댓글 등록에 실패했습니다.");
+          void showAlert(
+            error.response?.data?.msg || "댓글 등록에 실패했어요.",
+          );
       }
     }
   };
@@ -124,14 +129,14 @@ export default function ReplyInput({
       return;
     }
     if (!replyContent.trim()) {
-      alert("댓글 내용을 작성해주세요.");
+      void showAlert("댓글 내용을 작성해 주세요.");
       return;
     }
 
     // 욕설·혐오·성적 표현은 등록 전에 차단한다 (커뮤니티 무관용 정책)
     const profanity = checkProfanity(replyContent);
     if (profanity.hasProfanity) {
-      alert(buildProfanityAlertMessage(profanity.matched));
+      void showAlert(buildProfanityAlertMessage(profanity.matched));
       return;
     }
 

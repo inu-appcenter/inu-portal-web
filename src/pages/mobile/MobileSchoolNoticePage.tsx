@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useHeader } from "@/context/HeaderContext";
 import { useEffect, useState, useMemo, useCallback } from "react";
@@ -241,7 +242,7 @@ const MobileSchoolNoticePage = () => {
     const nextQuery = query.trim();
 
     if (nextQuery && nextQuery.length < SEARCH_MIN_QUERY_LENGTH) {
-      window.alert(SEARCH_MIN_QUERY_MESSAGE);
+      void showAlert(SEARCH_MIN_QUERY_MESSAGE);
       return;
     }
 
@@ -328,21 +329,23 @@ const MobileSchoolNoticePage = () => {
         text="공지 알리미 설정"
         icon={<Icon name="bell" size={20} color="var(--text-secondary)" />}
         onClick={() => {
-          if (!tokenInfo.accessToken) {
-            if (
-              window.confirm(
+          void (async () => {
+            if (!tokenInfo.accessToken) {
+              const confirmed = await showConfirm(
                 "로그인이 필요해요. 로그인 페이지로 이동할까요?\nINTIP은 학교 포털 계정으로 간편하게 로그인할 수 있어요.",
-              )
-            ) {
-              navigate(ROUTES.LOGIN);
+                { confirmText: "이동" },
+              );
+              if (confirmed) {
+                navigate(ROUTES.LOGIN);
+              }
+            } else {
+              mixpanelTrack.notificationSettingsOpened(
+                "School Notice Page",
+                "school",
+              );
+              navigate(`${ROUTES.BOARD.DEPT_SETTING}?tab=school`);
             }
-          } else {
-            mixpanelTrack.notificationSettingsOpened(
-              "School Notice Page",
-              "school",
-            );
-            navigate(`${ROUTES.BOARD.DEPT_SETTING}?tab=school`);
-          }
+          })();
         }}
         bottom={"28px"}
       />
