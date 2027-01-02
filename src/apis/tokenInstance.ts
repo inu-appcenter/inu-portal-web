@@ -2,6 +2,7 @@ import axios, { AxiosError } from "axios";
 import useUserStore from "@/stores/useUserStore";
 import { refresh } from "@/apis/members";
 import { resetMixpanel } from "@/utils/mixpanel";
+import { showAlert } from "@/stores/useDialogStore";
 
 const tokenInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL,
@@ -39,7 +40,7 @@ const isAuthRejectionError = (err: unknown): boolean => {
 const notifyExpiredOnce = () => {
   if (hasNotifiedExpiry) return;
   hasNotifiedExpiry = true;
-  alert("로그인 정보가 만료되었습니다. 다시 로그인해 주세요.");
+  void showAlert("로그인 정보가 만료되었어요. 다시 로그인해 주세요.");
 };
 
 // 로그인(또는 네이티브발 토큰 동기화)으로 토큰이 다시 생기면 다음 만료 때 또 안내한다.
@@ -104,12 +105,6 @@ tokenInstance.interceptors.request.use(
     if (accessToken) {
       config.headers["Auth"] = accessToken;
     }
-    // else {
-    //   alert("로그인이 필요합니다. 로그인해 주세요.");
-    //   return Promise.reject(
-    //     new axios.Cancel("토큰이 없어 요청이 취소되었습니다.")
-    //   );
-    // }
     return config;
   },
   (error) => {
@@ -137,8 +132,8 @@ tokenInstance.interceptors.response.use(
     ) {
       if (!hasNotifiedExpiry) {
         hasNotifiedExpiry = true;
-        alert(
-          "신입생 임시 계정 유효기간이 만료되었어요. 정규 학번으로 포털 로그인하면 기존 데이터가 그대로 이어집니다.",
+        await showAlert(
+          "신입생 임시 계정 유효기간이 만료되었어요. 정규 학번으로 포털 로그인하면 기존 데이터가 그대로 이어져요.",
         );
       }
       clearAuth();

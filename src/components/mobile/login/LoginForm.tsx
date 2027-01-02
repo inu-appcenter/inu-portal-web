@@ -16,6 +16,7 @@ import { ROUTES } from "@/constants/routes";
 import InputField from "@/components/common/InputField";
 import TermsLinks from "@/components/common/TermsLinks";
 import useUserStore from "@/stores/useUserStore";
+import { showAlert } from "@/stores/useDialogStore";
 import { identifyUser, mixpanelTrack } from "@/utils/mixpanel";
 import { getMemberIdFromToken } from "@/utils/token";
 import { safeLocalStorage } from "@/utils/safeStorage";
@@ -199,10 +200,10 @@ export default function LoginForm() {
       if (axios.isAxiosError(error) && error.response) {
         switch (error.response.status) {
           case 401:
-            alert("학번 또는 비밀번호가 올바르지 않습니다.");
+            void showAlert("학번 또는 비밀번호가 올바르지 않아요.");
             break;
           default:
-            alert("로그인에 실패했습니다.");
+            void showAlert("로그인에 실패했어요.");
             break;
         }
       }

@@ -5,6 +5,7 @@ import styled from "styled-components";
 import { deleteMembers } from "@/apis/members";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import useUserStore from "@/stores/useUserStore";
+import { showAlert } from "@/stores/useDialogStore";
 import { clearTermsAgreement } from "@/components/common/TermsAgreement";
 import { clearPortalSyncConsent } from "@/utils/portalSyncConsent";
 
@@ -31,7 +32,7 @@ export default function DeleteButton() {
       clearTermsAgreement();
       clearPortalSyncConsent();
 
-      alert("회원 탈퇴가 완료되었습니다.");
+      await showAlert("회원 탈퇴가 완료되었어요.");
       navigate(ROUTES.ROOT);
       return;
     } catch (error) {

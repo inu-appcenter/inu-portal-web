@@ -10,6 +10,7 @@ import {
 import { syncOfficialAcademic, getMembers } from "@/apis/members";
 import { findDepartmentCodeByName } from "@/utils/departmentOptions";
 import { mixpanelTrack } from "@/utils/mixpanel";
+import { showAlert } from "@/stores/useDialogStore";
 import FreshmanConvertModal from "@/components/mobile/login/FreshmanConvertModal";
 
 export default function AcademicSyncBanner() {
@@ -92,8 +93,8 @@ export default function AcademicSyncBanner() {
         errorCode: "WEB_NOT_SUPPORTED",
         durationMs: Date.now() - startedAt,
       });
-      alert(
-        "공식 학적 인증은 인팁 모바일 앱 환경에서만 가능해요. 인팁 앱에서 접속해주세요.",
+      void showAlert(
+        "공식 학적 인증은 인팁 모바일 앱 환경에서만 가능해요. 인팁 앱에서 접속해 주세요.",
       );
       return;
     }
@@ -109,9 +110,9 @@ export default function AcademicSyncBanner() {
           errorMessage: res.errorMessage,
           durationMs: Date.now() - startedAt,
         });
-        alert(
+        void showAlert(
           res.errorMessage ||
-            "학적 정보를 가져오지 못했어요. 포털 로그인 상태를 확인해주세요.",
+            "학적 정보를 가져오지 못했어요. 포털 로그인 상태를 확인해 주세요.",
         );
         return;
       }
@@ -127,7 +128,7 @@ export default function AcademicSyncBanner() {
           errorCode: "EMPTY_NAME",
           durationMs: Date.now() - startedAt,
         });
-        alert("학적 정보에서 성명을 찾을 수 없어요.");
+        void showAlert("학적 정보에서 성명을 찾을 수 없어요.");
         return;
       }
 
@@ -143,7 +144,7 @@ export default function AcademicSyncBanner() {
         hasDepartmentCode: Boolean(deptCode),
         durationMs: Date.now() - startedAt,
       });
-      alert("공식 학적 인증이 완료되었어요!");
+      void showAlert("공식 학적 인증이 완료되었어요!");
     } catch (e: unknown) {
       const errObj =
         typeof e === "object" && e !== null
@@ -170,7 +171,7 @@ export default function AcademicSyncBanner() {
         errorMessage: msg,
         durationMs: Date.now() - startedAt,
       });
-      alert(msg);
+      void showAlert(msg);
     } finally {
       setLoading(false);
     }

@@ -9,6 +9,7 @@ import BlockUserModal, {
 } from "@/components/mobile/moderation/BlockUserModal";
 import useHiddenContentStore from "@/stores/useHiddenContentStore";
 import useUserStore from "@/stores/useUserStore";
+import { showConfirm } from "@/stores/useDialogStore";
 import { ROUTES } from "@/constants/routes";
 
 /**
@@ -54,9 +55,13 @@ export default function usePostModeration(): PostModeration {
   const { tokenInfo } = useUserStore();
   const isLoggedIn = Boolean(tokenInfo.accessToken);
 
-  const requireLogin = useCallback(() => {
+  const requireLogin = useCallback(async () => {
     if (isLoggedIn) return true;
-    if (window.confirm("로그인이 필요해요. 로그인 페이지로 이동할까요?")) {
+    const confirmed = await showConfirm(
+      "로그인이 필요해요. 로그인 페이지로 이동할까요?",
+      { confirmText: "이동" },
+    );
+    if (confirmed) {
       navigate(ROUTES.LOGIN);
     }
     return false;
@@ -64,16 +69,20 @@ export default function usePostModeration(): PostModeration {
 
   const reportPost = useCallback(
     (postId: number) => {
-      if (!requireLogin()) return;
-      setReportTarget({ type: "POST", postId });
+      void (async () => {
+        if (!(await requireLogin())) return;
+        setReportTarget({ type: "POST", postId });
+      })();
     },
     [requireLogin],
   );
 
   const blockWriter = useCallback(
     (postId: number, nickname: string) => {
-      if (!requireLogin()) return;
-      setBlockTarget({ postId, nickname });
+      void (async () => {
+        if (!(await requireLogin())) return;
+        setBlockTarget({ postId, nickname });
+      })();
     },
     [requireLogin],
   );

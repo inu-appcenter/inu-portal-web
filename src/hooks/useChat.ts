@@ -12,6 +12,7 @@ import {
   publishMessage as publish,
 } from "../utils/stomp";
 import useUserStore from "@/stores/useUserStore";
+import { showAlert } from "@/stores/useDialogStore";
 import { ChatMessage, ChatRoom } from "@/types/chat";
 
 /** 읽음 상태 브로드캐스트로 인한 재동기화의 최소 간격(ms) */
@@ -373,7 +374,7 @@ export const useChat = (roomId: string) => {
         })
         .catch((error) => {
           console.error("이미지 메시지 전송 실패:", error);
-          window.alert("이미지 메시지 전송에 실패했습니다.");
+          void showAlert("이미지 메시지 전송에 실패했어요.");
         });
       return true;
     } else {

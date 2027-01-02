@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Modal from "@/components/common/Modal";
+import { showAlert } from "@/stores/useDialogStore";
 import { blockPostAuthor, blockReplyAuthor } from "@/apis/blocks";
 import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
@@ -32,8 +33,8 @@ export default function BlockUserModal({
       trackEvent("[신고/차단] 작성자 차단 완료", {
         대상_유형: "postId" in t ? "게시글" : "댓글",
       });
-      alert(
-        "차단했습니다.\n차단한 사용자의 글과 댓글은 더 이상 보이지 않습니다.",
+      void showAlert(
+        "차단했어요.\n차단한 사용자의 글과 댓글은 더 이상 보이지 않아요.",
       );
       queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
@@ -49,7 +50,9 @@ export default function BlockUserModal({
       const message = (
         error as { response?: { data?: { msg?: string } } }
       )?.response?.data?.msg;
-      alert(message || "차단에 실패했습니다. 잠시 후 다시 시도해주세요.");
+      void showAlert(
+        message || "차단에 실패했어요. 잠시 후 다시 시도해 주세요.",
+      );
     },
   });
 

@@ -34,6 +34,7 @@ import AppInstallBanner from "@/components/common/AppInstallBanner";
 import SafeAreaDebugOverlay from "@/components/common/SafeAreaDebugOverlay";
 import BottomScrollEdgeFade from "@/components/common/BottomScrollEdgeFade";
 import RouteLoadingSpinner from "@/components/common/RouteLoadingSpinner";
+import { showAlert } from "@/stores/useDialogStore";
 import { safeLocalStorage } from "@/utils/safeStorage";
 
 
@@ -52,6 +53,7 @@ export default function RootLayout() {
   const [fcmToken, setFcmToken] = useState<string | null>(() =>
     getBootstrappedFcmToken(),
   );
+  const deptRedirectAlertShownRef = useRef(false);
 
   useEffect(() => {
     setIsAppUrl(ROUTES.ROOT as MainTabPath);
@@ -90,11 +92,18 @@ export default function RootLayout() {
     // 서비스를 이용할 수 있다. (App Store 가이드라인 1.2 UGC 대응)
     // 이미 학과가 등록된 기존 사용자에게는 동의 절차를 강제하지 않는다.
     if (userInfo.department == null || userInfo.department === "") {
-      if (location.pathname !== ROUTES.MYPAGE.PROFILE) {
-        alert(
-          "학과 정보 등록과 이용약관 동의가 필요해요. 설정 화면으로 이동합니다.",
-        );
-        navigate(ROUTES.MYPAGE.PROFILE);
+      if (
+        location.pathname !== ROUTES.MYPAGE.PROFILE &&
+        !deptRedirectAlertShownRef.current
+      ) {
+        deptRedirectAlertShownRef.current = true;
+        void (async () => {
+          await showAlert(
+            "학과 정보 등록과 이용약관 동의가 필요해요. 설정 화면으로 이동할게요.",
+          );
+          navigate(ROUTES.MYPAGE.PROFILE);
+          deptRedirectAlertShownRef.current = false;
+        })();
       }
       return;
     }
