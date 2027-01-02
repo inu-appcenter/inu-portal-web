@@ -222,7 +222,7 @@ export default function ImageModal({
 const StyledOverlay = styled(Dialog.Overlay)`
   position: fixed;
   inset: 0;
-  z-index: 20000;
+  z-index: 5000;
   background-color: var(--gray-1000);
   animation: ${fadeIn} 200ms ease-out;
 `;
@@ -232,7 +232,7 @@ const StyledContent = styled(Dialog.Content)`
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 20001;
+  z-index: 5001;
   outline: none;
   background-color: var(--gray-1000);
   box-sizing: border-box;
@@ -245,7 +245,7 @@ const ImageContainer = styled.div`
   inset: 0;
   width: 100vw;
   height: 100vh;
-  z-index: 20002;
+  z-index: 5002;
   overflow: hidden;
 `;
 
@@ -281,7 +281,7 @@ const HeaderBar = styled.div<{ $show: boolean }>`
   align-items: center;
   padding: 0 16px;
   padding-top: var(--native-safe-area-inset-top);
-  z-index: 20005;
+  z-index: 5005;
   box-sizing: border-box;
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 100%);
   
@@ -341,7 +341,7 @@ const FooterBar = styled.div<{ $show: boolean }>`
   align-items: center;
   padding: 24px 0;
   padding-bottom: calc(24px + ${SAFE_AREA.BOTTOM});
-  z-index: 20005;
+  z-index: 5005;
   box-sizing: border-box;
   background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0) 100%);
   

@@ -112,10 +112,15 @@ export const getMyChatRooms = async (): Promise<
 // 전체 오픈채팅방 목록 조회
 export const getOpenChatRooms = async (
   page: number = 0,
+  search?: string,
 ): Promise<ApiResponse<PageResponse<OpenChatRoomResponseDto>>> => {
+  const params = new URLSearchParams({ page: String(page) });
+  if (search && search.trim()) {
+    params.set("search", search.trim());
+  }
   const response = await tokenInstance.get<
     ApiResponse<PageResponse<OpenChatRoomResponseDto>>
-  >(`/api/chat-rooms/open?page=${page}`);
+  >(`/api/chat-rooms/open?${params.toString()}`);
   return response.data;
 };
 
