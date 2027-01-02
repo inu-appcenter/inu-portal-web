@@ -69,33 +69,29 @@ export const mapCourseOfferingToCourseResult = (
 
 import type { FilterState } from "@/components/mobile/timetable/filter/courseFilterModel";
 import {
+  COLLEGE_DEPARTMENTS,
+  DISPLAY_ONLY_COLLEGES,
   expandIsuNameLabel,
   expandOnlineTypeLabel,
   isIsuNameLabel,
 } from "@/components/mobile/timetable/filter/courseFilterModel";
 import type { CourseOfferingFilters } from "@/types/courseOfferings";
 
+/** 서버 collegeName으로 보내는 이름. 단과대는 필터 목록에서 가져와 따로 적지 않는다. */
 const COLLEGES = new Set([
-  "경영대학",
-  "공과대학",
+  ...Object.keys(COLLEGE_DEPARTMENTS).filter(
+    (name) => !DISPLAY_ONLY_COLLEGES.includes(name),
+  ),
   "교양",
   "교직",
   "군사학",
-  "글로벌정경대학",
   "기타",
   "단과대구분없음",
   "단과대구분없음(법학)",
-  "도시과학대학",
-  "사범대학",
-  "사회과학대학",
-  "생명과학기술대학",
-  "예술체육대학",
-  "융합자유전공대학",
-  "인문대학",
   "일선",
-  "자연과학대학",
-  "정보기술대학",
 ]);
+
+const DEPARTMENTS = new Set(Object.values(COLLEGE_DEPARTMENTS).flat());
 
 const DAY_ENUMS = [
   "MONDAY",
@@ -164,7 +160,11 @@ export function mapFilterToOfferingFilters(filters: FilterState): CourseOffering
       collegeName = major;
     } else if (isIsuNameLabel(major)) {
       expandIsuNameLabel(major).forEach((name) => isuNameSet.add(name));
-    } else if (major !== "전체 학과/영역") {
+    } else if (
+      major !== "전체 학과/영역" &&
+      // 법학부는 묶음 이름이자 학과 이름이므로 학과로 보낸다.
+      (DEPARTMENTS.has(major) || !DISPLAY_ONLY_COLLEGES.includes(major))
+    ) {
       deptName = major;
     }
   }

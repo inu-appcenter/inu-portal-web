@@ -1,0 +1,514 @@
+{
+  "source": "https://www.inu.ac.kr/inu/602/subview.do",
+  "extractedAt": "2026-12-26",
+  "colleges": [
+    {
+      "name": "인문대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/753/subview.do",
+      "homepageUrl": null,
+      "departments": [
+        {
+          "name": "국어국문학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/754/subview.do",
+          "homepageUrl": "https://korean.inu.ac.kr/",
+          "detailName": "국어국문학과"
+        },
+        {
+          "name": "영어영문학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/755/subview.do",
+          "homepageUrl": "https://english.inu.ac.kr/",
+          "detailName": "영어영문학과"
+        },
+        {
+          "name": "독어독문학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/756/subview.do",
+          "homepageUrl": "https://german.inu.ac.kr/",
+          "detailName": "독어독문학과"
+        },
+        {
+          "name": "불어불문학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/757/subview.do",
+          "homepageUrl": "https://inufrance.inu.ac.kr/",
+          "detailName": "불어불문학과"
+        },
+        {
+          "name": "일본지역문화학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/758/subview.do",
+          "homepageUrl": "https://unjapan.inu.ac.kr/",
+          "detailName": "일본지역문화학과"
+        },
+        {
+          "name": "중어중국학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/759/subview.do",
+          "homepageUrl": "https://inuchina.inu.ac.kr/",
+          "detailName": "중어중국학과"
+        }
+      ],
+      "detailName": "인문대학"
+    },
+    {
+      "name": "자연과학대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/760/subview.do",
+      "homepageUrl": "https://science.inu.ac.kr/",
+      "departments": [
+        {
+          "name": "수학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/761/subview.do",
+          "homepageUrl": "https://math.inu.ac.kr/",
+          "detailName": "수학과"
+        },
+        {
+          "name": "물리학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/762/subview.do",
+          "homepageUrl": "https://physics.inu.ac.kr/",
+          "detailName": "물리학과"
+        },
+        {
+          "name": "화학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/763/subview.do",
+          "homepageUrl": "https://chem.inu.ac.kr/",
+          "detailName": "화학과"
+        },
+        {
+          "name": "패션산업학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/764/subview.do",
+          "homepageUrl": "https://uifashion.inu.ac.kr/",
+          "detailName": "패션산업학과"
+        },
+        {
+          "name": "해양학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/765/subview.do",
+          "homepageUrl": "https://marine.inu.ac.kr/",
+          "detailName": "해양학과"
+        }
+      ],
+      "detailName": "자연과학대학"
+    },
+    {
+      "name": "사회과학대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/766/subview.do",
+      "homepageUrl": null,
+      "departments": [
+        {
+          "name": "사회복지학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/767/subview.do",
+          "homepageUrl": "https://dsw.inu.ac.kr/",
+          "detailName": "사회복지학과"
+        },
+        {
+          "name": "미디어커뮤니케이션학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/768/subview.do",
+          "homepageUrl": "https://newdays.inu.ac.kr/",
+          "detailName": "미디어커뮤니케이션학과"
+        },
+        {
+          "name": "문헌정보학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/769/subview.do",
+          "homepageUrl": "https://cls.inu.ac.kr/",
+          "detailName": "문헌정보학과"
+        },
+        {
+          "name": "창의인재개발학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/770/subview.do",
+          "homepageUrl": "https://hrd.inu.ac.kr/",
+          "detailName": "창의인재개발학과"
+        }
+      ],
+      "detailName": "사회과학대학"
+    },
+    {
+      "name": "글로벌정경대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/772/subview.do",
+      "homepageUrl": null,
+      "departments": [
+        {
+          "name": "행정학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/773/subview.do",
+          "homepageUrl": "https://uipa.inu.ac.kr/",
+          "detailName": "행정학과"
+        },
+        {
+          "name": "정치외교학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/774/subview.do",
+          "homepageUrl": "https://politics.inu.ac.kr/",
+          "detailName": "정치외교학과"
+        },
+        {
+          "name": "경제학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/775/subview.do",
+          "homepageUrl": "https://econ.inu.ac.kr/",
+          "detailName": "경제학과"
+        },
+        {
+          "name": "무역학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/776/subview.do",
+          "homepageUrl": "https://trade.inu.ac.kr/",
+          "detailName": "Global Trade & Service 학부"
+        },
+        {
+          "name": "소비자학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/777/subview.do",
+          "homepageUrl": "https://ccs.inu.ac.kr/",
+          "detailName": "소비자학과"
+        }
+      ],
+      "detailName": "글로벌정경대학"
+    },
+    {
+      "name": "공과대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/778/subview.do",
+      "homepageUrl": "https://eng.inu.ac.kr/",
+      "departments": [
+        {
+          "name": "기계공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/779/subview.do",
+          "homepageUrl": "https://me.inu.ac.kr/",
+          "detailName": "기계공학과"
+        },
+        {
+          "name": "전기공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/781/subview.do",
+          "homepageUrl": "https://elec.inu.ac.kr/",
+          "detailName": "전기공학과"
+        },
+        {
+          "name": "전자공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/782/subview.do",
+          "homepageUrl": "https://ee.inu.ac.kr/",
+          "detailName": "전자공학부"
+        },
+        {
+          "name": "산업경영공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/783/subview.do",
+          "homepageUrl": "https://ime.inu.ac.kr/",
+          "detailName": "산업경영공학과"
+        },
+        {
+          "name": "신소재공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/784/subview.do",
+          "homepageUrl": "https://mse.inu.ac.kr/",
+          "detailName": "신소재공학과"
+        },
+        {
+          "name": "안전공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/785/subview.do",
+          "homepageUrl": "https://safety.inu.ac.kr/",
+          "detailName": "안전공학과"
+        },
+        {
+          "name": "에너지화학공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/786/subview.do",
+          "homepageUrl": "https://energy.inu.ac.kr/",
+          "detailName": "에너지화학공학과"
+        },
+        {
+          "name": "바이오-로봇 시스템 공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/780/subview.do",
+          "homepageUrl": "https://bio-robot.inu.ac.kr/",
+          "detailName": "바이오-로봇시스템공학과"
+        }
+      ],
+      "detailName": "공과대학"
+    },
+    {
+      "name": "인공지능대학(정보기술대학)",
+      "detailUrl": "https://www.inu.ac.kr/inu/787/subview.do",
+      "homepageUrl": "https://ai.inu.ac.kr/",
+      "departments": [
+        {
+          "name": "컴퓨터공학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/788/subview.do",
+          "homepageUrl": "https://cse.inu.ac.kr/",
+          "detailName": "컴퓨터공학부"
+        },
+        {
+          "name": "인공지능정보통신공학부(정보통신공학과)",
+          "detailUrl": "https://www.inu.ac.kr/inu/789/subview.do",
+          "homepageUrl": "https://ite.inu.ac.kr/",
+          "detailName": "인공지능정보통신공학부(정보통신공학과)"
+        },
+        {
+          "name": "인공지능시스템공학과(임베디드시스템공학과)",
+          "detailUrl": "https://www.inu.ac.kr/inu/790/subview.do",
+          "homepageUrl": "https://ese.inu.ac.kr/",
+          "detailName": "인공지능시스템공학과(임베디드시스템공학과)"
+        }
+      ],
+      "detailName": "인공지능대학(정보기술대학)"
+    },
+    {
+      "name": "경영대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/791/subview.do",
+      "homepageUrl": null,
+      "departments": [
+        {
+          "name": "경영학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/792/subview.do",
+          "homepageUrl": "https://biz.inu.ac.kr/",
+          "detailName": "경영학부"
+        },
+        {
+          "name": "데이터과학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/793/subview.do",
+          "homepageUrl": "https://datascience.inu.ac.kr/",
+          "detailName": "데이터과학과"
+        },
+        {
+          "name": "세무회계학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/794/subview.do",
+          "homepageUrl": "https://tax.inu.ac.kr/",
+          "detailName": "세무회계학과"
+        },
+        {
+          "name": "테크노경영학과",
+          "detailUrl": "https://www.inu.ac.kr/user/indexMain.do?siteId=contract",
+          "homepageUrl": "https://www.inu.ac.kr/user/indexMain.do?siteId=contract",
+          "detailName": "테크노경영학과"
+        }
+      ],
+      "detailName": "경영대학"
+    },
+    {
+      "name": "예술체육대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/796/subview.do",
+      "homepageUrl": null,
+      "departments": [
+        {
+          "name": "한국화전공(조형예술학부)",
+          "detailUrl": "https://www.inu.ac.kr/inu/797/subview.do",
+          "homepageUrl": "https://finearts.inu.ac.kr/",
+          "detailName": "조형예술학부"
+        },
+        {
+          "name": "서양화전공(조형예술학부)",
+          "detailUrl": "https://www.inu.ac.kr/inu/797/subview.do",
+          "homepageUrl": "https://finearts.inu.ac.kr/",
+          "detailName": "조형예술학부"
+        },
+        {
+          "name": "디자인학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/799/subview.do",
+          "homepageUrl": "https://design.inu.ac.kr/",
+          "detailName": "디자인학부"
+        },
+        {
+          "name": "공연예술학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/800/subview.do",
+          "homepageUrl": "https://uipa10.inu.ac.kr/",
+          "detailName": "공연예술학과"
+        },
+        {
+          "name": "스포츠과학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/801/subview.do",
+          "homepageUrl": "https://inupe.inu.ac.kr/",
+          "detailName": "스포츠과학부"
+        },
+        {
+          "name": "운동건강학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/802/subview.do",
+          "homepageUrl": "https://uiex.inu.ac.kr/",
+          "detailName": "운동건강학부"
+        }
+      ],
+      "detailName": "예술체육대학"
+    },
+    {
+      "name": "사범대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/803/subview.do",
+      "homepageUrl": null,
+      "departments": [
+        {
+          "name": "국어교육과",
+          "detailUrl": "https://www.inu.ac.kr/inu/804/subview.do",
+          "homepageUrl": "https://edukorean.inu.ac.kr/",
+          "detailName": "국어교육과"
+        },
+        {
+          "name": "영어교육과",
+          "detailUrl": "https://www.inu.ac.kr/inu/805/subview.do",
+          "homepageUrl": "https://eduenglish.inu.ac.kr/",
+          "detailName": "영어교육과"
+        },
+        {
+          "name": "일어교육과",
+          "detailUrl": "https://www.inu.ac.kr/inu/806/subview.do",
+          "homepageUrl": "https://edujapanese.inu.ac.kr/",
+          "detailName": "일어교육과"
+        },
+        {
+          "name": "수학교육과",
+          "detailUrl": "https://www.inu.ac.kr/inu/807/subview.do",
+          "homepageUrl": "https://mathedu.inu.ac.kr/",
+          "detailName": "수학교육과"
+        },
+        {
+          "name": "체육교육과",
+          "detailUrl": "https://www.inu.ac.kr/inu/808/subview.do",
+          "homepageUrl": "https://eduphysical.inu.ac.kr/",
+          "detailName": "체육교육과"
+        },
+        {
+          "name": "유아교육과",
+          "detailUrl": "https://www.inu.ac.kr/inu/809/subview.do",
+          "homepageUrl": "https://ece.inu.ac.kr/",
+          "detailName": "유아교육과"
+        },
+        {
+          "name": "역사교육과",
+          "detailUrl": "https://www.inu.ac.kr/inu/810/subview.do",
+          "homepageUrl": "https://eduhistory.inu.ac.kr/",
+          "detailName": "역사교육과"
+        },
+        {
+          "name": "윤리교육과",
+          "detailUrl": "https://www.inu.ac.kr/inu/811/subview.do",
+          "homepageUrl": "https://eduethics.inu.ac.kr/",
+          "detailName": "윤리교육과"
+        }
+      ],
+      "detailName": "사범대학"
+    },
+    {
+      "name": "도시과학대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/812/subview.do",
+      "homepageUrl": null,
+      "departments": [
+        {
+          "name": "도시행정학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/813/subview.do",
+          "homepageUrl": "https://urban.inu.ac.kr/",
+          "detailName": "도시행정학과"
+        },
+        {
+          "name": "건설환경공학",
+          "detailUrl": "https://www.inu.ac.kr/inu/814/subview.do",
+          "homepageUrl": "https://civil.inu.ac.kr/",
+          "detailName": "도시환경공학부(건설환경공학전공)"
+        },
+        {
+          "name": "환경공학",
+          "detailUrl": "https://www.inu.ac.kr/inu/815/subview.do",
+          "homepageUrl": "https://et.inu.ac.kr/",
+          "detailName": "도시환경공학부(환경공학전공)"
+        },
+        {
+          "name": "도시공학과",
+          "detailUrl": "https://www.inu.ac.kr/inu/816/subview.do",
+          "homepageUrl": "https://scity.inu.ac.kr/",
+          "detailName": "도시공학과"
+        },
+        {
+          "name": "건축공학",
+          "detailUrl": "https://www.inu.ac.kr/inu/817/subview.do",
+          "homepageUrl": "https://archi.inu.ac.kr/",
+          "detailName": "도시건축학부(건축공학전공)"
+        },
+        {
+          "name": "도시건축학",
+          "detailUrl": "https://www.inu.ac.kr/inu/818/subview.do",
+          "homepageUrl": "https://archi.inu.ac.kr/",
+          "detailName": "도시건축학부(도시건축학전공)"
+        }
+      ],
+      "detailName": "도시과학대학"
+    },
+    {
+      "name": "생명과학기술대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/819/subview.do",
+      "homepageUrl": "https://bio.inu.ac.kr/",
+      "departments": [
+        {
+          "name": "생명과학부(생명과학전공)",
+          "detailUrl": "https://www.inu.ac.kr/inu/820/subview.do",
+          "homepageUrl": "https://life.inu.ac.kr/",
+          "detailName": "생명과학부(생명과학전공)"
+        },
+        {
+          "name": "생명과학부(분자의생명전공)",
+          "detailUrl": "https://www.inu.ac.kr/inu/821/subview.do",
+          "homepageUrl": "https://life.inu.ac.kr/",
+          "detailName": "생명과학부(분자의생명전공)"
+        },
+        {
+          "name": "생명공학부(생명공학전공)",
+          "detailUrl": "https://www.inu.ac.kr/inu/822/subview.do",
+          "homepageUrl": "https://bioeng.inu.ac.kr/",
+          "detailName": "생명공학부(생명공학전공)"
+        },
+        {
+          "name": "생명공학부(나노바이오공학전공)",
+          "detailUrl": "https://www.inu.ac.kr/inu/823/subview.do",
+          "homepageUrl": "https://nanobio.inu.ac.kr/",
+          "detailName": "생명공학부(나노바이오공학전공)"
+        }
+      ],
+      "detailName": "생명과학기술대학"
+    },
+    {
+      "name": "융합자유전공대학",
+      "detailUrl": "https://www.inu.ac.kr/inu/12726/subview.do",
+      "homepageUrl": "https://clis.inu.ac.kr/",
+      "departments": [
+        {
+          "name": "자유전공학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/12730/subview.do",
+          "homepageUrl": "https://clis.inu.ac.kr/",
+          "detailName": "자유전공학부"
+        },
+        {
+          "name": "국제자유전공학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/12731/subview.do",
+          "homepageUrl": "https://clis.inu.ac.kr/",
+          "detailName": "국제자유전공학부"
+        },
+        {
+          "name": "융합학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/12732/subview.do",
+          "homepageUrl": "https://clis.inu.ac.kr/",
+          "detailName": "융합학부"
+        }
+      ],
+      "detailName": "융합자유전공대학"
+    },
+    {
+      "name": "동북아국제통상학부",
+      "detailUrl": "https://www.inu.ac.kr/inu/824/subview.do",
+      "homepageUrl": "https://sonas.inu.ac.kr/",
+      "departments": [
+        {
+          "name": "동북아국제통상전공",
+          "detailUrl": "https://www.inu.ac.kr/inu/825/subview.do",
+          "homepageUrl": "https://sns.inu.ac.kr/",
+          "detailName": "동북아국제통상전공"
+        },
+        {
+          "name": "스마트물류공학전공",
+          "detailUrl": "https://www.inu.ac.kr/inu/826/subview.do",
+          "homepageUrl": "https://slog.inu.ac.kr/",
+          "detailName": "스마트물류공학전공"
+        },
+        {
+          "name": "IBE전공",
+          "detailUrl": "https://www.inu.ac.kr/inu/827/subview.do",
+          "homepageUrl": "https://ibe.inu.ac.kr/",
+          "detailName": "IBE전공"
+        }
+      ],
+      "detailName": "동북아국제통상물류학부"
+    },
+    {
+      "name": "법학부",
+      "detailUrl": "https://www.inu.ac.kr/inu/616/subview.do",
+      "homepageUrl": "https://law.inu.ac.kr/",
+      "departments": [
+        {
+          "name": "법학부",
+          "detailUrl": "https://www.inu.ac.kr/inu/616/subview.do",
+          "homepageUrl": "https://law.inu.ac.kr/",
+          "detailName": null
+        }
+      ],
+      "detailName": null
+    }
+  ]
+}
