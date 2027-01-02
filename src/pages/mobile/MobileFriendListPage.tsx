@@ -21,6 +21,7 @@ import { FriendResponseDto } from "@/types/friends";
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
 import ChatRoomListItem from "@/components/mobile/chat/ChatRoomListItem";
 import { Plus } from "lucide-react";
+import PrimaryFloatingButton from "@/components/common/PrimaryFloatingButton";
 import Icon from "@/components/common/Icon";
 import NearbyFriendInfoSheet from "@/components/mobile/social/NearbyFriendInfoSheet";
 import { useHistoryBackedOverlay } from "@/hooks/useHistoryBackedOverlay";
@@ -436,20 +437,21 @@ export default function MobileFriendListPage() {
                 closeAddMenu(() => navigate(ROUTES.FRIEND.QR));
               }}
             />
-            <FloatingActionButton
+            <PrimaryFloatingButton
               onClick={toggleAddMenu}
-              $isTop={isTop}
-            >
-              <Plus
-                size={20}
-                color="white"
-                style={{
-                  transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-                  transform: isAddMenuOpen ? "rotate(45deg)" : "rotate(0deg)",
-                }}
-              />
-              <ButtonLabel $isTop={isTop}>친구 추가</ButtonLabel>
-            </FloatingActionButton>
+              expanded={isTop}
+              label="친구 추가"
+              icon={
+                <Plus
+                  size={20}
+                  color="white"
+                  style={{
+                    transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+                    transform: isAddMenuOpen ? "rotate(45deg)" : "rotate(0deg)",
+                  }}
+                />
+              }
+            />
           </PlusButtonWrapper>
 
           {/* Search bar */}
@@ -583,51 +585,6 @@ const PlusButtonWrapper = styled.div<{ $visible: boolean; $isMenuOpen?: boolean 
     transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
     opacity 0.25s ease,
     margin-bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-`;
-
-const FloatingActionButton = styled.button<{ $isTop: boolean }>`
-  height: 48px;
-  border-radius: 24px;
-  background-color: var(--interactive-primary);
-  border: none;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
-  cursor: pointer;
-  z-index: 10;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  display: grid;
-  grid-template-columns: auto ${({ $isTop }) => ($isTop ? "1fr" : "0fr")};
-
-  padding: ${({ $isTop }) => ($isTop ? "0 16px 0 14px" : "0 14px")};
-
-  transition:
-    grid-template-columns 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    padding 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.2s;
-
-  &:active {
-    transform: scale(0.95);
-  }
-`;
-
-const ButtonLabel = styled.span<{ $isTop: boolean }>`
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-on-brand);
-  white-space: nowrap;
-  overflow: hidden;
-
-  margin-left: ${({ $isTop }) => ($isTop ? "5px" : "0px")};
-
-  opacity: ${({ $isTop }) => ($isTop ? 1 : 0)};
-
-  transition:
-    margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity ${({ $isTop }) => ($isTop ? "0.2s" : "0.12s")}
-      cubic-bezier(0.4, 0, 0.2, 1);
 `;
 
 const CompareButtonArea = styled.div<{ $visible: boolean }>`

@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { ROUTES } from "@/constants/routes";
 import styled from "styled-components";
+import { Pencil } from "lucide-react";
+import { ROUTES } from "@/constants/routes";
 import { SAFE_AREA } from "@/styles/safeArea";
 import {
   MAIN_PAGE_GUTTER,
@@ -8,11 +11,9 @@ import {
   TABLET_MEDIA,
   WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
-import { pencilWhite as pencil } from "@/resources/assets/icons/posts";
 import LoginModal from "@/components/desktop/common/LoginModal";
-import { useState } from "react";
+import PrimaryFloatingButton from "@/components/common/PrimaryFloatingButton";
 import useUserStore from "@/stores/useUserStore";
-import { createPortal } from "react-dom"; // 1. createPortal 불러오기
 
 interface FloatingWriteButtonProps {
   category?: string;
@@ -22,8 +23,27 @@ export default function FloatingWriteButton({
   category,
 }: FloatingWriteButtonProps) {
   const [isOpenModal, setIsOpenModal] = useState(false);
+  const [isTop, setIsTop] = useState(true);
   const { tokenInfo } = useUserStore();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let ticking = false;
+
+    const handleScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        setIsTop(window.scrollY === 0);
+        ticking = false;
+      });
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
 
   const handleClick = () => {
     if (tokenInfo.accessToken) {
@@ -36,12 +56,16 @@ export default function FloatingWriteButton({
     }
   };
 
-  // 2. 렌더링할 내용을 변수로 분리 (선택 사항이지만 가독성에 좋음)
   const buttonContent = (
     <>
-      <WriteButtonWrapper onClick={handleClick}>
-        <img src={pencil} alt="글쓰기" />
-      </WriteButtonWrapper>
+      <WriteButtonPositioner>
+        <PrimaryFloatingButton
+          icon={<Pencil size={18} color="white" />}
+          label="글쓰기"
+          expanded={isTop}
+          onClick={handleClick}
+        />
+      </WriteButtonPositioner>
       {isOpenModal && (
         <LoginModal
           openModal={() => setIsOpenModal(true)}
@@ -51,29 +75,14 @@ export default function FloatingWriteButton({
     </>
   );
 
-  // 3. createPortal을 사용하여 document.body에 렌더링
   return createPortal(buttonContent, document.body);
 }
 
-// 스타일은 그대로 유지
-const WriteButtonWrapper = styled.button`
+const WriteButtonPositioner = styled.div`
   position: fixed;
   bottom: calc(30px + ${SAFE_AREA.BOTTOM});
-  right: 15px;
-  width: 55px;
-  height: 55px;
-  border-radius: 100px;
-  border: none;
-  z-index: 9999; /* 포탈을 썼으므로 z-index가 중요해질 수 있음 */
-  background: linear-gradient(
-    90deg,
-    rgba(111, 132, 226) 0%,
-    rgba(123, 171, 229) 100%
-  );
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  cursor: pointer; /* 버튼이므로 커서 추가 추천 */
+  right: 16px;
+  z-index: 9999;
 
   @media ${TABLET_MEDIA} {
     right: max(
@@ -84,8 +93,5 @@ const WriteButtonWrapper = styled.button`
 
   @media ${WIDE_DESKTOP_MEDIA} {
     bottom: calc(40px + ${SAFE_AREA.BOTTOM});
-    width: 60px;
-    height: 60px;
-    box-shadow: 0 8px 20px rgba(64, 113, 185, 0.28);
   }
 `;
