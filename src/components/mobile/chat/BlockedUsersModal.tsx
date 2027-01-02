@@ -6,6 +6,7 @@ import { getBlockedUsers, unblockUser } from "@/apis/blocks";
 import SocialUserCard from "@/components/mobile/social/SocialUserCard";
 import Divider from "@/components/common/Divider";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const contentShow = keyframes`
   from { opacity: 0; transform: translate(-50%, -48%) scale(0.96); }
@@ -41,6 +42,7 @@ export default function BlockedUsersModal({
   const unblockMutation = useMutation({
     mutationFn: unblockUser,
     onSuccess: () => {
+      mixpanelTrack.friendActionClicked("차단 해제");
       alert("차단이 해제되었습니다.");
       queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
     },

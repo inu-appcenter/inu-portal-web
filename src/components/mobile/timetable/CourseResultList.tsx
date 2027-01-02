@@ -15,6 +15,7 @@ import {
   getEnrollmentLabel,
 } from "@/components/mobile/timetable/filter/courseFilterModel";
 import useUserStore from "@/stores/useUserStore";
+import { trackEvent } from "@/utils/mixpanel";
 
 export interface CourseResult {
   id: number;
@@ -54,6 +55,10 @@ const openLectureReview = (
   term?: Term | number | string,
 ) => {
   const token = useUserStore.getState().tokenInfo.accessToken;
+  trackEvent("[시간표] 강의 검색 결과 강의평 클릭", {
+    개설강의_id: course.id,
+    로그인_여부: Boolean(token),
+  });
   if (!token) {
     alert("로그인 후 이용할 수 있어요.");
     navigate(ROUTES.LOGIN);

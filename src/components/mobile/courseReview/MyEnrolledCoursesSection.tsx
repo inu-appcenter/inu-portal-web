@@ -10,6 +10,7 @@ import { useTimetableStore } from "@/stores/useTimetableStore";
 import { useCourses } from "@/hooks/useCourses";
 import useUserStore from "@/stores/useUserStore";
 import { useMyCourseReviews } from "@/hooks/useCourseReviews";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface MyEnrolledCoursesSectionProps {
   currentYear: number;
@@ -127,6 +128,10 @@ export default function MyEnrolledCoursesSection({
   }, [targetTimetable, allCourses, myReviews, currentYear, currentTerm]);
 
   const handleCourseClick = (item: EnrolledCourseItem) => {
+    trackEvent("[강의평] 내 수강 강의 카드 클릭", {
+      강의_id: item.courseId,
+      작성_완료_여부: Boolean(item.isWritten),
+    });
     if (item.courseId) {
       navigate(
         buildCourseReviewListUrl(item.courseId, {
@@ -155,6 +160,9 @@ export default function MyEnrolledCoursesSection({
     }
 
     if (item.courseId) {
+      trackEvent("[강의평] 내 수강 강의 후기 쓰기 클릭", {
+        강의_id: item.courseId,
+      });
       navigate(
         buildCourseReviewWriteUrl(item.courseId, {
           courseTitle: item.name,

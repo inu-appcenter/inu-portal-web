@@ -6,6 +6,7 @@ import { useDailyBriefAssignments } from "@/hooks/useDailyBriefSignals";
 import { typography } from "@/styles/typography";
 import { getLmsDeadlineMeta } from "@/utils/lmsFormat";
 import Skeleton from "@/components/common/Skeleton";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function DailyBriefLmsCard() {
   const navigate = useNavigate();
@@ -14,6 +15,10 @@ export default function DailyBriefLmsCard() {
   const urgentList = assignments.slice(0, 3);
 
   const handleOpenLmsHub = () => {
+    trackEvent("[데일리브리핑] 이러닝 카드 클릭", {
+      상태: status,
+      마감_임박_수: urgentList.length,
+    });
     navigate(ROUTES.SERVICES.LMS);
   };
 

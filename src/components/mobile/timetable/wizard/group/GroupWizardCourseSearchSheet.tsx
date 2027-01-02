@@ -42,6 +42,7 @@ import {
 import type { CourseOffering } from "@/types/courseOfferings";
 import type { Course } from "@/types/courses";
 import type { WizardCourseOption } from "@/types/timetableWizard";
+import { trackEvent } from "@/utils/mixpanel";
 
 /**
  * 그룹 마법사의 강의 선택 바텀시트.
@@ -335,6 +336,10 @@ const GroupWizardCourseSearchSheet = () => {
   };
 
   const handlePick = (row: CourseRow) => {
+    trackEvent("[시간표 그룹 마법사] 강의 선택", {
+      대상_목록: target?.kind === "exclusion" ? "제외" : "그룹",
+      개설강의_id: row.offeringId,
+    });
     if (target?.kind === "exclusion") addExcludedCourse(row.option);
     else if (target?.kind === "group") addCourseToGroup(target.groupId, row.option);
     // 시트는 계속 열어둔다 - 한 번 열어 여러 과목을 담는 게 정상 흐름이다.

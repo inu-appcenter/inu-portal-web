@@ -7,6 +7,7 @@ import { ROUTES } from "@/constants/routes";
 import { putScrap } from "@/apis/posts";
 import useUserStore from "@/stores/useUserStore";
 import axios, { AxiosError } from "axios";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface PostScrapProps {
   id: number;
@@ -55,9 +56,11 @@ export default function PostScrap({
     try {
       const response = await putScrap(id);
       if (response.data === 1) {
+        trackEvent("[게시판] 게시글 스크랩 추가", { 게시글_id: id });
         setScrapState(scrapState + 1);
         setIsScrapedState(!isScrapedState);
       } else {
+        trackEvent("[게시판] 게시글 스크랩 취소", { 게시글_id: id });
         setScrapState(scrapState - 1);
         setIsScrapedState(!isScrapedState);
       }

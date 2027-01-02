@@ -7,6 +7,7 @@ import { useState } from "react";
 import { postFoldersPosts } from "@/apis/folders";
 import axios from "axios";
 import { Folder } from "@/types/folders";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface MobileFolderListDropDownsProps {
   folders: Folder[];
@@ -70,6 +71,11 @@ export default function MobileFolderListDropDowns({
         }
       }
     }
+    trackEvent("[저장함] 폴더 담기 완료", {
+      성공_건수: successCount,
+      중복_건수: alreadyExistsCount,
+      오류_건수: errorCount,
+    });
     alert(
       `담기 결과:\n- 이미 담겨있는 폴더: ${alreadyExistsCount}개\n- 담기 성공: ${successCount}개\n- 에러: ${errorCount}개`,
     );

@@ -6,6 +6,7 @@ import { getLocalDailyBriefCardSettings } from "@/apis/dailyBrief";
 import { ROUTES } from "@/constants/routes";
 import Icon from "@/components/common/Icon";
 import Skeleton from "@/components/common/Skeleton";
+import { trackEvent } from "@/utils/mixpanel";
 
 let cachedRooms: LibrarySeatRoom[] = [];
 
@@ -126,7 +127,15 @@ export default function DailyBriefLibraryCard() {
           ? `학산도서관에 지금 ${totalAvailable}석의 빈 좌석이 있어요.`
           : "학산도서관 열람실 좌석 현황을 확인해 보세요."}
       </ContextIntro>
-      <CardContainer onClick={() => navigate(ROUTES.SERVICES.LIBRARY)}>
+      <CardContainer
+        onClick={() => {
+          trackEvent("[데일리브리핑] 도서관 카드 클릭", {
+            빈_좌석_수: totalAvailable,
+            열람실_수: displayRooms.length,
+          });
+          navigate(ROUTES.SERVICES.LIBRARY);
+        }}
+      >
         <CardHeader>
           <CardTitle>학산도서관 열람실</CardTitle>
           <HeaderRightBadge>

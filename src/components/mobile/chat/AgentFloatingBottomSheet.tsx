@@ -6,6 +6,7 @@ import { useAgentBridge, AIState, type AgentExpandPayload } from "@/hooks/useAge
 import { PortalAccountModal } from "@/components/mobile/agent/PortalAccountModal";
 import { isMobileAppEnvironment } from "@/apis/mobileAgentBridge";
 import { supportsMultiWebView } from "@/utils/appBridgeAdapter";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const HANDOFF_STORAGE_KEY = "INTIP_AGENT_HANDOFF_V1";
 
@@ -38,6 +39,7 @@ export const AgentFloatingBottomSheet: React.FC<AgentFloatingBottomSheetProps> =
     (payload: AgentExpandPayload) => {
       if (handoffInFlightRef.current) return;
       handoffInFlightRef.current = true;
+      mixpanelTrack.agentEvent("플로팅 에이전트 전체화면 전환", {});
 
       try {
         localStorage.setItem(

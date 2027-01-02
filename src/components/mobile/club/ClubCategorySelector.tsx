@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 import FontelloIcon from "@/components/common/Icon";
 import { useLocation, useNavigate } from "react-router-dom";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function ClubCategorySelector() {
   const location = useLocation();
@@ -25,6 +26,7 @@ export default function ClubCategorySelector() {
   }, [location.search]);
 
   const handleClickCategory = (category: string) => {
+    trackEvent("[동아리] 카테고리 필터 변경", { 카테고리: category });
     const params = new URLSearchParams(location.search);
     params.delete("search");
     params.set("category", category);

@@ -8,6 +8,7 @@ import {
   DEFAULT_PROFILE_IMAGE_ID,
   normalizeProfileImageId,
 } from "@/utils/userInfo";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
 interface ChatReactionUsersSheetProps {
   open: boolean;
@@ -54,8 +55,11 @@ export default function ChatReactionUsersSheet({
           setActiveTab(ALL_TAB);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (cancelled) return;
+        trackEvent("[채팅] 공감 목록 조회 실패", {
+          오류_메시지: sanitizeErrorMessage(err),
+        });
         setError("공감 목록을 불러오지 못했어요.");
       })
       .finally(() => {
@@ -118,7 +122,12 @@ export default function ChatReactionUsersSheet({
                     role="tab"
                     aria-selected={selected}
                     $active={selected}
-                    onClick={() => setActiveTab(tab.key)}
+                    onClick={() => {
+                      trackEvent("[채팅] 공감 목록 탭 전환", {
+                        필터_유형: tab.key === ALL_TAB ? "전체" : "이모지",
+                      });
+                      setActiveTab(tab.key);
+                    }}
                   >
                     <span>{tab.label}</span>
                     <TabCount>{tab.count}</TabCount>

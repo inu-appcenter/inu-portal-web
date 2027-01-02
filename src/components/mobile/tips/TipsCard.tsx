@@ -10,6 +10,7 @@ import { CouncilNotice } from "@/types/councilNotices";
 import { FaEye } from "react-icons/fa";
 import { Notification } from "@/types/members";
 import notificationCategory from "../../../resources/strings/notificationCategory.ts"; // FontAwesome 눈 아이콘
+import { trackEvent } from "@/utils/mixpanel";
 
 interface TipsCardContainerProps {
   post?: Post;
@@ -39,6 +40,10 @@ export default function ({
 
   const handleDocumentClick = () => {
     if (isEditing) return;
+    trackEvent("[게시판] 목록 카드 클릭", {
+      문서_유형: docType,
+      보기_모드: viewMode,
+    });
     if (docType === "NOTICE") {
       if (notice?.id) {
         navigate(ROUTES.BOARD.NOTICE_DETAIL(notice.id));

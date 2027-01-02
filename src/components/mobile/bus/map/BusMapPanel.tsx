@@ -87,10 +87,10 @@ export default function BusMapPanel({
   const { busArrivalList, isLoading, isFetching, isError, refetch, lastUpdated } =
     useBusArrival(selectedStop?.bstopId ?? "", liveBuses);
   useEffect(() => {
-    if (selectedStop?.name) {
-      mixpanelTrack.busChecked("버스 지도", "전체", selectedStop.name, "지도 패널");
+    if (selectedStop?.stopName) {
+      mixpanelTrack.busChecked("버스 지도", "전체", selectedStop.stopName, "지도 패널");
     }
-  }, [selectedStop?.name]);
+  }, [selectedStop?.stopName]);
   const [cooldownsByStopKey, setCooldownsByStopKey] = useState<
     Record<string, boolean>
   >({});

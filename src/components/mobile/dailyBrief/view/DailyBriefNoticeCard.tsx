@@ -8,6 +8,7 @@ import useUserStore from "@/stores/useUserStore";
 import findTitleOrCode from "@/utils/findTitleOrCode";
 import Icon from "@/components/common/Icon";
 import { formatTimeAgo } from "@/utils/date";
+import { trackEvent } from "@/utils/mixpanel";
 
 let cachedSchoolNotices: Notice[] = [];
 let cachedDeptNotices: DepartmentNotice[] = [];
@@ -92,6 +93,10 @@ export default function DailyBriefNoticeCard() {
   const displayDeptNotices = deptNotices.slice(0, 4);
 
   const handleDeptNoticeClick = (deptNotice: DepartmentNotice) => {
+    trackEvent("[데일리브리핑] 공지 카드 항목 클릭", {
+      구분: "학과 공지",
+      외부_링크_여부: Boolean(deptNotice.url),
+    });
     if (deptNotice.url) {
       window.open(deptNotice.url, "_blank", "noopener,noreferrer");
     } else {
@@ -113,13 +118,19 @@ export default function DailyBriefNoticeCard() {
             <TabSwitchGroup>
               <TabButton
                 $active={activeTab === "school"}
-                onClick={() => setActiveTab("school")}
+                onClick={() => {
+                  trackEvent("[데일리브리핑] 공지 카드 탭 전환", { 탭: "학교 공지" });
+                  setActiveTab("school");
+                }}
               >
                 학교 공지
               </TabButton>
               <TabButton
                 $active={activeTab === "dept"}
-                onClick={() => setActiveTab("dept")}
+                onClick={() => {
+                  trackEvent("[데일리브리핑] 공지 카드 탭 전환", { 탭: "내 학과 공지" });
+                  setActiveTab("dept");
+                }}
               >
                 내 학과 공지
               </TabButton>

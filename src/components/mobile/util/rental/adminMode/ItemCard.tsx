@@ -5,6 +5,7 @@ import { defaultImage as DefaultImage } from "@/resources/assets/illustrations/r
 import ReservationList from "./ReservationListWrapper.tsx";
 import { Items } from "@/apis/rental.ts";
 import { Reservation } from "@/apis/rentalAdmin.ts";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface ItemCardProps {
   index: number;
@@ -23,7 +24,14 @@ const ItemCard = ({
 }: ItemCardProps) => {
   return (
     <ItemCardWrapper key={index}>
-      <ManageButton onClick={() => handleClickItem(item)}>관리</ManageButton>
+      <ManageButton
+        onClick={() => {
+          trackEvent("[물품대여] 물품 관리 열기", { 물품_id: item.id });
+          handleClickItem(item);
+        }}
+      >
+        관리
+      </ManageButton>
 
       <ItemInfo>
         <ItemName>{item.name}</ItemName>

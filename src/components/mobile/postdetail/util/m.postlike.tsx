@@ -7,6 +7,7 @@ import { ROUTES } from "@/constants/routes";
 import { putLike } from "@/apis/posts";
 import useUserStore from "@/stores/useUserStore";
 import axios, { AxiosError } from "axios";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface PostLikeProps {
   id: number;
@@ -51,9 +52,11 @@ export default function PostLike({ id, like, isLikedProp }: PostLikeProps) {
     try {
       const response = await putLike(id);
       if (response.data === 1) {
+        trackEvent("[게시판] 게시글 좋아요 추가", { 게시글_id: id });
         setLikeState(likeState + 1);
         setIsLikedState(!isLikedState);
       } else {
+        trackEvent("[게시판] 게시글 좋아요 취소", { 게시글_id: id });
         setLikeState(likeState - 1);
         setIsLikedState(!isLikedState);
       }

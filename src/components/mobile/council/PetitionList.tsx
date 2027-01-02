@@ -6,6 +6,7 @@ import { getPetitionsList } from "@/apis/petitions";
 import styled from "styled-components";
 import FontelloIcon from "@/components/common/Icon";
 import { heartFilled as heartFilledImg } from "@/resources/assets/icons/posts";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function PetitionList({ reloadKey }: { reloadKey: number }) {
   const [petitions, setPetitions] = useState<PetitionSummary[]>([]);
@@ -54,8 +55,13 @@ export default function PetitionList({ reloadKey }: { reloadKey: number }) {
             <BookCard
               key={petition.id}
               onClick={() => {
-                petition.title !== "비밀청원입니다." &&
+                if (petition.title !== "비밀청원입니다.") {
+                  trackEvent("[총학생회] 청원 카드 클릭", {
+                    청원_id: petition.id,
+                    좋아요_수: petition.like,
+                  });
                   navigate(`/petitiondetail?id=${petition.id}`);
+                }
               }}
             >
               {petition.title === "비밀청원입니다." ? (

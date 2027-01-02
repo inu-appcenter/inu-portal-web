@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { LogIn } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
+import { trackEvent } from "@/utils/mixpanel";
 
 interface LoginRequiredModalProps {
   isOpen: boolean;
@@ -12,10 +13,12 @@ const LoginRequiredModal = ({ isOpen }: LoginRequiredModalProps) => {
   const navigate = useNavigate();
 
   const handleLogin = () => {
+    trackEvent("[인증] 로그인 필요 모달 로그인 클릭");
     navigate(ROUTES.LOGIN);
   };
 
   const handleGoHome = () => {
+    trackEvent("[인증] 로그인 필요 모달 홈 이동 클릭");
     navigate(ROUTES.HOME);
   };
 

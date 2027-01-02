@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import Title from "@/containers/mobile/common/MobileTitleHeader.tsx";
 import ManageClubRecruit from "./ManageClubRecruit.tsx";
+import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 // import UploadBook from "../util/book/UploadBook.tsx";
 
 export default function ClubAdmin({
@@ -31,6 +32,10 @@ export default function ClubAdmin({
         setClubs(response.data);
         console.log(response);
       } catch (error) {
+        trackEvent("[동아리] 관리자 목록 조회 실패", {
+          카테고리: category,
+          오류_메시지: sanitizeErrorMessage(error),
+        });
         console.error("동아리 가져오기 실패", error);
       }
     };
@@ -38,6 +43,10 @@ export default function ClubAdmin({
   }, [category]);
 
   const handleManageBtn = (club: Club) => {
+    trackEvent("[동아리] 모집 공고 관리 열기", {
+      동아리_이름: club.name,
+      모집_중_여부: Boolean(club.isRecruiting),
+    });
     setIsManageRecruitOpen(true);
     setSelectedClub(club);
     console.log(selectedClub);

@@ -7,6 +7,7 @@ import LostDetail from "./LostDetail.tsx";
 import 안내횃불이 from "@/resources/assets/illustrations/book/guide-mascot.png";
 import Icon from "@/components/common/Icon";
 import HowToFind from "@/components/desktop/lost/HowToFind";
+import { trackEvent } from "@/utils/mixpanel";
 
 export default function LostList({ reloadKey }: { reloadKey: number }) {
   const [losts, setLosts] = useState<LostSummary[]>([]);
@@ -46,7 +47,13 @@ export default function LostList({ reloadKey }: { reloadKey: number }) {
         <LostDetail lostId={selectedId} onClose={() => setSelectedId(null)} />
       )}
       <ListWrapper>
-        <button className={"info selected"} onClick={() => setShow(true)}>
+        <button
+          className={"info selected"}
+          onClick={() => {
+            trackEvent("[분실물] 찾기 안내 모달 열기");
+            setShow(true);
+          }}
+        >
           <img src={안내횃불이} />
           분실물은 어디에서 찾나요?
         </button>
@@ -69,7 +76,13 @@ export default function LostList({ reloadKey }: { reloadKey: number }) {
           endMessage={<p>모든 분실물을 불러왔습니다.</p>}
         >
           {losts.map((lost) => (
-            <BookCard key={lost.id} onClick={() => setSelectedId(lost.id)}>
+            <BookCard
+              key={lost.id}
+              onClick={() => {
+                trackEvent("[분실물] 목록 카드 클릭", { 분실물_id: lost.id });
+                setSelectedId(lost.id);
+              }}
+            >
               <div className="card-left">
                 <h3>{lost.name}</h3>
                 <p>{lost.content}</p>
