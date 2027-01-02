@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import styled from "styled-components";
 import Icon from "@/components/common/Icon";
 
@@ -118,22 +119,27 @@ const NotificationFormModal: React.FC<NotificationFormModalProps> = ({
 
   const handleFormSubmit = async () => {
     if (!title.trim() || !content.trim()) {
-      alert("제목과 내용을 입력해주세요.");
+      void showAlert("제목과 내용을 입력해 주세요.");
       return;
     }
 
     let scheduledAt: string | undefined;
     if (sendMode === "SCHEDULED") {
-      if (!scheduledAtInput) return alert("예약 시각을 선택해주세요.");
+      if (!scheduledAtInput) {
+        void showAlert("예약 시각을 선택해 주세요.");
+        return;
+      }
       // datetime-local 값은 "YYYY-MM-DDTHH:mm" (초 단위 없음) 형식이라 서버 LocalDateTime 포맷에 맞춰 ":00"을 붙인다.
       scheduledAt = `${scheduledAtInput}:00`;
       if (new Date(scheduledAt) <= new Date()) {
-        return alert("예약 시각은 현재 이후여야 합니다.");
+        void showAlert("예약 시각은 현재 이후여야 해요.");
+        return;
       }
     }
 
     if (routeSelection.kind === "route" && routeSelection.path === null) {
-      return alert("이동할 화면의 필수 값을 입력해주세요.");
+      void showAlert("이동할 화면의 필수 값을 입력해 주세요.");
+      return;
     }
     // 'none'이면 서버 기본값(홈), 'custom'의 빈 입력도 기본값으로 취급한다.
     const resolvedPath =
@@ -152,14 +158,23 @@ const NotificationFormModal: React.FC<NotificationFormModalProps> = ({
       const ids = parseListInput(memberIdInput)
         .map((id) => Number.parseInt(id, 10))
         .filter((id) => !isNaN(id));
-      if (ids.length === 0) return alert("회원 ID를 입력해주세요.");
+      if (ids.length === 0) {
+        void showAlert("회원 ID를 입력해 주세요.");
+        return;
+      }
       request.memberIds = ids;
     } else if (targetType === "STUDENT_IDS") {
       const ids = parseListInput(studentIdInput);
-      if (ids.length === 0) return alert("학번을 입력해주세요.");
+      if (ids.length === 0) {
+        void showAlert("학번을 입력해 주세요.");
+        return;
+      }
       request.studentIds = ids;
     } else if (targetType === "DEPARTMENTS") {
-      if (selectedDepartments.length === 0) return alert("학과를 선택해주세요.");
+      if (selectedDepartments.length === 0) {
+        void showAlert("학과를 선택해 주세요.");
+        return;
+      }
       request.departments = selectedDepartments;
     }
 

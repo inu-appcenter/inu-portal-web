@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { showAlert, showConfirm } from "@/stores/useDialogStore";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import {
@@ -176,7 +177,8 @@ export default function MobileAdminBusPage() {
       ? "버스 실시간 도착 정보 수집 및 서비스를 활성화(ON)하시겠습니까?"
       : "버스 실시간 수집 및 API 조회를 일시 중단(OFF)하시겠습니까?\n(중단 시 30초 주기 폴링이 정지되며 DB에 상태가 영구 저장됩니다.)";
 
-    if (!confirm(confirmMsg)) return;
+    const confirmed = await showConfirm(confirmMsg);
+    if (!confirmed) return;
 
     setTogglingStatus(true);
     try {
@@ -187,7 +189,7 @@ export default function MobileAdminBusPage() {
       }
     } catch (e) {
       console.error(e);
-      alert("서비스 상태 변경에 실패했습니다.");
+      void showAlert("서비스 상태 변경에 실패했어요.");
     } finally {
       setTogglingStatus(false);
     }
@@ -197,7 +199,7 @@ export default function MobileAdminBusPage() {
   const handleSearchStops = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!searchKeyword.trim()) {
-      alert("검색어를 입력해주세요.");
+      void showAlert("검색어를 입력해 주세요.");
       return;
     }
 
@@ -207,7 +209,7 @@ export default function MobileAdminBusPage() {
       setSearchResults(res.data ?? []);
     } catch (err) {
       console.error(err);
-      alert("정류소 검색에 실패했습니다.");
+      void showAlert("정류소 검색에 실패했어요.");
     } finally {
       setSearching(false);
     }
@@ -282,7 +284,7 @@ export default function MobileAdminBusPage() {
   const handleRuleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ruleForm.startBstopId.trim() || !ruleForm.startStopName.trim()) {
-      alert("출발 정류장 ID와 정류장명을 지정해주세요.");
+      void showAlert("출발 정류장 ID와 정류장명을 지정해 주세요.");
       return;
     }
 
@@ -319,7 +321,7 @@ export default function MobileAdminBusPage() {
       loadData();
     } catch (err) {
       console.error(err);
-      alert("자동 탐색 타겟 규칙 저장 실패.");
+      void showAlert("자동 탐색 타깃 규칙 저장에 실패했어요.");
     } finally {
       setLoading(false);
     }
@@ -370,24 +372,28 @@ export default function MobileAdminBusPage() {
 
   // 룰 삭제
   const handleDeleteRule = async (id: number) => {
-    if (!confirm("이 탐색 규칙을 삭제하시겠습니까?")) return;
+    const confirmed = await showConfirm("이 탐색 규칙을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteAdminTargetRule(id);
       setMessage("탐색 규칙이 삭제되었습니다.");
       loadData();
     } catch (err) {
       console.error(err);
-      alert("탐색 규칙 삭제 실패.");
+      void showAlert("탐색 규칙 삭제에 실패했어요.");
     }
   };
 
   // 전체 노선 자동 탐색 & 슬라이싱 동기화
   const handleAutoSync = async () => {
-    if (
-      !confirm(
-        "등록된 규칙에 따라 공공데이터포털에서 전체 노선을 탐색하고 정밀 슬라이싱하여 동기화하시겠습니까?",
-      )
-    ) {
+    const confirmed = await showConfirm(
+      "등록된 규칙에 따라 공공데이터포털에서 전체 노선을 탐색하고 정밀 슬라이싱하여 동기화할까요?",
+      { confirmText: "동기화" },
+    );
+    if (!confirmed) {
       return;
     }
     setLoading(true);
@@ -398,7 +404,7 @@ export default function MobileAdminBusPage() {
       loadData();
     } catch (err) {
       console.error(err);
-      alert("자동 노선 동기화 실패.");
+      void showAlert("자동 노선 동기화에 실패했어요.");
     } finally {
       setLoading(false);
     }
@@ -430,7 +436,7 @@ export default function MobileAdminBusPage() {
       loadData();
     } catch (err) {
       console.error(err);
-      alert("노선 수정에 실패했습니다.");
+      void showAlert("노선 수정에 실패했어요.");
     } finally {
       setLoading(false);
     }
@@ -438,14 +444,18 @@ export default function MobileAdminBusPage() {
 
   // 노선 삭제
   const handleDeleteRouteSection = async (id: number) => {
-    if (!confirm("정말 이 노선 구간을 삭제하시겠습니까?")) return;
+    const confirmed = await showConfirm("이 노선 구간을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteAdminRouteSection(id);
       setMessage("노선 구간이 삭제되었습니다.");
       loadData();
     } catch (err) {
       console.error(err);
-      alert("노선 구간 삭제 실패.");
+      void showAlert("노선 구간 삭제에 실패했어요.");
     }
   };
 
@@ -457,7 +467,7 @@ export default function MobileAdminBusPage() {
       !aliasForm.bstopName.trim() ||
       !aliasForm.stopAlias.trim()
     ) {
-      alert("정류소 ID, 정류장명, 별칭을 모두 입력해주세요.");
+      void showAlert("정류소 ID, 정류장명, 별칭을 모두 입력해 주세요.");
       return;
     }
 
@@ -471,7 +481,7 @@ export default function MobileAdminBusPage() {
       loadData();
     } catch (err) {
       console.error(err);
-      alert("정류장 별칭 저장 실패.");
+      void showAlert("정류장 별칭 저장에 실패했어요.");
     } finally {
       setLoading(false);
     }
@@ -491,14 +501,18 @@ export default function MobileAdminBusPage() {
   // 별칭 삭제
   const handleDeleteAlias = async (id: number) => {
 
-    if (!confirm("이 정류장 별칭을 삭제하시겠습니까?")) return;
+    const confirmed = await showConfirm("이 정류장 별칭을 삭제할까요?", {
+      confirmText: "삭제",
+      confirmVariant: "danger",
+    });
+    if (!confirmed) return;
     try {
       await deleteAdminStopAlias(id);
       setMessage("별칭이 삭제되었습니다.");
       loadData();
     } catch (err) {
       console.error(err);
-      alert("별칭 삭제 실패.");
+      void showAlert("별칭 삭제에 실패했어요.");
     }
   };
 
