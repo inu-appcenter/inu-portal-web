@@ -440,8 +440,8 @@ export const streamTimeTableEvaluation = async (
         }
       }
     }
-  } catch (error: any) {
-    if (error.name === "AbortError") {
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === "AbortError") {
       return;
     }
     callbacks.onError?.(error instanceof Error ? error : new Error(String(error)));

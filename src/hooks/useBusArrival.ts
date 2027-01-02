@@ -48,16 +48,20 @@ function mapStopArrivals(
       };
     }
 
+    const matchExt = match as BusArrivalItem & {
+      latestStopName?: string;
+      arrivalEstimateTime?: string | number;
+    };
     const isEstimated =
-      (match as any).latestStopName === "시간표 기반" ||
+      matchExt.latestStopName === "시간표 기반" ||
       match.LATEST_STOP_NAME === "시간표 기반" ||
-      (match as any).estimationNotice === "시간표 기반" ||
-      Boolean((match as any).estimatedArrivalSeconds);
+      matchExt.estimationNotice === "시간표 기반" ||
+      Boolean(matchExt.estimatedArrivalSeconds);
 
     const rawSeconds = Number(
-      (match as any).arrivalEstimateTime ??
+      matchExt.arrivalEstimateTime ??
         match.ARRIVALESTIMATETIME ??
-        (match as any).estimatedArrivalSeconds,
+        matchExt.estimatedArrivalSeconds,
     );
     const observedAt = match.observedAt ?? dataUpdatedAt;
     const elapsedSeconds = observedAt

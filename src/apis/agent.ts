@@ -22,7 +22,7 @@ export interface UiComponent {
     | "SETTING_RESULT"
     | "MY_SETTINGS"
     | string;
-  data: any;
+  data: Record<string, unknown>;
   link?: UiComponentLink | null;
 }
 
@@ -42,7 +42,7 @@ export interface AgentChatRequest {
   message: string;
   history?: AgentChatMessageHistory[];
   conversationHistory?: AgentChatMessageHistory[];
-  clientContext?: Record<string, any>;
+  clientContext?: Record<string, unknown>;
 }
 
 export interface AgentStreamPacket {
@@ -63,7 +63,7 @@ export interface StreamAgentChatCallbacks {
   onDelta?: (delta: string) => void;
   onThought?: (hop: number, thought: string, tools?: string[]) => void;
   onDone?: (suggestedActions: string[]) => void;
-  onError?: (err: any) => void;
+  onError?: (err: unknown) => void;
 }
 
 export const postAgentChat = async (
@@ -179,7 +179,7 @@ export const streamAgentChat = async (
             } else if (currentEvent === "error" || packet.status === "ERROR") {
               callbacks.onError?.(packet.message || "오류가 발생했습니다.");
             }
-          } catch (e) {
+          } catch {
             // non-json line
           }
         }

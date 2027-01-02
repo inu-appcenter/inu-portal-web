@@ -154,7 +154,7 @@ export default function AiGallery({ newImageGenerated }: AiGalleryProps) {
   const getPageNumbers = () => {
     const maxPagesToShow = 5;
     let startPage = Math.max(1, page - 2);
-    let endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
+    const endPage = Math.min(totalPages, startPage + maxPagesToShow - 1);
 
     if (endPage - startPage < maxPagesToShow - 1) {
       startPage = Math.max(1, endPage - maxPagesToShow + 1);

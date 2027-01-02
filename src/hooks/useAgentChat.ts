@@ -156,7 +156,7 @@ export const useAgentChat = () => {
           content: m.content,
         }));
 
-      let clientContext: Record<string, any> | undefined;
+      let clientContext: Record<string, unknown> | undefined;
       try {
         clientContext = await resolveClientContext();
         await streamAgentChat(
@@ -310,7 +310,7 @@ export const useAgentChat = () => {
             },
           }
         );
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.warn("스트리밍 통신 실패, 동기식 API로 fallback 시도:", err);
         try {
           const res = await postAgentChat({
@@ -347,7 +347,7 @@ export const useAgentChat = () => {
               return { ...room, messages: msgs };
             })
           );
-        } catch (fallbackErr: any) {
+        } catch (fallbackErr: unknown) {
           console.error("채팅 요청 최종 실패:", fallbackErr);
           setRooms((prev) =>
             prev.map((room) => {

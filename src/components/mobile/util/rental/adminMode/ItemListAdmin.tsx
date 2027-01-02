@@ -13,10 +13,6 @@ import ChangeStatusModal from "./ChangeStatusModal.tsx";
 import ItemCard from "./ItemCard.tsx";
 import { sanitizeErrorMessage, trackEvent } from "@/utils/mixpanel";
 
-interface ApiResponse<T> {
-  contents: T;
-}
-
 const ItemListAdmin = () => {
   const [items, setItems] = useState<Items[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -46,15 +42,14 @@ const ItemListAdmin = () => {
           for (const item of data.data) {
             try {
               if (item.id !== undefined) {
-                // @ts-ignore
-                const reservationData: ApiResponse<Reservation[]> =
-                  await getItemReservations(item.id, 1);
+                const reservationData =
+                  (await getItemReservations(item.id, 1)) as unknown as {
+                    contents?: Reservation[];
+                  };
                 if (reservationData && reservationData.contents) {
-                  // @ts-ignore
                   setReservations((prev) => ({
                     ...prev,
-                    // @ts-ignore
-                    [item.id]: reservationData.contents,
+                    [item.id as number]: reservationData.contents as Reservation[],
                   }));
                 }
               }

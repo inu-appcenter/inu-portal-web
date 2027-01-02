@@ -35,7 +35,7 @@ export default function DeleteButton() {
       await showAlert("회원 탈퇴가 완료되었어요.");
       navigate(ROUTES.ROOT);
       return;
-    } catch (error) {
+    } catch {
       console.error("회원 탈퇴 실패");
     }
   };

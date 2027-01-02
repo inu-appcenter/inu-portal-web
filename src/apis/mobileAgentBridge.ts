@@ -31,7 +31,9 @@ export function resolveCurrentStudentId(): string {
     if (userStoreState?.userInfo?.studentId) {
       return String(userStoreState.userInfo.studentId).trim();
     }
-  } catch {}
+  } catch {
+    // 무시: 브릿지 환경 초기화/스토리지 접근 실패 시 폴백 사용
+  }
   try {
     const portalSaved = secureStorage.getItemSync<any>("portal_student_info") || localStorage.getItem("portal_student_info");
     if (portalSaved) {
@@ -39,7 +41,9 @@ export function resolveCurrentStudentId(): string {
       const sid = parsed.studentId || parsed.stuno || "";
       if (sid) return String(sid).trim();
     }
-  } catch {}
+  } catch {
+    // 무시: 브릿지 환경 초기화/스토리지 접근 실패 시 폴백 사용
+  }
   try {
     const dormSaved = secureStorage.getItemSync<any>("portal_dormitory_student_info") || localStorage.getItem("portal_dormitory_student_info");
     if (dormSaved) {
@@ -47,7 +51,9 @@ export function resolveCurrentStudentId(): string {
       const sid = parsed.studentId || parsed.profile?.studentId || "";
       if (sid) return String(sid).trim();
     }
-  } catch {}
+  } catch {
+    // 무시: 브릿지 환경 초기화/스토리지 접근 실패 시 폴백 사용
+  }
   return "";
 }
 

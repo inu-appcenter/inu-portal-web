@@ -1813,10 +1813,9 @@ export const mixpanelTrack = {
    * @deprecated 관리자 액션은 일반 사용자 지표 오염 방지를 위해 수집하지 않는다.
    */
   adminSuggestionStatusChanged: (
-    _suggestionId: number,
-    _fromStatus: string,
-    _toStatus: string,
+    ..._args: [suggestionId?: number, fromStatus?: string, toStatus?: string]
   ) => {
+    void _args;
     // 수집 제외 (no-op)
   },
 };

@@ -22,8 +22,8 @@ export interface BoardContent {
   websiteLink: string | null;
   isActive: boolean;
   images: BoardImages;
-  stacks: any[]; // 구체적인 타입 확인 시 수정 가능
-  groups: any[]; // 구체적인 타입 확인 시 수정 가능
+  stacks: unknown[]; // 구체적인 타입 확인 시 수정 가능
+  groups: unknown[]; // 구체적인 타입 확인 시 수정 가능
 }
 
 /**

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
 import "react-spring-bottom-sheet/dist/style.css";
 import styled from "styled-components";
@@ -83,13 +84,11 @@ export default function ItemDetail({ itemId, onClose }: ItemDetailProps) {
           setQuantityError("");
 
           console.log("data", data.data);
-          // @ts-ignore
-          setAvailableQuantity(data.data);
+          setAvailableQuantity(String((data as unknown as { data: number | string }).data));
         } catch (err) {
-          // @ts-ignore
-          console.log(err.response.data.msg);
-          // @ts-ignore
-          setQuantityError(`수량 확인 중 오류 발생 - ${err.response.data.msg}`);
+          const msg = getApiErrorMessage(err, "알 수 없는 오류");
+          console.log(msg);
+          setQuantityError(`수량 확인 중 오류 발생 - ${msg}`);
         }
       }
     };
@@ -149,9 +148,8 @@ export default function ItemDetail({ itemId, onClose }: ItemDetailProps) {
       void showAlert("예약이 등록되었어요.");
       onClose(); // 바텀시트 닫기
     } catch (err) {
-      // @ts-ignore
       setReservationError(
-        err instanceof Error ? err.message : "예약 중 오류가 발생했습니다.",
+        getApiErrorMessage(err, "예약 중 오류가 발생했어요."),
       );
     } finally {
       setReservationLoading(false);

@@ -81,7 +81,7 @@ export default function MainTabLayout({
         <HeaderFloating>
           <MobileHeader
             ref={headerRef}
-            targetPath={location.pathname as any}
+            targetPath={location.pathname}
             contained
           />
         </HeaderFloating>

@@ -558,7 +558,9 @@ export default function MobileRoutineDetailPage() {
             if (parsed.iconBg) customColorVal = parsed.iconBg;
             if (parsed.triggers && Array.isArray(parsed.triggers)) parsedTriggers = parsed.triggers;
             if (parsed.actions && Array.isArray(parsed.actions)) parsedActions = parsed.actions;
-          } catch (ignored) {}
+          } catch {
+            // 무시: 스토리지 접근 실패
+          }
         }
 
         const fallback = getDefaultIconAndBgForTools(rem.targetTool);
@@ -591,7 +593,9 @@ export default function MobileRoutineDetailPage() {
                   },
                 };
               });
-            } catch (ignored) {}
+            } catch {
+            // 무시: 스토리지 접근 실패
+          }
           } else if (rem.targetTime) {
             const parts = rem.targetTime.split(":");
             const rawHour = parseInt(parts[0] || "8", 10);
@@ -2125,6 +2129,7 @@ export default function MobileRoutineDetailPage() {
 
   // Helper for rendering action icons
   const renderActionIcon = (type: RoutineActionType, _iconBg?: string) => {
+    void _iconBg;
     switch (type) {
       case "DEPT_NOTICE":
         return <Building2 size={24} color="rgb(255, 122, 0)" />;

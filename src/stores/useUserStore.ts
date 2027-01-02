@@ -88,7 +88,7 @@ const getInitialToken = () => {
   if (stored) {
     try {
       return JSON.parse(stored);
-    } catch (e) {
+    } catch {
       return {
         accessToken: "",
         accessTokenExpiredTime: "",
@@ -137,8 +137,10 @@ const useUserStore = create<UserState>()(
     // echo-back으로 적용하는 경우)면 재전송을 생략해 무한 루프 없이 최대 1회
     // echo에서 자연 종료된다.
     if (bridgeChannel && !options?.fromNative) {
-      // @ts-ignore
-      (bridgeChannel as any).send("syncTokenInfo", tokenInfo);
+      (bridgeChannel as unknown as { send: (type: string, payload: unknown) => void }).send(
+        "syncTokenInfo",
+        tokenInfo,
+      );
     }
   },
   setUserInfo: (userInfo) => {

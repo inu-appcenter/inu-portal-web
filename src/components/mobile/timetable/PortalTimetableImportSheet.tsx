@@ -192,7 +192,6 @@ export default function PortalTimetableImportSheet({
     setErrorMessage("");
 
     const fetchedGroups: SemesterCourseGroup[] = [];
-    let emptyCount = 0;
 
     for (let i = 0; i < targets.length; i++) {
       const sem = targets[i];
@@ -220,7 +219,6 @@ export default function PortalTimetableImportSheet({
 
         const rawItems = res.data ?? [];
         if (rawItems.length === 0) {
-          emptyCount += 1;
           continue;
         }
 

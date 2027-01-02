@@ -161,7 +161,9 @@ export default function RoutineBuilderModal({
           if (parsed.cafeteria) setSelectedCafeteria(parsed.cafeteria);
           if (parsed.mealType) setSelectedMealType(parsed.mealType);
           if (parsed.stopName) setSelectedBusStop(parsed.stopName);
-        } catch (ignored) {}
+        } catch {
+          // 무시: 스토리지 접근 실패
+        }
       }
     } else if (presetData) {
       setTitle(presetData.title);

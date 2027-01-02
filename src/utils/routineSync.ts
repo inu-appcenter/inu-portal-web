@@ -34,7 +34,9 @@ export function notifyRoutineUpdated() {
     if (typeof localStorage !== "undefined") {
       localStorage.setItem(ROUTINE_STORAGE_KEY, String(timestamp));
     }
-  } catch (ignored) {}
+  } catch {
+    // 무시: 스토리지 접근 불가 환경
+  }
 
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("intip:routine-updated"));
@@ -51,7 +53,7 @@ export function useRoutineSync(onSync: () => void | Promise<void>) {
   useEffect(() => {
     let isMounted = true;
 
-    let syncTimer: any = null;
+    let syncTimer: ReturnType<typeof setTimeout> | null = null;
 
     const handleSync = () => {
       if (!isMounted) return;
@@ -65,7 +67,7 @@ export function useRoutineSync(onSync: () => void | Promise<void>) {
 
     // 1. BroadcastChannel을 통한 수신
     const channel = openMultiWebViewChannel(ROUTINE_SYNC_CHANNEL_NAME, (data) => {
-      if (data && typeof data === "object" && (data as any).type === "ROUTINE_UPDATED") {
+      if (data && typeof data === "object" && (data as { type?: unknown }).type === "ROUTINE_UPDATED") {
         handleSync();
       }
     });

@@ -264,7 +264,7 @@ export interface GetPublicChatMessagesResponse {
 /**
  * 공통 에러 응답 구조
  */
-export interface ErrorResponse<T = any> {
+export interface ErrorResponse<T = unknown> {
   data: T;
   msg: string;
 }

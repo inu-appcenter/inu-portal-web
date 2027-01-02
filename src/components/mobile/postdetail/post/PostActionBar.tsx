@@ -36,7 +36,7 @@ export default function PostActionBar({
       try {
         await navigator.clipboard.writeText(window.location.href);
         void showAlert("링크가 복사되었어요.");
-      } catch (e) {
+      } catch {
         void showAlert("링크 복사에 실패했어요.");
       }
     }

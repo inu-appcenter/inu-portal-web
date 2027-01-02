@@ -1,5 +1,6 @@
 // import axiosInstance from "./axiosInstance";
 import { ApiResponse, Pagination } from "@/types/common";
+import { getApiErrorMessage } from "@/utils/apiError";
 import tokenInstance from "./tokenInstance";
 import { SetStateAction } from "react";
 import axiosInstance from "./axiosInstance.ts";
@@ -145,10 +146,10 @@ export const getAvailableQuantity = async (
 
     console.log("✅ 예약 가능 수량 응답:", response.data);
     return response.data;
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error(
       "❌ 예약 가능 수량 조회 오류:",
-      error.response?.data || error.message,
+      getApiErrorMessage(error, "알 수 없는 오류"),
     );
     throw error;
   }

@@ -588,7 +588,9 @@ export default function MobileAgentReminderSetting() {
         if (parsed.iconType && parsed.iconBg) {
           return { iconId: parsed.iconType, bg: parsed.iconBg };
         }
-      } catch (ignored) {}
+      } catch {
+        // 무시: 로컬 캐시 동기화 실패
+      }
     }
     return getDefaultIconAndBgForTools(reminder.targetTool);
   };

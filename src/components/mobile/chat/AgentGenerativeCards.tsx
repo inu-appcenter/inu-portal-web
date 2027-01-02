@@ -194,16 +194,40 @@ export const SingleCardItem: React.FC<{
     }
   };
 
+  const busData = component.data as {
+    mode?: string;
+    tabName?: string;
+    stopName?: string;
+    category?: "city" | "shuttle";
+    cafeteria?: string;
+    name?: string;
+    targetMeal?: string;
+    mealLabel?: string;
+    todayDateText?: string;
+    statusText?: string;
+    todayClasses?: Array<{
+      id?: string;
+      name?: string;
+      location?: string;
+      startTime?: string;
+      endTime?: string;
+      color?: string;
+      isOngoing?: boolean;
+      isNext?: boolean;
+      [key: string]: unknown;
+    }>;
+  } | undefined;
+
   // 1. 공식 INTIP 컴포넌트 직접 재사용 (버스, 학식, 시간표)
   if (component.type === "BUS") {
-    if (component.data?.mode === "HISTORY") {
+    if (busData?.mode === "HISTORY") {
       return <BusHistoryCard data={component.data} onNavigate={onNavigate} />;
     }
     return (
       <WidgetCardWrapper>
         <SwipeBusWidget
-          initialStopName={component.data?.tabName || component.data?.stopName}
-          initialType={component.data?.category}
+          initialStopName={busData?.tabName || busData?.stopName}
+          initialType={busData?.category}
           onNavigate={onNavigate}
         />
       </WidgetCardWrapper>
@@ -214,8 +238,8 @@ export const SingleCardItem: React.FC<{
     return (
       <WidgetCardWrapper>
         <SwipeMenuWidget
-          initialCafeteria={component.data?.cafeteria || component.data?.name}
-          initialMealType={component.data?.targetMeal || component.data?.mealLabel}
+          initialCafeteria={busData?.cafeteria || busData?.name}
+          initialMealType={busData?.targetMeal || busData?.mealLabel}
           onNavigate={onNavigate}
         />
       </WidgetCardWrapper>
@@ -226,9 +250,9 @@ export const SingleCardItem: React.FC<{
     return (
       <WidgetCardWrapper>
         <TodayTimetableWidget
-          customTitle={component.data?.todayDateText}
-          customStatusText={component.data?.statusText}
-          customClasses={component.data?.todayClasses}
+          customTitle={busData?.todayDateText}
+          customStatusText={busData?.statusText}
+          customClasses={busData?.todayClasses as React.ComponentProps<typeof TodayTimetableWidget>["customClasses"]}
           onClick={() => {
             if (onNavigate) onNavigate();
             navigate(ROUTES.TIMETABLE.ROOT);
@@ -2252,7 +2276,7 @@ const LibrarySeatConfirmCard: React.FC<{
           setStatusMessage(res.message || "좌석 배정에 실패했습니다.");
         }
       }
-    } catch (e: any) {
+    } catch {
       setActionStatus("ERROR");
       setStatusMessage("좌석 배정 중 오류가 발생했습니다.");
     } finally {
@@ -2281,7 +2305,7 @@ const LibrarySeatConfirmCard: React.FC<{
         setActionStatus("ERROR");
         setStatusMessage(res.errorMessage || "빈자리 알림 등록에 실패했습니다.");
       }
-    } catch (e) {
+    } catch {
       setActionStatus("ERROR");
       setStatusMessage("알림 등록 중 오류가 발생했습니다.");
     } finally {
@@ -2718,7 +2742,7 @@ const LibraryStudyRoomConfirmCard: React.FC<{
         setActionStatus("ERROR");
         setStatusMessage(res.message || "스터디룸 예약에 실패했습니다.");
       }
-    } catch (e: any) {
+    } catch {
       setActionStatus("ERROR");
       setStatusMessage("스터디룸 예약 중 오류가 발생했습니다.");
     } finally {
