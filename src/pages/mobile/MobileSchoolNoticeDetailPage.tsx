@@ -12,10 +12,8 @@ import Skeleton from "@/components/common/Skeleton";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import { torchAiLogo as TorchAiLogo } from "@/resources/assets/illustrations/ai";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
-  DESKTOP_MEDIA,
-  DESKTOP_SEARCH_BAR_MAX_WIDTH,
-  DESKTOP_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
 } from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
@@ -302,14 +300,13 @@ const ContentWrapper = styled.div`
   padding: 20px 16px calc(112px + ${SAFE_AREA.BOTTOM});
   padding-top: 0;
   width: 100%;
-  max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+  max-width: ${SUB_READING_MAX_WIDTH};
   min-width: 0;
   margin: 0 auto;
   box-sizing: border-box;
 
-  @media ${DESKTOP_MEDIA} {
-    padding: 32px ${DESKTOP_GUTTER}
-      calc(120px + ${SAFE_AREA.BOTTOM});
+  @media ${TABLET_MEDIA} {
+    padding: 20px 0 calc(120px + ${SAFE_AREA.BOTTOM});
     gap: 28px;
   }
 `;
@@ -665,14 +662,14 @@ const BottomFloatingCTA = styled.div`
   left: 50%;
   transform: translateX(-50%);
   width: calc(100% - 32px);
-  max-width: ${DESKTOP_SEARCH_BAR_MAX_WIDTH};
+  max-width: calc(${SUB_READING_MAX_WIDTH} - 48px);
   display: flex;
   gap: 12px;
   z-index: 100;
   box-sizing: border-box;
   pointer-events: none;
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     bottom: calc(32px + ${SAFE_AREA.BOTTOM});
     width: calc(100% - 48px);
   }

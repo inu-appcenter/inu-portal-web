@@ -16,7 +16,11 @@ import { useTimetableStore } from "@/stores/useTimetableStore";
 import useUserStore from "@/stores/useUserStore";
 import { showToast } from "@/stores/useToastStore";
 import { useLeaveConfirm } from "@/hooks/useLeaveConfirm";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import { pickCurrentSemester } from "@/utils/semester";
 import {
   buildCourseReviewListUrl,
@@ -986,6 +990,10 @@ const FloatingButtonContainer = styled.div`
   box-sizing: border-box;
   pointer-events: auto;
   background: transparent;
+
+  @media ${TABLET_MEDIA} {
+    max-width: 560px;
+  }
 
   button {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);

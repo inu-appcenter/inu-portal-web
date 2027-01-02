@@ -4,7 +4,12 @@ import { getApiErrorMessage } from "@/utils/apiError";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { ShieldCheck } from "lucide-react";
 import { useHeader } from "@/context/HeaderContext";
-import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MAIN_PAGE_GUTTER,
+  MOBILE_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import { useState, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
@@ -386,11 +391,16 @@ const FixedFooter = styled.div`
 
 const FixedFooterContent = styled.div`
   width: 100%;
-  max-width: 768px;
+  max-width: ${SUB_READING_MAX_WIDTH};
   margin: 0 auto;
   padding: 16px 24px calc(24px + ${SAFE_AREA.BOTTOM});
   box-sizing: border-box;
   pointer-events: auto;
+
+  @media ${TABLET_MEDIA} {
+    padding-left: ${MAIN_PAGE_GUTTER};
+    padding-right: ${MAIN_PAGE_GUTTER};
+  }
 `;
 
 const CreateButton = styled(CapsuleButton)`

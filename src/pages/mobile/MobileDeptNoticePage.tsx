@@ -20,8 +20,8 @@ import { ROUTES } from "@/constants/routes";
 import { MenuItemType, useHeader } from "@/context/HeaderContext";
 import useUserStore from "@/stores/useUserStore";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
-  DESKTOP_MEDIA,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
 } from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import { DepartmentNotice } from "@/types/notices";
@@ -287,8 +287,8 @@ const MobileDeptNoticePageWrapper = styled.div`
   position: relative;
   min-height: 100%;
 
-  @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+  @media ${TABLET_MEDIA} {
+    width: min(100%, ${SUB_READING_MAX_WIDTH});
     margin: 0 auto;
   }
 `;
@@ -301,7 +301,7 @@ const TipsCardWrapper = styled.div`
   padding: 0 0 ${PAGE_BOTTOM_SAFE_PADDING};
   box-sizing: border-box;
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     width: 100%;
     margin: 0;
     padding: 0 0 32px;

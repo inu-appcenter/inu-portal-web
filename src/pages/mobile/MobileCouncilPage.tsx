@@ -8,9 +8,17 @@ import UploadPetition from "@/components/mobile/council/UploadPetition";
 import PetitionList from "@/components/mobile/council/PetitionList";
 import { useState } from "react";
 import useUserStore from "@/stores/useUserStore";
-import { pencilWhite as PencilImg } from "@/resources/assets/icons/posts";
+import { Pencil, Plus } from "lucide-react";
+import PrimaryFloatingButton from "@/components/common/PrimaryFloatingButton";
 import useReloadKeyStore from "@/stores/useReloadKeyStore";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  MAIN_PAGE_GUTTER,
+  MOBILE_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileCouncilPage() {
@@ -41,12 +49,13 @@ export default function MobileCouncilPage() {
         {type === "notice" && (
           <>
             {userInfo.role == "admin" && !isNoticeUploadOpen && (
-              <button
-                className="upload-button"
-                onClick={() => setIsNoticeUploadOpen(true)}
-              >
-                관리자-공지 등록
-              </button>
+              <FloatingButtonPositioner>
+                <PrimaryFloatingButton
+                  icon={<Plus size={20} color="white" />}
+                  label="공지 등록"
+                  onClick={() => setIsNoticeUploadOpen(true)}
+                />
+              </FloatingButtonPositioner>
             )}
             <UploadNotice
               isOpen={isNoticeUploadOpen}
@@ -61,16 +70,16 @@ export default function MobileCouncilPage() {
         {type === "petition" && (
           <>
             {!isPetitionUploadOpen && (
-              <button
-                className="upload-button"
-                onClick={() => {
-                  mixpanelTrack.councilAction("청원_작성", { 위치: "총학생회 목록" });
-                  setIsPetitionUploadOpen(true);
-                }}
-              >
-                <img src={PencilImg} alt="" />
-                글쓰기
-              </button>
+              <FloatingButtonPositioner>
+                <PrimaryFloatingButton
+                  icon={<Pencil size={18} color="white" />}
+                  label="글쓰기"
+                  onClick={() => {
+                    mixpanelTrack.councilAction("청원_작성", { 위치: "총학생회 목록" });
+                    setIsPetitionUploadOpen(true);
+                  }}
+                />
+              </FloatingButtonPositioner>
             )}
             <UploadPetition
               isOpen={isPetitionUploadOpen}
@@ -93,28 +102,23 @@ const MobileCouncilPageWrapper = styled.div`
   align-items: center;
   gap: 16px;
   width: 100%;
+`;
 
-  .upload-button {
-    position: fixed;
-    right: 20px;
-    bottom: calc(100px + ${SAFE_AREA.BOTTOM});
-    z-index: 999999;
-    color: var(--text-inverse);
-    background-color: rgba(64, 113, 185, 1);
-    border-radius: 100%;
-    width: 64px;
-    height: 64px;
-    border: none;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-evenly;
+const FloatingButtonPositioner = styled.div`
+  position: fixed;
+  bottom: calc(30px + ${SAFE_AREA.BOTTOM});
+  right: 16px;
+  z-index: 9999;
 
-    img {
-      height: 24px;
-    }
+  @media ${TABLET_MEDIA} {
+    right: max(
+      ${MAIN_PAGE_GUTTER},
+      calc((100vw - ${SUB_READING_MAX_WIDTH}) / 2 + ${MAIN_PAGE_GUTTER})
+    );
+  }
 
-    font-size: 12px;
+  @media ${WIDE_DESKTOP_MEDIA} {
+    bottom: calc(40px + ${SAFE_AREA.BOTTOM});
   }
 `;
 

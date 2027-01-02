@@ -24,7 +24,11 @@ import { MenuItemType, useHeader } from "@/context/HeaderContext";
 import { UNREAD_NOTIFICATION_QUERY_KEY } from "@/hooks/useUnreadNotification";
 import notificationCategory from "@/resources/strings/notificationCategory";
 import useUserStore from "@/stores/useUserStore";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MOBILE_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import { typography } from "@/styles/typography";
 import type { Notification } from "@/types/members";
@@ -409,8 +413,8 @@ const MobileAlertPageWrapper = styled.div`
   box-sizing: border-box;
   padding: 16px ${MOBILE_PAGE_GUTTER} ${PAGE_BOTTOM_SAFE_PADDING};
 
-  @media ${DESKTOP_MEDIA} {
-    max-width: 1200px;
+  @media ${TABLET_MEDIA} {
+    max-width: ${SUB_READING_MAX_WIDTH};
     padding: 24px 0 ${PAGE_BOTTOM_SAFE_PADDING};
   }
 `;

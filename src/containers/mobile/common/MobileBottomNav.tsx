@@ -1,128 +1,30 @@
 import { Fragment, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 
 import { ROUTES } from "@/constants/routes";
-import { mixpanelTrack } from "@/utils/mixpanel";
 import Icon from "@/components/common/Icon";
-import type { FontelloIconName } from "@/components/common/fontelloIcons";
-import { DESKTOP_MEDIA, DESKTOP_CONTENT_MAX_WIDTH } from "@/styles/responsive";
-import { getUnreadTotalCount } from "@/apis/chat";
-import useUserStore from "@/stores/useUserStore";
+import { TABLET_MEDIA } from "@/styles/responsive";
 import TooltipMessage from "@/components/common/TooltipMessage";
-import { usePromotion } from "@/hooks/usePromotion";
-import { PROMOTIONS } from "@/utils/promotion/registry";
 import { SAFE_AREA } from "@/styles/safeArea";
-import { prefetchTab, TabKey } from "@/utils/tabImporters";
-
-const NAV_ITEMS: {
-  to: string;
-  icon: FontelloIconName;
-  label: string;
-  key?: string;
-  tabKey?: TabKey;
-}[] = [
-  {
-    to: ROUTES.HOME,
-    icon: "home",
-    label: "홈",
-  },
-  {
-    to: ROUTES.TIMETABLE.ROOT,
-    icon: "timetable",
-    label: "시간표",
-    tabKey: "timetable",
-  },
-  {
-    to: ROUTES.BUS.ROOT,
-    icon: "bus",
-    label: "인입런",
-    tabKey: "bus",
-  },
-  {
-    to: ROUTES.CHAT.LIST,
-    icon: "chat",
-    label: "채팅",
-    key: "chat",
-    tabKey: "chat",
-  },
-  {
-    to: ROUTES.MYPAGE.ROOT,
-    icon: "hamburger-md",
-    label: "전체",
-    tabKey: "mypage",
-  },
-];
+import { prefetchTab } from "@/utils/tabImporters";
+import { useMainTabNav } from "./useMainTabNav";
 
 export default function MobileBottomNav() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { tokenInfo } = useUserStore();
-  const isLoggedIn = !!tokenInfo.accessToken;
-
   const timetableIconRef = useRef<HTMLDivElement | null>(null);
   const {
-    isVisible: showTimetableTooltip,
-    dismiss: dismissTimetableTooltip,
-    accept: acceptTimetableTooltip,
-  } = usePromotion(PROMOTIONS.TIMETABLE_UPDATE, { enabled: isLoggedIn });
-
-  const { data: unreadResponse } = useQuery({
-    queryKey: ["unreadTotalCount"],
-    queryFn: getUnreadTotalCount,
-    refetchInterval: 30000,
-    enabled: isLoggedIn,
-  });
-
-  const totalUnreadCount = unreadResponse?.data?.totalUnreadCount || 0;
-
-  const getIndexByPath = (path: string) => {
-    const index = NAV_ITEMS.findIndex((item) => {
-      if (item.to === ROUTES.HOME) {
-        return (
-          path === ROUTES.HOME ||
-          path === ROUTES.MOBILE_HOME ||
-          path === ROUTES.ROOT ||
-          path === ROUTES.HOME_V2
-        );
-      }
-      return path === item.to || path.startsWith(item.to);
-    });
-    return index === -1 ? 0 : index;
-  };
-
-  const activeIndex = getIndexByPath(location.pathname);
-
-  const handleNavClick = (to: string, label: string) => {
-    if (to === ROUTES.TIMETABLE.ROOT && showTimetableTooltip) {
-      acceptTimetableTooltip("Nav Item");
-    }
-
-    const targetIndex = NAV_ITEMS.findIndex((item) => item.to === to);
-    if (targetIndex === activeIndex) {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-
-    mixpanelTrack.navTabClicked(label);
-
-    const isChat = to === ROUTES.CHAT.LIST;
-    if (isChat) {
-      const savedCategory = localStorage.getItem("lastChatCategory");
-      const target = savedCategory ? `${to}?category=${savedCategory}` : to;
-      navigate(target, { replace: true, state: { isTabNavigation: true } });
-      return;
-    }
-
-    navigate(to, { replace: true, state: { isTabNavigation: true } });
-  };
+    items,
+    activeIndex,
+    totalUnreadCount,
+    handleNavClick,
+    showTimetableTooltip,
+    dismissTimetableTooltip,
+  } = useMainTabNav({ enableTimetableTooltip: true });
 
   return (
     <NavContainer>
       <NavItemsContainer>
-        {NAV_ITEMS.map((item, idx) => {
+        {items.map((item, idx) => {
           const isActive = activeIndex === idx;
           const badge =
             item.key === "chat" ? Number(totalUnreadCount) : undefined;
@@ -135,6 +37,7 @@ export default function MobileBottomNav() {
                 onMouseEnter={() => item.tabKey && prefetchTab(item.tabKey)}
                 onTouchStart={() => item.tabKey && prefetchTab(item.tabKey)}
                 type="button"
+                aria-current={isActive ? "page" : undefined}
               >
                 {isActive && (
                   <ActivePillIndicator
@@ -191,8 +94,8 @@ const NavContainer = styled.div`
   border-top: 1px solid var(--border-default);
   border-radius: 24px 24px 0 0;
 
-  @media ${DESKTOP_MEDIA} {
-    max-width: none;
+  @media ${TABLET_MEDIA} {
+    display: none;
   }
 `;
 
@@ -200,7 +103,6 @@ const NavItemsContainer = styled.nav`
   position: relative;
   z-index: 3;
   width: 100%;
-  max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
   margin: 0 auto;
   height: 100%;
   display: grid;

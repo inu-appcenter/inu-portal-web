@@ -7,7 +7,7 @@ import useUserStore from "@/stores/useUserStore";
 import CategorySelect from "@/components/mobile/write/CategorySelect";
 import { useEffect, useMemo, useState } from "react";
 import { useHeader } from "@/context/HeaderContext";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import { MOBILE_PAGE_GUTTER, TABLET_MEDIA } from "@/styles/responsive";
 
 export default function MobileWritePage() {
   const { tokenInfo } = useUserStore();
@@ -67,7 +67,7 @@ const MobileWritePageWrapper = styled.div`
   min-height: calc(100svh - 72px - 72px - 24px);
   width: 100%;
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     padding-left: 0;
     padding-right: 0;
   }

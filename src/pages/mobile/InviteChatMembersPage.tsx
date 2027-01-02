@@ -9,7 +9,12 @@ import { getFriends } from "@/apis/friends";
 import type { FriendResponseDto } from "@/types/friends";
 import { getChatRoomMembers, inviteFriendsToChatRoom } from "@/apis/chat";
 import { useHeader } from "@/context/HeaderContext";
-import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MAIN_PAGE_GUTTER,
+  MOBILE_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
 import FriendManagementView from "@/components/mobile/chat/FriendManagementView";
@@ -174,10 +179,16 @@ const FixedFooter = styled.div`
 `;
 
 const FixedFooterContent = styled.div`
-  max-width: 768px;
+  max-width: ${SUB_READING_MAX_WIDTH};
   margin: 0 auto;
   padding: 16px 24px calc(24px + ${SAFE_AREA.BOTTOM});
+  box-sizing: border-box;
   pointer-events: auto;
+
+  @media ${TABLET_MEDIA} {
+    padding-left: ${MAIN_PAGE_GUTTER};
+    padding-right: ${MAIN_PAGE_GUTTER};
+  }
 `;
 
 const InviteButton = styled(CapsuleButton)`

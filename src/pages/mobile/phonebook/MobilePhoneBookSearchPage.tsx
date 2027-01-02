@@ -28,9 +28,9 @@ import {
 } from "@/pages/mobile/phonebook/phonebookConfig";
 import { CollegeOfficeContact, DirectoryEntry } from "@/types/directory";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
   DESKTOP_MEDIA,
   MOBILE_PAGE_GUTTER,
+  SUB_WIDE_MAX_WIDTH,
 } from "@/styles/responsive";
 import Divider from "@/components/common/Divider";
 import { mixpanelTrack } from "@/utils/mixpanel";
@@ -474,7 +474,7 @@ const PageWrapper = styled.div`
   gap: 24px;
 
   @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+    width: min(100%, ${SUB_WIDE_MAX_WIDTH});
     margin: 0 auto;
     padding: 16px 0 36px;
   }
@@ -690,6 +690,6 @@ const FloatingSearchBarContainer = styled.div`
   z-index: 120;
 
   @media ${DESKTOP_MEDIA} {
-    width: min(calc(100% - 48px), ${DESKTOP_CONTENT_MAX_WIDTH});
+    width: min(calc(100% - 48px), ${SUB_WIDE_MAX_WIDTH});
   }
 `;

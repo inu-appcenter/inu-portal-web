@@ -5,11 +5,19 @@ import { Swiper as SwiperClass } from "swiper";
 import "swiper/css";
 import { useHeader } from "@/context/HeaderContext";
 import useUserStore from "@/stores/useUserStore";
-import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_SIDEBAR_WIDTH,
+  MAIN_LIST_MAX_WIDTH,
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+  TABLET_RAIL_WIDTH,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import React, { useEffect, useMemo, useState, useCallback, useRef, memo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
+import PrimaryFloatingButton from "@/components/common/PrimaryFloatingButton";
 import SwipeChevronGuides from "@/components/mobile/common/SwipeChevronGuides";
 import Box from "@/components/common/Box";
 import Divider from "@/components/common/Divider";
@@ -756,7 +764,7 @@ const MobileChatListPage = memo(function MobileChatListPage() {
                 }}
               />
             )}
-            <FloatingActionButton
+            <PrimaryFloatingButton
               onClick={() => {
                 if (selectedCategory === "내 채팅") {
                   mixpanelTrack.chatRoomMenuClicked(
@@ -774,21 +782,22 @@ const MobileChatListPage = memo(function MobileChatListPage() {
                   setIsCreateModalOpen(true);
                 }
               }}
-              $isTop={isTop}
-            >
-              <Plus
-                size={20}
-                color="white"
-                style={{
-                  transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
-                  transform:
-                    selectedCategory === "친구" && isAddMenuOpen
-                      ? "rotate(45deg)"
-                      : "rotate(0deg)",
-                }}
-              />
-              <ButtonLabel $isTop={isTop}>{fabLabel}</ButtonLabel>
-            </FloatingActionButton>
+              expanded={isTop}
+              label={fabLabel}
+              icon={
+                <Plus
+                  size={20}
+                  color="white"
+                  style={{
+                    transition: "transform 0.25s cubic-bezier(0.4, 0, 0.2, 1)",
+                    transform:
+                      selectedCategory === "친구" && isAddMenuOpen
+                        ? "rotate(45deg)"
+                        : "rotate(0deg)",
+                  }}
+                />
+              }
+            />
           </PlusButtonWrapper>
 
           {/* Search bar (rendered on 친구 and 오픈채팅 tabs) */}
@@ -903,6 +912,12 @@ const Slide = styled.div`
   min-height: calc(
     100dvh - var(--header-height, 56px) - 24px - var(--nav-height, 100px) - 60px
   );
+
+  @media ${TABLET_MEDIA} {
+    max-width: ${MAIN_LIST_MAX_WIDTH};
+    margin: 0 auto;
+    padding: 0 20px;
+  }
 `;
 
 const NotificationWarningBanner = styled.div`
@@ -933,6 +948,17 @@ const FloatingActionsOuter = styled.div<{ $isMenuOpen?: boolean }>`
   width: 100%;
   z-index: ${({ $isMenuOpen }) => ($isMenuOpen ? 1001 : 99)};
   pointer-events: none;
+
+  @media ${TABLET_MEDIA} {
+    left: ${TABLET_RAIL_WIDTH};
+    width: calc(100% - ${TABLET_RAIL_WIDTH});
+    bottom: 24px;
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    left: ${DESKTOP_SIDEBAR_WIDTH};
+    width: calc(100% - ${DESKTOP_SIDEBAR_WIDTH});
+  }
 `;
 
 const FloatingActionsWrapper = styled.div`
@@ -944,6 +970,11 @@ const FloatingActionsWrapper = styled.div`
   pointer-events: none;
   box-sizing: border-box;
   padding: 32px 24px calc(24px + ${SAFE_AREA.BOTTOM});
+
+  @media ${TABLET_MEDIA} {
+    max-width: ${MAIN_LIST_MAX_WIDTH};
+    padding: 0 20px;
+  }
 
   & > * {
     pointer-events: auto;
@@ -963,51 +994,6 @@ const PlusButtonWrapper = styled.div<{ $visible: boolean; $isMenuOpen?: boolean 
     transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1),
     opacity 0.25s ease,
     margin-bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-`;
-
-const FloatingActionButton = styled.button<{ $isTop: boolean }>`
-  height: 48px;
-  border-radius: 24px;
-  background-color: var(--interactive-primary);
-  border: none;
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.35);
-  cursor: pointer;
-  z-index: 10;
-
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  display: grid;
-  grid-template-columns: auto ${({ $isTop }) => ($isTop ? "1fr" : "0fr")};
-
-  padding: ${({ $isTop }) => ($isTop ? "0 16px 0 14px" : "0 14px")};
-
-  transition:
-    grid-template-columns 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    padding 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.2s;
-
-  &:active {
-    transform: scale(0.95);
-  }
-`;
-
-const ButtonLabel = styled.span<{ $isTop: boolean }>`
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-on-brand);
-  white-space: nowrap;
-  overflow: hidden;
-
-  margin-left: ${({ $isTop }) => ($isTop ? "5px" : "0px")};
-
-  opacity: ${({ $isTop }) => ($isTop ? 1 : 0)};
-
-  transition:
-    margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    opacity ${({ $isTop }) => ($isTop ? "0.2s" : "0.12s")}
-      cubic-bezier(0.4, 0, 0.2, 1);
 `;
 
 const HeaderRightArea = styled.div`

@@ -4,7 +4,7 @@ import styled from "styled-components";
 // import { intipLogoMascot as intipLogo } from "@/resources/assets/illustrations/brand";
 import { intipLogoWordmark as intipLogo } from "@/resources/assets/illustrations/brand";
 import { useLocation, useNavigate } from "react-router-dom";
-import { forwardRef } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import { useCustomNavigate } from "@/hooks/useCustomNavigate";
 
 import Icon from "@/components/common/Icon";
@@ -16,7 +16,13 @@ import { showAlert } from "@/stores/useDialogStore";
 import { isAdminUser } from "@/types/admin";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import Ripple from "@/components/common/Ripple";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  MAIN_PAGE_GUTTER,
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { useUnreadNotification } from "@/hooks/useUnreadNotification";
 
 const NotificationBell = ({ hasNew }: { hasNew: boolean }) => {
@@ -154,11 +160,18 @@ const Badge = styled.div`
 interface MobileHeaderProps {
   targetPath?: string;
   contained?: boolean;
+  hideLogoOnDesktop?: boolean;
+  subHeaderMaxWidth?: string;
 }
 
 const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
   function MobileHeader(
-    { targetPath, contained = false }: MobileHeaderProps,
+    {
+      targetPath,
+      contained = false,
+      hideLogoOnDesktop = false,
+      subHeaderMaxWidth,
+    }: MobileHeaderProps,
     ref,
   ) {
     const {
@@ -192,6 +205,26 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
       currentPath === ROUTES.HOME_V2 ||
       currentPath === ROUTES.MOBILE_ROOT;
     const shouldShowBack = Boolean(hasback) && !isHome;
+    const [isWideDesktop, setIsWideDesktop] = useState(() =>
+      typeof window !== "undefined"
+        ? window.matchMedia(WIDE_DESKTOP_MEDIA).matches
+        : false,
+    );
+
+    useEffect(() => {
+      const mediaQuery = window.matchMedia(WIDE_DESKTOP_MEDIA);
+      const handleChange = (event: MediaQueryListEvent) => {
+        setIsWideDesktop(event.matches);
+      };
+      mediaQuery.addEventListener("change", handleChange);
+      return () => mediaQuery.removeEventListener("change", handleChange);
+    }, []);
+
+    const showInlineHomeSearch =
+      Boolean(isHome && hideLogoOnDesktop && showSearch && isWideDesktop);
+    const showRightSearchIcon = Boolean(
+      isHome && showSearch && !showInlineHomeSearch,
+    );
     const showAdminButton = Boolean(
       isHome && tokenInfo.accessToken && isAdminUser(userInfo.role),
     );
@@ -234,6 +267,7 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
           $hasBack={shouldShowBack}
           $hasTitle={hasTitle}
           $noBlur={Boolean(noBlur)}
+          $hideLogoOnDesktop={hideLogoOnDesktop}
         >
           {isHome ? (
             <TitleArea>
@@ -244,6 +278,19 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
                   src={intipLogo}
                   alt="INTIP"
                 />
+                {showInlineHomeSearch && (
+                  <DesktopHomeSearchBar
+                    type="button"
+                    aria-label="통합 검색"
+                    onClick={() => {
+                      mixpanelTrack.featureClicked("Search Button", "Header");
+                      navigate(searchPath || ROUTES.UNIFIED_SEARCH);
+                    }}
+                  >
+                    <Icon name="search" size={16} color="var(--text-tertiary)" />
+                    <span>공지, 게시글, 강의, 학식 검색</span>
+                  </DesktopHomeSearchBar>
+                )}
               </TitleWrapper>
             </TitleArea>
           ) : (
@@ -268,7 +315,7 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
           )}
 
           {(showAlarm ||
-            showSearch ||
+            showRightSearchIcon ||
             showAdminButton ||
             hasMenuItems ||
             rightArea) && (
@@ -279,7 +326,7 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
                   ? false
                   : [
                       showAlarm,
-                      showSearch,
+                      showRightSearchIcon,
                       showAdminButton,
                       hasMenuItems,
                       rightArea,
@@ -289,7 +336,7 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
             >
               {rightArea}
               {showAdminButton && <AdminShortcutButton />}
-              {showSearch && <SearchButton searchPath={searchPath} />}
+              {showRightSearchIcon && <SearchButton searchPath={searchPath} />}
               {showAlarm && <NotificationBell hasNew={hasUnreadNotification} />}
               {hasMenuItems && <TopRightDropdownMenu items={menuItems!} />}
             </IconBackgroundWrapper>
@@ -297,7 +344,10 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
         </MainHeaderWrapper>
 
         {subHeader && (
-          <SubHeaderWrapper $floating={!!floatingSubHeader}>
+          <SubHeaderWrapper
+            $floating={!!floatingSubHeader}
+            $subHeaderMaxWidth={subHeaderMaxWidth}
+          >
             {floatingSubHeader ? (
               <FloatingWrapper>{subHeader}</FloatingWrapper>
             ) : (
@@ -362,6 +412,7 @@ const MainHeaderWrapper = styled.div<{
   $hasBack: boolean;
   $hasTitle: boolean;
   $noBlur?: boolean;
+  $hideLogoOnDesktop?: boolean;
 }>`
   position: relative;
   z-index: 2;
@@ -424,9 +475,19 @@ const MainHeaderWrapper = styled.div<{
       margin-left: 0;
     }
   }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    .logo {
+      display: ${({ $hideLogoOnDesktop }) =>
+        $hideLogoOnDesktop ? "none" : "block"};
+    }
+  }
 `;
 
-const SubHeaderWrapper = styled.div<{ $floating: boolean }>`
+const SubHeaderWrapper = styled.div<{
+  $floating: boolean;
+  $subHeaderMaxWidth?: string;
+}>`
   position: relative;
   z-index: 2;
   width: 100%;
@@ -438,8 +499,16 @@ const SubHeaderWrapper = styled.div<{ $floating: boolean }>`
   overflow: visible;
   margin-top: 12px;
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     padding: 0;
+    ${({ $subHeaderMaxWidth }) =>
+      $subHeaderMaxWidth
+        ? `
+          width: min(100%, calc(${$subHeaderMaxWidth} - (${MAIN_PAGE_GUTTER} * 2)));
+          margin-left: auto;
+          margin-right: auto;
+        `
+        : ""}
   }
 `;
 
@@ -563,4 +632,31 @@ const FloatingWrapper = styled.div`
   align-items: center;
   overflow: hidden;
   pointer-events: auto;
+`;
+
+const DesktopHomeSearchBar = styled.button`
+  display: inline-flex;
+  pointer-events: auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 380px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-base);
+  color: var(--text-tertiary);
+  font-family: "Pretendard", sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color 0.15s ease, color 0.15s ease;
+
+  &:hover {
+    border-color: var(--border-brand-subtle);
+    color: var(--text-secondary);
+  }
 `;

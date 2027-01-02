@@ -29,9 +29,9 @@ import {
   UnifiedSearchResponse,
 } from "@/types/search";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
-  DESKTOP_MEDIA,
   MOBILE_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
 } from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
 
@@ -742,8 +742,7 @@ export default function MobileUnifiedSearchPage() {
 // Styled Components
 const PageWrapper = styled.div`
   width: 100%;
-  min-height: 100vh;
-  background-color: var(--bg-subtle);
+  min-height: 100dvh;
   padding-bottom: 60px;
 `;
 
@@ -752,8 +751,8 @@ const SearchHeaderContainer = styled.div`
   box-sizing: border-box;
   padding: 8px ${MOBILE_PAGE_GUTTER} 12px;
 
-  ${DESKTOP_MEDIA} {
-    max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+  @media ${TABLET_MEDIA} {
+    max-width: ${SUB_READING_MAX_WIDTH};
     margin: 0 auto;
     padding: 12px 0 12px;
   }
@@ -768,8 +767,8 @@ const TabContainer = styled.div`
   box-sizing: border-box;
   padding: 0 ${MOBILE_PAGE_GUTTER} 12px;
 
-  ${DESKTOP_MEDIA} {
-    max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+  @media ${TABLET_MEDIA} {
+    max-width: ${SUB_READING_MAX_WIDTH};
     margin: 0 auto;
     padding: 0 0 12px;
   }
@@ -778,8 +777,8 @@ const TabContainer = styled.div`
 const ContentArea = styled.div`
   padding: 16px ${MOBILE_PAGE_GUTTER};
 
-  ${DESKTOP_MEDIA} {
-    max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+  @media ${TABLET_MEDIA} {
+    max-width: ${SUB_READING_MAX_WIDTH};
     margin: 0 auto;
     padding: 24px 0;
   }

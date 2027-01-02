@@ -78,6 +78,14 @@ function getAllTargetFiles() {
   return [...new Set([...pages, ...components, ...bridges])].sort();
 }
 
+function isAutoExcludedFromManifest(rel, cleanSrc, hasMixpanelCall) {
+  if (isAdminOrRemovedFile(rel)) return true;
+  if (rel.startsWith("src/components/") && !hasMixpanelCall) {
+    return !COMP_SIDE_EFFECT_RE.test(cleanSrc);
+  }
+  return false;
+}
+
 function initOrUpdateManifest() {
   let existing = { files: {} };
   if (fs.existsSync(MANIFEST_PATH)) {
@@ -86,20 +94,21 @@ function initOrUpdateManifest() {
   const files = getAllTargetFiles();
   const nextFiles = {};
   let added = 0;
+  let skippedAutoExcluded = 0;
   for (const f of files) {
     if (existing.files && existing.files[f]) {
       nextFiles[f] = existing.files[f];
     } else {
-      const content = fs.readFileSync(path.join(ROOT, f), "utf8");
+      const rawSrc = fs.readFileSync(path.join(ROOT, f), "utf8");
+      const cleanSrc = stripCommentsAndTypeImports(rawSrc);
+      const hasMixpanelCall = MIXPANEL_CALL_RE.test(cleanSrc);
+      if (isAutoExcludedFromManifest(f, cleanSrc, hasMixpanelCall)) {
+        skippedAutoExcluded += 1;
+        continue;
+      }
       let status = "미점검";
       let reason = "";
-      if (f.startsWith("src/pages/mobile/Admin/") || f.startsWith("src/components/admin/") || f.startsWith("src/components/mobile/admin/")) {
-        status = "제외";
-        reason = "관리자 전용 파일 (일반 사용자 지표 오염 방지)";
-      } else if (f === "src/pages/AgentPage.tsx") {
-        status = "제외";
-        reason = "제거 예정 페이지(AgentPage.tsx)";
-      } else if (content.includes("mixpanel")) {
+      if (rawSrc.includes("mixpanel")) {
         status = "미점검";
         reason = "기존 Mixpanel 참조 있음 - 한국어/디버깅 규격 재점검 필요";
       }
@@ -121,7 +130,9 @@ function initOrUpdateManifest() {
     ) + "\n",
     "utf8",
   );
-  console.log(`매니페스트 갱신 완료: 전체 ${files.length}개 (신규 ${added}개)`);
+  console.log(
+    `매니페스트 갱신 완료: 전체 ${files.length}개 (신규 ${added}개, 자동 제외 스킵 ${skippedAutoExcluded}개)`,
+  );
 }
 
 if (INIT_MANIFEST) {
@@ -165,16 +176,22 @@ if (!fs.existsSync(MANIFEST_PATH)) {
   let pendingCount = 0;
   let doneCount = 0;
   let excludedCount = 0;
+  let autoExcludedCount = 0;
 
   for (const f of diskFiles) {
+    const rawSrc = fs.readFileSync(path.join(ROOT, f), "utf8");
+    const cleanSrc = stripCommentsAndTypeImports(rawSrc);
+    const hasMixpanelCall = MIXPANEL_CALL_RE.test(cleanSrc);
+
     if (!manifestFiles[f]) {
+      if (isAutoExcludedFromManifest(f, cleanSrc, hasMixpanelCall)) {
+        autoExcludedCount += 1;
+        continue;
+      }
       errors.push(`[매니페스트 누락] ${f}`);
       continue;
     }
     const item = manifestFiles[f];
-    const rawSrc = fs.readFileSync(path.join(ROOT, f), "utf8");
-    const cleanSrc = stripCommentsAndTypeImports(rawSrc);
-    const hasMixpanelCall = MIXPANEL_CALL_RE.test(cleanSrc);
 
     if (item.status === "계측 완료") {
       if (!hasMixpanelCall) {
@@ -208,7 +225,7 @@ if (!fs.existsSync(MANIFEST_PATH)) {
   }
 
   console.log(
-    `[매니페스트] 전체 ${diskFiles.length} | 계측 완료 ${doneCount} | 제외 ${excludedCount} | 미점검 ${pendingCount}`,
+    `[매니페스트] 전체 ${diskFiles.length} | 계측 완료 ${doneCount} | 제외 ${excludedCount} | 자동 제외 ${autoExcludedCount} | 미점검 ${pendingCount}`,
   );
 }
 

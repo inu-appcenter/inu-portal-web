@@ -1,7 +1,7 @@
 import styled from "styled-components";
 import Calendar from "@/components/mobile/calendar/Calendar";
 import { useHeader } from "@/context/HeaderContext";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import { MOBILE_PAGE_GUTTER, TABLET_MEDIA } from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import TitleContentArea from "@/components/desktop/common/TitleContentArea";
 import Icon from "@/components/common/Icon";
@@ -114,10 +114,11 @@ const MobileCalendarPageWrapper = styled.div`
   padding-bottom: ${PAGE_BOTTOM_SAFE_PADDING};
   box-sizing: border-box;
 
-  @media ${DESKTOP_MEDIA} {
-    min-height: calc(100vh - 220px);
-    justify-content: center;
-    padding-left: 0;
-    padding-right: 0;
+  @media ${TABLET_MEDIA} {
+    max-width: 960px;
+    margin: 0 auto;
+    min-height: 0;
+    justify-content: flex-start;
+    padding: 12px 0 64px;
   }
 `;

@@ -10,7 +10,11 @@ import MobileCourseSearchSheet, {
 import TooltipMessage from "@/components/common/TooltipMessage";
 import { usePromotion } from "@/hooks/usePromotion";
 import { PROMOTIONS } from "@/utils/promotion/registry";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  MOBILE_PAGE_GUTTER,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import { useCourses } from "@/hooks/useCourses";
@@ -325,6 +329,21 @@ const MobileTimeTableEditPage = () => {
   const createCourseItemMutation = useCreateTimeTableCourseItem();
   const deleteItemMutation = useDeleteTimeTableItem();
 
+  const [isWideDesktop, setIsWideDesktop] = useState<boolean>(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia(WIDE_DESKTOP_MEDIA).matches
+      : false,
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(WIDE_DESKTOP_MEDIA);
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsWideDesktop(event.matches);
+    };
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
   const [expandedId, setExpandedId] = useState<number | null>(null);
   const [snap, setSnap] = useState<string | number | null>(
     COURSE_SEARCH_SNAP_POINTS[1],
@@ -428,8 +447,9 @@ const MobileTimeTableEditPage = () => {
       const rect = element.getBoundingClientRect();
       const viewportHeight = window.innerHeight;
       const headerHeight = 130; // 헤더 영역 높이 추정치
-      const bottomSheetHeight =
-        typeof snap === "number"
+      const bottomSheetHeight = isWideDesktop
+        ? 0
+        : typeof snap === "number"
           ? snap * viewportHeight
           : COURSE_SEARCH_SNAP_POINTS[1] * viewportHeight;
       const visibleAreaHeight =
@@ -469,7 +489,7 @@ const MobileTimeTableEditPage = () => {
     }, 100);
 
     return () => clearTimeout(timer);
-  }, [expandedId, snap]);
+  }, [expandedId, snap, isWideDesktop]);
 
   const toggleExpand = (id: number) => {
     const target = searchResults.find((course) => course.id === id);
@@ -612,27 +632,34 @@ const MobileTimeTableEditPage = () => {
   const snapHeightValue = typeof snap === "number" ? snap : 0.6;
 
   return (
-    <PageWrapper $snapHeight={snapHeightValue} $isSheetOpen={isSheetOpen}>
-      <TimetableGrid
-        events={timetable}
-        previewEvents={previewSchedules}
-        onEdit={handleEdit}
-        onDelete={handleDelete}
-      />
-      <SemesterInfoLine>
-        <Semester>{semesterText}</Semester>
-        <ScoreArea>
-          <div className="type1">
-            <span>전공 {majorCredits}</span>
-            <span>교양 {generalCredits}</span>
-            {otherCredits > 0 && <span>기타 {otherCredits}</span>}
-          </div>
-          <div className="type2">총 {totalCredits}학점</div>
-        </ScoreArea>
-      </SemesterInfoLine>
+    <PageWrapper
+      $snapHeight={snapHeightValue}
+      $isSheetOpen={isSheetOpen}
+      $isWideDesktop={isWideDesktop}
+    >
+      <TimetableColumn>
+        <TimetableGrid
+          events={timetable}
+          previewEvents={previewSchedules}
+          onEdit={handleEdit}
+          onDelete={handleDelete}
+        />
+        <SemesterInfoLine>
+          <Semester>{semesterText}</Semester>
+          <ScoreArea>
+            <div className="type1">
+              <span>전공 {majorCredits}</span>
+              <span>교양 {generalCredits}</span>
+              {otherCredits > 0 && <span>기타 {otherCredits}</span>}
+            </div>
+            <div className="type2">총 {totalCredits}학점</div>
+          </ScoreArea>
+        </SemesterInfoLine>
+      </TimetableColumn>
 
-      {/* 바텀시트 */}
+      {/* PC에서는 우측 고정 패널, 태블릿·모바일에서는 바텀시트 (단일 마운트) */}
       <MobileCourseSearchSheet
+        mode={isWideDesktop ? "panel" : "sheet"}
         courses={searchResults}
         expandedId={expandedId}
         onToggleExpand={toggleExpand}
@@ -656,19 +683,44 @@ const MobileTimeTableEditPage = () => {
 
 export default MobileTimeTableEditPage;
 
-const PageWrapper = styled.div<{ $snapHeight: number; $isSheetOpen: boolean }>`
+const PageWrapper = styled.div<{
+  $snapHeight: number;
+  $isSheetOpen: boolean;
+  $isWideDesktop: boolean;
+}>`
   display: flex;
   flex-direction: column;
   padding: 0 ${MOBILE_PAGE_GUTTER}
-    ${({ $snapHeight, $isSheetOpen }) =>
-      $isSheetOpen ? `calc(${$snapHeight * 100}dvh + 24px)` : "40px"};
+    ${({ $snapHeight, $isSheetOpen, $isWideDesktop }) =>
+      $isWideDesktop
+        ? "40px"
+        : $isSheetOpen
+          ? `calc(${$snapHeight * 100}dvh + 24px)`
+          : "40px"};
   box-sizing: border-box;
 
   @media ${DESKTOP_MEDIA} {
     padding: 0 0
-      ${({ $snapHeight, $isSheetOpen }) =>
-        $isSheetOpen ? `calc(${$snapHeight * 100}dvh + 24px)` : "40px"};
+      ${({ $snapHeight, $isSheetOpen, $isWideDesktop }) =>
+        $isWideDesktop
+          ? "40px"
+          : $isSheetOpen
+            ? `calc(${$snapHeight * 100}dvh + 24px)`
+            : "40px"};
   }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 388px;
+    gap: 20px;
+    align-items: start;
+    padding: 8px 0 40px;
+  }
+`;
+
+const TimetableColumn = styled.div`
+  min-width: 0;
+  width: 100%;
 `;
 
 const SemesterInfoLine = styled.div`

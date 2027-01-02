@@ -1,6 +1,12 @@
 import { useState, useEffect, useMemo, useRef } from "react";
 import styled, { keyframes, css } from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
+import {
+  MAIN_PAGE_GUTTER,
+  MAIN_TABLET_MAX_WIDTH,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { useNavigate, useNavigationType } from "react-router-dom";
 import { useHeader } from "@/context/HeaderContext";
 import { ROUTES } from "@/constants/routes";
@@ -351,12 +357,28 @@ const ContentContainer = styled.div`
   display: flex;
   flex-direction: column;
   position: relative;
+
+  @media ${TABLET_MEDIA} {
+    max-width: ${MAIN_TABLET_MAX_WIDTH};
+    padding: 24px ${MAIN_PAGE_GUTTER} calc(96px + ${SAFE_AREA.BOTTOM});
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    max-width: 960px;
+  }
 `;
 
 const CardsStack = styled.div`
   display: flex;
   flex-direction: column;
   width: 100%;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+  }
 `;
 
 const cardFadeInUp = keyframes`
@@ -412,6 +434,14 @@ const FloatingBottomActions = styled.div`
 
   @media (min-width: 520px) {
     right: calc(50% - 240px + 20px);
+  }
+
+  @media ${TABLET_MEDIA} {
+    right: max(24px, calc(50% - 370px + 24px));
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    right: max(32px, calc(50% - 480px + 24px));
   }
 `;
 

@@ -18,10 +18,10 @@ import {
   callinuBanner,
 } from "@/resources/assets/illustrations/phonebook";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
   DESKTOP_MEDIA,
   DESKTOP_SEARCH_BAR_MAX_WIDTH,
   MOBILE_PAGE_GUTTER,
+  SUB_WIDE_MAX_WIDTH,
 } from "@/styles/responsive";
 import { postApiLogs } from "@/apis/members";
 import { mixpanelTrack } from "@/utils/mixpanel";
@@ -323,7 +323,7 @@ const MobilePhoneBookPageWrapper = styled.div`
   align-items: center;
 
   @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+    width: min(100%, ${SUB_WIDE_MAX_WIDTH});
     margin: 0 auto;
     padding: 16px 0 40px;
   }

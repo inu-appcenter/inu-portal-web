@@ -30,7 +30,11 @@ import {
 import CourseReviewCard from "@/components/mobile/courseReview/CourseReviewCard";
 import CourseReviewStatsBottomSheet from "@/components/mobile/courseReview/CourseReviewStatsBottomSheet";
 import CourseReviewEmptyState from "@/components/mobile/courseReview/CourseReviewEmptyState";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import useUserStore from "@/stores/useUserStore";
 import { showToast } from "@/stores/useToastStore";
 import { mixpanelTrack } from "@/utils/mixpanel";
@@ -807,6 +811,10 @@ const FloatingButtonContainer = styled.div`
   width: 100%;
   max-width: 440px;
   pointer-events: auto;
+
+  @media ${TABLET_MEDIA} {
+    max-width: 560px;
+  }
 
   button {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);

@@ -4,6 +4,11 @@ import { buttonReset } from "@/components/mobile/timetable/wizard/ui/tokens";
 import { typography } from "@/styles/typography";
 import { effects } from "@/styles/effects";
 import { SAFE_AREA } from "@/styles/safeArea";
+import {
+  MAIN_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import type { PollCandidate, PollColumn } from "@/types/schedulePolls";
 import { formatColumnName } from "@/utils/schedulePoll";
 
@@ -155,10 +160,15 @@ const FixedBar = styled.div`
   bottom: 0;
   z-index: 100;
   width: 100%;
-  max-width: 768px;
+  max-width: ${SUB_READING_MAX_WIDTH};
   transform: translateX(-50%);
   box-sizing: border-box;
   padding: 12px 16px calc(16px + ${SAFE_AREA.BOTTOM});
+
+  @media ${TABLET_MEDIA} {
+    padding-left: ${MAIN_PAGE_GUTTER};
+    padding-right: ${MAIN_PAGE_GUTTER};
+  }
   display: flex;
   flex-direction: column;
   gap: var(--space-3);

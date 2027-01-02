@@ -10,8 +10,8 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Swiper as SwiperClass } from "swiper";
 import "swiper/css";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
-  DESKTOP_MEDIA,
+  SUB_WIDE_MAX_WIDTH,
+  TABLET_MEDIA,
 } from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import { cafeterias } from "@/resources/strings/cafeterias";
@@ -250,8 +250,8 @@ const CafeteriaWrapper = styled.div`
     transition: height 0ms !important;
   }
 
-  @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+  @media ${TABLET_MEDIA} {
+    width: min(100%, ${SUB_WIDE_MAX_WIDTH});
     margin: 0 auto;
     gap: 24px;
     padding-top: 16px;

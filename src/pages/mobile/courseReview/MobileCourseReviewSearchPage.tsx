@@ -15,7 +15,12 @@ import { mapFilterToOfferingFilters, mapCourseOfferingToCourseResult } from "@/u
 import CourseResultList from "@/components/mobile/timetable/CourseResultList";
 import type { CourseResult } from "@/components/mobile/timetable/CourseResultList";
 import { formatSemester, pickCurrentSemester } from "@/utils/semester";
-import { DESKTOP_MEDIA } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
 import EmptyState from "@/components/common/EmptyState";
 import Skeleton from "@/components/common/Skeleton";
@@ -239,26 +244,30 @@ export default function MobileCourseReviewSearchPage() {
 
       {activeTab === "discovery" ? (
         <DiscoveryContent>
-          {/* 1. 검색 유도 바 (터치 시 전체 강의 탭 전환 및 검색 활성화) */}
-          <MiniSearchTrigger
-            type="button"
-            onClick={() => {
-              setActiveTab("all");
-              setTimeout(() => searchBarRef.current?.focus(), 50);
-            }}
-          >
-            <Search size={18} color="var(--text-caption, #8b95a1)" />
-            <MiniSearchPlaceholder>어떤 강의의 후기가 궁금한가요?</MiniSearchPlaceholder>
-          </MiniSearchTrigger>
+          <DiscoverySideColumn>
+            {/* 1. 검색 유도 바 (터치 시 전체 강의 탭 전환 및 검색 활성화) */}
+            <MiniSearchTrigger
+              type="button"
+              onClick={() => {
+                setActiveTab("all");
+                setTimeout(() => searchBarRef.current?.focus(), 50);
+              }}
+            >
+              <Search size={18} color="var(--text-caption, #8b95a1)" />
+              <MiniSearchPlaceholder>어떤 강의의 후기가 궁금한가요?</MiniSearchPlaceholder>
+            </MiniSearchTrigger>
 
-          {/* 2. 내 수강 강의 섹션 */}
-          <MyEnrolledCoursesSection
-            currentYear={currentYear}
-            currentTerm={currentTerm}
-          />
+            {/* 2. 내 수강 강의 섹션 */}
+            <MyEnrolledCoursesSection
+              currentYear={currentYear}
+              currentTerm={currentTerm}
+            />
+          </DiscoverySideColumn>
 
-          {/* 3. 최근 등록된 강의평 피드 */}
-          <RecentReviewsFeedSection />
+          <DiscoveryFeedColumn>
+            {/* 3. 최근 등록된 강의평 피드 */}
+            <RecentReviewsFeedSection />
+          </DiscoveryFeedColumn>
         </DiscoveryContent>
       ) : (
         /* 전체 강좌 목록 영역 */
@@ -379,6 +388,30 @@ const DiscoveryContent = styled.div`
   flex-direction: column;
   gap: 24px;
   width: 100%;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+`;
+
+const DiscoverySideColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    position: sticky;
+    top: calc(var(--header-height, 64px) + 16px);
+  }
+`;
+
+const DiscoveryFeedColumn = styled.div`
+  min-width: 0;
+  width: 100%;
 `;
 
 const MiniSearchTrigger = styled.button`
@@ -428,6 +461,11 @@ const ListContainer = styled.div`
   display: flex;
   flex-direction: column;
   width: 100%;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    max-width: ${SUB_READING_MAX_WIDTH};
+    margin: 0 auto;
+  }
 `;
 
 const SkeletonWrapper = styled.div`
@@ -471,6 +509,15 @@ const FloatingActionsContainer = styled.div`
   align-items: center;
   pointer-events: none;
   box-sizing: border-box;
+
+  @media ${TABLET_MEDIA} {
+    max-width: calc(${SUB_READING_MAX_WIDTH} - 48px);
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    bottom: calc(36px + ${SAFE_AREA.BOTTOM});
+    max-width: min(600px, calc(${SUB_READING_MAX_WIDTH} - 48px));
+  }
 `;
 
 const FilterButton = styled.button<{

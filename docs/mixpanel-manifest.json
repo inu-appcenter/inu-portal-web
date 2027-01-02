@@ -254,6 +254,10 @@
       "status": "제외",
       "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
     },
+    "src/components/common/PrimaryFloatingButton.tsx": {
+      "status": "제외",
+      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+    },
     "src/components/common/ReplyPortal.tsx": {
       "status": "제외",
       "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"

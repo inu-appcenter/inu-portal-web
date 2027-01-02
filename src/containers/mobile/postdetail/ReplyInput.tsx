@@ -1,6 +1,7 @@
 import styled, { keyframes } from "styled-components";
 import { showAlert } from "@/stores/useDialogStore";
 import { SAFE_AREA } from "@/styles/safeArea";
+import { SUB_READING_MAX_WIDTH, TABLET_MEDIA } from "@/styles/responsive";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axios, { AxiosError } from "axios";
@@ -252,6 +253,10 @@ const StyledReplyInput = styled.div`
   width: calc(100% - 32px);
   max-width: 480px;
   z-index: 9999;
+
+  @media ${TABLET_MEDIA} {
+    max-width: calc(${SUB_READING_MAX_WIDTH} - 48px);
+  }
   background: var(--bg-base);
   border: 1px solid var(--border-strong);
   border-radius: 24px;

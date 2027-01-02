@@ -11,10 +11,15 @@ import { useHeader } from "@/context/HeaderContext";
 import { useRecommendedBusDirection } from "@/hooks/useBusDirection";
 import { useIsOnCampus } from "@/hooks/useIsOnCampus";
 import { useSwiperAutoHeight } from "@/hooks/useSwiperAutoHeight";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MAIN_HUB_MAX_WIDTH,
+  MAIN_PAGE_GUTTER,
+  MAIN_TABLET_MAX_WIDTH,
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { resetScrollToTop } from "@/utils/scroll";
-
-const BUS_PAGE_TABLET_MEDIA = "(min-width: 760px)";
 
 type HubTab = "go-school" | "go-home" | "shuttle";
 
@@ -31,8 +36,22 @@ function isHubTab(value: string | null): value is HubTab {
 export default function MobileBusPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [swiper, setSwiper] = useState<SwiperClass | null>(null);
+  const [isWideDesktop, setIsWideDesktop] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia(WIDE_DESKTOP_MEDIA).matches
+      : false,
+  );
   const recommended = useRecommendedBusDirection();
   const isOnCampus = useIsOnCampus();
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(WIDE_DESKTOP_MEDIA);
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsWideDesktop(event.matches);
+    };
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
   // 사용자가 고른 탭은 URL에 남기고(뒤로 가기·새로고침 유지), 없으면 캠퍼스 안에서는 하교를,
   // 밖에서는 시간표·시각 기준 추천 방향을 연다.
   const tabParam = searchParams.get("tab");
@@ -104,6 +123,7 @@ export default function MobileBusPage() {
         return (
           <SwiperSlide key={value} style={{ height: "auto" }}>
             <SlideContent
+              $isShuttle={value === "shuttle"}
               // 옆으로 숨은 탭은 키보드·스크린리더가 들어가지 못하게 막는다.
               ref={(element) => {
                 if (element) {
@@ -114,7 +134,16 @@ export default function MobileBusPage() {
               {value === "shuttle" ? (
                 <BusHubShuttlePanel />
               ) : (
-                <BusHubNowCard direction={value} isActive={isActive} />
+                <BusTwoColumnGrid>
+                  <BusPrimaryCard>
+                    <BusHubNowCard direction={value} isActive={isActive} />
+                  </BusPrimaryCard>
+                  {isWideDesktop && isActive && (
+                    <BusSecondaryPanel>
+                      <BusHubShuttlePanel />
+                    </BusSecondaryPanel>
+                  )}
+                </BusTwoColumnGrid>
               )}
             </SlideContent>
           </SwiperSlide>
@@ -135,7 +164,7 @@ const HubSwiper = styled(Swiper)`
 `;
 
 /* 카드 위로 나온 횃불이가 스와이퍼에 잘리지 않도록 페이지 여백을 슬라이드 안에 둔다. */
-const SlideContent = styled.div`
+const SlideContent = styled.div<{ $isShuttle?: boolean }>`
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -146,15 +175,45 @@ const SlideContent = styled.div`
     calc(var(--nav-height, 100px) + 12px);
   box-sizing: border-box;
 
-  @media ${BUS_PAGE_TABLET_MEDIA} {
-    width: min(100%, 980px);
+  @media ${TABLET_MEDIA} {
+    max-width: ${MAIN_TABLET_MAX_WIDTH};
     margin: 0 auto;
-    padding-bottom: calc(var(--nav-height, 100px) + 36px);
+    min-height: 0;
+    padding: calc(var(--header-height, 56px) + 16px) ${MAIN_PAGE_GUTTER} 48px;
   }
 
-  @media ${DESKTOP_MEDIA} {
-    width: min(100%, 720px);
-    min-height: 0;
-    padding: calc(var(--header-height, 56px) + 12px) 0 40px;
+  @media ${WIDE_DESKTOP_MEDIA} {
+    max-width: ${({ $isShuttle }) => ($isShuttle ? "760px" : MAIN_HUB_MAX_WIDTH)};
+    padding: calc(var(--header-height, 56px) + 20px) ${MAIN_PAGE_GUTTER} 56px;
+  }
+`;
+
+const BusTwoColumnGrid = styled.div`
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+    gap: 24px;
+    align-items: start;
+  }
+`;
+
+const BusPrimaryCard = styled.div`
+  min-width: 0;
+  width: 100%;
+`;
+
+const BusSecondaryPanel = styled.div`
+  display: none;
+  min-width: 0;
+  width: 100%;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    display: block;
+    position: sticky;
+    top: calc(var(--header-height, 56px) + 16px);
   }
 `;

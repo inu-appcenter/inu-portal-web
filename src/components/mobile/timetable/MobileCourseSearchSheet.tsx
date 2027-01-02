@@ -5,7 +5,7 @@ import type { ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { Sheet, SheetRef } from "react-modal-sheet";
 import { useTransform } from "motion/react";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, Search, X } from "lucide-react";
 import FloatingSearchBar, {
   FloatingSearchBarRef,
 } from "@/components/mobile/common/FloatingSearchBar";
@@ -58,6 +58,7 @@ const CourseSheetScrollableContent = ({
 };
 
 interface MobileCourseSearchSheetProps {
+  mode?: "sheet" | "panel";
   courses: CourseResult[];
   expandedId: number | null;
   onToggleExpand: (id: number) => void;
@@ -80,6 +81,7 @@ interface MobileCourseSearchSheetProps {
 }
 
 const MobileCourseSearchSheet = ({
+  mode = "sheet",
   courses,
   expandedId,
   onToggleExpand,
@@ -124,6 +126,7 @@ const MobileCourseSearchSheet = ({
   // (예전에는 localStorage 복원 로직이 이 일을 겸했다.)
   const isFirstFilterRender = useRef(true);
   useEffect(() => {
+    if (mode === "panel") return;
     if (isFirstFilterRender.current) {
       isFirstFilterRender.current = false;
       return;
@@ -135,15 +138,28 @@ const MobileCourseSearchSheet = ({
     return () => clearTimeout(timer);
     // 확정 필터가 바뀐 순간에만 반응한다(open/onOpenChange 변화에는 반응하지 않는다).
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeFilters]);
+  }, [activeFilters, mode]);
 
   const activeFilterCount = useMemo(
     () => countActiveFilters(activeFilters),
     [activeFilters],
   );
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const keyword = searchParams.get("courseQuery");
+
+  const handlePanelQueryChange = useCallback(
+    (nextValue: string) => {
+      const next = new URLSearchParams(searchParams);
+      if (nextValue.trim()) {
+        next.set("courseQuery", nextValue);
+      } else {
+        next.delete("courseQuery");
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
 
   const filteredCourses = useMemo(() => {
     let list: CourseResult[] = [...courses];
@@ -356,6 +372,80 @@ const MobileCourseSearchSheet = ({
     searchBarRef.current?.blur();
   };
 
+  const handleOpenFilter = useCallback(() => {
+    mixpanelTrack.timetableCourseSearchAction("필터 열기", {
+      result_count: filteredCourses.length,
+    });
+    // state는 넘기지 않는다. 멀티 웹뷰에서는 이 이동이 네이티브
+    // 웹뷰 push(appBridge.navigateTo)로 위임되고 브릿지 payload는
+    // { path, url }뿐이라 state가 사라진다. 필터 화면은 양쪽 환경 모두
+    // useCourseFilterStore에서 현재 필터를 읽는다.
+    navigate(ROUTES.TIMETABLE.FILTER);
+  }, [filteredCourses.length, navigate]);
+
+  if (mode === "panel") {
+    return (
+      <DockedPanel aria-label="강의 검색 패널">
+        <PanelHeader>
+          <PanelTitleRow>
+            <PanelTitle>강의 검색</PanelTitle>
+            <PanelCount>{filteredCourses.length}개 강의</PanelCount>
+          </PanelTitleRow>
+          <PanelSearchRow>
+            <PanelSearchBox>
+              <Search size={16} color="var(--text-muted)" />
+              <PanelSearchInput
+                type="text"
+                value={keyword ?? ""}
+                placeholder="교과목명, 교수명 검색"
+                onChange={(e) => handlePanelQueryChange(e.target.value)}
+                aria-label="교과목명 또는 교수명 검색"
+              />
+              {keyword && (
+                <PanelClearButton
+                  type="button"
+                  onClick={() => handlePanelQueryChange("")}
+                  aria-label="검색어 지우기"
+                >
+                  <X size={15} />
+                </PanelClearButton>
+              )}
+            </PanelSearchBox>
+            <PanelFilterButton
+              type="button"
+              $isActive={activeFilterCount > 0}
+              onClick={handleOpenFilter}
+              aria-label={
+                activeFilterCount > 0
+                  ? `필터 ${activeFilterCount}개 적용됨`
+                  : "필터 열기"
+              }
+            >
+              <SlidersHorizontal size={16} />
+              <span>{activeFilterCount > 0 ? `필터 ${activeFilterCount}` : "필터"}</span>
+            </PanelFilterButton>
+          </PanelSearchRow>
+        </PanelHeader>
+        <PanelScroller>
+          <CourseResultList
+            courses={filteredCourses}
+            expandedId={expandedId}
+            onToggleExpand={onToggleExpand}
+            onAddCourse={onAddCourse}
+            addedCourseOfferingIds={addedCourseOfferingIds}
+            addedCourseIds={addedCourseIds}
+            isLoading={isLoading}
+            hasNextPage={hasNextPage}
+            fetchNextPage={fetchNextPage}
+            isFetchingNextPage={isFetchingNextPage}
+            year={year}
+            term={term}
+          />
+        </PanelScroller>
+      </DockedPanel>
+    );
+  }
+
   return (
     <>
       <CourseSheet
@@ -407,16 +497,7 @@ const MobileCourseSearchSheet = ({
             <FilterButton
               $isHidden={isSearchActive}
               $isZeroCount={activeFilterCount === 0}
-              onClick={() => {
-                mixpanelTrack.timetableCourseSearchAction("필터 열기", {
-                  result_count: filteredCourses.length,
-                });
-                // state는 넘기지 않는다. 멀티 웹뷰에서는 이 이동이 네이티브
-                // 웹뷰 push(appBridge.navigateTo)로 위임되고 브릿지 payload는
-                // { path, url }뿐이라 state가 사라진다. 필터 화면은 양쪽 환경 모두
-                // useCourseFilterStore에서 현재 필터를 읽는다.
-                navigate(ROUTES.TIMETABLE.FILTER);
-              }}
+              onClick={handleOpenFilter}
             >
               <SlidersHorizontal size={20} />
               {activeFilterCount > 0 && <span>필터 {activeFilterCount}</span>}
@@ -603,5 +684,130 @@ const FilterButton = styled.button<{
   &:active {
     transform: scale(0.95);
   }
+`;
+
+const DockedPanel = styled.aside`
+  position: sticky;
+  top: calc(var(--header-height, 64px) + 16px);
+  height: calc(100dvh - var(--header-height, 64px) - 40px);
+  max-height: 760px;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-base);
+  border: 1px solid var(--border-default);
+  border-radius: 16px;
+  overflow: hidden;
+  box-sizing: border-box;
+`;
+
+const PanelHeader = styled.div`
+  padding: 16px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-default);
+  flex-shrink: 0;
+`;
+
+const PanelTitleRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+`;
+
+const PanelTitle = styled.h2`
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 22px;
+  color: var(--text-primary);
+`;
+
+const PanelCount = styled.span`
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+`;
+
+const PanelSearchRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 8px;
+`;
+
+const PanelSearchBox = styled.div`
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-default);
+  border-radius: 10px;
+  box-sizing: border-box;
+
+  &:focus-within {
+    border-color: var(--interactive-primary);
+    background: var(--bg-base);
+  }
+`;
+
+const PanelSearchInput = styled.input`
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  color: var(--text-primary);
+
+  &::placeholder {
+    color: var(--text-muted);
+  }
+`;
+
+const PanelClearButton = styled.button`
+  border: none;
+  background: transparent;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+`;
+
+const PanelFilterButton = styled.button<{ $isActive: boolean }>`
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid
+    ${({ $isActive }) =>
+      $isActive ? "var(--interactive-primary)" : "var(--border-default)"};
+  background: ${({ $isActive }) =>
+    $isActive ? "var(--interactive-primary)" : "var(--bg-base)"};
+  color: ${({ $isActive }) =>
+    $isActive ? "var(--text-on-brand)" : "var(--text-secondary)"};
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+`;
+
+const PanelScroller = styled.div`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 12px 16px 20px;
+  box-sizing: border-box;
 `;
 

@@ -17,9 +17,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useInView } from "react-intersection-observer";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
-  DESKTOP_MEDIA,
-  DESKTOP_SEARCH_BAR_MAX_WIDTH,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
 import FloatingActionButton from "@/components/common/FloatingActionButton";
@@ -379,8 +379,8 @@ const MobileSchoolNoticePageWrapper = styled.div`
     transition: height 0ms !important;
   }
 
-  @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+  @media ${TABLET_MEDIA} {
+    width: min(100%, ${SUB_READING_MAX_WIDTH});
     margin: 0 auto;
   }
 `;
@@ -393,7 +393,7 @@ const TipsCardWrapper = styled.div`
   padding: 0 0 20px 0;
   box-sizing: border-box;
 
-  @media ${DESKTOP_MEDIA} {
+  @media ${TABLET_MEDIA} {
     width: 100%;
     margin: 0;
     padding: 0 0 32px;
@@ -479,7 +479,12 @@ const FloatingSearchBarContainer = styled.div`
   pointer-events: none;
   z-index: 120;
 
-  @media ${DESKTOP_MEDIA} {
-    width: min(calc(100% - 48px), ${DESKTOP_SEARCH_BAR_MAX_WIDTH});
+  @media ${TABLET_MEDIA} {
+    width: min(calc(100% - 48px), calc(${SUB_READING_MAX_WIDTH} - 48px));
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    bottom: calc(36px + ${SAFE_AREA.BOTTOM});
+    width: min(calc(100% - 48px), 560px);
   }
 `;
