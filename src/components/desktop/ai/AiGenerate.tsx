@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import useUserStore from "@/stores/useUserStore";
 import AiGallery from "@/components/desktop/ai/AiGallery";
 import { result } from "@/apis/genTorch";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function AiGenerate() {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -88,6 +89,7 @@ export default function AiGenerate() {
       alert("로그인이 필요합니다.");
       return;
     }
+    mixpanelTrack.agentEvent("AI 이미지 생성 시도", {});
 
     let inputValue = "";
     let translatedValue = "";

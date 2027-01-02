@@ -4,6 +4,7 @@ import styled from "styled-components";
 import { result } from "@/apis/genTorch";
 import useUserStore from "@/stores/useUserStore";
 import { getFires } from "@/apis/fires";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface ImageRequest {
   id: string;
@@ -79,6 +80,11 @@ export default function AiGallery({ newImageGenerated }: AiGalleryProps) {
         fetchResultForRequest(req),
       );
     } catch (error) {
+      mixpanelTrack.agentBridgeFailed("AI 갤러리 조회 실패", {
+        bridgeAction: "getFires",
+        stage: "서버_동기화",
+        errorMessage: error,
+      });
       console.error("Error fetching image requests:", error);
     }
   };

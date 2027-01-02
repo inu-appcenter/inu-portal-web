@@ -83,20 +83,20 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/agent/ChatHeader.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/agent/ChatInput.tsx": {
       "status": "제외",
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/agent/ChatMessage.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/agent/GenerativeCardRenderer.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/agent/GuideScreen.tsx": {
       "status": "제외",
@@ -111,8 +111,8 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/common/AIChatFloatingButton.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/common/AIChatMenuCard.tsx": {
       "status": "제외",
@@ -167,8 +167,8 @@
       "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
     },
     "src/components/common/ChatPreviewWidget.tsx": {
-      "status": "제외",
-      "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/common/Chip.tsx": {
       "status": "제외",
@@ -335,12 +335,12 @@
       "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
     },
     "src/components/desktop/ai/AiGallery.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/desktop/ai/AiGenerate.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/desktop/ai/AiTitle.tsx": {
       "status": "제외",
@@ -355,8 +355,8 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/desktop/common/LoginModal.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/desktop/common/MoreFeaturesBox.tsx": {
       "status": "제외",
@@ -375,20 +375,20 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/desktop/lost/HowToFind.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/desktop/notice/RegisteredKeywordItem.tsx": {
       "status": "제외",
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/desktop/posts/ReplyLikeButton.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/desktop/rental/Rental.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/map/DB.tsx": {
       "status": "제외",
@@ -419,8 +419,8 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/map/components/PlaceFormFields.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/map/components/PlaceList.tsx": {
       "status": "제외",
@@ -511,8 +511,8 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/mobile/bus/BusHistoryModal.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/bus/BusRouteBar.tsx": {
       "status": "제외",
@@ -591,8 +591,8 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/mobile/bus/map/BusMapPanel.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/bus/map/BusStopSwitcher.tsx": {
       "status": "제외",
@@ -603,8 +603,8 @@
       "reason": "순수 스타일·타입·상수·보조 유틸 모듈 (직접 이벤트 없음)"
     },
     "src/components/mobile/bus/shuttle/HelloBus.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/bus/shuttle/MichuholShuttle.tsx": {
       "status": "제외",
@@ -615,8 +615,8 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/mobile/bus/shuttle/ShuttleCardSection.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/bus/shuttle/ShuttleOriginalImage.tsx": {
       "status": "제외",
@@ -647,8 +647,8 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/mobile/cafeteria/FoodRouletteModal.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/cafeteria/RouletteWheel.tsx": {
       "status": "제외",

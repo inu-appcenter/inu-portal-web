@@ -45,6 +45,7 @@ import {
   getBusDestination,
   getBusViaText,
 } from "@/components/mobile/bus/busRouteText";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface BusMapPanelProps {
   isDesktop?: boolean;
@@ -85,6 +86,11 @@ export default function BusMapPanel({
   const liveBuses = selectedStop?.supportsLiveArrival ? selectedStop.buses : [];
   const { busArrivalList, isLoading, isFetching, isError, refetch, lastUpdated } =
     useBusArrival(selectedStop?.bstopId ?? "", liveBuses);
+  useEffect(() => {
+    if (selectedStop?.name) {
+      mixpanelTrack.busChecked("버스 지도", "전체", selectedStop.name, "지도 패널");
+    }
+  }, [selectedStop?.name]);
   const [cooldownsByStopKey, setCooldownsByStopKey] = useState<
     Record<string, boolean>
   >({});

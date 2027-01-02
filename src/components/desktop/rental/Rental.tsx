@@ -9,6 +9,7 @@ import RentalAdmin from "@/components/mobile/util/rental/adminMode/RentalAdmin.t
 
 import { getItemsList, Items } from "@/apis/rental.ts";
 import ReservationList from "@/components/mobile/util/rental/userMode/ReservationList.tsx";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function RentalPage({
   isOpen: isOpenAdminPage,
@@ -43,6 +44,7 @@ export default function RentalPage({
   }
 
   const handleTabClick = (tab: string) => {
+    mixpanelTrack.featureClicked(`대여 탭: ${tab}`, "물품 대여");
     setSelectedTab(tab);
   };
 
