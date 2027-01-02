@@ -83,10 +83,10 @@ export default function TimetableThemeBottomSheet({
     };
     updateTimetableTheme(timetableId, updatedTheme);
     mixpanelTrack.timetableActionCompleted("테마 변경", {
-      color_theme: updatedTheme.colorTheme,
-      font_size: updatedTheme.fontSize,
-      show_room: updatedTheme.showRoom,
-      show_professor: updatedTheme.showProfessor,
+      색상_테마: updatedTheme.colorTheme,
+      글씨_크기: updatedTheme.fontSize,
+      강의실_표시: updatedTheme.showRoom,
+      교수명_표시: updatedTheme.showProfessor,
     });
     onOpenChange(false);
   };

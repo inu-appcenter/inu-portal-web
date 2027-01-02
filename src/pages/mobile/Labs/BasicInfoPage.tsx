@@ -25,6 +25,7 @@ import { openIntipAppOrStore } from "@/utils/appLauncher";
 import { secureStorage } from "@/utils/secureStorage";
 import { typography } from "@/styles/typography";
 import { MOBILE_PAGE_GUTTER, DESKTOP_MEDIA } from "@/styles/responsive";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 
 interface InfoItemProps {
   title: string;
@@ -127,9 +128,14 @@ const BasicInfoPage = () => {
     setIsLoading(true);
     setLoadingMessage("포털 로그인 및 학적 정보를 확인하고 있어요... (약 10초)");
 
+    const startedAt = Date.now();
     try {
       const res = await fetchAcademicInfoFromApp(true);
       if (res.success && res.data) {
+        mixpanelTrack.portalScrapingEvent("실험실 학적 조회 성공", {
+          소요_시간_ms: Date.now() - startedAt,
+          학과_존재_여부: Boolean(res.data.departmentName),
+        });
         const student = adaptAcademicInfoToStudentInfo(res.data);
         const now = new Date().toISOString();
 
@@ -147,6 +153,14 @@ const BasicInfoPage = () => {
 
         alert("성공적으로 학적 정보를 가져왔어요.");
       } else {
+        mixpanelTrack.portalScrapingFailed("실험실 학적 조회 실패", {
+          bridgeAction: "fetchAcademicInfo",
+          stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+          errorCode: res.errorCode,
+          errorMessage: res.errorMessage,
+          durationMs: Date.now() - startedAt,
+          isBridgeAvailable: true,
+        });
         const errText = res.errorMessage || "포털 로그인에 실패했어요.";
         const isCredError =
           errText.includes("비밀번호") ||

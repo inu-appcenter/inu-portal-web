@@ -10,6 +10,7 @@ import { useFirstTimePromotion } from "@/hooks/useFirstTimePromotion";
 import { typography } from "@/styles/typography";
 import { PROMOTIONS } from "@/utils/promotion/registry";
 import { SEEN_PROMOTIONS } from "@/utils/promotion/seenStorage";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 /** 포털·도서관 정보를 앱이 대신 불러오는 기능이 처음 들어간 앱 버전 */
 const PORTAL_AUTO_SYNC_MIN_APP_VERSION = "3.0.14";
@@ -68,10 +69,12 @@ export default function PortalAutoSyncSheet({
 
   const handlePrimary = () => {
     if (isLinked) {
+      mixpanelTrack.promotionClicked("포털 자동 연동 안내", "도서관 바로 가기", "홈 시트");
       accept("Open Library");
       navigate(ROUTES.SERVICES.LIBRARY);
       return;
     }
+    mixpanelTrack.promotionClicked("포털 자동 연동 안내", "포털 계정 연결하기", "홈 시트");
     accept("Link Portal Account");
     navigate(ROUTES.MYPAGE.PORTAL_ACCOUNT);
   };
@@ -114,7 +117,13 @@ export default function PortalAutoSyncSheet({
           <CapsuleButton variant="primary" fullWidth onClick={handlePrimary}>
             {isLinked ? "도서관 바로 가기" : "포털 계정 연결하기"}
           </CapsuleButton>
-          <LaterButton type="button" onClick={dismiss}>
+          <LaterButton
+            type="button"
+            onClick={() => {
+              mixpanelTrack.promotionClicked("포털 자동 연동 안내", "나중에 하기", "홈 시트");
+              dismiss();
+            }}
+          >
             나중에 할게요
           </LaterButton>
         </Footer>

@@ -8,6 +8,7 @@ import {
 import Box from "@/components/common/Box";
 import CapsuleButton from "@/components/common/CapsuleButton";
 import { showToast } from "@/utils/toast";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function OsNotificationPermissionBanner() {
   const isAppEnv = isMobileAppEnvironment();
@@ -57,11 +58,19 @@ export default function OsNotificationPermissionBanner() {
       const latest = await getOsNotificationPermissionFromApp().catch(() => null);
       if (latest?.success && latest.data?.granted === true) {
         setIsDenied(false);
+        mixpanelTrack.nativeUtilEvent("OS 알림 권한 이미 허용됨", {});
         showToast("기기 알림 권한이 허용돼 있어요.");
         return;
       }
+      mixpanelTrack.nativeUtilEvent("OS 알림 설정 화면 이동", {});
       await openOsNotificationSettingsInApp();
-    } catch {
+    } catch (err) {
+      mixpanelTrack.nativeUtilFailed("OS 알림 설정 화면 열기 실패", {
+        bridgeAction: "openOsNotificationSettings",
+        stage: "브릿지_호출",
+        errorMessage: err,
+        isBridgeAvailable: true,
+      });
       showToast("기기 알림 설정을 열지 못했어요.");
     }
   };

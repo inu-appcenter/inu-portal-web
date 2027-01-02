@@ -132,7 +132,27 @@ if (INIT_MANIFEST) {
 const errors = [];
 const warnings = [];
 
-// 1. 매니페스트 전수 대조
+function stripCommentsAndTypeImports(src) {
+  return src
+    .replace(/^\s*import\s+type\s+[^;\n]+;?/gm, "")
+    .replace(/^\s*\/\/[^\r\n]*/gm, "")
+    .replace(/^\s*\/\*[\s\S]*?\*\//gm, "");
+}
+
+const MIXPANEL_CALL_RE = /\b(mixpanelTrack\.\w+|trackEvent|identifyUser|resetMixpanel|initMixpanel)\s*\(/;
+const PAGE_INTERACTION_RE = /\b(onClick|onSubmit|onChange|navigate|window\.open|useMutation|mobileAgentBridge|appBridge)\b|from\s+["']@\/apis\//;
+const COMP_SIDE_EFFECT_RE = /\b(navigate|window\.open|useMutation|mobileAgentBridge|appBridge|bridgeChannel)\b|from\s+["']@\/apis\//;
+
+function isAdminOrRemovedFile(rel) {
+  return (
+    rel.startsWith("src/pages/mobile/Admin/") ||
+    rel.startsWith("src/components/admin/") ||
+    rel.startsWith("src/components/mobile/admin/") ||
+    rel === "src/pages/AgentPage.tsx"
+  );
+}
+
+// 1. 매니페스트 전수 대조 + 진위 검증 (허위 '계측 완료' 및 임의 '제외' 차단)
 if (!fs.existsSync(MANIFEST_PATH)) {
   errors.push("docs/mixpanel-manifest.json 파일이 없습니다. --init-manifest로 먼저 생성하세요.");
 } else {
@@ -152,18 +172,30 @@ if (!fs.existsSync(MANIFEST_PATH)) {
       continue;
     }
     const item = manifestFiles[f];
+    const rawSrc = fs.readFileSync(path.join(ROOT, f), "utf8");
+    const cleanSrc = stripCommentsAndTypeImports(rawSrc);
+    const hasMixpanelCall = MIXPANEL_CALL_RE.test(cleanSrc);
+
     if (item.status === "계측 완료") {
+      if (!hasMixpanelCall) {
+        errors.push(`[허위 계측 완료] ${f} (실제 Mixpanel 호출 없음)`);
+      }
       doneCount += 1;
     } else if (item.status === "제외") {
       if (!item.reason || !item.reason.trim()) {
         errors.push(`[제외 사유 누락] ${f}`);
       }
+      if (!isAdminOrRemovedFile(f) && !hasMixpanelCall) {
+        if (f.startsWith("src/pages/") && f.endsWith(".tsx") && PAGE_INTERACTION_RE.test(cleanSrc)) {
+          errors.push(`[페이지 임의 제외 불가] ${f}`);
+        } else if (f.startsWith("src/components/") && f.endsWith(".tsx") && COMP_SIDE_EFFECT_RE.test(cleanSrc)) {
+          errors.push(`[컴포넌트 임의 제외 불가] ${f}`);
+        }
+      }
       excludedCount += 1;
     } else {
       pendingCount += 1;
-      if (ALLOW_PENDING) {
-        // 진행 중에는 요약 수치만 표시
-      } else {
+      if (!ALLOW_PENDING) {
         errors.push(`[미점검] ${f}`);
       }
     }
@@ -330,9 +362,9 @@ if (warnings.length > 0) {
 
 if (errors.length > 0) {
   console.error(`\n감사 실패: 오류 ${errors.length}건`);
-  for (const e of errors.slice(0, 50)) console.error(`  - ${e}`);
-  if (errors.length > 50) {
-    console.error(`  ... 외 ${errors.length - 50}건`);
+  for (const e of errors.slice(0, 200)) console.error(`  - ${e}`);
+  if (errors.length > 200) {
+    console.error(`  ... 외 ${errors.length - 200}건`);
   }
   process.exit(1);
 }

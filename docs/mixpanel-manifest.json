@@ -187,8 +187,8 @@
       "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
     },
     "src/components/common/FeatureTourSheet.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/common/FloatingActionButton.tsx": {
       "status": "제외",
@@ -223,8 +223,8 @@
       "reason": "공통 UI 표현 컴포넌트 (상위 페이지/기능에서 계측)"
     },
     "src/components/common/LiveActivitySheet.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/common/Modal.tsx": {
       "status": "제외",
@@ -235,12 +235,12 @@
       "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/common/PortalAutoSyncSheet.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/common/PortalLinkBanner.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/common/PortalSyncConsentSheet.tsx": {
       "status": "제외",
@@ -479,16 +479,16 @@
       "reason": "관리자 전용 파일 (일반 사용자 지표 오염 방지)"
     },
     "src/components/mobile/agent/LmsAccountModal.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/agent/PortalAccountModal.tsx": {
       "status": "제외",
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/mobile/alert/WatchManagementSection.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/bus/ArrivalBadge.tsx": {
       "status": "제외",
@@ -1187,16 +1187,16 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/mobile/reminders/DeadlineReminderOptInSheet.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/reminders/DeadlineReminderSettingsCard.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/reminders/OsNotificationPermissionBanner.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/routine/RoutineBuilderModal.tsx": {
       "status": "계측 완료",
@@ -1371,8 +1371,8 @@
       "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
     },
     "src/components/mobile/timetable/gradeCalculator/PortalGradeImportSheet.tsx": {
-      "status": "제외",
-      "reason": "하위 UI 표현·모달 컴포넌트 (상위 페이지 및 공통 API 계층에서 이벤트·오류 수집)"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/components/mobile/timetable/gradeCalculator/graduationText.ts": {
       "status": "제외",
@@ -1723,8 +1723,8 @@
       "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/CreatePersonalChatPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/Festival2026DetailPage.tsx": {
       "status": "계측 완료",
@@ -1735,28 +1735,28 @@
       "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/InviteChatMembersPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/Labs/BasicInfoPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/Labs/LabsPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/Labs/LabsRoutinePage.tsx": {
       "status": "제외",
       "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
     },
     "src/pages/mobile/Labs/PortalDormitoryLabPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/Labs/PortalTimetableLabPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileAlertPage.tsx": {
       "status": "계측 완료",
@@ -1811,16 +1811,16 @@
       "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileCouncilNoticeDetailPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileCouncilPage.tsx": {
       "status": "계측 완료",
       "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileDailyBriefPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileDailyBriefSettingPage.tsx": {
       "status": "제외",
@@ -1843,16 +1843,16 @@
       "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileFriendListPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileFriendQrPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileHomePageV2.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileLibraryHubPage.tsx": {
       "status": "계측 완료",
@@ -1907,12 +1907,12 @@
       "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileSavePage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileSchoolNoticeDetailPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileSchoolNoticePage.tsx": {
       "status": "계측 완료",
@@ -1943,8 +1943,8 @@
       "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
     },
     "src/pages/mobile/MobileUtilPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/MobileWritePage.tsx": {
       "status": "제외",
@@ -2055,8 +2055,8 @@
       "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/timetable/MobileGradeCalculatorPage.tsx": {
-      "status": "제외",
-      "reason": "전역 페이지 조회(RootLayout + mixpanelPageMap)로 진입 계측 완료, 개별 추가 액션은 하위 컴포넌트/API에서 수집"
+      "status": "계측 완료",
+      "reason": "한국어 Mixpanel 계측 적용 확인됨"
     },
     "src/pages/mobile/timetable/MobilePortalTimetableImportPage.tsx": {
       "status": "계측 완료",

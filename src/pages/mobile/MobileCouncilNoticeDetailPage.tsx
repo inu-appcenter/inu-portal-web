@@ -10,6 +10,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import useUserStore from "@/stores/useUserStore";
 import UploadNotice from "@/components/mobile/council/UploadNotice";
 import useReloadKeyStore from "@/stores/useReloadKeyStore";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 export default function MobileCouncilDetailPage() {
   const { triggerReload } = useReloadKeyStore();
@@ -24,6 +25,9 @@ export default function MobileCouncilDetailPage() {
     try {
       const response = await getCouncilNotices(id);
       setCouncilNotice(response.data);
+      mixpanelTrack.councilAction("공지_조회", {
+        공지_id: id,
+      });
     } catch (error) {
       console.error("총학생회 공지사항 가져오기 실패", error);
       // refreshError가 아닌 경우 처리
