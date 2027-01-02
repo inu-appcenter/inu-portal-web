@@ -6,7 +6,12 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { createPersonalChatRoom, getMyChatRooms } from "@/apis/chat";
 import { ROUTES } from "@/constants/routes";
 import { useHeader } from "@/context/HeaderContext";
-import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MAIN_PAGE_GUTTER,
+  MOBILE_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import FriendManagementView from "@/components/mobile/chat/FriendManagementView";
 import AddFriendModal from "@/components/mobile/chat/AddFriendModal";
 import AddFriendMenuCard from "@/components/mobile/social/AddFriendMenuCard";
@@ -546,7 +551,7 @@ const FloatingActionsOuter = styled.div<{ $isMenuOpen?: boolean }>`
 `;
 
 const FloatingActionsWrapper = styled.div`
-  max-width: 768px;
+  max-width: ${SUB_READING_MAX_WIDTH};
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -554,6 +559,11 @@ const FloatingActionsWrapper = styled.div`
   pointer-events: none;
   box-sizing: border-box;
   padding: 32px 24px calc(24px + ${SAFE_AREA.BOTTOM});
+
+  @media ${TABLET_MEDIA} {
+    padding-left: ${MAIN_PAGE_GUTTER};
+    padding-right: ${MAIN_PAGE_GUTTER};
+  }
 
   & > * {
     pointer-events: auto;

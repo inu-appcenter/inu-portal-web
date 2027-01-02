@@ -1,5 +1,10 @@
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
+import {
+  MAIN_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"; // useNavigate import 추가
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
 import { useChat } from "@/hooks/useChat";
@@ -1412,6 +1417,14 @@ const ChattingWrapper = styled.div`
   padding-right: 16px;
   box-sizing: border-box;
 
+  @media ${TABLET_MEDIA} {
+    width: 100%;
+    max-width: ${SUB_READING_MAX_WIDTH};
+    margin: 0 auto;
+    padding-left: ${MAIN_PAGE_GUTTER};
+    padding-right: ${MAIN_PAGE_GUTTER};
+  }
+
   /* iOS 하드웨어 가속 모멘텀 스크롤 활성화 */
   -webkit-overflow-scrolling: touch;
   will-change: scroll-position;
@@ -1425,9 +1438,11 @@ const ChattingWrapper = styled.div`
     border-radius: 3px;
   }
 
-  @media (min-width: 768px) {
-    padding-left: clamp(24px, 8vw, 120px);
-    padding-right: clamp(24px, 8vw, 120px);
+  @media ${TABLET_MEDIA} {
+    max-width: ${SUB_READING_MAX_WIDTH};
+    margin: 0 auto;
+    padding-left: ${MAIN_PAGE_GUTTER};
+    padding-right: ${MAIN_PAGE_GUTTER};
   }
 `;
 
@@ -1497,9 +1512,11 @@ const FloatingInputContainer = styled.div`
   padding: 0 16px calc(12px + ${SAFE_AREA.BOTTOM}) 16px;
   box-sizing: border-box;
 
-  @media (min-width: 768px) {
-    padding-left: clamp(24px, 8vw, 120px);
-    padding-right: clamp(24px, 8vw, 120px);
+  @media ${TABLET_MEDIA} {
+    max-width: ${SUB_READING_MAX_WIDTH};
+    margin: 0 auto;
+    padding-left: ${MAIN_PAGE_GUTTER};
+    padding-right: ${MAIN_PAGE_GUTTER};
   }
 `;
 

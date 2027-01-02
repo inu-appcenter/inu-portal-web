@@ -176,7 +176,13 @@ export const router = createBrowserRouter([
       // 2. 서브 페이지 (SubLayout) - RootLayout에 의해 슬라이드, 하단 탭바 숨김
       // ----------------------------------------------------------------
       {
-        element: <SubLayout showNav={false} backgroundColor="var(--bg-base)" />,
+        element: (
+          <SubLayout
+            showNav={false}
+            backgroundColor="var(--bg-base)"
+            maxWidth="reading"
+          />
+        ),
         children: [
           // 채팅
           { path: "/chat/:roomId", element: <ChattingPage /> },
@@ -241,6 +247,42 @@ export const router = createBrowserRouter([
           { path: ROUTES.COURSE.HOME, element: <MobileCourseReviewSearchPage /> },
           { path: ROUTES.COURSE.REVIEW_PATTERN, element: <MobileCourseReviewListPage /> },
           { path: ROUTES.COURSE.REVIEW_WRITE_PATTERN, element: <MobileCourseReviewWritePage /> },
+          // 친구 목록 (reading 840px)
+          { path: ROUTES.FRIEND.LIST, element: <MobileFriendListPage /> },
+          // 시간 맞추기(일정 조율) (reading 840px)
+          { path: ROUTES.SCHEDULE_POLL.LIST, element: <SchedulePollListPage /> },
+          { path: ROUTES.SCHEDULE_POLL.NEW, element: <SchedulePollCreatePage /> },
+          {
+            path: ROUTES.SCHEDULE_POLL.JOIN_PATTERN,
+            element: <SchedulePollJoinPage />,
+          },
+          {
+            path: ROUTES.SCHEDULE_POLL.INVITE_PATTERN,
+            element: <SchedulePollInvitePage />,
+          },
+          {
+            path: ROUTES.SCHEDULE_POLL.INPUT_PATTERN,
+            element: <SchedulePollInputPage />,
+          },
+          {
+            path: ROUTES.SCHEDULE_POLL.STATUS_PATTERN,
+            element: <SchedulePollStatusPage />,
+          },
+          {
+            path: ROUTES.SCHEDULE_POLL.RESULT_PATTERN,
+            element: <SchedulePollResultPage />,
+          },
+          // 버스 상세 (reading 840px)
+          { path: ROUTES.BUS.DETAIL, element: <MobileBusDetailPage /> },
+          { path: ROUTES.BUS.STOP_INFO, element: <MobileBusStopPage /> },
+          {
+            path: ROUTES.BUS.SHUTTLE_HELLO,
+            element: <MobileBusShuttleHelloBusPage />,
+          },
+          {
+            path: ROUTES.BUS.SHUTTLE_ROUTE,
+            element: <MobileBusShuttleRouteInfoPage />,
+          },
         ],
       },
       {
@@ -273,7 +315,6 @@ export const router = createBrowserRouter([
           { path: "/auth/agent-bridge", element: <AgentSsoBridgePage /> },
 
           //시간표
-          { path: ROUTES.FRIEND.LIST, element: <MobileFriendListPage /> },
           { path: ROUTES.FRIEND.QR, element: <MobileFriendQrPage /> },
           {
             path: ROUTES.FRIEND.INVITE_PATTERN,
@@ -300,30 +341,6 @@ export const router = createBrowserRouter([
           },
           { path: ROUTES.TIMETABLE.LIST, element: <MobileTimeTableListPage /> },
           { path: ROUTES.TIMETABLE.SYLLABUS, element: <MobileSyllabusPage /> },
-
-          // 시간 맞추기(일정 조율)
-          { path: ROUTES.SCHEDULE_POLL.LIST, element: <SchedulePollListPage /> },
-          { path: ROUTES.SCHEDULE_POLL.NEW, element: <SchedulePollCreatePage /> },
-          {
-            path: ROUTES.SCHEDULE_POLL.JOIN_PATTERN,
-            element: <SchedulePollJoinPage />,
-          },
-          {
-            path: ROUTES.SCHEDULE_POLL.INVITE_PATTERN,
-            element: <SchedulePollInvitePage />,
-          },
-          {
-            path: ROUTES.SCHEDULE_POLL.INPUT_PATTERN,
-            element: <SchedulePollInputPage />,
-          },
-          {
-            path: ROUTES.SCHEDULE_POLL.STATUS_PATTERN,
-            element: <SchedulePollStatusPage />,
-          },
-          {
-            path: ROUTES.SCHEDULE_POLL.RESULT_PATTERN,
-            element: <SchedulePollResultPage />,
-          },
 
           //전화번호부
           { path: ROUTES.PHONEBOOK.ROOT, element: <MobilePhoneBookPage /> },
@@ -427,18 +444,6 @@ export const router = createBrowserRouter([
           { path: ROUTES.MYPAGE.SUGGESTION_LIST, element: <MobileSuggestionListPage /> },
           { path: ROUTES.MYPAGE.SUGGESTION_WRITE, element: <MobileSuggestionWritePage /> },
           { path: ROUTES.MYPAGE.SUGGESTION_DETAIL_PATTERN, element: <MobileSuggestionDetailPage /> },
-
-          // 버스 상세
-          { path: ROUTES.BUS.DETAIL, element: <MobileBusDetailPage /> },
-          { path: ROUTES.BUS.STOP_INFO, element: <MobileBusStopPage /> },
-          {
-            path: ROUTES.BUS.SHUTTLE_HELLO,
-            element: <MobileBusShuttleHelloBusPage />,
-          },
-          {
-            path: ROUTES.BUS.SHUTTLE_ROUTE,
-            element: <MobileBusShuttleRouteInfoPage />,
-          },
 
           // 기타
           { path: ROUTES.UNIDORM, element: <MobileUnidormPage /> },
