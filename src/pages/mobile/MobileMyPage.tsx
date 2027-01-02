@@ -27,7 +27,12 @@ import { useFeatureFlag } from "@/hooks/useFeatureFlags";
 import { usePollEntryEnabled } from "@/hooks/usePollAuth";
 import useUserStore from "@/stores/useUserStore";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
-import { DESKTOP_MEDIA } from "@/styles/responsive";
+import {
+  MAIN_WORKSPACE_MAX_WIDTH,
+  TABLET_MEDIA,
+  TABLET_ONLY_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import {
   clearRecentServices,
@@ -277,188 +282,194 @@ export default function MobileMyPage() {
   return (
     <Page>
       <Body>
-        <TopBar>
-          {isLoggedIn ? (
-            <ProfileTrigger
-              type="button"
-              onClick={() => navigate(ROUTES.MYPAGE.PROFILE)}
-              aria-label="프로필 수정"
-            >
-              <MiniAvatar>
-                <ProfileImage fireId={userInfo.fireId} clickable={false} />
-              </MiniAvatar>
-              <TopUserName>
-                {userInfo.realName || userInfo.nickname}
-              </TopUserName>
-              <Icon
-                name="chevron-right"
-                size={18}
-                color="var(--text-tertiary)"
-              />
-            </ProfileTrigger>
-          ) : (
-            <ProfileTrigger
-              type="button"
-              onClick={() => navigate(ROUTES.LOGIN)}
-            >
-              <TopUserName>로그인하기</TopUserName>
-              <Icon
-                name="chevron-right"
-                size={18}
-                color="var(--text-tertiary)"
-              />
-            </ProfileTrigger>
-          )}
-
-          <TopUtilityActions>
-            <TopUtilityButton
-              type="button"
-              onClick={() => setIsSupportSheetOpen(true)}
-            >
-              문의
-            </TopUtilityButton>
-            <UtilityDivider aria-hidden="true" />
-            <TopUtilityButton
-              type="button"
-              onClick={() => navigate(ROUTES.MYPAGE.SETTINGS)}
-            >
-              설정
-            </TopUtilityButton>
-          </TopUtilityActions>
-        </TopBar>
-
-        <SearchBox>
-          <Icon name="search" size={18} color="var(--text-tertiary)" />
-          <SearchInput
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && filteredServices.length === 0) {
-                handleUnifiedSearch();
-              }
-            }}
-            placeholder="서비스 검색 (예: 학식, 도서관, LMS)"
-            aria-label="전체 서비스 검색"
-          />
-          {searchQuery.length > 0 && (
-            <ClearInputButton
-              type="button"
-              onClick={() => setSearchQuery("")}
-              aria-label="검색어 지우기"
-            >
-              <Icon name="close-md" size={16} color="var(--text-tertiary)" />
-            </ClearInputButton>
-          )}
-        </SearchBox>
-
-        {isSearching ? (
-          <SearchResultSection>
-            {filteredServices.length > 0 ? (
-              <MenuGroup>
-                <MenuGroupTitle>
-                  검색 결과 ({filteredServices.length})
-                </MenuGroupTitle>
-                {filteredServices.map(renderMenuItem)}
-              </MenuGroup>
+        <ProfileColumn>
+          <TopBar>
+            {isLoggedIn ? (
+              <ProfileTrigger
+                type="button"
+                onClick={() => navigate(ROUTES.MYPAGE.PROFILE)}
+                aria-label="프로필 수정"
+              >
+                <MiniAvatar>
+                  <ProfileImage fireId={userInfo.fireId} clickable={false} />
+                </MiniAvatar>
+                <TopUserName>
+                  {userInfo.realName || userInfo.nickname}
+                </TopUserName>
+                <Icon
+                  name="chevron-right"
+                  size={18}
+                  color="var(--text-tertiary)"
+                />
+              </ProfileTrigger>
             ) : (
-              <EmptySearchCard>
-                <EmptySearchTitle>
-                  '{trimmedQuery}'에 맞는 서비스가 없어요
-                </EmptySearchTitle>
-                <EmptySearchDescription>
-                  공지사항, 게시글, 전화번호부에서 찾고 싶다면 통합 검색을
-                  이용해보세요.
-                </EmptySearchDescription>
-              </EmptySearchCard>
+              <ProfileTrigger
+                type="button"
+                onClick={() => navigate(ROUTES.LOGIN)}
+              >
+                <TopUserName>로그인하기</TopUserName>
+                <Icon
+                  name="chevron-right"
+                  size={18}
+                  color="var(--text-tertiary)"
+                />
+              </ProfileTrigger>
             )}
 
-            <UnifiedSearchButton type="button" onClick={handleUnifiedSearch}>
-              <Ripple />
-              <span>통합 검색에서 '{trimmedQuery}' 찾기</span>
-              <Icon
-                name="chevron-right"
-                size={18}
-                color="var(--text-brand)"
-              />
-            </UnifiedSearchButton>
-          </SearchResultSection>
-        ) : (
-          <>
-            {quickShortcuts.length > 0 && (
-              <QuickChipRow>
-                {quickShortcuts.map((item) => (
-                  <QuickChip
+            <TopUtilityActions>
+              <TopUtilityButton
+                type="button"
+                onClick={() => setIsSupportSheetOpen(true)}
+              >
+                문의
+              </TopUtilityButton>
+              <UtilityDivider aria-hidden="true" />
+              <TopUtilityButton
+                type="button"
+                onClick={() => navigate(ROUTES.MYPAGE.SETTINGS)}
+              >
+                설정
+              </TopUtilityButton>
+            </TopUtilityActions>
+          </TopBar>
+
+          {!isSearching && recentServices.length > 0 && (
+            <SectionCard>
+              <SectionHeaderRow>
+                <SectionCardTitle>최근 이용한 서비스</SectionCardTitle>
+                <ClearTextButton type="button" onClick={handleClearRecent}>
+                  지우기
+                </ClearTextButton>
+              </SectionHeaderRow>
+              <RecentGrid>
+                {recentServices.map((item) => (
+                  <RecentTile
                     key={item.id}
                     type="button"
                     onClick={() => handleServiceClick(item)}
                   >
                     <Ripple />
-                    <QuickChipIcon>{renderServiceGlyph(item, 18)}</QuickChipIcon>
-                    <span>{item.shortTitle ?? item.title}</span>
-                  </QuickChip>
+                    <RecentIconBox>
+                      {renderServiceGlyph(item, 22)}
+                    </RecentIconBox>
+                    <RecentLabel>{item.shortTitle ?? item.title}</RecentLabel>
+                  </RecentTile>
                 ))}
-              </QuickChipRow>
-            )}
+              </RecentGrid>
+            </SectionCard>
+          )}
 
-            {recentServices.length > 0 && (
-              <SectionCard>
-                <SectionHeaderRow>
-                  <SectionCardTitle>최근 이용한 서비스</SectionCardTitle>
-                  <ClearTextButton type="button" onClick={handleClearRecent}>
-                    지우기
-                  </ClearTextButton>
-                </SectionHeaderRow>
-                <RecentGrid>
-                  {recentServices.map((item) => (
-                    <RecentTile
+          {!isSearching && isLoggedIn && (
+            <SectionCard>
+              <SectionHeaderRow>
+                <SectionCardTitle>내 활동</SectionCardTitle>
+              </SectionHeaderRow>
+              <ActivityRow>
+                {MY_ACTIVITY_ITEMS.map(({ key, title, icon, route }) => (
+                  <ActivityButton
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      mixpanelTrack.mypageMenuClicked(title);
+                      navigate(route);
+                    }}
+                  >
+                    <Ripple />
+                    <Icon name={icon} size={22} color="var(--text-brand)" />
+                    <ActivityLabel>{title}</ActivityLabel>
+                  </ActivityButton>
+                ))}
+              </ActivityRow>
+            </SectionCard>
+          )}
+        </ProfileColumn>
+
+        <DirectoryColumn>
+          <SearchBox>
+            <Icon name="search" size={18} color="var(--text-tertiary)" />
+            <SearchInput
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && filteredServices.length === 0) {
+                  handleUnifiedSearch();
+                }
+              }}
+              placeholder="서비스 검색 (예: 학식, 도서관, LMS)"
+              aria-label="전체 서비스 검색"
+            />
+            {searchQuery.length > 0 && (
+              <ClearInputButton
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="검색어 지우기"
+              >
+                <Icon name="close-md" size={16} color="var(--text-tertiary)" />
+              </ClearInputButton>
+            )}
+          </SearchBox>
+
+          {isSearching ? (
+            <SearchResultSection>
+              {filteredServices.length > 0 ? (
+                <MenuGroup>
+                  <MenuGroupTitle>
+                    검색 결과 ({filteredServices.length})
+                  </MenuGroupTitle>
+                  {filteredServices.map(renderMenuItem)}
+                </MenuGroup>
+              ) : (
+                <EmptySearchCard>
+                  <EmptySearchTitle>
+                    '{trimmedQuery}'에 맞는 서비스가 없어요
+                  </EmptySearchTitle>
+                  <EmptySearchDescription>
+                    공지사항, 게시글, 전화번호부에서 찾고 싶다면 통합 검색을
+                    이용해보세요.
+                  </EmptySearchDescription>
+                </EmptySearchCard>
+              )}
+
+              <UnifiedSearchButton type="button" onClick={handleUnifiedSearch}>
+                <Ripple />
+                <span>통합 검색에서 '{trimmedQuery}' 찾기</span>
+                <Icon
+                  name="chevron-right"
+                  size={18}
+                  color="var(--text-brand)"
+                />
+              </UnifiedSearchButton>
+            </SearchResultSection>
+          ) : (
+            <>
+              {quickShortcuts.length > 0 && (
+                <QuickChipRow>
+                  {quickShortcuts.map((item) => (
+                    <QuickChip
                       key={item.id}
                       type="button"
                       onClick={() => handleServiceClick(item)}
                     >
                       <Ripple />
-                      <RecentIconBox>
-                        {renderServiceGlyph(item, 22)}
-                      </RecentIconBox>
-                      <RecentLabel>{item.shortTitle ?? item.title}</RecentLabel>
-                    </RecentTile>
+                      <QuickChipIcon>{renderServiceGlyph(item, 18)}</QuickChipIcon>
+                      <span>{item.shortTitle ?? item.title}</span>
+                    </QuickChip>
                   ))}
-                </RecentGrid>
-              </SectionCard>
-            )}
+                </QuickChipRow>
+              )}
 
-            {isLoggedIn && (
-              <SectionCard>
-                <SectionHeaderRow>
-                  <SectionCardTitle>내 활동</SectionCardTitle>
-                </SectionHeaderRow>
-                <ActivityRow>
-                  {MY_ACTIVITY_ITEMS.map(({ key, title, icon, route }) => (
-                    <ActivityButton
-                      key={key}
-                      type="button"
-                      onClick={() => {
-                        mixpanelTrack.mypageMenuClicked(title);
-                        navigate(route);
-                      }}
-                    >
-                      <Ripple />
-                      <Icon name={icon} size={22} color="var(--text-brand)" />
-                      <ActivityLabel>{title}</ActivityLabel>
-                    </ActivityButton>
-                  ))}
-                </ActivityRow>
-              </SectionCard>
-            )}
-
-            {categorizedSections.map((section) => (
-              <MenuGroup key={section.id}>
-                <MenuGroupTitle>{section.title}</MenuGroupTitle>
-                {section.items.map(renderMenuItem)}
-              </MenuGroup>
-            ))}
-          </>
-        )}
+              <CategoriesGrid>
+                {categorizedSections.map((section) => (
+                  <MenuGroup key={section.id}>
+                    <MenuGroupTitle>{section.title}</MenuGroupTitle>
+                    {section.items.map(renderMenuItem)}
+                  </MenuGroup>
+                ))}
+              </CategoriesGrid>
+            </>
+          )}
+        </DirectoryColumn>
       </Body>
 
       <BottomSheet
@@ -519,8 +530,10 @@ const Page = styled.div`
   );
   padding-bottom: calc(var(--nav-height, 100px) + 24px);
 
-  @media ${DESKTOP_MEDIA} {
-    min-height: auto;
+  @media ${TABLET_MEDIA} {
+    padding-top: calc(
+      24px + var(--native-safe-area-inset-top, env(safe-area-inset-top, 0px))
+    );
     padding-bottom: 56px;
   }
 `;
@@ -535,6 +548,52 @@ const Body = styled.div`
   align-items: stretch;
   gap: 16px;
   padding: 8px 16px 20px;
+
+  @media ${TABLET_ONLY_MEDIA} {
+    max-width: 820px;
+    padding: 8px clamp(20px, 3vw, 32px) 24px;
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    max-width: ${MAIN_WORKSPACE_MAX_WIDTH};
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    padding: 8px clamp(20px, 3vw, 32px) 32px;
+  }
+`;
+
+const ProfileColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    position: sticky;
+    top: 24px;
+  }
+`;
+
+const DirectoryColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+`;
+
+const CategoriesGrid = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  @media ${TABLET_MEDIA} {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: start;
+  }
 `;
 
 const TopBar = styled.div`

@@ -7,7 +7,11 @@ import Box from "@/components/common/Box";
 import Divider from "@/components/common/Divider";
 import Skeleton from "@/components/common/Skeleton";
 import OpenChatRoomListItem from "@/components/mobile/chat/OpenChatRoomListItem";
-import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MAIN_LIST_MAX_WIDTH,
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 
 interface ChatLoggedOutViewProps {
@@ -98,6 +102,12 @@ const Container = styled.div`
   padding: calc(var(--header-height, 56px) + 24px) ${MOBILE_PAGE_GUTTER} ${PAGE_BOTTOM_SAFE_PADDING};
   box-sizing: border-box;
   width: 100%;
+
+  @media ${TABLET_MEDIA} {
+    max-width: ${MAIN_LIST_MAX_WIDTH};
+    margin: 0 auto;
+    padding: calc(var(--header-height, 56px) + 32px) 20px 48px;
+  }
 `;
 
 const GateSection = styled.section`

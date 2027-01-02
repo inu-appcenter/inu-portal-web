@@ -5,7 +5,14 @@ import { Swiper as SwiperClass } from "swiper";
 import "swiper/css";
 import { useHeader } from "@/context/HeaderContext";
 import useUserStore from "@/stores/useUserStore";
-import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_SIDEBAR_WIDTH,
+  MAIN_LIST_MAX_WIDTH,
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+  TABLET_RAIL_WIDTH,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import React, { useEffect, useMemo, useState, useCallback, useRef, memo } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -906,6 +913,12 @@ const Slide = styled.div`
   min-height: calc(
     100dvh - var(--header-height, 56px) - 24px - var(--nav-height, 100px) - 60px
   );
+
+  @media ${TABLET_MEDIA} {
+    max-width: ${MAIN_LIST_MAX_WIDTH};
+    margin: 0 auto;
+    padding: 0 20px;
+  }
 `;
 
 const NotificationWarningBanner = styled.div`
@@ -936,6 +949,17 @@ const FloatingActionsOuter = styled.div<{ $isMenuOpen?: boolean }>`
   width: 100%;
   z-index: ${({ $isMenuOpen }) => ($isMenuOpen ? 1001 : 99)};
   pointer-events: none;
+
+  @media ${TABLET_MEDIA} {
+    left: ${TABLET_RAIL_WIDTH};
+    width: calc(100% - ${TABLET_RAIL_WIDTH});
+    bottom: 24px;
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    left: ${DESKTOP_SIDEBAR_WIDTH};
+    width: calc(100% - ${DESKTOP_SIDEBAR_WIDTH});
+  }
 `;
 
 const FloatingActionsWrapper = styled.div`
@@ -947,6 +971,11 @@ const FloatingActionsWrapper = styled.div`
   pointer-events: none;
   box-sizing: border-box;
   padding: 32px 24px calc(24px + ${SAFE_AREA.BOTTOM});
+
+  @media ${TABLET_MEDIA} {
+    max-width: ${MAIN_LIST_MAX_WIDTH};
+    padding: 0 20px;
+  }
 
   & > * {
     pointer-events: auto;

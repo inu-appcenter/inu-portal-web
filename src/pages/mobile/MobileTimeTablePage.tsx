@@ -7,7 +7,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { ROUTES } from "@/constants/routes";
 import ComingSoonModal from "@/components/mobile/common/ComingSoonModal";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  MAIN_HUB_MAX_WIDTH,
+  MOBILE_PAGE_GUTTER,
+  TABLET_MEDIA,
+  TABLET_ONLY_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import {
   Pencil,
   Lock,
@@ -802,257 +808,263 @@ const MobileTimeTablePage = () => {
         </>
       )}
 
-      {shouldShowNewSemesterBanner && latestOpenSemester && (
-        <NewSemesterBanner role="region" aria-label="새 학기 안내">
-          <NewSemesterBannerText>
-            {latestOpenSemesterLabel} 시간표가 열렸어요
-          </NewSemesterBannerText>
-          <NewSemesterBannerActions>
-            <NewSemesterCreateButton
-              type="button"
-              onClick={() => {
-                mixpanelTrack.timetableFeatureClicked(
-                  "시간표 생성",
-                  "신규 학기 안내 배너",
-                );
-                setCreateThenImport(false);
-                setCreateModalInitialSemester(latestOpenSemesterLabel);
-                setIsCreateModalOpen(true);
-              }}
-            >
-              만들기
-            </NewSemesterCreateButton>
-            <NewSemesterDismissButton
-              type="button"
-              aria-label="새 학기 안내 닫기"
-              onClick={handleDismissNewSemesterBanner}
-            >
-              ✕
-            </NewSemesterDismissButton>
-          </NewSemesterBannerActions>
-        </NewSemesterBanner>
-      )}
+      <WorkspaceLayout>
+        <TimetableMainColumn>
+          {shouldShowNewSemesterBanner && latestOpenSemester && (
+            <NewSemesterBanner role="region" aria-label="새 학기 안내">
+              <NewSemesterBannerText>
+                {latestOpenSemesterLabel} 시간표가 열렸어요
+              </NewSemesterBannerText>
+              <NewSemesterBannerActions>
+                <NewSemesterCreateButton
+                  type="button"
+                  onClick={() => {
+                    mixpanelTrack.timetableFeatureClicked(
+                      "시간표 생성",
+                      "신규 학기 안내 배너",
+                    );
+                    setCreateThenImport(false);
+                    setCreateModalInitialSemester(latestOpenSemesterLabel);
+                    setIsCreateModalOpen(true);
+                  }}
+                >
+                  만들기
+                </NewSemesterCreateButton>
+                <NewSemesterDismissButton
+                  type="button"
+                  aria-label="새 학기 안내 닫기"
+                  onClick={handleDismissNewSemesterBanner}
+                >
+                  ✕
+                </NewSemesterDismissButton>
+              </NewSemesterBannerActions>
+            </NewSemesterBanner>
+          )}
 
-      {!isLoggedIn ? (
-        <NoTimetableContainer>
-          <NoTimetableContent>
-            <EmptyTimetableIllust />
-            <NoTimetableTextGroup>
-              <NoTimetableTitle>
-                로그인 후 시간표를 사용할 수 있어요
-              </NoTimetableTitle>
-              <NoTimetableDescription>
-                내 시간표 생성, 친구와 비교, 학점계산기는 로그인 후 이용할 수
-                있어요.
-              </NoTimetableDescription>
-            </NoTimetableTextGroup>
-          </NoTimetableContent>
-          <CapsuleButton
-            variant="primary"
-            onClick={() => {
-              mixpanelTrack.timetableFeatureClicked("로그인 CTA", "시간표 홈");
-              navigate(ROUTES.LOGIN);
-            }}
-          >
-            로그인하기
-          </CapsuleButton>
-        </NoTimetableContainer>
-      ) : activeTimetable ? (
-        <>
-          {activeTimetable.events.length === 0 && (
-            <ImageImportPrompt>
-              <ImageImportPromptText>
-                <strong>학교 포털에서 시간표를 가져올 수 있어요.</strong>
-                <span>수강신청 시간표와 성적 정보를 한 번에 등록해 보세요.</span>
-              </ImageImportPromptText>
-              <PortalImportButton
-                type="button"
+          {!isLoggedIn ? (
+            <NoTimetableContainer>
+              <NoTimetableContent>
+                <EmptyTimetableIllust />
+                <NoTimetableTextGroup>
+                  <NoTimetableTitle>
+                    로그인 후 시간표를 사용할 수 있어요
+                  </NoTimetableTitle>
+                  <NoTimetableDescription>
+                    내 시간표 생성, 친구와 비교, 학점계산기는 로그인 후 이용할 수
+                    있어요.
+                  </NoTimetableDescription>
+                </NoTimetableTextGroup>
+              </NoTimetableContent>
+              <CapsuleButton
+                variant="primary"
                 onClick={() => {
-                  mixpanelTrack.timetableFeatureClicked(
-                    "포털에서 가져오기",
-                    "빈 시간표 프롬프트",
-                  );
-                  navigate(
-                    `${ROUTES.TIMETABLE.IMPORT_HUB}?id=${activeTimetable.id}`,
-                  );
+                  mixpanelTrack.timetableFeatureClicked("로그인 CTA", "시간표 홈");
+                  navigate(ROUTES.LOGIN);
                 }}
               >
-                <School size={16} />
-                포털에서 가져오기
-              </PortalImportButton>
-            </ImageImportPrompt>
+                로그인하기
+              </CapsuleButton>
+            </NoTimetableContainer>
+          ) : activeTimetable ? (
+            <>
+              {activeTimetable.events.length === 0 && (
+                <ImageImportPrompt>
+                  <ImageImportPromptText>
+                    <strong>학교 포털에서 시간표를 가져올 수 있어요.</strong>
+                    <span>수강신청 시간표와 성적 정보를 한 번에 등록해 보세요.</span>
+                  </ImageImportPromptText>
+                  <PortalImportButton
+                    type="button"
+                    onClick={() => {
+                      mixpanelTrack.timetableFeatureClicked(
+                        "포털에서 가져오기",
+                        "빈 시간표 프롬프트",
+                      );
+                      navigate(
+                        `${ROUTES.TIMETABLE.IMPORT_HUB}?id=${activeTimetable.id}`,
+                      );
+                    }}
+                  >
+                    <School size={16} />
+                    포털에서 가져오기
+                  </PortalImportButton>
+                </ImageImportPrompt>
+              )}
+              <TimetableGrid
+                events={activeTimetable.events}
+                theme={activeTimetable.theme}
+                onDelete={handleDeleteItemClick}
+              />
+            </>
+          ) : (
+            <NoTimetableContainer>
+              <NoTimetableContent>
+                <EmptyTimetableIllust />
+                <NoTimetableTextGroup>
+                  <NoTimetableTitle>등록된 시간표가 없어요</NoTimetableTitle>
+                  <NoTimetableDescription>
+                    {currentSemesterLabel} 시간표를 만들어볼까요?
+                    <br />
+                    포털에서 시간표와 성적을 한 번에 가져오거나, 캡처 이미지로 등록할 수 있어요.
+                  </NoTimetableDescription>
+                </NoTimetableTextGroup>
+              </NoTimetableContent>
+              <EmptyActionGroup>
+                <PortalImportActionButton
+                  variant="brand"
+                  fullWidth
+                  leftIcon={<School size={20} />}
+                  onClick={() => {
+                    mixpanelTrack.timetableFeatureClicked(
+                      "시간표 및 성적 가져오기",
+                      "등록된 시간표 없음",
+                    );
+                    navigate(ROUTES.TIMETABLE.IMPORT_HUB);
+                  }}
+                >
+                  시간표 및 성적 가져오기
+                </PortalImportActionButton>
+                <EmptyActionButton
+                  variant="primary"
+                  fullWidth
+                  onClick={() => {
+                    mixpanelTrack.timetableFeatureClicked(
+                      "시간표 생성",
+                      "빈 시간표",
+                    );
+                    setCreateThenImport(false);
+                    setIsCreateModalOpen(true);
+                  }}
+                >
+                  직접 시간표 생성하기
+                </EmptyActionButton>
+                <ImageImportActionButton
+                  variant="brand"
+                  fullWidth
+                  leftIcon={<Icon name="image-add" size={24} />}
+                  onClick={() => {
+                    mixpanelTrack.timetableFeatureClicked(
+                      "이미지로 시간표 가져오기",
+                      "빈 시간표",
+                    );
+                    setCreateThenImport(true);
+                    setIsCreateModalOpen(true);
+                  }}
+                >
+                  이미지로 시간표 가져오기
+                </ImageImportActionButton>
+              </EmptyActionGroup>
+            </NoTimetableContainer>
           )}
-          <TimetableGrid
-            events={activeTimetable.events}
-            theme={activeTimetable.theme}
-            onDelete={handleDeleteItemClick}
-          />
-        </>
-      ) : (
-        <NoTimetableContainer>
-          <NoTimetableContent>
-            <EmptyTimetableIllust />
-            <NoTimetableTextGroup>
-              <NoTimetableTitle>등록된 시간표가 없어요</NoTimetableTitle>
-              <NoTimetableDescription>
-                {currentSemesterLabel} 시간표를 만들어볼까요?
-                <br />
-                포털에서 시간표와 성적을 한 번에 가져오거나, 캡처 이미지로 등록할 수 있어요.
-              </NoTimetableDescription>
-            </NoTimetableTextGroup>
-          </NoTimetableContent>
-          <EmptyActionGroup>
-            <PortalImportActionButton
-              variant="brand"
-              fullWidth
-              leftIcon={<School size={20} />}
-              onClick={() => {
-                mixpanelTrack.timetableFeatureClicked(
-                  "시간표 및 성적 가져오기",
-                  "등록된 시간표 없음",
-                );
-                navigate(ROUTES.TIMETABLE.IMPORT_HUB);
-              }}
-            >
-              시간표 및 성적 가져오기
-            </PortalImportActionButton>
-            <EmptyActionButton
-              variant="primary"
-              fullWidth
-              onClick={() => {
-                mixpanelTrack.timetableFeatureClicked(
-                  "시간표 생성",
-                  "빈 시간표",
-                );
-                setCreateThenImport(false);
-                setIsCreateModalOpen(true);
-              }}
-            >
-              직접 시간표 생성하기
-            </EmptyActionButton>
-            <ImageImportActionButton
-              variant="brand"
-              fullWidth
-              leftIcon={<Icon name="image-add" size={24} />}
-              onClick={() => {
-                mixpanelTrack.timetableFeatureClicked(
-                  "이미지로 시간표 가져오기",
-                  "빈 시간표",
-                );
-                setCreateThenImport(true);
-                setIsCreateModalOpen(true);
-              }}
-            >
-              이미지로 시간표 가져오기
-            </ImageImportActionButton>
-          </EmptyActionGroup>
-        </NoTimetableContainer>
-      )}
+        </TimetableMainColumn>
 
-      {(activeTimetable?.events.length ?? 0) > 0 && (
-        <SemesterInfoLine>
-          <ScoreArea>
-            <div className="type1">
-              <span>전공 {majorCredits}</span>
-              <span>교양 {generalCredits}</span>
-              {otherCredits > 0 && <span>기타 {otherCredits}</span>}
-            </div>
-            <div className="type2">총 {totalCredits}학점</div>
-          </ScoreArea>
-        </SemesterInfoLine>
-      )}
+        <TimetableSideColumn>
+          {(activeTimetable?.events.length ?? 0) > 0 && (
+            <SemesterInfoLine>
+              <ScoreArea>
+                <div className="type1">
+                  <span>전공 {majorCredits}</span>
+                  <span>교양 {generalCredits}</span>
+                  {otherCredits > 0 && <span>기타 {otherCredits}</span>}
+                </div>
+                <div className="type2">총 {totalCredits}학점</div>
+              </ScoreArea>
+            </SemesterInfoLine>
+          )}
 
-      <ButtonGroup>
-        <ButtonRow>
-          <MenuCard
-            onClick={() => {
-              if (!isLoggedIn) {
-                handleLoginRequiredClick();
-                return;
-              }
-              mixpanelTrack.timetableFeatureClicked(
-                "친구 시간표 비교",
-                "시간표 홈",
-              );
-              navigate(ROUTES.FRIEND.LIST);
-            }}
-          >
-            <MenuCardTitleRow>
-              <MenuCardTitle>친구</MenuCardTitle>
-              <IconSlot>
-                <UsersIcon />
-              </IconSlot>
-            </MenuCardTitleRow>
-            <MenuCardDescription>
-              친구와 공강 시간을 비교하고
-              <br />
-              일정을 맞춰 보세요.
-            </MenuCardDescription>
-          </MenuCard>
+          <ButtonGroup>
+            <ButtonRow>
+              <MenuCard
+                onClick={() => {
+                  if (!isLoggedIn) {
+                    handleLoginRequiredClick();
+                    return;
+                  }
+                  mixpanelTrack.timetableFeatureClicked(
+                    "친구 시간표 비교",
+                    "시간표 홈",
+                  );
+                  navigate(ROUTES.FRIEND.LIST);
+                }}
+              >
+                <MenuCardTitleRow>
+                  <MenuCardTitle>친구</MenuCardTitle>
+                  <IconSlot>
+                    <UsersIcon />
+                  </IconSlot>
+                </MenuCardTitleRow>
+                <MenuCardDescription>
+                  친구와 공강 시간을 비교하고
+                  <br />
+                  일정을 맞춰 보세요.
+                </MenuCardDescription>
+              </MenuCard>
 
-          <MenuCard onClick={handleGradeCalculatorClick}>
-            <MenuCardTitleRow>
-              <MenuCardTitle>학점계산기</MenuCardTitle>
-              <IconSlot>
-                <CalculatorIcon />
-              </IconSlot>
-            </MenuCardTitleRow>
-            <MenuCardDescription>
-              예상 학점을 계산해 보고
-              <br />
-              졸업 요건도 확인해 보세요.
-            </MenuCardDescription>
-          </MenuCard>
-        </ButtonRow>
+              <MenuCard onClick={handleGradeCalculatorClick}>
+                <MenuCardTitleRow>
+                  <MenuCardTitle>학점계산기</MenuCardTitle>
+                  <IconSlot>
+                    <CalculatorIcon />
+                  </IconSlot>
+                </MenuCardTitleRow>
+                <MenuCardDescription>
+                  예상 학점을 계산해 보고
+                  <br />
+                  졸업 요건도 확인해 보세요.
+                </MenuCardDescription>
+              </MenuCard>
+            </ButtonRow>
 
-        <ButtonRow>
-          <MenuCard
-            onClick={() => {
-              if (!isLoggedIn) {
-                handleLoginRequiredClick();
-                return;
-              }
-              mixpanelTrack.timetableFeatureClicked("강의평", "시간표 홈");
-              navigate(ROUTES.COURSE.HOME);
-            }}
-          >
-            <MenuCardTitleRow>
-              <MenuCardTitle>강의평</MenuCardTitle>
-              <IconSlot>
-                <CourseReviewIcon />
-              </IconSlot>
-            </MenuCardTitleRow>
-            <MenuCardDescription>
-              과목별 평점과 선배들의
-              <br />
-              솔직한 후기를 찾아보세요.
-            </MenuCardDescription>
-          </MenuCard>
+            <ButtonRow>
+              <MenuCard
+                onClick={() => {
+                  if (!isLoggedIn) {
+                    handleLoginRequiredClick();
+                    return;
+                  }
+                  mixpanelTrack.timetableFeatureClicked("강의평", "시간표 홈");
+                  navigate(ROUTES.COURSE.HOME);
+                }}
+              >
+                <MenuCardTitleRow>
+                  <MenuCardTitle>강의평</MenuCardTitle>
+                  <IconSlot>
+                    <CourseReviewIcon />
+                  </IconSlot>
+                </MenuCardTitleRow>
+                <MenuCardDescription>
+                  과목별 평점과 선배들의
+                  <br />
+                  솔직한 후기를 찾아보세요.
+                </MenuCardDescription>
+              </MenuCard>
 
-          <MenuCard onClick={handleSimulatorClick}>
-            <MenuCardTitleRow>
-              <MenuCardTitle>모의 수강신청</MenuCardTitle>
-              <IconSlot>
-                <SimulatorIcon />
-              </IconSlot>
-            </MenuCardTitleRow>
-            <MenuCardDescription>
-              실전 수강신청 환경을
-              <br />
-              미리 체험해 보세요.
-            </MenuCardDescription>
-          </MenuCard>
-        </ButtonRow>
-      </ButtonGroup>
+              <MenuCard onClick={handleSimulatorClick}>
+                <MenuCardTitleRow>
+                  <MenuCardTitle>모의 수강신청</MenuCardTitle>
+                  <IconSlot>
+                    <SimulatorIcon />
+                  </IconSlot>
+                </MenuCardTitleRow>
+                <MenuCardDescription>
+                  실전 수강신청 환경을
+                  <br />
+                  미리 체험해 보세요.
+                </MenuCardDescription>
+              </MenuCard>
+            </ButtonRow>
+          </ButtonGroup>
 
-      {isLoggedIn && activeTimetable && (
-        <TimetableAiEvaluationBubble
-          timetableId={activeTimetable.id}
-          timetableName={activeTimetable.name}
-          hasEvents={timetableEvents.length > 0}
-          eventsKey={timetableEvents}
-        />
-      )}
+          {isLoggedIn && activeTimetable && (
+            <TimetableAiEvaluationBubble
+              timetableId={activeTimetable.id}
+              timetableName={activeTimetable.name}
+              hasEvents={timetableEvents.length > 0}
+              eventsKey={timetableEvents}
+            />
+          )}
+        </TimetableSideColumn>
+      </WorkspaceLayout>
 
     </MobileTimeTablePageWrapper>
   );
@@ -1069,8 +1081,47 @@ const MobileTimeTablePageWrapper = styled.div`
   padding: var(--header-height, 56px) ${MOBILE_PAGE_GUTTER}
     calc(var(--nav-height, 100px) + 40px);
 
-  @media ${DESKTOP_MEDIA} {
-    padding: var(--header-height, 56px) 0 calc(var(--nav-height, 100px) + 60px);
+  @media ${TABLET_MEDIA} {
+    padding: calc(var(--header-height, 56px) + 8px) clamp(20px, 3vw, 32px) 48px;
+  }
+`;
+
+const WorkspaceLayout = styled.div`
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0 auto;
+
+  @media ${TABLET_ONLY_MEDIA} {
+    max-width: 740px;
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    max-width: ${MAIN_HUB_MAX_WIDTH};
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 336px;
+    gap: 24px;
+    align-items: start;
+  }
+`;
+
+const TimetableMainColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+`;
+
+const TimetableSideColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  width: 100%;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    position: sticky;
+    top: calc(var(--header-height, 56px) + 16px);
+    gap: 16px;
   }
 `;
 
@@ -1080,6 +1131,15 @@ const SemesterInfoLine = styled.div`
   justify-content: end;
   margin-top: 8px;
   padding: 0 8px;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    margin-top: 0;
+    justify-content: space-between;
+    padding: 16px;
+    border-radius: 20px;
+    border: 1px solid var(--border-default);
+    background: var(--bg-base);
+  }
 `;
 
 const ScoreArea = styled.div`
@@ -1302,6 +1362,16 @@ const ButtonGroup = styled.div`
   width: 100%;
   box-sizing: border-box;
   margin-top: 24px;
+
+  @media ${TABLET_ONLY_MEDIA} {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    margin-top: 0;
+  }
 `;
 
 const ButtonRow = styled.div`
@@ -1309,6 +1379,10 @@ const ButtonRow = styled.div`
   flex-direction: row;
   gap: 8px;
   width: 100%;
+
+  @media ${TABLET_ONLY_MEDIA} {
+    display: contents;
+  }
 `;
 
 const MenuCard = styled.div`
@@ -1351,6 +1425,11 @@ const MenuCardTitle = styled.span`
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  @media ${TABLET_MEDIA} {
+    font-size: 15px;
+    line-height: 22px;
+  }
 `;
 
 const IconSlot = styled.div`

@@ -6,8 +6,9 @@ import useUserStore from "@/stores/useUserStore";
 import { ROUTES } from "@/constants/routes";
 import {
   MOBILE_PAGE_GUTTER,
-  DESKTOP_MEDIA,
-  DESKTOP_CONTENT_MAX_WIDTH,
+  TABLET_MEDIA,
+  WIDE_DESKTOP_MEDIA,
+  MAIN_DASHBOARD_MAX_WIDTH,
 } from "@/styles/responsive";
 
 import NoticeTabWidget from "@/containers/mobile/home/NoticeTabWidget";
@@ -97,38 +98,42 @@ export default function MobileHomePageV2() {
     <V2Wrapper>
       <UpperSection>
         <SectionInner>
-          <DailyBriefGreetingEntry
-            onClick={() => navigate(ROUTES.DAILY_BRIEF.ROOT)}
-            role="button"
-            tabIndex={0}
-            aria-label="Daily Brief 바로가기"
-          >
-            <GreetingTextGroup>
-              <GreetingMainTitle>
-                <StreamingFadeText text={dailyBrief.title} />
-              </GreetingMainTitle>
-              <GreetingSubTitle>
-                <StreamingFadeText
-                  text={dailyBrief.entrySubtitle}
-                  startDelayMs={
-                    dailyBrief.title.trim().split(/\s+/).length * 70 + 100
-                  }
-                />
-              </GreetingSubTitle>
-            </GreetingTextGroup>
-            <GreetingChevron>
-              <Icon name="chevron-right" size={20} color="var(--text-disabled)" />
-            </GreetingChevron>
-          </DailyBriefGreetingEntry>
+          <HeroGrid>
+            <HeroPrimaryColumn>
+              <DailyBriefGreetingEntry
+                onClick={() => navigate(ROUTES.DAILY_BRIEF.ROOT)}
+                role="button"
+                tabIndex={0}
+                aria-label="Daily Brief 바로가기"
+              >
+                <GreetingTextGroup>
+                  <GreetingMainTitle>
+                    <StreamingFadeText text={dailyBrief.title} />
+                  </GreetingMainTitle>
+                  <GreetingSubTitle>
+                    <StreamingFadeText
+                      text={dailyBrief.entrySubtitle}
+                      startDelayMs={
+                        dailyBrief.title.trim().split(/\s+/).length * 70 + 100
+                      }
+                    />
+                  </GreetingSubTitle>
+                </GreetingTextGroup>
+                <GreetingChevron>
+                  <Icon name="chevron-right" size={20} color="var(--text-disabled)" />
+                </GreetingChevron>
+              </DailyBriefGreetingEntry>
 
-          <AcademicSyncBanner />
-          <TodayTimetableWidget />
+              <AcademicSyncBanner />
+              <TodayTimetableWidget />
+            </HeroPrimaryColumn>
 
-          <GridWidgets>
-            <SwipeBusWidget />
+            <GridWidgets>
+              <SwipeBusWidget />
 
-            <SwipeMenuWidget />
-          </GridWidgets>
+              <SwipeMenuWidget />
+            </GridWidgets>
+          </HeroGrid>
         </SectionInner>
       </UpperSection>
 
@@ -313,10 +318,34 @@ const UpperSection = styled.div`
   background: var(--bg-brand);
 `;
 
+const HeroGrid = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+    gap: 20px;
+    align-items: start;
+  }
+`;
+
+const HeroPrimaryColumn = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+`;
+
 const GridWidgets = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 12px;
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
 `;
 
 const LowerSheetSection = styled.div`
@@ -362,15 +391,15 @@ const DesktopWidgetColumn = styled.div`
 
 const SectionInner = styled.div`
   width: 100%;
-  max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
+  max-width: ${MAIN_DASHBOARD_MAX_WIDTH};
   margin: 0 auto;
   box-sizing: border-box;
   padding-left: ${MOBILE_PAGE_GUTTER};
   padding-right: ${MOBILE_PAGE_GUTTER};
 
-  @media ${DESKTOP_MEDIA} {
-    padding-left: clamp(24px, 4vw, 48px);
-    padding-right: clamp(24px, 4vw, 48px);
+  @media ${TABLET_MEDIA} {
+    padding-left: clamp(20px, 3vw, 32px);
+    padding-right: clamp(20px, 3vw, 32px);
   }
 `;
 
@@ -395,6 +424,12 @@ const FooterMain = styled.div`
   align-items: flex-start;
   gap: 32px;
   width: 100%;
+
+  @media ${TABLET_MEDIA} {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 `;
 
 const BrandHeader = styled.a`
@@ -414,6 +449,14 @@ const PolicyLinks = styled.nav`
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4px;
   width: 100%;
+
+  @media ${TABLET_MEDIA} {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 20px;
+    width: auto;
+  }
 `;
 
 const PolicyLink = styled.a`
