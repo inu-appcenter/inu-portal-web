@@ -1,4 +1,5 @@
 import { postLost, putLost } from "@/apis/lost.ts";
+import { showAlert } from "@/stores/useDialogStore";
 import { useEffect, useState } from "react";
 import { BottomSheet } from "@/components/common/LegacyBottomSheet";
 import "react-spring-bottom-sheet/dist/style.css";
@@ -39,7 +40,7 @@ export default function UploadLost({
   // 등록 핸들러
   const handlePost = async () => {
     if (!name || !content || selectedImages.length < 1) {
-      alert("모든 필드를 입력하고 이미지를 선택하세요.");
+      void showAlert("모든 필드를 입력하고 이미지를 선택해 주세요.");
       return;
     }
 
@@ -50,13 +51,13 @@ export default function UploadLost({
       setIsLoading(true);
       if (initialData) {
         await putLost(initialData.id, name, content, selectedImages);
-        alert("분실물이 수정되었습니다!");
+        void showAlert("분실물이 수정되었어요.");
       } else {
         await postLost(name, content, selectedImages);
         mixpanelTrack.contentCreated("util", "lost_item", {
           image_count: selectedImages.length,
         });
-        alert("분실물이 등록되었습니다!");
+        void showAlert("분실물이 등록되었어요.");
       }
       resetForm();
       onUploaded();
@@ -65,7 +66,7 @@ export default function UploadLost({
     } catch (error) {
       setIsLoading(false);
       console.error("Error posting:", error);
-      alert("분실물 등록 중 오류가 발생했습니다.");
+      void showAlert("분실물 등록 중 오류가 발생했어요.");
     }
   };
 

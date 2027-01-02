@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { format, parseISO } from "date-fns";
 import Icon from "@/components/common/Icon";
 import { AnimatePresence, motion } from "framer-motion";
@@ -123,7 +124,7 @@ const EventItem = ({ isOpenMode, ...props }: EventItemProps) => {
                 )}
                 <SirenWrapper
                   onClick={() => {
-                    alert("Report feature coming soon.");
+                    void showAlert("신고 기능은 준비 중이에요.");
                   }}
                 >
                   🚨

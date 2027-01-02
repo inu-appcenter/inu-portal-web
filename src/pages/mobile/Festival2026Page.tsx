@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { showConfirm } from "@/stores/useDialogStore";
 import { useHeader } from "@/context/HeaderContext";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
@@ -129,12 +130,13 @@ export default function Festival2026Page() {
 
   const isLoggedIn =
     Boolean(tokenInfo.accessToken) || Boolean(getStoredAccessToken());
-  const handleLinkClick = () => {
+  const handleLinkClick = async () => {
     mixpanelTrack.festivalChatEntered(1);
 
     if (!isLoggedIn) {
-      const confirmLogin = window.confirm(
+      const confirmLogin = await showConfirm(
         "로그인 후 채팅방에 입장할 수 있어요.\n로그인 페이지로 이동할까요?",
+        { confirmText: "이동" },
       );
 
       if (confirmLogin) {

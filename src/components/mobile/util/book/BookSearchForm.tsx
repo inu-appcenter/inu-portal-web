@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { useNavigate } from "react-router-dom";
 
 import FloatingSearchBar from "@/components/mobile/common/FloatingSearchBar";
@@ -11,7 +12,7 @@ export default function BookSearchForm() {
   const handleSearch = (targetQuery?: string) => {
     const q = (targetQuery ?? query).trim();
     if (q.length < 2) {
-      alert("검색어는 두 글자 이상 입력해주세요.");
+      void showAlert("검색어는 두 글자 이상 입력해 주세요.");
       return;
     }
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useQuery } from "@tanstack/react-query";
@@ -146,7 +147,7 @@ export default function MobileUnifiedSearchPage() {
   const handleSearchSubmit = (targetKeyword?: string) => {
     const kw = (targetKeyword ?? inputValue).trim();
     if (kw.length < MIN_QUERY_LENGTH) {
-      alert(`검색어를 ${MIN_QUERY_LENGTH}글자 이상 입력해 주세요.`);
+      void showAlert(`검색어를 ${MIN_QUERY_LENGTH}글자 이상 입력해 주세요.`);
       return;
     }
     saveRecentKeyword(kw);
@@ -631,7 +632,7 @@ export default function MobileUnifiedSearchPage() {
                                             e.stopPropagation();
                                             const token = useUserStore.getState().tokenInfo.accessToken;
                                             if (!token) {
-                                              alert("로그인 후 이용할 수 있어요.");
+                                              void showAlert("로그인 후 이용할 수 있어요.");
                                               navigate(ROUTES.LOGIN);
                                               return;
                                             }

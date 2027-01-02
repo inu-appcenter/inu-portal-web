@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { showAlert } from "@/stores/useDialogStore";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import Icon from "@/components/common/Icon";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -105,7 +106,7 @@ const MobilePhoneBookSearchPage = () => {
     const nextQuery = inputValue.trim();
 
     if (nextQuery.length < MIN_PHONEBOOK_QUERY_LENGTH) {
-      window.alert(MIN_QUERY_MESSAGE);
+      void showAlert(MIN_QUERY_MESSAGE);
       return;
     }
 
