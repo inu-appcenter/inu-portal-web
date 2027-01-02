@@ -201,7 +201,34 @@ export const router = createBrowserRouter([
             maxWidth="narrow"
           />
         ),
-        children: [{ path: ROUTES.LOGIN, element: <MobileLoginPage /> }],
+        children: [
+          { path: ROUTES.LOGIN, element: <MobileLoginPage /> },
+          // 온보딩 및 앱 다운로드 / 인증 (narrow 640px)
+          { path: ROUTES.ONBOARDING, element: <OnboardingPage /> },
+          { path: ROUTES.APP_DOWNLOAD, element: <AppDownloadPage /> },
+          { path: "/auth/agent-bridge", element: <AgentSsoBridgePage /> },
+          // 친구 QR·초대 / 시간표 공개 설정 / 학과 알림 설정 (narrow 640px)
+          { path: ROUTES.FRIEND.QR, element: <MobileFriendQrPage /> },
+          {
+            path: ROUTES.FRIEND.INVITE_PATTERN,
+            element: <MobileFriendInvitePage />,
+          },
+          { path: ROUTES.TIMETABLE.VISIBILITY, element: <MobileTimeTableVisibilityPage /> },
+          {
+            path: ROUTES.BOARD.DEPT_SETTING,
+            element: <AlarmSettingPage />,
+          },
+          // 마이페이지 설정·계정·폼 (narrow 640px)
+          { path: ROUTES.MYPAGE.SETTINGS, element: <MobileSettingsPage /> },
+          { path: ROUTES.MYPAGE.PROFILE, element: <MobileProfilePage /> },
+          { path: ROUTES.MYPAGE.DELETE, element: <MobileDeletePage /> },
+          { path: ROUTES.MYPAGE.FCM, element: <MobileFcmStatusPage /> },
+          { path: ROUTES.MYPAGE.PORTAL_ACCOUNT, element: <MobilePortalAccountPage /> },
+          { path: ROUTES.MYPAGE.NOTIFICATION, element: <MobileNotificationSettingsPage /> },
+          { path: ROUTES.MYPAGE.DAILY_BRIEF, element: <MobileDailyBriefSettingPage /> },
+          { path: ROUTES.MYPAGE.SMART_WATCH, element: <MobileSmartWatchManagementPage /> },
+          { path: ROUTES.MYPAGE.SUGGESTION_WRITE, element: <MobileSuggestionWritePage /> },
+        ],
       },
       {
         element: (
@@ -283,44 +310,7 @@ export const router = createBrowserRouter([
             path: ROUTES.BUS.SHUTTLE_ROUTE,
             element: <MobileBusShuttleRouteInfoPage />,
           },
-        ],
-      },
-      {
-        element: (
-          <SubLayout
-            showNav={false}
-            backgroundColor="transparent"
-            maxWidth="wide"
-          />
-        ),
-        children: [
-          { path: ROUTES.BOARD.MENU, element: <MobileMenuPage /> },
-          { path: ROUTES.BOARD.CALENDAR, element: <MobileCalendarPage /> },
-          { path: ROUTES.DAILY_BRIEF.ROOT, element: <MobileDailyBriefPage /> },
-          // 학업 핵심 도구 (wide 1120px)
-          { path: ROUTES.TIMETABLE.EDIT, element: <MobileTimeTableEditPage /> },
-          { path: ROUTES.TIMETABLE.COMPARE, element: <MobileTimeTableComparePage /> },
-          { path: ROUTES.TIMETABLE.ADD, element: <MobileCourseAddPage /> },
-          { path: ROUTES.TIMETABLE.CALCULATOR, element: <MobileGradeCalculatorPage /> },
-          { path: ROUTES.SERVICES.LIBRARY, element: <MobileLibraryHubPage /> },
-          { path: ROUTES.SERVICES.LMS, element: <MobileLmsHubPage /> },
-        ],
-      },
-      {
-        element: <SubLayout showNav={false} backgroundColor="transparent" />,
-        children: [
-          // 온보딩 및 앱 다운로드
-          { path: ROUTES.ONBOARDING, element: <OnboardingPage /> },
-          { path: ROUTES.APP_DOWNLOAD, element: <AppDownloadPage /> },
-          { path: "/auth/agent-bridge", element: <AgentSsoBridgePage /> },
-
-          //시간표
-          { path: ROUTES.FRIEND.QR, element: <MobileFriendQrPage /> },
-          {
-            path: ROUTES.FRIEND.INVITE_PATTERN,
-            element: <MobileFriendInvitePage />,
-          },
-          { path: ROUTES.TIMETABLE.VISIBILITY, element: <MobileTimeTableVisibilityPage /> },
+          // 시간표 보조 플로우 (reading 840px)
           { path: ROUTES.TIMETABLE.FILTER, element: <MobileCourseFilterPage /> },
           { path: ROUTES.TIMETABLE.WIZARD, element: <MobileTimetableWizardPage /> },
           {
@@ -341,17 +331,15 @@ export const router = createBrowserRouter([
           },
           { path: ROUTES.TIMETABLE.LIST, element: <MobileTimeTableListPage /> },
           { path: ROUTES.TIMETABLE.SYLLABUS, element: <MobileSyllabusPage /> },
-
-          //전화번호부
-          { path: ROUTES.PHONEBOOK.ROOT, element: <MobilePhoneBookPage /> },
-
-          //앱센터의 다른 앱
+          // 전화번호부 상세 (reading 840px)
+          {
+            path: ROUTES.PHONEBOOK.DETAIL,
+            element: <MobilePhoneBookDetailPage />,
+          },
+          // 기타 서비스/콘텐츠 (reading 840px)
           { path: ROUTES.MORE_APPS.ROOT, element: <MoreAppsPage /> },
-          
           { path: ROUTES.FESTIVAL2026, element: <Festival2026Page /> },
           { path: ROUTES.FESTIVAL2026_DETAIL, element: <Festival2026DetailPage /> },
-
-          //실험실
           {
             path: ROUTES.LABS.ROOT, // "/labs"
             children: [
@@ -381,17 +369,6 @@ export const router = createBrowserRouter([
               },
             ],
           },
-
-          {
-            path: ROUTES.PHONEBOOK.SEARCH,
-            element: <MobilePhoneBookSearchPage />,
-          },
-          {
-            path: ROUTES.PHONEBOOK.DETAIL,
-            element: <MobilePhoneBookDetailPage />,
-          },
-
-          // 횃불이 AI
           {
             path: ROUTES.AI.ROOT,
             children: [
@@ -399,23 +376,14 @@ export const router = createBrowserRouter([
               { path: "image-generation", element: <AiPage /> },
             ],
           },
-
-          // 게시판
-          {
-            path: ROUTES.BOARD.DEPT_SETTING,
-            element: <AlarmSettingPage />,
-          },
-
-          // 기능 메뉴
+          { path: ROUTES.UNIDORM, element: <MobileUnidormPage /> },
+          // 학생회·편의·동아리 상세·청원 (reading 840px)
           { path: ROUTES.BOARD.UTIL, element: <MobileUtilPage /> },
           { path: ROUTES.BOARD.COUNCIL, element: <MobileCouncilPage /> },
-          { path: ROUTES.BOARD.CLUB, element: <MobileClubPage /> },
           {
             path: ROUTES.BOARD.CLUB_RECRUIT_DETAIL,
             element: <MobileClubRecruitDetailPage />,
           },
-
-          // 상세
           {
             path: ROUTES.DETAIL.COUNCIL_NOTICE,
             element: <MobileCouncilNoticeDetailPage />,
@@ -424,31 +392,47 @@ export const router = createBrowserRouter([
             path: ROUTES.DETAIL.PETITION,
             element: <MobilePetitionDetailPage />,
           },
-
-          // 마이페이지 상세
-          { path: ROUTES.MYPAGE.SETTINGS, element: <MobileSettingsPage /> },
-          { path: ROUTES.MYPAGE.PROFILE, element: <MobileProfilePage /> },
+          // 마이페이지 목록/상세·루틴 상세 (reading 840px)
           { path: ROUTES.MYPAGE.POSTS, element: <MobileMyPagePost /> },
           { path: ROUTES.MYPAGE.LIKES, element: <MobileMyPageLike /> },
           { path: ROUTES.MYPAGE.COMMENTS, element: <MobileMyPageComment /> },
-          { path: ROUTES.MYPAGE.DELETE, element: <MobileDeletePage /> },
-          { path: ROUTES.MYPAGE.FCM, element: <MobileFcmStatusPage /> },
-          { path: ROUTES.MYPAGE.PORTAL_ACCOUNT, element: <MobilePortalAccountPage /> },
-          { path: ROUTES.MYPAGE.NOTIFICATION, element: <MobileNotificationSettingsPage /> },
-          { path: ROUTES.MYPAGE.DAILY_BRIEF, element: <MobileDailyBriefSettingPage /> },
+          { path: ROUTES.MYPAGE.SUGGESTION_LIST, element: <MobileSuggestionListPage /> },
+          { path: ROUTES.MYPAGE.SUGGESTION_DETAIL_PATTERN, element: <MobileSuggestionDetailPage /> },
           {
             path: ROUTES.DAILY_BRIEF.ROUTINE_DETAIL_PATTERN,
             element: <MobileRoutineDetailPage />,
           },
-          { path: ROUTES.MYPAGE.SMART_WATCH, element: <MobileSmartWatchManagementPage /> },
-          { path: ROUTES.MYPAGE.SUGGESTION_LIST, element: <MobileSuggestionListPage /> },
-          { path: ROUTES.MYPAGE.SUGGESTION_WRITE, element: <MobileSuggestionWritePage /> },
-          { path: ROUTES.MYPAGE.SUGGESTION_DETAIL_PATTERN, element: <MobileSuggestionDetailPage /> },
-
-          // 기타
-          { path: ROUTES.UNIDORM, element: <MobileUnidormPage /> },
-
-          // 관리자
+        ],
+      },
+      {
+        element: (
+          <SubLayout
+            showNav={false}
+            backgroundColor="transparent"
+            maxWidth="wide"
+          />
+        ),
+        children: [
+          { path: ROUTES.BOARD.MENU, element: <MobileMenuPage /> },
+          { path: ROUTES.BOARD.CALENDAR, element: <MobileCalendarPage /> },
+          { path: ROUTES.DAILY_BRIEF.ROOT, element: <MobileDailyBriefPage /> },
+          // 학업 핵심 도구 (wide 1120px)
+          { path: ROUTES.TIMETABLE.EDIT, element: <MobileTimeTableEditPage /> },
+          { path: ROUTES.TIMETABLE.COMPARE, element: <MobileTimeTableComparePage /> },
+          { path: ROUTES.TIMETABLE.ADD, element: <MobileCourseAddPage /> },
+          { path: ROUTES.TIMETABLE.CALCULATOR, element: <MobileGradeCalculatorPage /> },
+          { path: ROUTES.SERVICES.LIBRARY, element: <MobileLibraryHubPage /> },
+          { path: ROUTES.SERVICES.LMS, element: <MobileLmsHubPage /> },
+          // 디렉토리/2열 카드 그리드 (wide 1120px)
+          { path: ROUTES.PHONEBOOK.ROOT, element: <MobilePhoneBookPage /> },
+          { path: ROUTES.PHONEBOOK.SEARCH, element: <MobilePhoneBookSearchPage /> },
+          { path: ROUTES.BOARD.CLUB, element: <MobileClubPage /> },
+        ],
+      },
+      {
+        element: <SubLayout showNav={false} backgroundColor="transparent" />,
+        children: [
+          // 관리자 (대시보드/통계/테이블용 기본 1600px 유지)
           { path: ROUTES.ADMIN.ROOT, element: <MobileAdminPage /> },
           {
             path: ROUTES.ADMIN.STATS,

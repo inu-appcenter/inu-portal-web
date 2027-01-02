@@ -11,7 +11,13 @@ import useUserStore from "@/stores/useUserStore";
 
 import useReloadKeyStore from "@/stores/useReloadKeyStore";
 import Rental from "../../components/desktop/rental/Rental.tsx";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  MAIN_PAGE_GUTTER,
+  MOBILE_PAGE_GUTTER,
+  SUB_READING_MAX_WIDTH,
+  TABLET_MEDIA,
+} from "@/styles/responsive";
 
 export default function MobileUtilPage() {
   const { userInfo } = useUserStore();
@@ -130,6 +136,13 @@ const MobileUtilPageWrapper = styled.div`
     }
 
     font-size: 12px;
+
+    @media ${TABLET_MEDIA} {
+      right: max(
+        ${MAIN_PAGE_GUTTER},
+        calc((100vw - ${SUB_READING_MAX_WIDTH}) / 2 + ${MAIN_PAGE_GUTTER})
+      );
+    }
   }
 `;
 

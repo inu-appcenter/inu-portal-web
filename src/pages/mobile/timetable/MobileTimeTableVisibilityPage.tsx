@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
-import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import { MOBILE_PAGE_GUTTER, SUB_NARROW_MAX_WIDTH } from "@/styles/responsive";
 import { SAFE_AREA } from "@/styles/safeArea";
 import OptionCard from "@/components/mobile/common/OptionCard";
 import CapsuleButton from "@/components/common/CapsuleButton";
@@ -152,7 +152,7 @@ const FixedFooter = styled.div`
 
 const FixedFooterContent = styled.div`
   width: 100%;
-  max-width: 768px;
+  max-width: ${SUB_NARROW_MAX_WIDTH};
   margin: 0 auto;
   padding: 16px ${MOBILE_PAGE_GUTTER}
     calc(24px + ${SAFE_AREA.BOTTOM});

@@ -18,9 +18,9 @@ import { Swiper, SwiperSlide } from "swiper/react";
 import { Swiper as SwiperClass } from "swiper";
 import "swiper/css";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
   DESKTOP_MEDIA,
   MOBILE_PAGE_GUTTER,
+  SUB_WIDE_MAX_WIDTH,
 } from "@/styles/responsive";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { resetScrollToTop } from "@/utils/scroll";
@@ -385,7 +385,7 @@ const MobileClubPageWrapper = styled.div`
   }
 
   @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
+    width: min(100%, ${SUB_WIDE_MAX_WIDTH});
     margin: 0 auto;
     padding-top: 16px;
   }
