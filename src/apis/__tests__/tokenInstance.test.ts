@@ -2,6 +2,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AxiosError, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 
 const refreshMock = vi.fn();
+const showAlertMock = vi.fn(() => Promise.resolve());
+
+vi.mock("../../stores/useDialogStore", () => ({
+  showAlert: (...args: unknown[]) => showAlertMock(...args),
+}));
 
 const tokenState = {
   tokenInfo: {
@@ -70,7 +75,6 @@ const makeAxiosError = (
 
 describe("tokenInstance 401 refresh error handling", () => {
   let storage: Map<string, string>;
-  let alertMock: ReturnType<typeof vi.fn>;
 
   beforeEach(async () => {
     vi.resetModules();
@@ -92,12 +96,9 @@ describe("tokenInstance 401 refresh error handling", () => {
         return storage.size;
       },
     };
-    alertMock = vi.fn();
     vi.stubGlobal("localStorage", localStorageMock);
-    vi.stubGlobal("alert", alertMock);
     vi.stubGlobal("window", {
       localStorage: localStorageMock,
-      alert: alertMock,
       location: { pathname: "/home", replace: vi.fn() },
     });
     localStorage.setItem("tokenInfo", JSON.stringify(INITIAL_TOKEN));
@@ -136,7 +137,7 @@ describe("tokenInstance 401 refresh error handling", () => {
     expect(res.data).toEqual({ data: "ok" });
     expect(callCount).toBe(2);
     expect(tokenState.tokenInfo.accessToken).toBe("new-access");
-    expect(alertMock).not.toHaveBeenCalled();
+    expect(showAlertMock).not.toHaveBeenCalled();
   });
 
   it("401 응답 후 refresh가 401로 실패하면 토큰을 지우고 만료 alert을 1회 띄운다", async () => {
@@ -154,7 +155,7 @@ describe("tokenInstance 401 refresh error handling", () => {
     expect(tokenState.tokenInfo.accessToken).toBe("");
     expect(tokenState.tokenInfo.refreshToken).toBe("");
     expect(localStorage.getItem("tokenInfo")).toBeNull();
-    expect(alertMock).toHaveBeenCalledTimes(1);
+    expect(showAlertMock).toHaveBeenCalledTimes(1);
   });
 
   it("401 응답 후 refresh가 502로 실패하면 토큰을 유지하고 alert을 띄우지 않는다", async () => {
@@ -172,7 +173,7 @@ describe("tokenInstance 401 refresh error handling", () => {
     expect(tokenState.tokenInfo.accessToken).toBe("expired-access");
     expect(tokenState.tokenInfo.refreshToken).toBe("valid-refresh");
     expect(localStorage.getItem("tokenInfo")).not.toBeNull();
-    expect(alertMock).not.toHaveBeenCalled();
+    expect(showAlertMock).not.toHaveBeenCalled();
   });
 
   it("401 응답 후 refresh가 네트워크 오류(response 없음)로 실패하면 토큰을 유지하고 alert을 띄우지 않는다", async () => {
@@ -190,6 +191,6 @@ describe("tokenInstance 401 refresh error handling", () => {
     expect(tokenState.tokenInfo.accessToken).toBe("expired-access");
     expect(tokenState.tokenInfo.refreshToken).toBe("valid-refresh");
     expect(localStorage.getItem("tokenInfo")).not.toBeNull();
-    expect(alertMock).not.toHaveBeenCalled();
+    expect(showAlertMock).not.toHaveBeenCalled();
   });
 });
