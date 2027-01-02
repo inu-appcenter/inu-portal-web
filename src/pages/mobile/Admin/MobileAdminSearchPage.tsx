@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { showAlert, showConfirm } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { useNavigate } from "react-router-dom";
 import styled, { css, keyframes } from "styled-components";
 import {
@@ -162,9 +163,9 @@ export default function MobileAdminSearchPage() {
         elapsedMs,
       });
       void showAlert(`재색인을 마쳤어요.\n${msg} (${(elapsedMs / 1000).toFixed(1)}초 소요)`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const elapsedMs = Math.round(performance.now() - startTime);
-      const errorMsg = err?.message || "재색인 중 오류가 발생했습니다.";
+      const errorMsg = getApiErrorMessage(err, "재색인 중 오류가 발생했습니다.");
       addLog({
         type: "ALL",
         target: "전체 재색인",
@@ -204,9 +205,9 @@ export default function MobileAdminSearchPage() {
         elapsedMs,
       });
       void showAlert(`${domain.name} 재색인을 마쳤어요.\n${msg} (${(elapsedMs / 1000).toFixed(1)}초 소요)`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       const elapsedMs = Math.round(performance.now() - startTime);
-      const errorMsg = err?.message || "도메인 재색인 실패";
+      const errorMsg = getApiErrorMessage(err, "도메인 재색인 실패");
       addLog({
         type: "DOMAIN",
         target: domain.name,

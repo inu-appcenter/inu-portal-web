@@ -13,7 +13,7 @@ export default function UploadBook({
   onClose,
 }: {
   onUploaded: () => void;
-  initialData?: any;
+  initialData?: { id: number; name?: string; author?: string; content?: string; price?: number };
   isOpen: boolean;
   onClose: () => void;
 }) {
@@ -27,9 +27,9 @@ export default function UploadBook({
   useEffect(() => {
     // 초기 데이터를 변경 시 필드 업데이트
     if (initialData) {
-      setName(initialData.name);
-      setAuthor(initialData.author);
-      setContent(initialData.content);
+      setName(initialData.name ?? "");
+      setAuthor(initialData.author ?? "");
+      setContent(initialData.content ?? "");
       setPrice(initialData.price || "");
     }
   }, [initialData]);

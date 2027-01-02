@@ -1,5 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { showAlert, showConfirm } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled, { keyframes } from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -124,10 +125,8 @@ export default function MemberListDrawer({
       onOpenChange(false);
       navigate("/chat/list", { replace: true });
     },
-    onError: (error: any) => {
-      void showAlert(
-        error.response?.data?.msg || "채팅방 나가기에 실패했어요.",
-      );
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "채팅방 나가기에 실패했어요."));
     },
   });
 
@@ -141,10 +140,8 @@ export default function MemberListDrawer({
       onOpenChange(false);
       navigate("/chat/list", { replace: true });
     },
-    onError: (error: any) => {
-      void showAlert(
-        error.response?.data?.msg || "채팅방 폐쇄에 실패했어요.",
-      );
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "채팅방 폐쇄에 실패했어요."));
     },
   });
 
@@ -164,10 +161,8 @@ export default function MemberListDrawer({
       }
       setIsModeSheetOpen(false);
     },
-    onError: (error: any) => {
-      void showAlert(
-        error.response?.data?.msg || "알림 설정 변경에 실패했어요.",
-      );
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "알림 설정 변경에 실패했어요."));
     },
   });
 

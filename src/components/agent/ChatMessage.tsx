@@ -305,13 +305,13 @@ const preprocessMarkdown = (rawText: string): string => {
   return text;
 };
 
-const markdownComponents: any = {
-  table: ({ children, ...props }: any) => (
+const markdownComponents: Record<string, React.ComponentType<React.ComponentPropsWithoutRef<"table"> & React.ComponentPropsWithoutRef<"a">>> = {
+  table: ({ children, ...props }) => (
     <div style={{ overflowX: "auto", margin: "8px 0" }}>
       <table {...props}>{children}</table>
     </div>
   ),
-  a: ({ children, href, ...props }: any) => {
+  a: ({ children, href, ...props }) => {
     if (!href || !href.trim()) return null;
     return (
       <a {...props} href={href} target="_blank" rel="noopener noreferrer">

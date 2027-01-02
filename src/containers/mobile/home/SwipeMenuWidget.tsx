@@ -42,12 +42,12 @@ export default function SwipeMenuWidget({ initialCafeteria, initialMealType, onN
   }, [initialCafeteria]);
 
   const [activeIndex, setActiveIndex] = useState(initialSlideIndex);
-  const [swiperInstance, setSwiperInstance] = useState<any>(null);
+  const [swiperInstance, setSwiperInstance] = useState<import("swiper").Swiper | null>(null);
   const widgetContainerRef = useRef<HTMLDivElement>(null);
   const paginationRef = useRef<HTMLDivElement>(null);
   const isDraggingRef = useRef(false);
   const hasMovedRef = useRef(false);
-  const fadeTimeoutRef = useRef<any>(null);
+  const fadeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showPagination = () => {
     if (fadeTimeoutRef.current) {

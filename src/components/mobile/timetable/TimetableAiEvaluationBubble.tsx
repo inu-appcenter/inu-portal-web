@@ -19,7 +19,7 @@ interface TimetableAiEvaluationBubbleProps {
   timetableId: number | null | undefined;
   timetableName?: string;
   hasEvents: boolean;
-  eventsKey?: any;
+  eventsKey?: unknown;
 }
 
 const TimetableAiEvaluationBubble = ({

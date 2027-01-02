@@ -26,6 +26,7 @@ export interface AvailableQuantity {
 }
 
 export interface ReservationContent {
+  reservationId: number;
   itemId: number;
   memberId: number;
   startDateTime: string;

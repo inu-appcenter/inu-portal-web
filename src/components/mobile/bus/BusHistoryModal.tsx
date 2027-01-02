@@ -287,7 +287,7 @@ export default function BusHistoryModal({
 
     Promise.all(
       keys.map((k) =>
-        getBusHistory(bstopId, (targetDates as any)[k].dateStr)
+        getBusHistory(bstopId, (targetDates as Record<string, { dateStr: string }>)[k].dateStr)
           .then((res) => ({ key: k, res }))
           .catch(() => ({ key: k, res: null })),
       ),

@@ -17,6 +17,7 @@ import CategorySelectorNew from "@/components/mobile/common/CategorySelectorNew"
 import { ROUTES } from "@/constants/routes";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import { getMyChatRooms, getOpenChatRooms } from "@/apis/chat";
+import type { MyChatRoomResponseDto } from "@/types/chat";
 import { getFriends } from "@/apis/friends";
 import ChatRoomListItem from "@/components/mobile/chat/ChatRoomListItem";
 import OpenChatRoomListItem from "@/components/mobile/chat/OpenChatRoomListItem";
@@ -392,7 +393,7 @@ const MobileChatListPage = memo(function MobileChatListPage() {
     isSentRequestsModalOpen ||
     isPreviewModalOpen;
 
-  const handleRoomClick = (room: any) => {
+  const handleRoomClick = (room: MyChatRoomResponseDto) => {
     mixpanelTrack.chatRoomClicked(room.roomId, room.type);
     navigate(`${ROUTES.CHAT.ROOT}/${room.roomId}`);
   };

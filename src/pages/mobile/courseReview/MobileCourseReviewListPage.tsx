@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { useParams, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
@@ -262,8 +263,8 @@ export default function MobileCourseReviewListPage() {
       return;
     }
     toggleLikeMutation.mutate(reviewId, {
-      onError: (err: any) => {
-        showToast(err.response?.data?.msg || "추천 처리에 실패했어요");
+      onError: (err: unknown) => {
+        showToast(getApiErrorMessage(err, "추천 처리에 실패했어요"));
       },
     });
   };
@@ -277,8 +278,8 @@ export default function MobileCourseReviewListPage() {
           showToast("신고가 접수되었어요");
           setReportReviewId(null);
         },
-        onError: (err: any) => {
-          showToast(err.response?.data?.msg || "신고 처리에 실패했어요");
+        onError: (err: unknown) => {
+          showToast(getApiErrorMessage(err, "신고 처리에 실패했어요"));
           setReportReviewId(null);
         },
       },

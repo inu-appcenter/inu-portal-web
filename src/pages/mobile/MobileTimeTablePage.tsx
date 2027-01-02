@@ -1,5 +1,6 @@
 import styled, { css } from "styled-components";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { useHeader } from "@/context/HeaderContext";
 import TimetableGrid, {
   ClassItem,
@@ -672,10 +673,8 @@ const MobileTimeTablePage = () => {
           );
           setDeleteItemTarget(null);
         },
-        onError: (error: any) => {
-          void showAlert(
-            error.response?.data?.msg || "시간표 요소 삭제에 실패했어요.",
-          );
+        onError: (error: unknown) => {
+          void showAlert(getApiErrorMessage(error, "시간표 요소 삭제에 실패했어요."));
           setDeleteItemTarget(null);
         },
       },
@@ -732,11 +731,8 @@ const MobileTimeTablePage = () => {
                       });
                       setIsRenameModalOpen(false);
                     },
-                    onError: (error: any) => {
-                      void showAlert(
-                        error.response?.data?.msg ||
-                          "시간표 이름 변경에 실패했어요.",
-                      );
+                    onError: (error: unknown) => {
+                      void showAlert(getApiErrorMessage(error, "시간표 이름 변경에 실패했어요."));
                     },
                   },
                 );
@@ -774,11 +770,8 @@ const MobileTimeTablePage = () => {
                     });
                     setIsDeleteModalOpen(false);
                   },
-                  onError: (error: any) => {
-                    void showAlert(
-                      error.response?.data?.msg ||
-                        "시간표 삭제에 실패했어요.",
-                    );
+                  onError: (error: unknown) => {
+                    void showAlert(getApiErrorMessage(error, "시간표 삭제에 실패했어요."));
                   },
                 });
               },

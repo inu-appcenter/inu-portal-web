@@ -515,7 +515,10 @@ export const router = createBrowserRouter([
   },
 ]);
 
-function getPathname(to: any): string {
+type NavigateTarget = number | string | { pathname?: string; search?: string; hash?: string } | null;
+type NavigateOptions = { replace?: boolean; state?: Record<string, unknown> } | undefined;
+
+function getPathname(to: NavigateTarget): string {
   if (!to) return "";
   if (typeof to === "string") {
     return to.split("?")[0].split("#")[0];
@@ -529,7 +532,7 @@ function getPathname(to: any): string {
 if (typeof window !== "undefined") {
   const originalNavigate = router.navigate;
 
-  (router as any).navigate = function (to: any, opts?: any) {
+  (router as unknown as { navigate: (to: NavigateTarget, opts?: NavigateOptions) => Promise<void> }).navigate = function (to: NavigateTarget, opts?: NavigateOptions) {
     // 1. 숫자가 전달된 경우 (뒤로가기)
     if (typeof to === "number") {
       if (to === -1 && supportsMultiWebView()) {
@@ -538,7 +541,7 @@ if (typeof window !== "undefined") {
         appBridge.requestBack();
         return Promise.resolve();
       }
-      return (originalNavigate as any).call(router, to, opts);
+      return (originalNavigate as unknown as (to: NavigateTarget, opts?: NavigateOptions) => Promise<void>).call(router, to, opts);
     }
 
     const path = getPathname(to);
@@ -614,12 +617,12 @@ if (typeof window !== "undefined") {
     ) {
       const fullPath = typeof to === "string"
         ? to
-        : `${to.pathname || ""}${to.search || ""}${to.hash || ""}`;
+        : `${to?.pathname || ""}${to?.search || ""}${to?.hash || ""}`;
       appBridge.navigateTo(fullPath);
       return Promise.resolve(); // 현재 웹뷰에서의 SPA 라우팅을 수행하지 않음
     }
 
-    return (originalNavigate as any).call(router, to, opts);
+    return (originalNavigate as unknown as (to: NavigateTarget, opts?: NavigateOptions) => Promise<void>).call(router, to, opts);
   };
 }
 

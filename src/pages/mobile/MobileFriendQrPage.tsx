@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { showAlert, showConfirm } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled from "styled-components";
 import { QRCodeSVG } from "qrcode.react";
 import { Copy, RefreshCw } from "lucide-react";
@@ -64,8 +65,8 @@ export default function MobileFriendQrPage() {
       queryClient.setQueryData(["myInviteCode"], res);
       setIsCopied(false);
     },
-    onError: (error: any) => {
-      void showAlert(error.response?.data?.msg || "링크를 새로 만들지 못했어요.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "링크를 새로 만들지 못했어요."));
     },
   });
 

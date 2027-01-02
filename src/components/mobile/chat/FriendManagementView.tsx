@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { getDisplayName } from "@/utils/displayName";
 import { useState, useMemo, useCallback, useRef, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -416,7 +417,7 @@ export default function FriendManagementView({
   const chatMutation = useMutation({
     mutationFn: async (targetFriendIds: number[]) =>
       createPersonalChatRoom(targetFriendIds),
-    onSuccess: (res: any) => {
+    onSuccess: (res: { data?: { id?: string; roomId?: string }; id?: string; roomId?: string }) => {
       const roomData = res.data || res;
       const roomId = roomData.id || roomData.roomId;
       if (roomId) {
@@ -429,10 +430,8 @@ export default function FriendManagementView({
         }
       }
     },
-    onError: (error: any) => {
-      void showAlert(
-        error.response?.data?.msg || "채팅방 생성에 실패했어요.",
-      );
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "채팅방 생성에 실패했어요."));
     },
   });
 

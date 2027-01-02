@@ -1,4 +1,5 @@
 import { showAlert, showConfirm } from "@/stores/useDialogStore";
+import { getApiErrorMessage, getApiErrorStatus } from "@/utils/apiError";
 import {
   getAlreadyProcessedFriendRequestNotice,
   isFriendRequestAlreadyProcessed,
@@ -368,8 +369,8 @@ export default function UserProfileModal({
       queryClient.invalidateQueries({ queryKey: ["pendingFriends"] });
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     },
-    onError: (err: any) => {
-      void showAlert(err.response?.data?.msg || "친구 삭제에 실패했어요.");
+    onError: (err: unknown) => {
+      void showAlert(getApiErrorMessage(err, "친구 삭제에 실패했어요."));
     },
   });
 
@@ -383,8 +384,8 @@ export default function UserProfileModal({
       queryClient.invalidateQueries({ queryKey: ["pendingFriends"] });
       queryClient.invalidateQueries({ queryKey: ["blockedUsers"] });
     },
-    onError: (error: any) => {
-      void showAlert(error.response?.data?.msg || "차단에 실패했어요.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "차단에 실패했어요."));
     },
   });
 
@@ -493,13 +494,10 @@ export default function UserProfileModal({
   // 에러 처리 (차단된 유저 등 404 에러 시 안전하게 닫기)
   useEffect(() => {
     if (isError && isOpen && !isDeletingOrBlocking) {
-      const err = error as any;
-      if (err.response?.status === 404) {
+      if (getApiErrorStatus(error) === 404) {
         void showAlert("존재하지 않거나 차단된 사용자예요.");
       } else {
-        void showAlert(
-          err.response?.data?.msg || "친구 정보를 확인할 수 없어요.",
-        );
+        void showAlert(getApiErrorMessage(error, "친구 정보를 확인할 수 없어요."));
       }
       onOpenChange(false);
     }
@@ -516,8 +514,8 @@ export default function UserProfileModal({
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
       queryClient.invalidateQueries({ queryKey: ["sentPendingFriends"] });
     },
-    onError: (err: any) => {
-      void showAlert(err.response?.data?.msg || "친구 요청에 실패했어요.");
+    onError: (err: unknown) => {
+      void showAlert(getApiErrorMessage(err, "친구 요청에 실패했어요."));
     },
   });
 
@@ -559,8 +557,8 @@ export default function UserProfileModal({
       queryClient.invalidateQueries({ queryKey: ["userProfile"] });
       queryClient.invalidateQueries({ queryKey: ["friends"] });
     },
-    onError: (err: any) => {
-      void showAlert(err.response?.data?.msg || "별명 수정에 실패했어요.");
+    onError: (err: unknown) => {
+      void showAlert(getApiErrorMessage(err, "별명 수정에 실패했어요."));
     },
   });
 
@@ -646,10 +644,8 @@ export default function UserProfileModal({
       const roomId = res.data.id;
       navigate(`/chat/${roomId}`);
     },
-    onError: (error: any) => {
-      void showAlert(
-        error.response?.data?.msg || "1대1 채팅방 생성에 실패했어요.",
-      );
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "1대1 채팅방 생성에 실패했어요."));
     },
   });
 
@@ -669,8 +665,8 @@ export default function UserProfileModal({
       });
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      void showAlert(error.response?.data?.msg || "강퇴에 실패했어요.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "강퇴에 실패했어요."));
     },
   });
 
@@ -685,8 +681,8 @@ export default function UserProfileModal({
       queryClient.invalidateQueries({ queryKey: ["myChatRooms"] });
       onOpenChange(false);
     },
-    onError: (error: any) => {
-      void showAlert(error.response?.data?.msg || "위임에 실패했어요.");
+    onError: (error: unknown) => {
+      void showAlert(getApiErrorMessage(error, "위임에 실패했어요."));
     },
   });
 

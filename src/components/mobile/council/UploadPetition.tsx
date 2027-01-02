@@ -14,7 +14,7 @@ export default function UploadPetition({
   onClose,
 }: {
   onUploaded: () => void;
-  initialData?: any;
+  initialData?: { id: number; title?: string; content?: string; isPrivate?: boolean; price?: boolean };
   isOpen: boolean;
   onClose: () => void;
 }) {
@@ -29,9 +29,9 @@ export default function UploadPetition({
   useEffect(() => {
     // 초기 데이터를 변경 시 필드 업데이트
     if (initialData) {
-      setTitle(initialData.title);
-      setContent(initialData.content);
-      setIsPrivate(initialData.price || false);
+      setTitle(initialData.title ?? "");
+      setContent(initialData.content ?? "");
+      setIsPrivate(Boolean(initialData.price));
     }
   }, [initialData]);
 

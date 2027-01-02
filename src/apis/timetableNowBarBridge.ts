@@ -48,7 +48,7 @@ function sendTimetableBridgeAction<T = unknown>(
     const expectedResultType = `${type}Result`;
     const requestId = `req_${type}_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
     const startedAt = Date.now();
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setTimeout> | undefined = undefined;
 
     const handler = (event: Event) => {
       const customEvent = event as CustomEvent;

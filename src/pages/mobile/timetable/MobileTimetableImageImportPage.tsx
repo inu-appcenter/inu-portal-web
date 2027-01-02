@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage, getApiErrorStatus } from "@/utils/apiError";
 import { flushSync } from "react-dom";
 import { isAxiosError } from "axios";
 import styled from "styled-components";
@@ -103,7 +104,7 @@ const getImageAnalyzeErrorMessage = (error: unknown): string => {
   return DEFAULT_IMAGE_ANALYZE_ERROR_MESSAGE;
 };
 
-const getTimetableCredits = (events: any[]) => {
+const getTimetableCredits = (events: Array<{ itemId?: number; credits?: number }>) => {
   const seenItemIds = new Set<number>();
   return events.reduce((total, item) => {
     if (item.itemId) {
@@ -494,14 +495,9 @@ export default function MobileTimetableImageImportPage() {
             body: { courseOfferingId: offering.id },
           });
           addedCount += 1;
-        } catch (error: any) {
-          const status = error.response?.status;
-          const message = String(
-            error.response?.data?.msg ??
-              error.response?.data?.message ??
-              error.message ??
-              "",
-          );
+        } catch (error: unknown) {
+          const status = getApiErrorStatus(error);
+          const message = getApiErrorMessage(error, "");
           if (
             status === 409 ||
             message.includes("중복") ||
@@ -553,12 +549,8 @@ export default function MobileTimetableImageImportPage() {
       void showAlert("추가할 수 있는 강의가 없어요.");
       isSavingRef.current = false;
       setIsSaving(false);
-    } catch (error: any) {
-      void showAlert(
-        error.response?.data?.msg ||
-          error.message ||
-          "일부 강의를 추가하지 못했습니다.",
-      );
+    } catch (error: unknown) {
+      void showAlert(getApiErrorMessage(error, "일부 강의를 추가하지 못했어요."));
       if (addedCount > 0) {
         backHandler.setPageUnsavedChanges(false);
         setShowUnsavedModal(false);

@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import { SAFE_AREA } from "@/styles/safeArea";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom"; // useNavigate import 추가
 import React, { useState, useRef, useEffect, useLayoutEffect } from "react";
@@ -242,8 +243,8 @@ export default function ChattingPage() {
       try {
         await pinChatRoomNotice(roomId, messageId);
         refreshRoom();
-      } catch (err: any) {
-        void showAlert(err?.response?.data?.msg || "공지 등록에 실패했어요.");
+      } catch (err: unknown) {
+        void showAlert(getApiErrorMessage(err, "공지 등록에 실패했어요."));
       }
     },
     [roomId, refreshRoom],
@@ -254,8 +255,8 @@ export default function ChattingPage() {
     try {
       await clearChatRoomNotice(roomId);
       refreshRoom();
-    } catch (err: any) {
-      void showAlert(err?.response?.data?.msg || "공지 해제에 실패했어요.");
+    } catch (err: unknown) {
+      void showAlert(getApiErrorMessage(err, "공지 해제에 실패했어요."));
     }
   }, [roomId, refreshRoom]);
 
@@ -428,9 +429,8 @@ export default function ChattingPage() {
       mixpanelTrack.chatRoomMenuClicked("채팅방 이름 변경", roomId ?? "");
       await updateChatRoomTitle(Number(roomId), newTitle);
       refreshRoom();
-    } catch (err: any) {
-      const errorMsg =
-        err.response?.data?.msg || "방 이름 변경에 실패했어요.";
+    } catch (err: unknown) {
+      const errorMsg = getApiErrorMessage(err, "방 이름 변경에 실패했어요.");
       void showAlert(errorMsg);
       throw err;
     }

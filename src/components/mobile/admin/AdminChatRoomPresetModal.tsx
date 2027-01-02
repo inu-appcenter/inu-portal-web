@@ -10,6 +10,7 @@ import {
   previewAdminPresetChatRooms,
 } from "@/apis/adminChat";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
+import { getApiErrorMessage } from "@/utils/apiError";
 
 interface AdminChatRoomPresetModalProps {
   open: boolean;
@@ -115,9 +116,9 @@ export default function AdminChatRoomPresetModal({
         .map((item) => item.targetValue);
       setSelectedValues(new Set(creatable));
       setStep("PREVIEW");
-    } catch (error: any) {
+    } catch (error: unknown) {
       setErrorMsg(
-        error?.response?.data?.msg || "미리보기를 불러오지 못했어요.",
+        getApiErrorMessage(error, "미리보기를 불러오지 못했어요."),
       );
     } finally {
       setIsBusy(false);
@@ -185,8 +186,8 @@ export default function AdminChatRoomPresetModal({
       onCompleted(
         `일괄 생성 완료: 생성 ${r.createdCount}개 · 건너뜀 ${r.skippedCount}개 · 자동참여 ${r.totalAutoJoinedCount}명`,
       );
-    } catch (error: any) {
-      setErrorMsg(error?.response?.data?.msg || "일괄 생성에 실패했어요.");
+    } catch (error: unknown) {
+      setErrorMsg(getApiErrorMessage(error, "일괄 생성에 실패했어요."));
     } finally {
       setIsBusy(false);
     }

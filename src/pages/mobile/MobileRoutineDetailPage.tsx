@@ -82,7 +82,12 @@ export interface RoutinePreset {
   targetTime: string;
   repeatType: AgentReminderRepeatType;
   targetTools: string[];
-  toolParams?: Record<string, any>;
+  toolParams?: {
+    triggers?: RoutineTriggerCondition[];
+    actions?: RoutineActionBlock[];
+    cafeteria?: string;
+    [key: string]: unknown;
+  };
   iconType: string;
   iconBg: string;
   whenTitle: string;
@@ -745,9 +750,9 @@ export default function MobileRoutineDetailPage() {
                 id: `act-${idx + 1}`,
                 type: "BUS",
                 title: "버스 도착 알림",
-                subtitle: pre.toolParams?.stopName || "인천대입구역 1번출구",
+                subtitle: String(pre.toolParams?.stopName || "인천대입구역 1번출구"),
                 iconBg: "rgb(255, 122, 0)",
-                busParams: { stopName: pre.toolParams?.stopName || "인천대입구역 1번출구" },
+                busParams: { stopName: String(pre.toolParams?.stopName || "인천대입구역 1번출구") },
               };
             }
             if (tool === "CAFETERIA") {
@@ -758,8 +763,12 @@ export default function MobileRoutineDetailPage() {
                 subtitle: `${pre.toolParams?.cafeteria || "전체"} • ${pre.toolParams?.mealType === "DINNER" ? "석식" : "중식"}`,
                 iconBg: "rgb(34, 197, 94)",
                 cafeteriaParams: {
-                  restaurant: pre.toolParams?.cafeteria || "전체",
-                  mealType: pre.toolParams?.mealType || "LUNCH",
+                  restaurant: String(pre.toolParams?.cafeteria || "전체"),
+                  mealType:
+                    pre.toolParams?.mealType === "AUTO" ||
+                    pre.toolParams?.mealType === "DINNER"
+                      ? pre.toolParams.mealType
+                      : "LUNCH",
                 },
               };
             }
@@ -1843,7 +1852,7 @@ export default function MobileRoutineDetailPage() {
       return;
     }
 
-    const toolParams: Record<string, any> = {
+    const toolParams: Record<string, unknown> = {
       iconType: selectedIcon,
       iconBg: selectedColor,
       triggers,
@@ -1852,7 +1861,7 @@ export default function MobileRoutineDetailPage() {
 
     const cafeAction = actions.find((a) => a.type === "CAFETERIA");
     if (cafeAction && cafeAction.cafeteriaParams) {
-      toolParams.cafeteria = cafeAction.cafeteriaParams.restaurant || (cafeAction.cafeteriaParams as any).cafeteria;
+      toolParams.cafeteria = cafeAction.cafeteriaParams.restaurant || (cafeAction.cafeteriaParams as { cafeteria?: string }).cafeteria;
       toolParams.mealType = cafeAction.cafeteriaParams.mealType;
     }
     const busAction = actions.find((a) => a.type === "BUS");
@@ -2081,13 +2090,13 @@ export default function MobileRoutineDetailPage() {
       // 프리셋 또는 저장 전 루틴인 경우 현재 구성된 데이터로 즉시 발송
       const targetToolsList = actions.map((a) => a.type);
       const targetTool = targetToolsList.join(",") || preset?.targetTools?.join(",") || "TIMETABLE";
-      const toolParams: Record<string, any> = {
+      const toolParams: Record<string, unknown> = {
         triggers,
         actions,
       };
       const cafeAction = actions.find((a) => a.type === "CAFETERIA");
       if (cafeAction && cafeAction.cafeteriaParams) {
-        toolParams.cafeteria = cafeAction.cafeteriaParams.restaurant || (cafeAction.cafeteriaParams as any).cafeteria;
+        toolParams.cafeteria = cafeAction.cafeteriaParams.restaurant || (cafeAction.cafeteriaParams as { cafeteria?: string }).cafeteria;
         toolParams.mealType = cafeAction.cafeteriaParams.mealType;
       }
       const busAction = actions.find((a) => a.type === "BUS");
@@ -3285,7 +3294,7 @@ export default function MobileRoutineDetailPage() {
           </InlineSelect>
 
           <ModalSectionLabel style={{ marginTop: "14px" }}>식사 유형</ModalSectionLabel>
-          <InlineSelect value={tempMealType} onChange={(e) => setTempMealType(e.target.value as any)}>
+          <InlineSelect value={tempMealType} onChange={(e) => setTempMealType(e.target.value as Parameters<typeof setTempMealType>[0])}>
             <option value="AUTO">시간대별 자동 (아침/점심/저녁)</option>
             <option value="LUNCH">중식 (점심 메뉴)</option>
             <option value="DINNER">석식 (저녁 메뉴)</option>
@@ -3311,7 +3320,7 @@ export default function MobileRoutineDetailPage() {
       >
         <ModalFormSection>
           <ModalSectionLabel>안내 대상 범위</ModalSectionLabel>
-          <InlineSelect value={tempScheduleScope} onChange={(e) => setTempScheduleScope(e.target.value as any)}>
+          <InlineSelect value={tempScheduleScope} onChange={(e) => setTempScheduleScope(e.target.value as Parameters<typeof setTempScheduleScope>[0])}>
             {SCHEDULE_SCOPE_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}

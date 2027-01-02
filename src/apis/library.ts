@@ -148,7 +148,7 @@ export async function getReadingRooms(): Promise<LibrarySeatRoom[]> {
         params: { branchGroupId: 1, smufMethodCode: 'PC' },
       },
     });
-    const list = res.data?.list || res.data?.data?.list || (Array.isArray(res.data) ? res.data : []);
+    const list = unwrapLibraryList(res.data) as unknown as LibrarySeatRoom[];
     if (list.length > 0) {
       return list;
     }
@@ -419,16 +419,17 @@ export async function getStudyRoomDetail(roomId: number, hopeDate: string): Prom
     };
   }
 
-  const d = res.data?.id ? res.data : (res.data?.data?.id ? res.data.data : null);
-  if (d) {
+  const rawD = res.data?.id ? res.data : (res.data?.data?.id ? res.data.data : null);
+  const d = rawD as Partial<StudyRoomDetail> | null;
+  if (d && typeof d.id === "number") {
     return {
       success: true,
       detail: {
         id: d.id,
-        name: d.name,
-        minQuota: d.minQuota,
-        maxQuota: d.maxQuota,
-        quota: d.quota,
+        name: d.name ?? "",
+        minQuota: d.minQuota ?? 0,
+        maxQuota: d.maxQuota ?? 0,
+        quota: d.quota ?? "",
         floor: d.floor,
         building: d.building,
         description: d.description,
@@ -516,8 +517,15 @@ export async function checkCompanionPatron(
     });
   }
 
-  const patronData = res.data?.id ? res.data : (res.data?.data?.id ? res.data.data : null);
-  if (res.success && patronData) {
+  const rawPatron = res.data?.id ? res.data : (res.data?.data?.id ? res.data.data : null);
+  const patronData = rawPatron as {
+    id?: number;
+    name?: string;
+    memberNo?: string;
+    department?: { name?: string };
+    patronType?: { name?: string };
+  } | null;
+  if (res.success && patronData && typeof patronData.id === "number") {
     return {
       success: true,
       patron: {

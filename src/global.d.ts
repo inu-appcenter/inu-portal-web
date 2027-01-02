@@ -7,7 +7,7 @@ declare global {
   }
 
   interface Window {
-    kakao: any;
+    kakao?: typeof kakao;
     /**
      * react-native-webview's single message channel. Present in the new Expo
      * shell on BOTH platforms; absent in legacy native apps and browsers. This

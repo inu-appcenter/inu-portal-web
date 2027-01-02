@@ -43,7 +43,7 @@ const fetchYoutubeVideos = async (sort: NoticeSort): Promise<VideoData[]> => {
 
     const targetItems = playlistData.items.slice(0, 3);
     videoIds = targetItems
-      .map((item: any) => item.snippet.resourceId.videoId)
+      .map((item: { snippet: { resourceId: { videoId: string } } }) => item.snippet.resourceId.videoId)
       .join(",");
   } else {
     const searchResponse = await fetch(
@@ -59,7 +59,7 @@ const fetchYoutubeVideos = async (sort: NoticeSort): Promise<VideoData[]> => {
     }
 
     const targetItems = searchData.items.slice(0, 3);
-    videoIds = targetItems.map((item: any) => item.id.videoId).join(",");
+    videoIds = targetItems.map((item: { id: { videoId: string } }) => item.id.videoId).join(",");
   }
 
   const videosResponse = await fetch(
@@ -70,12 +70,12 @@ const fetchYoutubeVideos = async (sort: NoticeSort): Promise<VideoData[]> => {
 
   const videosData = await videosResponse.json();
 
-  const formattedVideos = videosData.items.map((item: any) => ({
+  const formattedVideos = videosData.items.map((item: { id: string; snippet: { title: string; thumbnails?: { medium?: { url?: string }; default?: { url?: string } }; publishedAt?: string }; contentDetails?: { duration?: string }; statistics?: { viewCount?: string } }) => ({
     id: item.id,
     title: item.snippet.title,
-    thumbnailUrl: item.snippet.thumbnails.medium.url,
+    thumbnailUrl: item.snippet.thumbnails?.medium?.url ?? item.snippet.thumbnails?.default?.url ?? "",
     publishedAt: item.snippet.publishedAt,
-    viewCount: item.statistics.viewCount,
+    viewCount: item.statistics?.viewCount ?? "0",
   }));
 
   return formattedVideos.slice(0, 3);

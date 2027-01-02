@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled from "styled-components";
 import { SAFE_AREA } from "@/styles/safeArea";
 import BottomSheet from "@/components/common/BottomSheet";
@@ -88,9 +89,9 @@ const WizardSaveFlow = ({
       setNameModalOpen(false);
       onOpenChange(false);
       setSavedTimetableId(created.id);
-    } catch (error: any) {
+    } catch (error: unknown) {
       // 이름 모달은 닫지 않는다 - 실패 원인이 대개 이름 중복이라, 사용자가 바로 고쳐 재시도할 수 있어야 한다.
-      void showAlert(error.response?.data?.msg || "시간표 저장에 실패했어요.");
+      void showAlert(getApiErrorMessage(error, "시간표 저장에 실패했어요."));
     } finally {
       setSaving(false);
     }
@@ -117,8 +118,8 @@ const WizardSaveFlow = ({
       setOverwriteConfirmOpen(false);
       onOpenChange(false);
       setSavedTimetableId(targetTimetableId);
-    } catch (error: any) {
-      void showAlert(error.response?.data?.msg || "시간표 덮어쓰기에 실패했어요.");
+    } catch (error: unknown) {
+      void showAlert(getApiErrorMessage(error, "시간표 덮어쓰기에 실패했어요."));
     } finally {
       setSaving(false);
     }

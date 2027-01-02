@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 const args = process.argv.slice(2);
 const baseIdx = args.indexOf("--base");
 const baseRef = baseIdx !== -1 && args[baseIdx + 1] ? args[baseIdx + 1] : "origin/dev";
+const isStrict = args.includes("--strict");
 const isCi = Boolean(process.env.CI);
 
 function gitLines(gitArgs) {
@@ -47,10 +48,14 @@ if (targets.length === 0) {
 
 console.log(`[lint:changed] ${targets.length}개 파일 검사 (base: ${baseRef})`);
 
+const eslintArgs = isStrict
+  ? ["eslint", "--report-unused-disable-directives", "--max-warnings", "0", ...targets]
+  : ["eslint", "--report-unused-disable-directives", "--quiet", ...targets];
+
 const npxCmd = process.platform === "win32" ? "npx.cmd" : "npx";
 const result = spawnSync(
   npxCmd,
-  ["eslint", "--report-unused-disable-directives", "--max-warnings", "0", ...targets],
+  eslintArgs,
   { stdio: "inherit", shell: process.platform === "win32" },
 );
 

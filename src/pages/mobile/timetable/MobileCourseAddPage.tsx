@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage } from "@/utils/apiError";
 import styled from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -213,10 +214,8 @@ const MobileCourseAddPage = () => {
               navigate(-1);
             })();
           },
-          onError: (error: any) => {
-            void showAlert(
-              error.response?.data?.msg || "커스텀 일정 수정에 실패했어요.",
-            );
+          onError: (error: unknown) => {
+            void showAlert(getApiErrorMessage(error, "커스텀 일정 수정에 실패했어요."));
           },
         },
       );
@@ -239,8 +238,8 @@ const MobileCourseAddPage = () => {
             navigate(-1); // 위 수정 성공 분기의 주석 참고
           })();
         },
-        onError: (error: any) => {
-          void showAlert(error.response?.data?.msg || "커스텀 일정 추가에 실패했어요.");
+        onError: (error: unknown) => {
+          void showAlert(getApiErrorMessage(error, "커스텀 일정 추가에 실패했어요."));
         },
       },
     );
@@ -267,7 +266,7 @@ const MobileCourseAddPage = () => {
         <SectionTitle>일정 정보</SectionTitle>
         <FormFields>
           <StyledInputField
-            ref={courseNameRef as any}
+            ref={courseNameRef as React.Ref<HTMLInputElement>}
             label="이름 *"
             required
             placeholder="이름 입력"

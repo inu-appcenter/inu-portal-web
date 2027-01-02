@@ -123,7 +123,7 @@ export default function ImageModal({
   };
 
   // 싱글탭/더블탭 분리 및 튕김 현상 해결을 위한 공식 제스처 이벤트 연동
-  const handleTap = (_swiper: SwiperClass, event: any) => {
+  const handleTap = () => {
     const now = Date.now();
     const DOUBLE_TAP_DELAY = 250;
 
@@ -139,11 +139,7 @@ export default function ImageModal({
         if (swiperZoom.scale > 1) {
           swiperZoom.out();
         } else {
-          if (event) {
-            swiperZoom.in(event);
-          } else {
-            swiperZoom.in();
-          }
+          swiperZoom.in();
         }
       }
 

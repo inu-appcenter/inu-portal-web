@@ -4,7 +4,7 @@ const KAKAO_MAP_SCRIPT_ID = "kakao-map-script";
 const APP_KEY = "2c47e11928ed2d4c2829fa7dfabb59f8";
 
 export function useKakaoMapLoader() {
-  const [loading, setLoading] = useState(
+  const [loading, setLoading] = useState<boolean>(
     () => typeof window !== "undefined" && !window.kakao?.maps,
   );
   const [error, setError] = useState(false);

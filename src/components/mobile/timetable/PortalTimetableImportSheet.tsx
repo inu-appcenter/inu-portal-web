@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { showAlert } from "@/stores/useDialogStore";
+import { getApiErrorMessage, getApiErrorStatus } from "@/utils/apiError";
 import styled from "styled-components";
 import {
   Download,
@@ -392,9 +393,9 @@ export default function PortalTimetableImportSheet({
               body: { courseOfferingId: item.offering.id },
             });
             totalAdded += 1;
-          } catch (error: any) {
-            const status = error.response?.status;
-            const msg = String(error.response?.data?.msg ?? "");
+          } catch (error: unknown) {
+            const status = getApiErrorStatus(error);
+            const msg = getApiErrorMessage(error, "");
             if (
               status === 409 ||
               msg.includes("중복") ||
@@ -435,9 +436,9 @@ export default function PortalTimetableImportSheet({
 
       // 성적 정보를 학점 계산기에 불러올까요? 스텝으로 전환
       setStep("ASK_GRADE_IMPORT");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("시간표 일괄 등록 중 오류:", err);
-      void showAlert(err?.response?.data?.msg || err?.message || "강의 등록에 실패했어요.");
+      void showAlert(getApiErrorMessage(err, "강의 등록에 실패했어요."));
       setStep("REVIEW");
     }
   };
@@ -472,9 +473,9 @@ export default function PortalTimetableImportSheet({
         subjectsCount: saveResult.subjectsCount,
       });
       setStep("GRADE_SUCCESS");
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("성적 불러오기 오류:", err);
-      void showAlert(err?.message || "성적 정보를 불러오지 못했어요.");
+      void showAlert(getApiErrorMessage(err, "성적 정보를 불러오지 못했어요."));
       handleSkipGrade();
     }
   };

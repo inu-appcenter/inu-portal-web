@@ -239,7 +239,7 @@ export const GenerativeCardRenderer: React.FC<GenerativeCardRendererProps> = ({
               </div>
               {citations.length > 0 ? (
                 <CitationList>
-                  {citations.map((c: any, cIdx: number) => (
+                  {citations.map((c: { title?: string; url?: string; snippet?: string; [key: string]: unknown }, cIdx: number) => (
                     <CitationItem
                       key={cIdx}
                       href={c.url}

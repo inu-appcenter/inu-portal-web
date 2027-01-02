@@ -50,8 +50,8 @@ const SYLLABUS_UNAVAILABLE_MESSAGE =
 
 const openLectureReview = (
   course: CourseResult,
-  navigate: (path: string, options?: any) => void,
-  allCourses: any[] = [],
+  navigate: (path: string, options?: { replace?: boolean; state?: unknown }) => void,
+  allCourses: Array<{ id?: number | string; title?: string }> = [],
   year?: number,
   term?: Term | number | string,
 ) => {
