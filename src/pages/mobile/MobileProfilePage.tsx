@@ -14,6 +14,8 @@ export default function MobileProfilePage() {
 
   useHeader({
     title: isInitialSetup ? "프로필 설정" : "프로필 수정",
+    hasback: true,
+    pageBgColor: "var(--bg-subtle)",
   });
 
   return (
@@ -29,18 +31,20 @@ export default function MobileProfilePage() {
 
 const MobileProfilePageWrapper = styled.div`
   width: 100%;
-  min-height: 100%;
+  min-height: 100svh;
+  background: var(--bg-subtle);
+  box-sizing: border-box;
 `;
 
 const ContentShell = styled.div`
   width: 100%;
-  max-width: 520px;
+  max-width: 480px;
   margin: 0 auto;
-  padding: 16px 16px ${PAGE_BOTTOM_SAFE_PADDING};
+  padding: 20px 16px ${PAGE_BOTTOM_SAFE_PADDING};
   box-sizing: border-box;
 
   @media ${DESKTOP_MEDIA} {
-    padding-top: 28px;
+    padding-top: 24px;
     padding-bottom: 48px;
   }
 `;
