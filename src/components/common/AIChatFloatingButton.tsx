@@ -3,6 +3,7 @@ import styled from "styled-components";
 import { motion } from "framer-motion";
 import { chatBubbleButton as ChatBulButtonImg } from "@/resources/assets/illustrations/ai";
 import { BOTTOM_NAV_SAFE_HEIGHT } from "@/containers/mobile/common/MobileBottomNav";
+import { TABLET_MEDIA, WIDE_DESKTOP_MEDIA } from "@/styles/responsive";
 import { useSheetBackHandler } from "@/hooks/useSheetBackHandler";
 import useAIChatStore from "@/stores/useAIChatStore";
 // [임시 조치 보관용 import]
@@ -128,9 +129,14 @@ const FloatingButtonWrapper = styled.div`
   height: 75px;
   z-index: 1002;
 
-  @media (min-width: 1024px) {
-    bottom: 85px;
-    right: calc(50% - 600px + 15px);
+  @media ${TABLET_MEDIA} {
+    bottom: 24px;
+    right: 24px;
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    bottom: 28px;
+    right: 32px;
   }
 `;
 

@@ -5,14 +5,17 @@ import { useLocation, useOutlet } from "react-router-dom";
 import styled from "styled-components";
 
 import MobileBottomNav, { BOTTOM_NAV_SAFE_HEIGHT } from "@/containers/mobile/common/MobileBottomNav";
+import MainSideNav from "@/containers/mobile/common/MainSideNav";
 import MobileHeader from "@/containers/mobile/common/MobileHeader";
 import { useHeaderConfig } from "@/context/HeaderContext";
 import useMeasuredElementHeight from "@/hooks/useMeasuredElementHeight";
 import { ROUTES } from "@/constants/routes";
 import {
-  DESKTOP_CONTENT_MAX_WIDTH,
-  DESKTOP_GUTTER,
-  DESKTOP_MEDIA,
+  DESKTOP_SIDEBAR_WIDTH,
+  MAIN_DASHBOARD_MAX_WIDTH,
+  TABLET_MEDIA,
+  TABLET_RAIL_WIDTH,
+  WIDE_DESKTOP_MEDIA,
 } from "@/styles/responsive";
 
 export default function MainTabLayout({
@@ -78,12 +81,14 @@ export default function MainTabLayout({
         <HomeBackground aria-hidden="true" />
       )}
       {showHeader && (
-        <HeaderFloating>
-          <MobileHeader
-            ref={headerRef}
-            targetPath={location.pathname as any}
-            contained
-          />
+        <HeaderFloating $isHome={isHome}>
+          <HeaderInner $isHome={isHome}>
+            <MobileHeader
+              ref={headerRef}
+              targetPath={location.pathname as any}
+              contained
+            />
+          </HeaderInner>
         </HeaderFloating>
       )}
       <ContentArea $isV2Home={isHome}>
@@ -93,9 +98,12 @@ export default function MainTabLayout({
       </ContentArea>
 
       {showNav && (
-        <NavFloating $isHomeV2={isHome}>
-          <MobileBottomNav />
-        </NavFloating>
+        <>
+          <MainSideNav />
+          <NavFloating $isHomeV2={isHome}>
+            <MobileBottomNav />
+          </NavFloating>
+        </>
       )}
     </LayoutContainer>
   );
@@ -107,6 +115,10 @@ const LayoutContainer = styled.div<{ $isHome: boolean; $pageBgColor?: string }>`
   position: relative;
   isolation: ${(props) => (props.$isHome ? "isolate" : "auto")};
   background-color: ${(props) => props.$pageBgColor ?? (props.$isHome ? "transparent" : "var(--bg-muted)")};
+
+  @media ${TABLET_MEDIA} {
+    --nav-height: 0px !important;
+  }
 `;
 
 const HomeBackground = styled.div`
@@ -125,28 +137,50 @@ const ContentArea = styled.div<{ $isV2Home?: boolean }>`
   z-index: 1;
   box-sizing: border-box;
 
-  @media ${DESKTOP_MEDIA} {
-    width: ${({ $isV2Home }) => ($isV2Home ? "100%" : `min(100%, ${DESKTOP_CONTENT_MAX_WIDTH})`)};
-    margin: 0 auto;
-    padding-left: ${({ $isV2Home }) => ($isV2Home ? "0" : DESKTOP_GUTTER)};
-    padding-right: ${({ $isV2Home }) => ($isV2Home ? "0" : DESKTOP_GUTTER)};
+  @media ${TABLET_MEDIA} {
+    padding-left: ${TABLET_RAIL_WIDTH};
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    padding-left: ${DESKTOP_SIDEBAR_WIDTH};
   }
 `;
 
-const HeaderFloating = styled.div`
+const HeaderFloating = styled.div<{ $isHome?: boolean }>`
   position: fixed;
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
   width: 100%;
   z-index: 100;
   pointer-events: none;
+  box-sizing: border-box;
 
-  @media ${DESKTOP_MEDIA} {
-    width: min(100%, ${DESKTOP_CONTENT_MAX_WIDTH});
-    max-width: ${DESKTOP_CONTENT_MAX_WIDTH};
-    padding: 0 ${DESKTOP_GUTTER};
-    box-sizing: border-box;
+  @media ${TABLET_MEDIA} {
+    left: ${TABLET_RAIL_WIDTH};
+    width: calc(100% - ${TABLET_RAIL_WIDTH});
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    left: ${DESKTOP_SIDEBAR_WIDTH};
+    width: calc(100% - ${DESKTOP_SIDEBAR_WIDTH});
+  }
+`;
+
+const HeaderInner = styled.div<{ $isHome?: boolean }>`
+  width: 100%;
+  margin: 0 auto;
+  box-sizing: border-box;
+
+  @media ${TABLET_MEDIA} {
+    max-width: ${MAIN_DASHBOARD_MAX_WIDTH};
+    padding: 0 clamp(16px, 3vw, 32px);
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    /* PC에서는 좌측 MainSideNav에 INTIP 워드마크가 표시되므로 헤더의 중복 로고를 숨긴다. */
+    .logo {
+      display: none;
+    }
   }
 `;
 
@@ -159,11 +193,7 @@ const NavFloating = styled.div<{ $isHomeV2?: boolean }>`
   z-index: 100;
   pointer-events: none;
 
-  @media ${DESKTOP_MEDIA} {
-    width: 100%;
-    max-width: none;
-    padding: 0;
-    box-sizing: border-box;
-    bottom: 0;
+  @media ${TABLET_MEDIA} {
+    display: none;
   }
 `;
