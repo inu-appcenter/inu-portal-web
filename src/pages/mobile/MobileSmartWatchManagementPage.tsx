@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import styled from "styled-components";
 import { useSearchParams } from "react-router-dom";
 import WatchManagementSection from "@/components/mobile/alert/WatchManagementSection";
@@ -5,6 +6,7 @@ import { useHeader } from "@/context/HeaderContext";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import type { WatchFilterParam, WatchFromParam } from "@/utils/watchJobs";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 function parseFilterParam(raw: string | null): WatchFilterParam {
   if (raw === "library" || raw === "assignment") return raw;
@@ -26,6 +28,23 @@ export default function MobileSmartWatchManagementPage() {
     subHeader: null,
     hasback: true,
   });
+
+  useEffect(() => {
+    mixpanelTrack.smartWatchEvent("관리 화면 진입", {
+      초기_필터:
+        initialFilter === "library"
+          ? "도서관"
+          : initialFilter === "assignment"
+            ? "과제"
+            : "전체",
+      유입_출처:
+        fromContext === "library"
+          ? "도서관"
+          : fromContext === "lms"
+            ? "이러닝"
+            : "기타",
+    });
+  }, [fromContext, initialFilter]);
 
   return (
     <Container as="main">

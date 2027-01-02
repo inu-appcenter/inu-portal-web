@@ -10,6 +10,7 @@ import {
   hasPortalSyncConsent,
   requestPortalSyncConsent,
 } from "@/utils/portalSyncConsent";
+import { classifyBridgeFailureStage, mixpanelTrack } from "@/utils/mixpanel";
 import {
   parseAcademicBasicInfo,
   parseTimetableList,
@@ -145,7 +146,7 @@ const PORTAL_SCRAPE_ACTIONS = new Set([
 async function sendBridgeAction<T = any>(type: string, payload?: any, timeoutMs = 15000): Promise<AgentActionResult<T>> {
   if (isLocalActionRunnerAvailable()) {
     if (PORTAL_REGISTER_ACTIONS.has(type)) {
-      const agreed = await requestPortalSyncConsent();
+      const agreed = await requestPortalSyncConsent(type);
       if (!agreed) {
         return {
           success: false,
@@ -169,7 +170,26 @@ async function sendBridgeAction<T = any>(type: string, payload?: any, timeoutMs 
  * 화면은 앱 안에서만 보여 주고 서버로 보내지 않는다. 응답 data.state는 현재 작업 화면 상태.
  */
 export async function sendAgentBrowserViewerCommand(command: Record<string, unknown>): Promise<AgentActionResult<{ state?: unknown }>> {
-  return portalWebBridge.sendAction("agentBrowserViewer", command, 5000);
+  const startedAt = Date.now();
+  const res = await portalWebBridge.sendAction<{ state?: unknown }>("agentBrowserViewer", command, 5000);
+  const cmdName = String(command.action ?? command.type ?? "unknown");
+  if (!res.success) {
+    mixpanelTrack.agentBridgeFailed("작업 화면 뷰어 명령 실패", {
+      bridgeAction: `agentBrowserViewer:${cmdName}`,
+      stage: classifyBridgeFailureStage(res.errorCode, res.errorMessage),
+      errorCode: res.errorCode,
+      errorMessage: res.errorMessage,
+      durationMs: Date.now() - startedAt,
+      timeoutMs: 5000,
+      isBridgeAvailable: isLocalActionRunnerAvailable(),
+    });
+  } else {
+    mixpanelTrack.agentEvent("작업 화면 뷰어 명령 성공", {
+      명령: cmdName,
+      소요_시간_ms: Date.now() - startedAt,
+    });
+  }
+  return res;
 }
 
 /**
@@ -272,6 +292,18 @@ export async function fetchAcademicInfoFromApp(forceRefresh = false): Promise<Ag
           throw new Error('ERP 원본 학적 응답 데이터가 비어있습니다.');
         }
       } catch (err: any) {
+        const rawLen = typeof (bridgeRes.data?.rawSsv ?? bridgeRes.data) === 'string'
+          ? (bridgeRes.data?.rawSsv ?? bridgeRes.data).length
+          : 0;
+        mixpanelTrack.portalScrapingFailed('학적 SSV 파싱 실패', {
+          bridgeAction: 'fetchAcademicInfo',
+          stage: '응답_파싱',
+          errorCode: 'ERP_ERROR',
+          errorMessage: err?.message || '학적 데이터 파싱 오류',
+          isBridgeAvailable: isLocalActionRunnerAvailable(),
+          hasPortalConsent: hasPortalSyncConsent(),
+          extra: { 파서_이름: 'parseAcademicBasicInfo', 원본_길이: rawLen },
+        });
         return {
           success: false,
           errorCode: 'ERP_ERROR',

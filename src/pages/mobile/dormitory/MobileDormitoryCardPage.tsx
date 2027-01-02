@@ -11,6 +11,7 @@ import { secureStorage } from "@/utils/secureStorage";
 import { MobileDormitoryCard } from "@/components/mobile/dormitory/MobileDormitoryCard";
 import { typography } from "@/styles/typography";
 import { MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 const STORAGE_KEY_DORMITORY_DATA = "portal_dormitory_student_info";
 
@@ -107,6 +108,11 @@ export default function MobileDormitoryCardPage() {
           setDormInfo(academicParsed);
         }
       } catch (e) {
+        mixpanelTrack.dormitoryBridgeFailed("사생증 캐시 로드 실패", {
+          bridgeAction: "loadDormitoryCardCache",
+          stage: "응답_파싱",
+          errorMessage: e,
+        });
         console.error("사생정보 로드 실패", e);
       }
     };

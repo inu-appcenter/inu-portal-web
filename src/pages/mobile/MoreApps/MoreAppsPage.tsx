@@ -12,6 +12,7 @@ import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import ImageWithSkeleton from "@/components/common/ImageWithSkeleton";
 import Skeleton from "@/components/common/Skeleton";
 import Ripple from "@/components/common/Ripple";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface AppItemProps {
   iconSrc: string | null;
@@ -88,9 +89,10 @@ const MoreAppsPage = () => {
               skeletonWidth="100%"
               borderRadius="20px"
               style={{ maxWidth: DESKTOP_MEDIA, cursor: "pointer" }}
-              onClick={() =>
-                window.open("https://home.inuappcenter.kr", "_blank")
-              }
+              onClick={() => {
+                mixpanelTrack.featureClicked("앱센터 홈페이지 배너", "앱센터 다른 앱");
+                window.open("https://home.inuappcenter.kr", "_blank");
+              }}
             />
           </HeroBannerColumn>
         </HeroSection>
@@ -115,6 +117,7 @@ const MoreAppsPage = () => {
                       description={board.subTitle}
                       iconSrc={Object.values(board.images)[0] || null}
                       onClick={() => {
+                        mixpanelTrack.featureClicked(board.title, "앱센터 다른 앱");
                         window.open(
                           "https://home.inuappcenter.kr/project/" + board.id,
                           "_blank",

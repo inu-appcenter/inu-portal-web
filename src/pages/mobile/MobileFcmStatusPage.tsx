@@ -2,6 +2,7 @@ import styled from "styled-components";
 import { PAGE_BOTTOM_SAFE_PADDING } from "@/styles/safeArea";
 import { useEffect, useState } from "react";
 import { useHeader } from "@/context/HeaderContext";
+import { mixpanelTrack } from "@/utils/mixpanel";
 
 interface FcmLog {
   status: "success" | "fail";
@@ -27,16 +28,32 @@ export default function MobileFcmStatusPage() {
     setFcmToken(token);
     if (logStr) {
       try {
-        setFcmLog(JSON.parse(logStr));
+        const parsed = JSON.parse(logStr) as FcmLog;
+        setFcmLog(parsed);
+        mixpanelTrack.nativeUtilEvent("FCM 진단 화면 조회", {
+          토큰_존재_여부: Boolean(token),
+          최근_전송_상태: parsed.status === "success" ? "성공" : "실패",
+        });
       } catch (e) {
+        mixpanelTrack.nativeUtilFailed("FCM 로그 파싱 실패", {
+          bridgeAction: "parseFcmSendLog",
+          stage: "응답_파싱",
+          errorMessage: e,
+        });
         console.error("FCM 로그 파싱 실패", e);
       }
+    } else {
+      mixpanelTrack.nativeUtilEvent("FCM 진단 화면 조회", {
+        토큰_존재_여부: Boolean(token),
+        최근_전송_상태: "기록_없음",
+      });
     }
   }, []);
 
   const handleCopyToken = () => {
     if (fcmToken) {
       navigator.clipboard.writeText(fcmToken);
+      mixpanelTrack.nativeUtilEvent("FCM 토큰 복사 클릭", {});
       alert("FCM 토큰이 복사되었습니다.");
     }
   };

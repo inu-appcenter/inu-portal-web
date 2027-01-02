@@ -66,7 +66,9 @@ export default function MobileDailyBriefCardOrderSetting() {
     setMode(newMode);
     setStoredBriefMode(newMode);
     void updateDailyBriefCardSettings({ mode: newMode });
-    trackEvent("[Daily Brief] 카드 정렬 모드 변경", { mode: newMode });
+    trackEvent("[데일리 브리프] 카드 정렬 모드 변경", {
+      정렬_모드: newMode === "auto" ? "자동" : "직접_설정",
+    });
   };
 
   const handleToggleVisibility = (
@@ -77,7 +79,7 @@ export default function MobileDailyBriefCardOrderSetting() {
     setVisibility(nextVis);
     setStoredBriefVisibility(nextVis);
     void updateDailyBriefCardSettings({ visibility: nextVis });
-    trackEvent("[Daily Brief] 카드 표시 토글", { card, visible });
+    trackEvent("[데일리 브리프] 카드 표시 토글", { 카드_유형: card, 표시_여부: visible });
   };
 
   const handleMoveUp = (index: number) => {
@@ -89,9 +91,9 @@ export default function MobileDailyBriefCardOrderSetting() {
     setOrder(nextOrder);
     setStoredBriefOrder(nextOrder);
     void updateDailyBriefCardSettings({ order: nextOrder });
-    trackEvent("[Daily Brief] 카드 순서 변경", {
-      card: nextOrder[index - 1],
-      direction: "up",
+    trackEvent("[데일리 브리프] 카드 순서 변경", {
+      카드_유형: nextOrder[index - 1],
+      이동_방향: "위",
     });
   };
 
@@ -104,9 +106,9 @@ export default function MobileDailyBriefCardOrderSetting() {
     setOrder(nextOrder);
     setStoredBriefOrder(nextOrder);
     void updateDailyBriefCardSettings({ order: nextOrder });
-    trackEvent("[Daily Brief] 카드 순서 변경", {
-      card: nextOrder[index + 1],
-      direction: "down",
+    trackEvent("[데일리 브리프] 카드 순서 변경", {
+      카드_유형: nextOrder[index + 1],
+      이동_방향: "아래",
     });
   };
 
@@ -114,7 +116,7 @@ export default function MobileDailyBriefCardOrderSetting() {
     setDetails(updatedDetails);
     setStoredBriefDetails(updatedDetails);
     void updateDailyBriefCardSettings({ details: updatedDetails });
-    trackEvent("[Daily Brief] 카드 세부 설정 저장", { card: detailModalCard });
+    trackEvent("[데일리 브리프] 카드 세부 설정 저장", { 카드_유형: detailModalCard });
   };
 
   const handleAddRule = () => {
@@ -136,7 +138,7 @@ export default function MobileDailyBriefCardOrderSetting() {
     setStoredBriefTimeRules(nextRules);
     void updateDailyBriefCardSettings({ timeRules: nextRules });
     setIsAddRuleModalOpen(false);
-    trackEvent("[Daily Brief] 스마트 룰 추가", { card: ruleCard });
+    trackEvent("[데일리 브리프] 스마트 룰 추가", { 카드_유형: ruleCard });
   };
 
   const handleDeleteRule = (ruleId: string) => {
@@ -144,7 +146,7 @@ export default function MobileDailyBriefCardOrderSetting() {
     setTimeRules(nextRules);
     setStoredBriefTimeRules(nextRules);
     void updateDailyBriefCardSettings({ timeRules: nextRules });
-    trackEvent("[Daily Brief] 스마트 룰 삭제", { ruleId });
+    trackEvent("[데일리 브리프] 스마트 룰 삭제", { 룰_id: ruleId });
   };
 
   const handleConfirmReset = () => {
@@ -189,7 +191,7 @@ export default function MobileDailyBriefCardOrderSetting() {
     });
 
     setIsResetModalOpen(false);
-    trackEvent("[Daily Brief] 카드 설정 초기화");
+    trackEvent("[데일리 브리프] 카드 설정 초기화");
   };
 
   return (
