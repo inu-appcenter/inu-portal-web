@@ -613,7 +613,7 @@ const CategoriesGrid = styled.div`
 
   @media ${TABLET_MEDIA} {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
     gap: 16px;
     align-items: start;
   }
