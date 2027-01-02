@@ -12,6 +12,7 @@ import BackButton from "@/components/mobile/login/BackButton";
 import TopRightDropdownMenu from "@/components/desktop/common/TopRightDropdownMenu";
 import { useHeaderConfig } from "@/context/HeaderContext";
 import useUserStore from "@/stores/useUserStore";
+import { isAdminUser } from "@/types/admin";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import Ripple from "@/components/common/Ripple";
 import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
@@ -56,6 +57,58 @@ const SearchButton = ({ searchPath }: { searchPath?: string }) => {
     </SearchButtonWrapper>
   );
 };
+
+const AdminShortcutButton = () => {
+  const navigate = useNavigate();
+
+  const handleAdminBtnClick = () => {
+    mixpanelTrack.featureClicked("Admin Button", "Header");
+    navigate(ROUTES.ADMIN.ROOT);
+  };
+
+  return (
+    // IconBackgroundWrapper가 직속 자식의 배경·여백을 !important로 지우므로 한 겹 감싸 알약 스타일을 유지한다.
+    <span>
+      <AdminButton
+        type="button"
+        onClick={handleAdminBtnClick}
+        aria-label="관리자 페이지로 이동"
+      >
+        관리자
+      </AdminButton>
+    </span>
+  );
+};
+
+const AdminButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-brand-subtle);
+  background: var(--bg-brand);
+  color: var(--text-brand);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: auto;
+  transition:
+    filter 0.15s ease,
+    transform 0.15s ease;
+
+  &:hover {
+    filter: brightness(0.96);
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
+`;
 
 const BellWrapper = styled.div`
   position: relative;
@@ -126,6 +179,7 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
     } = useHeaderConfig(targetPath);
 
     const navigate = useCustomNavigate();
+    const { tokenInfo, userInfo } = useUserStore();
     const { hasUnreadNotification } = useUnreadNotification();
     const hasMenuItems = (menuItems?.length ?? 0) > 0;
     const location = useLocation();
@@ -137,6 +191,9 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
       currentPath === ROUTES.HOME_V2 ||
       currentPath === ROUTES.MOBILE_ROOT;
     const shouldShowBack = Boolean(hasback) && !isHome;
+    const showAdminButton = Boolean(
+      isHome && tokenInfo.accessToken && isAdminUser(userInfo.role),
+    );
 
     const handleLogoClick = () => {
       mixpanelTrack.featureClicked("Logo", "Header");
@@ -209,18 +266,28 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
             </TitleArea>
           )}
 
-          {(showAlarm || showSearch || hasMenuItems || rightArea) && (
+          {(showAlarm ||
+            showSearch ||
+            showAdminButton ||
+            hasMenuItems ||
+            rightArea) && (
             <IconBackgroundWrapper
               $isScrolled={isScrolled}
               $isCircle={
-                rightAreaNotCircle
+                rightAreaNotCircle || showAdminButton
                   ? false
-                  : [showAlarm, showSearch, hasMenuItems, rightArea].filter(Boolean)
-                      .length === 1
+                  : [
+                      showAlarm,
+                      showSearch,
+                      showAdminButton,
+                      hasMenuItems,
+                      rightArea,
+                    ].filter(Boolean).length === 1
               }
               $marginRight={MOBILE_PAGE_GUTTER}
             >
               {rightArea}
+              {showAdminButton && <AdminShortcutButton />}
               {showSearch && <SearchButton searchPath={searchPath} />}
               {showAlarm && <NotificationBell hasNew={hasUnreadNotification} />}
               {hasMenuItems && <TopRightDropdownMenu items={menuItems!} />}
