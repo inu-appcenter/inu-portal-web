@@ -1,4 +1,4 @@
-import styled from "styled-components";
+import styled, { css } from "styled-components";
 import { useHeader } from "@/context/HeaderContext";
 import TimetableGrid, {
   ClassItem,
@@ -161,7 +161,24 @@ const SimulatorIcon = () => (
   </svg>
 );
 
-const EmptyTimetableIllust = () => <img src={NoTimetableGraphic} width={182} />;
+const EmptyTimetableIllustImg = styled.img<{ $compact?: boolean }>`
+  width: 182px;
+  height: auto;
+
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      width: 120px;
+
+      @media ${DESKTOP_MEDIA} {
+        width: 182px;
+      }
+    `}
+`;
+
+const EmptyTimetableIllust = ({ compact = false }: { compact?: boolean }) => (
+  <EmptyTimetableIllustImg src={NoTimetableGraphic} alt="" $compact={compact} />
+);
 
 const MobileTimeTablePage = () => {
   const navigate = useNavigate();
@@ -834,9 +851,9 @@ const MobileTimeTablePage = () => {
       )}
 
       {!isLoggedIn ? (
-        <NoTimetableContainer>
-          <NoTimetableContent>
-            <EmptyTimetableIllust />
+        <NoTimetableContainer $compact>
+          <NoTimetableContent $compact>
+            <EmptyTimetableIllust compact />
             <NoTimetableTextGroup>
               <NoTimetableTitle>
                 로그인 후 시간표를 사용할 수 있어요
@@ -1162,7 +1179,7 @@ const HeaderTermText = styled.span`
   white-space: nowrap;
 `;
 
-const NoTimetableContainer = styled.div`
+const NoTimetableContainer = styled.div<{ $compact?: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1175,6 +1192,20 @@ const NoTimetableContainer = styled.div`
   background: var(--bg-base);
   box-sizing: border-box;
   padding: 24px 20px;
+
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      height: auto;
+      justify-content: center;
+      padding: 28px 20px;
+
+      @media ${DESKTOP_MEDIA} {
+        height: 540px;
+        justify-content: space-around;
+        padding: 24px 20px;
+      }
+    `}
 `;
 
 const ImageImportPrompt = styled.div`
@@ -1254,12 +1285,22 @@ const ImageImportActionButton = styled(EmptyActionButton)`
   border-color: var(--border-brand-subtle);
 `;
 
-const NoTimetableContent = styled.div`
+const NoTimetableContent = styled.div<{ $compact?: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
   width: 100%;
+
+  ${({ $compact }) =>
+    $compact &&
+    css`
+      gap: 12px;
+
+      @media ${DESKTOP_MEDIA} {
+        gap: 16px;
+      }
+    `}
 
   > svg {
     width: 100px;
@@ -1293,6 +1334,7 @@ const NoTimetableDescription = styled.p`
   color: var(--text-secondary);
   margin: 0;
   text-align: center;
+  word-break: keep-all;
 `;
 
 const ButtonGroup = styled.div`
