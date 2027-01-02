@@ -9,6 +9,7 @@ import {
   TABLET_MEDIA,
   WIDE_DESKTOP_MEDIA,
   MAIN_DASHBOARD_MAX_WIDTH,
+  MAIN_PAGE_GUTTER,
 } from "@/styles/responsive";
 
 import NoticeTabWidget from "@/containers/mobile/home/NoticeTabWidget";
@@ -398,8 +399,8 @@ const SectionInner = styled.div`
   padding-right: ${MOBILE_PAGE_GUTTER};
 
   @media ${TABLET_MEDIA} {
-    padding-left: clamp(20px, 3vw, 32px);
-    padding-right: clamp(20px, 3vw, 32px);
+    padding-left: ${MAIN_PAGE_GUTTER};
+    padding-right: ${MAIN_PAGE_GUTTER};
   }
 `;
 

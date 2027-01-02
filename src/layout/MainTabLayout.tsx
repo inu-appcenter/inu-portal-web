@@ -13,6 +13,7 @@ import { ROUTES } from "@/constants/routes";
 import {
   DESKTOP_SIDEBAR_WIDTH,
   MAIN_DASHBOARD_MAX_WIDTH,
+  MAIN_PAGE_GUTTER,
   TABLET_MEDIA,
   TABLET_RAIL_WIDTH,
   WIDE_DESKTOP_MEDIA,
@@ -72,21 +73,22 @@ export default function MainTabLayout({
       id="app-scroll-view"
       $isHome={isHome}
       $pageBgColor={pageBgColor}
+      $navHeight={navHeight}
       style={{
         "--header-height": `${headerHeight + (isHome ? 0 : 12)}px`,
-        "--nav-height": navHeight,
       } as React.CSSProperties}
     >
       {isHome && (
         <HomeBackground aria-hidden="true" />
       )}
       {showHeader && (
-        <HeaderFloating $isHome={isHome}>
-          <HeaderInner $isHome={isHome}>
+        <HeaderFloating>
+          <HeaderInner>
             <MobileHeader
               ref={headerRef}
               targetPath={location.pathname as any}
               contained
+              hideLogoOnDesktop
             />
           </HeaderInner>
         </HeaderFloating>
@@ -109,15 +111,20 @@ export default function MainTabLayout({
   );
 }
 
-const LayoutContainer = styled.div<{ $isHome: boolean; $pageBgColor?: string }>`
+const LayoutContainer = styled.div<{
+  $isHome: boolean;
+  $pageBgColor?: string;
+  $navHeight: string;
+}>`
   width: 100%;
   min-height: 100vh;
   position: relative;
   isolation: ${(props) => (props.$isHome ? "isolate" : "auto")};
   background-color: ${(props) => props.$pageBgColor ?? (props.$isHome ? "transparent" : "var(--bg-muted)")};
+  --nav-height: ${(props) => props.$navHeight};
 
   @media ${TABLET_MEDIA} {
-    --nav-height: 0px !important;
+    --nav-height: 0px;
   }
 `;
 
@@ -146,7 +153,7 @@ const ContentArea = styled.div<{ $isV2Home?: boolean }>`
   }
 `;
 
-const HeaderFloating = styled.div<{ $isHome?: boolean }>`
+const HeaderFloating = styled.div`
   position: fixed;
   top: 0;
   left: 0;
@@ -166,21 +173,14 @@ const HeaderFloating = styled.div<{ $isHome?: boolean }>`
   }
 `;
 
-const HeaderInner = styled.div<{ $isHome?: boolean }>`
+const HeaderInner = styled.div`
   width: 100%;
   margin: 0 auto;
   box-sizing: border-box;
 
   @media ${TABLET_MEDIA} {
     max-width: ${MAIN_DASHBOARD_MAX_WIDTH};
-    padding: 0 clamp(16px, 3vw, 32px);
-  }
-
-  @media ${WIDE_DESKTOP_MEDIA} {
-    /* PC에서는 좌측 MainSideNav에 INTIP 워드마크가 표시되므로 헤더의 중복 로고를 숨긴다. */
-    .logo {
-      display: none;
-    }
+    padding: 0 ${MAIN_PAGE_GUTTER};
   }
 `;
 

@@ -15,6 +15,8 @@ export const WIDE_DESKTOP_MEDIA = `(min-width: ${WIDE_DESKTOP_BREAKPOINT})`;
 export const TABLET_RAIL_WIDTH = "72px";
 export const DESKTOP_SIDEBAR_WIDTH = "224px";
 
+export const MAIN_PAGE_GUTTER = "clamp(20px, 3vw, 32px)";
+export const MAIN_TABLET_MAX_WIDTH = "740px";
 export const MAIN_DASHBOARD_MAX_WIDTH = "1200px";
 export const MAIN_WORKSPACE_MAX_WIDTH = "1120px";
 export const MAIN_HUB_MAX_WIDTH = "1040px";

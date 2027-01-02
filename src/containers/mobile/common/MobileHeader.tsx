@@ -14,7 +14,11 @@ import { useHeaderConfig } from "@/context/HeaderContext";
 import useUserStore from "@/stores/useUserStore";
 import { mixpanelTrack } from "@/utils/mixpanel";
 import Ripple from "@/components/common/Ripple";
-import { DESKTOP_MEDIA, MOBILE_PAGE_GUTTER } from "@/styles/responsive";
+import {
+  DESKTOP_MEDIA,
+  MOBILE_PAGE_GUTTER,
+  WIDE_DESKTOP_MEDIA,
+} from "@/styles/responsive";
 import { useUnreadNotification } from "@/hooks/useUnreadNotification";
 
 const NotificationBell = ({ hasNew }: { hasNew: boolean }) => {
@@ -100,11 +104,12 @@ const Badge = styled.div`
 interface MobileHeaderProps {
   targetPath?: string;
   contained?: boolean;
+  hideLogoOnDesktop?: boolean;
 }
 
 const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
   function MobileHeader(
-    { targetPath, contained = false }: MobileHeaderProps,
+    { targetPath, contained = false, hideLogoOnDesktop = false }: MobileHeaderProps,
     ref,
   ) {
     const {
@@ -176,6 +181,7 @@ const MobileHeader = forwardRef<HTMLElement, MobileHeaderProps>(
           $hasBack={shouldShowBack}
           $hasTitle={hasTitle}
           $noBlur={Boolean(noBlur)}
+          $hideLogoOnDesktop={hideLogoOnDesktop}
         >
           {isHome ? (
             <TitleArea>
@@ -294,6 +300,7 @@ const MainHeaderWrapper = styled.div<{
   $hasBack: boolean;
   $hasTitle: boolean;
   $noBlur?: boolean;
+  $hideLogoOnDesktop?: boolean;
 }>`
   position: relative;
   z-index: 2;
@@ -354,6 +361,13 @@ const MainHeaderWrapper = styled.div<{
     .logo {
       width: 124px;
       margin-left: 0;
+    }
+  }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    .logo {
+      display: ${({ $hideLogoOnDesktop }) =>
+        $hideLogoOnDesktop ? "none" : "block"};
     }
   }
 `;

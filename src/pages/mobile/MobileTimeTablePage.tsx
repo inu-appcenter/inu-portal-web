@@ -9,6 +9,8 @@ import { ROUTES } from "@/constants/routes";
 import ComingSoonModal from "@/components/mobile/common/ComingSoonModal";
 import {
   MAIN_HUB_MAX_WIDTH,
+  MAIN_PAGE_GUTTER,
+  MAIN_TABLET_MAX_WIDTH,
   MOBILE_PAGE_GUTTER,
   TABLET_MEDIA,
   TABLET_ONLY_MEDIA,
@@ -1082,7 +1084,7 @@ const MobileTimeTablePageWrapper = styled.div`
     calc(var(--nav-height, 100px) + 40px);
 
   @media ${TABLET_MEDIA} {
-    padding: calc(var(--header-height, 56px) + 8px) clamp(20px, 3vw, 32px) 48px;
+    padding: calc(var(--header-height, 56px) + 8px) ${MAIN_PAGE_GUTTER} 48px;
   }
 `;
 
@@ -1093,7 +1095,7 @@ const WorkspaceLayout = styled.div`
   margin: 0 auto;
 
   @media ${TABLET_ONLY_MEDIA} {
-    max-width: 740px;
+    max-width: ${MAIN_TABLET_MAX_WIDTH};
   }
 
   @media ${WIDE_DESKTOP_MEDIA} {

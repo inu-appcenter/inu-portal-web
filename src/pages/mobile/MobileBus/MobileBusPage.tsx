@@ -13,6 +13,8 @@ import { useIsOnCampus } from "@/hooks/useIsOnCampus";
 import { useSwiperAutoHeight } from "@/hooks/useSwiperAutoHeight";
 import {
   MAIN_HUB_MAX_WIDTH,
+  MAIN_PAGE_GUTTER,
+  MAIN_TABLET_MAX_WIDTH,
   MOBILE_PAGE_GUTTER,
   TABLET_MEDIA,
   WIDE_DESKTOP_MEDIA,
@@ -34,8 +36,22 @@ function isHubTab(value: string | null): value is HubTab {
 export default function MobileBusPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [swiper, setSwiper] = useState<SwiperClass | null>(null);
+  const [isWideDesktop, setIsWideDesktop] = useState(() =>
+    typeof window !== "undefined"
+      ? window.matchMedia(WIDE_DESKTOP_MEDIA).matches
+      : false,
+  );
   const recommended = useRecommendedBusDirection();
   const isOnCampus = useIsOnCampus();
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia(WIDE_DESKTOP_MEDIA);
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsWideDesktop(event.matches);
+    };
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
   // 사용자가 고른 탭은 URL에 남기고(뒤로 가기·새로고침 유지), 없으면 캠퍼스 안에서는 하교를,
   // 밖에서는 시간표·시각 기준 추천 방향을 연다.
   const tabParam = searchParams.get("tab");
@@ -122,9 +138,11 @@ export default function MobileBusPage() {
                   <BusPrimaryCard>
                     <BusHubNowCard direction={value} isActive={isActive} />
                   </BusPrimaryCard>
-                  <BusSecondaryPanel>
-                    <BusHubShuttlePanel />
-                  </BusSecondaryPanel>
+                  {isWideDesktop && isActive && (
+                    <BusSecondaryPanel>
+                      <BusHubShuttlePanel />
+                    </BusSecondaryPanel>
+                  )}
                 </BusTwoColumnGrid>
               )}
             </SlideContent>
@@ -158,15 +176,15 @@ const SlideContent = styled.div<{ $isShuttle?: boolean }>`
   box-sizing: border-box;
 
   @media ${TABLET_MEDIA} {
-    max-width: 740px;
+    max-width: ${MAIN_TABLET_MAX_WIDTH};
     margin: 0 auto;
     min-height: 0;
-    padding: calc(var(--header-height, 56px) + 16px) clamp(20px, 3vw, 32px) 48px;
+    padding: calc(var(--header-height, 56px) + 16px) ${MAIN_PAGE_GUTTER} 48px;
   }
 
   @media ${WIDE_DESKTOP_MEDIA} {
     max-width: ${({ $isShuttle }) => ($isShuttle ? "760px" : MAIN_HUB_MAX_WIDTH)};
-    padding: calc(var(--header-height, 56px) + 20px) clamp(20px, 3vw, 32px) 56px;
+    padding: calc(var(--header-height, 56px) + 20px) ${MAIN_PAGE_GUTTER} 56px;
   }
 `;
 

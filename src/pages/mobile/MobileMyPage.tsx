@@ -28,6 +28,7 @@ import { usePollEntryEnabled } from "@/hooks/usePollAuth";
 import useUserStore from "@/stores/useUserStore";
 import { FEATURE_FLAG_KEYS } from "@/types/featureFlags";
 import {
+  MAIN_PAGE_GUTTER,
   MAIN_WORKSPACE_MAX_WIDTH,
   TABLET_MEDIA,
   TABLET_ONLY_MEDIA,
@@ -283,7 +284,7 @@ export default function MobileMyPage() {
     <Page>
       <Body>
         <ProfileColumn>
-          <TopBar>
+          <TopBar data-mobile-order="1">
             {isLoggedIn ? (
               <ProfileTrigger
                 type="button"
@@ -334,7 +335,7 @@ export default function MobileMyPage() {
           </TopBar>
 
           {!isSearching && recentServices.length > 0 && (
-            <SectionCard>
+            <SectionCard data-mobile-order="4">
               <SectionHeaderRow>
                 <SectionCardTitle>최근 이용한 서비스</SectionCardTitle>
                 <ClearTextButton type="button" onClick={handleClearRecent}>
@@ -360,7 +361,7 @@ export default function MobileMyPage() {
           )}
 
           {!isSearching && isLoggedIn && (
-            <SectionCard>
+            <SectionCard data-mobile-order="5">
               <SectionHeaderRow>
                 <SectionCardTitle>내 활동</SectionCardTitle>
               </SectionHeaderRow>
@@ -385,7 +386,7 @@ export default function MobileMyPage() {
         </ProfileColumn>
 
         <DirectoryColumn>
-          <SearchBox>
+          <SearchBox data-mobile-order="2">
             <Icon name="search" size={18} color="var(--text-tertiary)" />
             <SearchInput
               type="search"
@@ -411,7 +412,7 @@ export default function MobileMyPage() {
           </SearchBox>
 
           {isSearching ? (
-            <SearchResultSection>
+            <SearchResultSection data-mobile-order="3">
               {filteredServices.length > 0 ? (
                 <MenuGroup>
                   <MenuGroupTitle>
@@ -444,7 +445,7 @@ export default function MobileMyPage() {
           ) : (
             <>
               {quickShortcuts.length > 0 && (
-                <QuickChipRow>
+                <QuickChipRow data-mobile-order="3">
                   {quickShortcuts.map((item) => (
                     <QuickChip
                       key={item.id}
@@ -459,7 +460,7 @@ export default function MobileMyPage() {
                 </QuickChipRow>
               )}
 
-              <CategoriesGrid>
+              <CategoriesGrid data-mobile-order="6">
                 {categorizedSections.map((section) => (
                   <MenuGroup key={section.id}>
                     <MenuGroupTitle>{section.title}</MenuGroupTitle>
@@ -551,7 +552,7 @@ const Body = styled.div`
 
   @media ${TABLET_ONLY_MEDIA} {
     max-width: 820px;
-    padding: 8px clamp(20px, 3vw, 32px) 24px;
+    padding: 8px ${MAIN_PAGE_GUTTER} 24px;
   }
 
   @media ${WIDE_DESKTOP_MEDIA} {
@@ -560,27 +561,49 @@ const Body = styled.div`
     grid-template-columns: 300px minmax(0, 1fr);
     gap: 24px;
     align-items: start;
-    padding: 8px clamp(20px, 3vw, 32px) 32px;
+    padding: 8px ${MAIN_PAGE_GUTTER} 32px;
   }
 `;
 
 const ProfileColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  /* 모바일·태블릿에서는 직계 자식의 data-mobile-order로 기존 시각 순서를 유지한다. */
+  display: contents;
+
+  & > [data-mobile-order="1"] { order: 1; }
+  & > [data-mobile-order="4"] { order: 4; }
+  & > [data-mobile-order="5"] { order: 5; }
 
   @media ${WIDE_DESKTOP_MEDIA} {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
     position: sticky;
     top: 24px;
+
+    & > * {
+      order: 0;
+    }
   }
 `;
 
 const DirectoryColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  min-width: 0;
+  display: contents;
+
+  & > [data-mobile-order="2"] { order: 2; }
+  & > [data-mobile-order="3"] { order: 3; }
+  & > [data-mobile-order="6"] { order: 6; }
+
+  @media ${WIDE_DESKTOP_MEDIA} {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+
+    & > * {
+      order: 0;
+    }
+  }
 `;
 
 const CategoriesGrid = styled.div`

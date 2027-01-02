@@ -21,6 +21,17 @@ export default function MainSideNav() {
   const [isExpanded, setIsExpanded] = useState(false);
 
   useEffect(() => {
+    const mediaQuery = window.matchMedia(WIDE_DESKTOP_MEDIA);
+    const handleChange = (event: MediaQueryListEvent) => {
+      if (event.matches) {
+        setIsExpanded(false);
+      }
+    };
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
+  useEffect(() => {
     if (!isExpanded) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
